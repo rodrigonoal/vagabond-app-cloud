@@ -224,6 +224,7 @@ for (const touch of [false,true]) test.describe(touch?'Touch':'Mouse',()=>{
     const choose=async (value:string)=>{
       await tap(delivery)
       await tap(page.locator(`[data-option-id="${value}"]`))
+      await expect(page.locator('.MuiPopover-root')).toHaveCount(0)
     }
     const amount=strip.getByLabel('Dano',{exact:true})
     const outcome=(result:string)=>strip.locator('[data-result='+result+']')

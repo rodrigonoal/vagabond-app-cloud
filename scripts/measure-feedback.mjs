@@ -10,7 +10,12 @@ const dir='node_modules/.cache/feedback/'+name
 mkdirSync(dir,{recursive:true})
 const log=(op,data)=>{const entry=JSON.stringify({op,ms:Date.now(),data})
   console.log(entry);appendFileSync(dir+'/results.jsonl',entry+'\n')}
-const table=feedbackFixture(+extra)
+const table=feedbackFixture(+extra,!process.env.REVIEW)
+if(process.env.REVIEW==='dragon'){
+  const encounter=table.sessions[0].encounters[0]
+  Object.assign(encounter.enemies[0],{profileId:'dragon-hatchling',name:'Dragon hatchling'})
+  encounter.tokens.find(t=>t.id===2).name='Dragon hatchling'
+}
 const backup=gmBackup(table)
 if(!readGmBackup(backup)) throw Error('Invalid encounter')
 const browser=await chromium.launch({channel:'chromium',args:['--enable-precise-memory-info','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']})
@@ -22,9 +27,16 @@ const install=([key,data])=>{
   if(key&&!localStorage.getItem(key))localStorage.setItem(key,data)
   window.gmTraceEnabled=true
   let commits=0,sent=0,bytes=0
-  window.__REACT_DEVTOOLS_GLOBAL_HOOK__={supportsFiber:true,inject:()=>1,onCommitFiberRoot:()=>commits++,onCommitFiberUnmount(){}}
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__={supportsFiber:true,renderers:new Map(),inject:()=>1,onCommitFiberRoot:()=>commits++,onCommitFiberUnmount(){}}
   const send=BroadcastChannel.prototype.postMessage
   BroadcastChannel.prototype.postMessage=function(msg){sent++;bytes+=JSON.stringify(msg).length;return send.call(this,msg)}
+  let paint=[]
+  if(PerformanceObserver.supportedEntryTypes.includes('event')){
+    new PerformanceObserver(list=>{
+      for(const e of list.getEntries())if(e.interactionId && ['keydown','pointerdown','click'].includes(e.name))
+        paint.push([e.interactionId,e.name,e.duration])
+    }).observe({type:'event',durationThreshold:16})
+  }
   let long=[],poses=[],latency=[],draws=[],pending,previous=0
   new PerformanceObserver(list=>{for(const t of list.getEntries())long.push([t.startTime,t.duration])}).observe({type:'longtask'})
   for(const name of ['keydown','pointerdown','pointermove']) addEventListener(name,e=>{
@@ -43,8 +55,8 @@ const install=([key,data])=>{
   }).observe(document,{subtree:true,attributes:true,attributeFilter:['data-idle-pose','data-draws']})
   window.sample=()=>{
     const {counts,stats,events}=window.gmTrace?.()??{}
-    const result={counts,stats,long,poses,draws,latency,events,commits,sent,bytes,hidden:document.hidden}
-    poses=[];long=[];draws=[];latency=[];previous=0;pending=undefined;sent=commits=bytes=0
+    const result={counts,stats,paint,long,poses,draws,latency,events,commits,sent,bytes,hidden:document.hidden}
+    paint=[];poses=[];long=[];draws=[];latency=[];previous=0;pending=undefined;sent=commits=bytes=0
     return result
   }
 }
@@ -54,7 +66,7 @@ const b=name=>p.getByRole('button',{name,exact:true}).first()
 const mark=id=>p.locator('.gm-grid button[data-token="'+id+'"]')
 const wait=ms=>p.waitForTimeout(ms)
 let player
-const views=()=>player?[p,player]:[p]
+const views=()=>player&&!player.isClosed()?[p,player]:[p]
 const capture=async label=>Promise.all(views().map((page,i)=>page.screenshot({path:dir+'/'+label+i+'.png'})))
 const stats=async(label,clear=false)=>{
   for (const [i,page] of views().entries()){
@@ -187,12 +199,76 @@ try {
     const gl=document.querySelector('canvas[data-battlefield]').getContext('webgl2')
     return [gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),!!gl.getExtension('EXT_disjoint_timer_query_webgl2'),devicePixelRatio]
   })})
-  if(!process.env.PAIR_ONLY)await run('solo')
-  await open()
-  await run('pair')
-  await open()
-  await wait(1500)
-  await stats('reopened')
+  if (process.env.REVIEW) {
+    await open()
+    const {review} = await import('./review-feedback.mjs')
+    await review({p,player,b,mark,context,log,wait,stats,dir,capture,combat,change,selectChoice,gmStorageKey})
+  } else if (process.env.NAVIGATION) {
+    await open()
+    await wait(2200)
+    await stats('',true)
+    await mark(8).click()
+    await b('Inspetor').click()
+    await b('Inspetor').click()
+    for(let i=0;i<4;i++)await b('Aumentar zoom').click()
+    await b('Deslocar vista').click()
+    const viewport=p.locator('.gm-map-scroll').first()
+    const rect=await viewport.boundingBox()
+    const x=rect.x+rect.width/2,y=rect.y+rect.height/2
+    await p.mouse.move(x,y)
+    await p.mouse.down()
+    await p.mouse.move(x-100,y-72,{steps:10})
+    await p.mouse.up()
+    await b('Girar à direita').click()
+    await b('Girar à esquerda').click()
+    await wait(500)
+    await capture('camera')
+    await stats('camera')
+    for(let i=0;i<3;i++){
+      for(const id of [2,1]){
+        await selectChoice(p.locator('.gm-session-control [role=combobox]').nth(1),String(id))
+        await wait(900)
+      }
+      await stats('switch'+i)
+    }
+    await player.close()
+    await p.getByRole('link',{name:'Ficha',exact:true}).first().click()
+    await p.locator('.gm-grid canvas').waitFor({state:'hidden'})
+    await wait(650)
+    log('parked',await p.evaluate(()=>window.gmTrace?.().counts))
+  } else if (process.env.SOAK) {
+    await open()
+    await wait(3000)
+    await stats('',true)
+    const start=Date.now()
+    const duration=30*60*1000
+    await wait(30000)
+    await stats('start')
+    for(let i=0;i<96;i++){
+      await move(i)
+      if(i%8===7) {
+        await combat()
+        if(i%24===23) {
+          await change('bat-giant')
+          await change('original')
+        }
+        await stats('round'+(i+1)/8)
+        if(i===47 || i===79)await open()
+      }
+      if(i===20||i===60)await b('Tática').click()
+      if(i===34||i===78)await b('Diorama').click()
+      await wait(Math.max(0,start+30000+(duration-30000)*(i+1)/96-Date.now()))
+    }
+    await stats('finish')
+    log('soak',{duration:Date.now()-start,movements:96,casts:12,attacks:12,changes:8})
+  } else {
+    if(!process.env.PAIR_ONLY)await run('solo')
+    await open()
+    await run('pair')
+    await open()
+    await wait(1500)
+    await stats('reopened')
+  }
   log('done',true)
 } catch(e){await capture('failed');log('stopped',String(e));process.exitCode=1}
 finally{await browser.close()}

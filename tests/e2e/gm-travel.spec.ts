@@ -54,7 +54,8 @@ test('committed traversal follows the same route in both windows and respects re
   const tempo = Number(process.env.GM_TEMPO) || 1
   const selector = '.gm-grid .gm-marker[data-token="' + actor.id + '"]'
   for (const p of [page, pub]) {
-    await p.locator(selector + ' .pixel-sprite').waitFor()
+    await expect(p.locator('.gm-grid canvas[data-battlefield=ready]')).toHaveAttribute('data-actor-ids', String(actor.id))
+    await p.locator(selector).waitFor()
     if (process.env.GM_TEMPO) await p.evaluate(value => document.documentElement.style.setProperty('--gm-tempo',String(value)),tempo)
     await p.evaluate((sel) => {
       const state = window as Window & { routes: number[][] }
@@ -79,14 +80,14 @@ test('committed traversal follows the same route in both windows and respects re
   for (const p of [page, pub]) {
     await expect(p.locator(selector)).toHaveAttribute('data-x', '9')
     await expect.poll(() => count(p)).toHaveLength(1)
-    await expect(p.locator(selector + ' canvas[data-marionette]')).toHaveAttribute('data-motion', 'Walk')
+    await expect(p.locator(selector)).toHaveAttribute('data-motion', 'Walk')
     const [[ms, keys]] = await count(p)
     expect(ms).toBeGreaterThan(650 * tempo)
     expect(keys).toBe(8)
   }
   expect(await count(pub)).toEqual(await count(page))
   await page.waitForTimeout(1250 * tempo)
-  for (const view of [page, pub]) await expect(view.locator(selector + ' canvas[data-marionette]')).not.toHaveAttribute('data-motion')
+  for (const view of [page, pub]) await expect(view.locator(selector)).not.toHaveAttribute('data-motion')
   await marker.press('ArrowDown')
   for (const p of [page, pub]) await expect.poll(() => count(p)).toHaveLength(2)
   await page.waitForTimeout(200)
@@ -100,7 +101,8 @@ test('committed traversal follows the same route in both windows and respects re
   await page.mouse.down()
   await dragPoint(2, 3)
   await dragPoint(4, 3)
-  await expect(grid.locator('[data-drag-route]')).toHaveAttribute('data-drag-route', 'legal')
+  await expect.poll(() => grid.locator('canvas[data-battlefield]').evaluate(canvas =>
+    Reflect.get(canvas, 'battlefieldGuides')?.path?.valid)).toBe(true)
   await page.mouse.up()
   await expect.poll(() => count(pub)).toHaveLength(4)
   expect((await count(pub))[3][1]).toBe(6)

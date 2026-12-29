@@ -7,6 +7,14 @@ import { savedGmTable } from './gm-workspace-navigation'
 
 test.use({ viewport: { width: 1630, height: 990 }, channel: 'chromium' })
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
+const stage = (p: Page) => p.locator('.gm-grid canvas[data-battlefield=ready]')
+const countActors = (p: Page) => stage(p).evaluate(canvas =>
+  canvas.getAttribute('data-actor-ids')?.split(',').filter(Boolean).length)
+const singleActor = (p: Page) => stage(p).evaluate(canvas => {
+  const id = Number(canvas.getAttribute('data-actor-ids'))
+  const sample = Reflect.get(canvas, 'battlefieldSample')(id)
+  return sample.actor && sample.sprite?.portrait
+})
 const roster = (p: Page) => p.locator('.gm-grid [data-kind=npc]')
 const read = async (p: Page) => (await savedGmTable(p))!.sessions[0].encounters[0]
 async function open(page: Page, fixture = crowdFixture('tavern')) {
@@ -41,11 +49,14 @@ test('ten tavern guests in a rectangle, undo once, then edit and reopen', async 
   await button(page, 'Povoar área').click()
   await expect(dialog).toHaveCount(0)
   await pick(3, 3)
-  await expect(page.locator('.gm-population-preview')).toHaveCount(1)
+  const box = (await grid.boundingBox())!
+  await page.mouse.move(box.x + 15.5 * box.width / 20, box.y + 10.5 * box.height / 15)
+  await expect.poll(() => stage(page).evaluate(canvas => Reflect.get(canvas, 'battlefieldGuides')?.selection))
+    .toMatchObject({ x:3, y:3, width:13, height:8 })
   await pick(15, 10)
   await expect(roster(page)).toHaveCount(10)
   console.log('tavern ms', Date.now() - start)
-  await expect(player.locator('.gm-public-marker canvas[data-miniature]')).toHaveCount(10)
+  await expect.poll(() => countActors(player)).toBe(10)
   await expect(roster(page).locator('.gm-marker-health')).toHaveCount(0)
   const board = await read(page)
   expect(board.tokens.filter((t) => t.enemyId).every((t) => t.x >= 3 && t.x <= 15 && t.y >= 3 && t.y <= 10)).toBe(true)
@@ -71,7 +82,7 @@ test('ten tavern guests in a rectangle, undo once, then edit and reopen', async 
   await page.getByLabel('Revelar nome').check()
   await expect(player.locator('body')).toContainText('Marta Silva')
   await page.getByLabel('Visível aos jogadores', { exact: true }).uncheck()
-  await expect(player.locator('.gm-public-marker canvas[data-miniature]')).toHaveCount(0)
+  await expect.poll(() => countActors(player)).toBe(0)
   await page.getByLabel('Nome do NPC').fill('Marta Sousa')
   await page.getByLabel('Nome do NPC').press('Enter')
   await page.getByRole('combobox', { name: 'Disposição', exact: true }).selectOption('party')
@@ -93,21 +104,21 @@ test('Ricardo changes appearance in both windows with no public hint before reve
   await button(page, '+ NPC').click()
   await page.getByRole('combobox', { name: 'Predefinição', exact: true }).selectOption('captain')
   await page.getByRole('dialog').getByRole('button', { name: 'Adicionar', exact: true }).click()
-  await expect(player.locator('[data-harbor=captain]')).toHaveCount(1)
+  await expect.poll(() => singleActor(player)).toMatchObject({harbor:'captain'})
   await selectChoice(page.getByLabel('Adicionar estado'), 'paralyzed')
   await expect(roster(page)).toHaveAttribute('data-idle-stop', 'true')
-  await expect(player.locator('.gm-public-marker:has([data-harbor=captain])')).toHaveAttribute('data-idle-stop', 'true')
+  await expect(player.locator('.gm-public-marker[data-kind=marker]')).toHaveAttribute('data-idle-stop', 'true')
   const before = await read(page)
   expect(before.enemies[0].conditions).toContain('paralyzed')
   await button(page, 'Revelar forma de Ratazana').click()
-  await expect(player.locator('[data-harbor=whiskers]')).toHaveCount(1)
+  await expect.poll(() => singleActor(player)).toMatchObject({harbor:'whiskers'})
   const after = await read(page)
   expect(after.enemies[0]).toEqual({
     ...before.enemies[0],
     civilian: { ...before.enemies[0].civilian, revealed: true },
   })
   await button(page, 'Voltar ao disfarce humano').click()
-  await expect(player.locator('[data-harbor=captain]')).toHaveCount(1)
+  await expect.poll(() => singleActor(player)).toMatchObject({harbor:'captain'})
 })
 test('a child can be picked and moved with the mouse in both views', async ({ page }) => {
   const fixture = crowdFixture('tavern'),
@@ -118,7 +129,7 @@ test('a child can be picked and moved with the mouse in both views', async ({ pa
   )
   const player = await open(page, fixture)
   const marker = roster(page)
-  await expect(marker.locator('canvas[data-child]')).toBeVisible()
+  await expect.poll(() => singleActor(page)).toMatchObject({child:true})
   await marker.click()
   await expect(page.getByLabel('Nome do NPC')).toHaveValue(b.enemies[0].name)
   const grid = (await page.locator('.gm-grid').first().boundingBox())!
@@ -130,7 +141,7 @@ test('a child can be picked and moved with the mouse in both views', async ({ pa
   await page.mouse.move(x + (grid.width * 2) / b.columns, y, { steps: 10 })
   await page.mouse.up()
   await expect(marker).toHaveAttribute('data-x', '10')
-  await expect(player.locator('.gm-public-marker:has([data-child])')).toHaveAttribute('data-x', '10')
+  await expect(player.locator('.gm-public-marker[data-kind=marker]')).toHaveAttribute('data-x', '10')
 })
 
 for (const id of Object.keys(scenes) as (keyof typeof scenes)[])
@@ -155,7 +166,7 @@ for (const id of Object.keys(scenes) as (keyof typeof scenes)[])
     } else Object.assign(b, populate(b, people))
     const player = await open(page, fixture)
     await expect(roster(page)).toHaveCount(people.length)
-    await expect(player.locator('.gm-public-marker canvas[data-miniature]')).toHaveCount(people.length)
+    await expect.poll(() => countActors(player)).toBe(people.length)
     await page.waitForTimeout(600)
     await player.screenshot({ path: info.outputPath(id + '.png') })
     await page.screenshot({ path: info.outputPath(id + '-gm.png') })
