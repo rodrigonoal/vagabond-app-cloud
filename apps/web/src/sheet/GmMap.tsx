@@ -193,7 +193,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const suppressClick = useRef(false)
   const groundPress = useRef<{x:number;y:number}>(undefined)
   const suppressGridClick = useRef(false)
-  const selectionBox = useRef<Marquee>(undefined)
+  const selectionBox = useRef<Marquee & { owner: ReturnType<typeof gesture> }>(undefined)
   const zoomAnchor = useRef<{ client?: Square; proportion: Square }>(undefined)
   const cameraFrame = useRef<number>(undefined)
   const cameraZoom = useRef(1)
@@ -1231,7 +1231,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     return () => document.removeEventListener('keydown', escape, true)
   })
   const selectable = !previewOnly && !inspectMode && tool === 'move' && !placement && !moving && !measureDestination && !targeting
-  useLayoutEffect(() => () => { drag.current?.owner.cancel() },
+  useLayoutEffect(() => () => {
+    drag.current?.owner.cancel()
+    selectionBox.current?.owner.cancel()
+  },
     [sceneId, encounter.id, encounter.tokens, encounter.relief, encounter.columns, encounter.rows, hex, pitch,
       cellSize, selectable, sceneryLocked, markerEditorOpen, native])
   const anchoredTool = tool !== 'move' || placement || moving || measureDestination || onTokenMove && active
@@ -1245,10 +1248,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const finishSelection = (event: PointerEvent<HTMLDivElement>, cancelled = false) => {
     const box = selectionBox.current
     if (!box || box.pointer !== event.pointerId) return
-    selectionBox.current = undefined
-    setMarquee(undefined)
-    if (cancelled) return
-    suppressGridClick.current = true
+    if (cancelled) { box.owner.cancel(); return }
+    if (!box.owner.finish(event.pointerId)) return
     const limits = boxBounds(box)
     if (limits.right - limits.left < .15 || limits.bottom - limits.top < .15) return
     chooseGroup(encounter.tokens.filter((token) => {
@@ -1277,7 +1278,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       if (exception) setException(undefined)
       else if (placement) cancelPlacement()
       else if (moving) setMovingArea(undefined)
-      else if (marquee) { selectionBox.current = undefined; setMarquee(undefined) }
+      else if (marquee) selectionBox.current?.owner.cancel()
       else if (origin) clearOverlay()
       else if (active) choose()
       else if (expanded) setExpanded(false)
@@ -1975,8 +1976,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           suppressGridClick.current = false
           if (!selectable || !event.shiftKey || !event.isPrimary || event.button !== 0) return
           const point = pointBound(pointAt(event))
-          selectionBox.current = { pointer: event.pointerId, from: point, to: point }
           event.currentTarget.setPointerCapture(event.pointerId)
+          // A late pointerup after switching windows must not change the party selection.
+          const owner = gesture(event.pointerId, event.currentTarget, () => setMarquee(selectionBox.current), () => {
+            selectionBox.current = undefined
+            groundPress.current = undefined
+            suppressGridClick.current = true
+            suppressClick.current = liveMap
+            setMarquee(undefined)
+          })
+          selectionBox.current = { pointer: event.pointerId, from: point, to: point, owner }
           setMarquee(selectionBox.current)
         }} onPointerMove={(event) => {
           if(selectable&&!preview&&!drag.current&&active&&movementCells?.length&&event.pointerType==='mouse'){
@@ -1992,7 +2001,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             return
           }
           selectionBox.current = { ...current, to: pointBound(pointAt(event)) }
-          setMarquee(selectionBox.current)
+          current.owner.sample({ clientX: event.clientX, clientY: event.clientY, timeStamp: event.timeStamp })
         }} onPointerUp={finishSelection} onPointerCancel={(event) => finishSelection(event, true)}
         onLostPointerCapture={(event) => finishSelection(event, true)}
         onClick={(event) => {
