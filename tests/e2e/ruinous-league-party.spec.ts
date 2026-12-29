@@ -169,6 +169,8 @@ test('confirma um ataque de herói uma única vez após retomar o combate', asyn
   await attack.getByRole('button', { name: 'Somar atributo ao dano' }).click()
   await page.reload()
   await expect(attack.locator('.quick-dice-result-die')).toHaveText('20')
+  // On offline reload the result can hydrate before the actors have been drawn.
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toHaveAttribute('data-actor-ids', /\d+/)
   await page.evaluate(() => document.documentElement.style.setProperty('--gm-tempo','5'))
   await expect(page.locator('.gm-marker[data-gesture]')).toHaveCount(0)
   await attack.getByRole('button', { name: 'Aplicar resultado' }).click()

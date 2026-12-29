@@ -357,7 +357,7 @@ export function AppearanceEditor({ state, sheet, change, east }: {
     id === 'dwarf' && value === 'stubble' ? t('Curta e densa', 'Short and thick') :
     id === 'orc' && value === 'ringlets'
       ? t('Juba selvagem', 'Wild mane')
-      : t(names[value], value.replace('-armor', ' armor'))
+      : t(names[value], value.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('-', ' ').toLowerCase())
   const tabId = useId()
   const [category, setCategory] = useState<Category>('head')
   const titles = {

@@ -673,7 +673,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
   <main className="gm-workspace" data-idle-off={!presentation.settings.idleAnimations || undefined} id="gm" tabIndex={-1} ref={workspace} data-compact={compact || undefined}
     hidden={view !== 'gm'} onKeyDown={(event) => {
     if (event.defaultPrevented || event.altKey || !(event.target instanceof HTMLElement) ||
-      event.target.closest('input,textarea,[role="combobox"],[role="listbox"],[contenteditable="true"],[role="dialog"]')) return
+      event.target.closest('input,textarea,select,[role="combobox"],[role="listbox"],[contenteditable],[role="dialog"]')) return
     const menu = event.target.closest<HTMLDetailsElement>('.gm-toolbar-menu[open], .gm-presentation-settings[open], .gm-environment[open]')
     if (menu && event.key === 'Escape') {
       event.preventDefault()
@@ -1265,8 +1265,13 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
       const spell = selectedHero && id.startsWith('spell-')
       const method=focus?.aura ? 'aura' : focus ? focus.glyph!==undefined?'glyph':'imbue' : spell?'remote':delivery
       if (spell) setDelivery(method)
-      const aim = assistance && (spell && selectedToken && tacticalMap || candidates.some(r => r.token))
-      const target = !aim && last && !id.startsWith('spell-') ? gmMatchingRecipient(candidates,last) : undefined
+      // Only preselect an unambiguous legal weapon target. Keep the map available
+      // on desktop, but don't cover the compact inspector with a redundant picker.
+      const single = assistance && !exceptions && selectedHero && gmIsAttack(option) && !spell &&
+        candidates.length === 1 && candidates[0].token ? candidates[0] : undefined
+      const aim = assistance && !(single && window.matchMedia(gmCompactQuery).matches) &&
+        (spell && selectedToken && tacticalMap || candidates.some(r => r.token))
+      const target = single ?? (!aim && last && !spell ? gmMatchingRecipient(candidates,last) : undefined)
       if (aim) {
         setTargeting(true)
         requestAnimationFrame(focusMap)
@@ -1280,10 +1285,11 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
     if (!selectedCreature || enhanced || pendingAction) return
     if (!option) return
     const opponents = menu && (targetsOpponents(option) || sequence) ? menu.targets(option,source) : undefined
-    const aim = assistance && !option.range?.self && (opponents ?? gmResolutionRecipients(encounter, heroes, selectedCreature.id)).some(r => r.token)
     const draft = opponents
-      ? prepareAttack(selectedCreature,option,aim ? [] : opponents,selectedCreature.lastResolution?.target,sequence)
+      ? prepareAttack(selectedCreature,option,opponents,opponents.some(r => r.token) ? undefined : selectedCreature.lastResolution?.target,sequence)
       : newGmResolution(option,crypto.randomUUID())
+    const aim = assistance && !option.range?.self && !(draft.target && window.matchMedia(gmCompactQuery).matches) &&
+      (opponents ?? gmResolutionRecipients(encounter, heroes, selectedCreature.id)).some(r => r.token)
     edit((current) => patchGmEnemy(current, selectedCreature.id, (enemy) =>
       enemy.pendingResolution ? enemy : { ...enemy, pendingResolution: draft }))
     setTargeting(aim)
@@ -1559,7 +1565,9 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
                   <option key={a.id} value={a.id}>{a.names[english ? 1 : 0]}</option>)}
               </select>
               : <span>{action.names[english ? 1 : 0]}</span>}
-            <span role="status">{t('Clique no alvo', 'Click a target')}</span>
+            <span role="status">{resolvedTargetToken
+              ? t('Alvo · ', 'Target · ') + nameOf(resolvedTargetToken)
+              : t('Clique no alvo', 'Click a target')}</span>
           </>)}
         targetMarkers={cast.preview ? new Set(cast.preview.marks.map(m=>m.id)) : strike && new Set(recipients.flatMap(({ id, type, token }) =>
           token && strike.targets.some(t => t.id === id && t.type === type) ? [token.id] : []))}

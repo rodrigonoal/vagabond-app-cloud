@@ -18,7 +18,7 @@ import { Bookmark, Cloud, FolderOpen, ImagePlus, Info, LibraryBig, LogIn, LogOut
 import { SiteHeader } from './sheet/SiteHeader'
 import { useDialogViewport } from './sheet/dialog-viewport'
 import { gmCompactQuery } from './sheet/gm-compact'
-import { localTable, navigateTo, routeName, routePath, subscribeRoute } from './navigation'
+import { initialLanguage, localTable, navigateTo, routeName, routePath, subscribeRoute } from './navigation'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { noWornClothing } from '@vagabond/domain/gear'
 import { startingPackLoadout } from '@vagabond/domain/gear-actions'
@@ -56,6 +56,10 @@ import { castingEquipmentWarning, Combat, Gear } from './sheet/GearSheet'
 import { CardDrawer } from './sheet/CardDrawer'
 import { SpellDeliveryCalculator } from './sheet/SpellDeliveryCalculator'
 import { PlayGuideTopics } from './sheet/PlayGuideTopics'
+// These pages must remain reachable if the connection drops during play.
+import { About } from './sheet/About'
+import { PlayerGuide } from './sheet/PlayerGuide'
+import { prepareDeliveryDiagrams } from './sheet/DeliveryDiagram'
 import { PlayCapabilityNotes } from './sheet/PlayCapabilityNotes'
 import { catalogForPage, gmLibraryHref, gmLibraryRoute, referenceLabels, referencePages } from './sheet/reference-routes'
 import { CharacterHeader } from './sheet/CharacterHeader'
@@ -105,9 +109,7 @@ const HeroPortraitEditor = lazy(() => import('./cloud/HeroPortraitEditor'))
 const GmWorkspace = lazy(() => import('./sheet/GmWorkspace'))
 const GmLibrary = lazy(() => import('./sheet/GmLibrary'))
 const GmGuide = lazy(() => import('./sheet/GmGuideLibrary'))
-const PlayerGuide = lazy(() => import('./sheet/PlayerGuide').then(({ PlayerGuide }) => ({ default: PlayerGuide })))
 const RulesReference = lazy(() => import('./sheet/RulesReference').then(({ RulesReference }) => ({ default: RulesReference })))
-const About = lazy(() => import('./sheet/About').then(({ About }) => ({ default: About })))
 
 function currentPage() {
   const hash = routeName()
@@ -774,12 +776,7 @@ function ViewHeroSheet({ state, change, stacked, confirmResourceSteps, showLuckR
 }
 
 export default function App() {
-  const [language, setLanguage] = useState<Language>(() => {
-    if (localTable && new URLSearchParams(location.search).get('lang') === 'en') return 'en'
-    if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload') return 'pt'
-    try { return sessionStorage.getItem('vagabond-language') === 'en' ? 'en' : 'pt' }
-    catch { return 'pt' }
-  })
+  const [language, setLanguage] = useState<Language>(initialLanguage)
   const [requestedPage, setPage] = useState(currentPage)
   const [access, setAccess] = useState<AccountAccess>()
   const [cloudCampaign, setCloudCampaign] = useState<CampaignConnection>()
@@ -823,6 +820,9 @@ export default function App() {
   const { state, removed, undo } = editor
   const rulesInput = editor.rulesInput ?? state
   const [mode, setMode] = useState<SheetMode>(() => state.tracking ? 'play' : 'create')
+  useEffect(() => {
+    if (editing && mode === 'play' && !localTable) prepareDeliveryDiagrams()
+  }, [editing, mode])
   const [createBaseline, setCreateBaseline] = useState<Decisions>()
   const [confirmCreation, setConfirmCreation] = useState(false)
   const [creationSaveError, setCreationSaveError] = useState(false)
@@ -933,18 +933,41 @@ export default function App() {
   }, [gm, deskAccess, editing, gmView, gmReference, guide])
   useEffect(() => {
     document.documentElement.lang = english ? 'en' : 'pt-BR'
+    if (localTable && location.search) {
+      const url = new URL(location.href)
+      if (url.searchParams.has('lang') && url.searchParams.get('lang') !== language) {
+        url.searchParams.set('lang', language)
+        history.replaceState(history.state, '', url)
+      }
+    }
     try { sessionStorage.setItem('vagabond-language', english ? 'en' : 'pt') } catch { /* Tab storage can be disabled. */ }
     document.title = `Vagabond Codex · ${title}`
-  }, [english, title])
+  }, [english, language, title])
   useEffect(() => {
     if (previousView.current === page) return
     previousView.current = page
-    if (gmLibraryRoute(page)) return
-    document.getElementById(page)?.focus({ preventScroll: true })
-    const target = document.getElementById(routeName())
-    if (target !== null && target.id !== page) target.scrollIntoView()
-    else window.scrollTo(0, 0)
-  }, [page])
+    if (gmLibraryRoute(page) && !legacyGmGuide) return
+    const id = legacyGmGuide ? 'guia' : page
+    const arrive = (main: HTMLElement) => {
+      main.focus({ preventScroll: true })
+      const target = document.getElementById(routeName())
+      if (target && target !== main) target.scrollIntoView()
+      else window.scrollTo(0, 0)
+    }
+    const main = document.getElementById(id)
+    if (main) return arrive(main)
+    // A cold route can still be loading when the navigation drawer closes.
+    const observer = new MutationObserver(() => {
+      const destination = document.getElementById(id)
+      if (!destination) return
+      observer.disconnect()
+      if (document.activeElement === document.body || document.activeElement?.matches('.masthead-toggle')) {
+        arrive(destination)
+      }
+    })
+    observer.observe(document.getElementById('root')!, { childList: true })
+    return () => observer.disconnect()
+  }, [page, legacyGmGuide])
   const props = { state, sheet: mode === 'create' ? creation : sheet, change: (patch: Partial<Decisions>) => dispatch({ patch }) }
   const canPlay = sheet.ready || state.tracking !== undefined
   const creationChanged = () => createBaseline !== undefined && JSON.stringify(createBaseline) !== JSON.stringify(state)
@@ -1202,9 +1225,9 @@ export default function App() {
     </Suspense>}
     {(guide || guideVisited) && (gm ? <Suspense fallback={null}>
       <GmGuide hidden={!guide} entry={legacyGmGuide ? requestedLibrary?.entry : undefined} />
-    </Suspense> : <Suspense fallback={null}><PlayerGuide hidden={!guide} /></Suspense>)}
+    </Suspense> : <PlayerGuide hidden={!guide} />)}
     {reference && <Suspense fallback={null}><RulesReference catalog={reference} gender={state.gender} /></Suspense>}
-    {about && <Suspense fallback={null}><About title={aboutTitle} /></Suspense>}
+    {about && <About title={aboutTitle} />}
     {deskAccess && (gmView || gmDeskVisited) && <Suspense fallback={<p role="status" className="library-page">{t('Carregando a mesa…', 'Loading the GM table…')}</p>}>
       <GmWorkspace ref={gmWorkspace} key={activeCampaign?.instance ?? 'local'} view={gmView} cloud={activeCampaign}
         account={gm || activeCampaign ? cloudAccount : undefined} onReopenCloud={openCampaign}

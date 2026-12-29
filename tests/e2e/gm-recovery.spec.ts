@@ -99,6 +99,29 @@ test('click, diagonal, undo, reload and explicit recovery of the prior local rev
   await expect.poll(state).toEqual(landed)
 })
 
+test('interrupted box selection ignores a late release and frees the next drag', async ({ page }) => {
+  const { marker, grid, cell, state, grab } = await start(page)
+  const before = await state()
+  const sweep = async (interrupt: boolean) => {
+    const r = (await grid.boundingBox())!
+    await page.keyboard.down('Shift')
+    await page.mouse.move(r.x + 3 * cell, r.y + 4 * cell)
+    await page.mouse.down()
+    await page.mouse.move(r.x + 7 * cell, r.y + 8 * cell, { steps: 4 })
+    if (interrupt) await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    await page.mouse.up()
+    await page.keyboard.up('Shift')
+  }
+  await sweep(true)
+  await expect(marker).toHaveAttribute('aria-pressed', 'false')
+  expect(await state()).toEqual(before)
+  await sweep(false)
+  await expect(marker).toHaveAttribute('aria-pressed', 'true')
+  await grab()
+  await page.mouse.up()
+  await expect(marker).toHaveAttribute('data-x', String(before.x + 1))
+})
+
 test('one touch owns the actor, a second cancels and late release cannot commit', async ({ page }) => {
   const { marker, cell, state } = await start(page)
   const before = await state()

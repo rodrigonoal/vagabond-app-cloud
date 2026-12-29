@@ -15,7 +15,7 @@ import { useAttachments } from './gm-attachments'
 import { acceptsImpact, impactStamp, projectImpact, type CombatMessage } from '@vagabond/domain/gm-combat-effect'
 import { ManualImpact, showImpact } from './GmCombatEffects'
 import { GmRemains } from './GmRemains'
-import { routePath } from '../navigation'
+import { initialLanguage, routePath } from '../navigation'
 import { DiscoveryPins, PublicFinds } from './GmDiscoveries'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
@@ -36,7 +36,7 @@ import { GmFootprintBody } from './GmFootprintBody'
 import { GmMapInspector, GmMapLegend, gmAreaInspectionPoint, gmInspectableAreas, mapItemsAt, useGmMapInspection, useGmSemanticName } from './GmMapInspector'
 import { GmHexLines } from './GmHexLines'
 import { markerIcons, initials } from './gm-marker-icons'
-import { translate, useLanguage, useT } from './language'
+import { LanguageContext, translate, useLanguage, useT } from './language'
 import { ThemeToggle } from './ThemeToggle'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { groundNames, groundStyle } from './gm-environment'
@@ -714,7 +714,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
 
 export default function GmPresentation({ id }: { id: string }) {
   const { scene, drawing, live } = usePublicScene(id)
-  const language = useLanguage()
+  const [language] = useState(initialLanguage)
   const resolvedLanguage = scene?.language ?? language
   const t = translate(resolvedLanguage)
   const [zoom, setZoom] = useState(1)
@@ -722,6 +722,7 @@ export default function GmPresentation({ id }: { id: string }) {
   const [fullScreenIssue, setFullScreenIssue] = useState(false)
   const root = useRef<HTMLElement>(null)
   useEffect(() => {
+    document.documentElement.lang = resolvedLanguage === 'en' ? 'en' : 'pt-BR'
     document.title = resolvedLanguage === 'en' ? 'Player map · Vagabond Codex' : 'Mesa para jogadores · Vagabond Codex'
   }, [resolvedLanguage])
   const fullScreen = async () => {
@@ -731,7 +732,8 @@ export default function GmPresentation({ id }: { id: string }) {
       setFullScreenIssue(false)
     } catch { setFullScreenIssue(true) }
   }
-  return <main className="gm-presentation" ref={root} lang={resolvedLanguage === 'en' ? 'en' : 'pt-BR'}>
+  return <LanguageContext.Provider value={resolvedLanguage}>
+  <main className="gm-presentation" ref={root} lang={resolvedLanguage === 'en' ? 'en' : 'pt-BR'}>
     <h1 className="sr-only">{t('Mesa para jogadores', 'Player map')}</h1>
     {scene && <PublicMap scene={scene} drawing={drawing} zoom={zoom} centerRequest={centerRequest} />}
     {!scene && <p className="gm-public-empty" role="status">{t('Aguardando o mapa da Mesa do Mestre…', 'Waiting for the GM map…')}</p>}
@@ -759,4 +761,5 @@ export default function GmPresentation({ id }: { id: string }) {
         <Maximize size={18} aria-hidden="true" /></button>
     </div>
   </main>
+  </LanguageContext.Provider>
 }

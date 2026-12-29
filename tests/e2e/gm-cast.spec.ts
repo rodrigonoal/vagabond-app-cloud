@@ -5,6 +5,96 @@ import {savedGmTable} from './gm-workspace-navigation'
 import {stage} from './gm-native'
 
 if(process.env.GM_RECORD) test.use({video:{mode:'on',size:{width:1366,height:768}}})
+test('a mistyped roll remains editable and only the corrected hit is applied on a laptop', async ({page}) => {
+  const {table, encounter} = castFixture()
+  encounter.enemies[0].hp = encounter.enemies[0].maxHp = 12
+  await page.setViewportSize({width:1280,height:720})
+  await page.goto('/mesa-local/sobre')
+  await page.evaluate(([key,save]) => localStorage.setItem(key,save), [gmStorageKey,gmBackup(table)])
+  await page.goto('/mesa-local/gm')
+  const marker = (id:number) => page.locator(`.gm-grid button[data-token="${id}"]`)
+  await marker(1).click()
+  const dice = page.locator('.quick-dice-launcher')
+  const header = page.locator('.masthead')
+  expect((await dice.boundingBox())!.y).toBeLessThan((await header.boundingBox())!.height)
+  await dice.click()
+  await expect(page.locator('.quick-dice-panel')).toBeInViewport({ratio:1})
+  await page.keyboard.press('Escape')
+  await expect(dice).toBeFocused()
+  await page.locator('.gm-primary-actions').getByText('Conjurar').click()
+  await page.locator('.gm-spell-list').getByText('Relâmpago').click()
+  await marker(2).click()
+  const strip = page.locator('.gm-cast')
+  await strip.locator('[data-result=pass]').click()
+  const steps = strip.locator('.gm-cast-step button')
+  expect((await steps.last().boundingBox())!.width).toBeGreaterThanOrEqual(36)
+  expect((await strip.locator('[data-result=pass]').boundingBox())!.height).toBeGreaterThanOrEqual(40)
+  expect((await strip.locator('[data-mode=damage]').boundingBox())!.width).toBeGreaterThanOrEqual(64)
+  const damage = strip.getByLabel('Dano',{exact:true})
+  for (const value of ['1.5','-1','10001']) {
+    await damage.fill(value)
+    await damage.press('Enter')
+    await expect(damage).toBeFocused()
+    await expect(damage).toHaveAttribute('aria-invalid','true')
+    await expect(strip.getByRole('alert')).toContainText('inteiro')
+    expect((await savedGmTable(page))!.sessions[0].encounters[0].enemies[0].hp).toBe(12)
+  }
+  await damage.fill('5')
+  await expect(strip.getByRole('alert')).toHaveCount(0)
+  await expect(strip.locator('[data-confirm]')).toBeInViewport({ratio:1})
+  await damage.press('Enter')
+  await expect(strip).toHaveCount(0)
+  await expect.poll(async () => (await savedGmTable(page))!.sessions[0].encounters[0].enemies[0].hp).toBe(7)
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+})
+
+test.describe('Phone targeting', () => {
+  test.use({ hasTouch: true })
+  for (const [width, height] of [[360,740], [740,360]]) {
+    test(`keeps the target tappable during a hit at ${width} × ${height}`, async ({page}) => {
+      const {table, encounter} = castFixture()
+      encounter.enemies[0].hp = encounter.enemies[0].maxHp = 12
+      await page.setViewportSize({width,height})
+      await page.addInitScript(([key,data]) => localStorage.setItem(key,data), [gmStorageKey,gmBackup(table)])
+      await page.goto('/mesa-local/gm')
+      await page.locator('.gm-grid button[data-token="1"]').tap()
+      await page.locator('.gm-primary-actions').getByText('Conjurar').tap()
+      await page.locator('.gm-spell-list').getByText('Relâmpago').tap()
+      const map = page.locator('.gm-map-scroll')
+      const target = page.locator('.gm-grid button[data-token="2"]')
+      await target.tap()
+      const strip = page.locator('.gm-cast')
+      const buttons = await strip.locator('button').evaluateAll(nodes => nodes.map(node => {
+        const {width, height} = node.getBoundingClientRect()
+        return Math.min(width, height)
+      }))
+      expect(Math.min(...buttons)).toBeGreaterThanOrEqual(44)
+      await strip.locator('[data-result=pass]').tap()
+      await strip.getByLabel('Dano',{exact:true}).fill('5')
+      expect((await map.boundingBox())!.height).toBeGreaterThan(150)
+      await expect(target).toBeInViewport()
+      await strip.locator('[data-confirm]').tap()
+      await expect(strip).toHaveCount(0)
+      await expect.poll(async () => (await savedGmTable(page))!.sessions[0].encounters[0].enemies[0].hp).toBe(7)
+      expect(await page.evaluate(() => scrollY)).toBe(0)
+
+      await page.locator('.gm-grid button[data-token="1"]').tap()
+      await page.locator('.gm-primary-actions').getByText('Atacar').tap()
+      const attack = page.locator('.gm-strike')
+      const targetField = attack.getByLabel('Adicionar alvo')
+      await expect(targetField).toHaveValue('creature-4')
+      const picker = (await targetField.boundingBox())!
+      const remove = (await attack.locator('.gm-strike-remove').boundingBox())!
+      expect(picker.height).toBeGreaterThanOrEqual(44)
+      expect(remove.width).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(picker.y - remove.y)).toBeLessThan(1)
+      await expect(attack.getByRole('button',{name:'Confirmar ataque'})).toBeInViewport({ratio:1})
+      await attack.getByRole('button',{name:'Cancelar',exact:true}).tap()
+      await expect(attack).toHaveCount(0)
+    })
+  }
+})
+
 test('GM picks targets, prepares a weapon, releases and ends focus',async({page,context},info)=>{
   test.setTimeout(90000)
   const {table,hero,encounter}=castFixture()
@@ -78,7 +168,10 @@ test('GM picks targets, prepares a weapon, releases and ends focus',async({page,
   const [players]=await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).first().click()])
   await players.setViewportSize({width:1060,height:840})
   const instances=async(view:typeof page)=>Number(await stage(view).getAttribute('data-spell-instances'))
-  for(const view of [page,players]) await expect.poll(()=>instances(view),{message:view.url()}).toBeGreaterThan(0)
+  for(const view of [page,players]) {
+    await expect(stage(view)).toBeVisible({timeout:30000})
+    await expect.poll(()=>instances(view),{message:view.url()}).toBeGreaterThan(0)
+  }
   await marker(1).click()
   await expect(active).toContainText('Aura · Combustão')
   await page.screenshot({path:info.outputPath('aura-active.png'),animations:'disabled'})

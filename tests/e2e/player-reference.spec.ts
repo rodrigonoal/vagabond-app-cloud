@@ -120,8 +120,21 @@ test('mantém escolhas manuais e sorteia um exemplo de Foco nos dois idiomas', a
 test('rola Draconato na tabela d24 e sorteia a Resistência separadamente', async ({ page }) => {
     await page.goto('/')
     const index = ancestryCatalog.findIndex(({ id }) => id === 'draken')
-    await setDice(page, [6, 8], [Math.floor(index / 8) * 2 + 1, index % 8 + 1])
-    await page.getByRole('button', { name: 'Rolar d24 · Ancestralidade' }).click()
+    const roll = page.getByRole('button', { name: 'Rolar d24 · Ancestralidade' })
+    // Install both dice at the click, after the initial render and any random
+    // values it consumes. The ancestry table uses a d6 pair and a d8.
+    await roll.evaluate((button, index) => {
+        button.addEventListener('click', () => {
+            const original = Math.random
+            const dice = [(Math.floor(index / 8) * 2 + .5) / 6, (index % 8 + .5) / 8]
+            Math.random = () => {
+                const value = dice.shift()!
+                if (!dice.length) Math.random = original
+                return value
+            }
+        }, { once: true })
+    }, index)
+    await roll.click()
     await expect(catalogTrigger(page, 'ancestry')).toHaveText('Draconato')
     const element = page.getByRole('combobox', { name: 'Elemento dracônico' })
     await expectChoice(element, '')

@@ -17,6 +17,11 @@ input:is([type='checkbox'], [type='radio'], [type='button'], [type='submit'], [t
   cursor: pointer;
 }
 input, textarea { width: 100%; min-width: 0; }
+input[type='number'], output, .quantity-stepper { font-variant-numeric: tabular-nums; }
+:is(.field, .quantity-stepper, .gm-cast) input[aria-invalid='true'] {
+  border-color: var(--error);
+  box-shadow: inset 0 -2px var(--error);
+}
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 button:disabled { cursor: not-allowed; }
 a { color: inherit; text-underline-offset: .18em; }
