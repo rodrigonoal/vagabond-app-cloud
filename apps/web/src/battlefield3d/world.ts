@@ -51,6 +51,7 @@ export class World3D {
   private low = false
   private listening = false
   private resumeTimer = 0
+  private charged = false
   private continuous = false
   private readonly backdropColor = new THREE.Color('rgb(' + landscapeEdge + ')')
   private lastCamPose = ''
@@ -73,7 +74,7 @@ export class World3D {
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
     this.composition.group.add(this.spells.mesh)
     this.composition.effects.stateMark = mark => {
-      if (this.scene) this.spells.mark(this.scene, mark)
+      if (this.scene) this.spells.mark(this.scene, mark, options.motion && !this.reduced.matches)
     }
     this.composition.effects.spatialSpell = (cast, age) => {
       if (this.scene) this.spells.draw(this.scene, cast, age)
@@ -175,6 +176,7 @@ export class World3D {
   }
 
   sync(scene: BattlefieldScene) {
+    this.charged = [...scene.appearances.values()].some(look => look.breathReady)
     const previous = this.scene
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
@@ -421,7 +423,7 @@ export class World3D {
       if (this.movement.moving) this.canvas.dataset.moving = [...offsets.keys()].join(',')
       else if (this.canvas.dataset.moving) delete this.canvas.dataset.moving
       this.canvas.dataset.draws = String(++this.draws)
-      this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && this.terrain.hasWater)
+      this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && (this.terrain.hasWater || this.charged && options.quality !== 'off'))
       if (this.continuous) this.invalidate()
     } catch (error) {
       this.failed(error)

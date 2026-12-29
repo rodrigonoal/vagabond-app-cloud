@@ -703,7 +703,7 @@ export class Spells3D {
     return visible
   }
 
-  private vapor(cast:SpellCast,at:THREE.Vector3,width:number,height:number,hue:number,time:number,opacity:number) {
+  private vapor(cast:Pick<SpellCast, 'spell' | 'visual'>,at:THREE.Vector3,width:number,height:number,hue:number,time:number,opacity:number) {
     if(this.mist.count>=this.mist.instanceMatrix.count || opacity<=0 || width<.001) return
     const index=this.mist.count++
     const kind=cast.spell==='shade'?2:cast.spell==='fog'?3:cast.spell==='gas'?4:
@@ -1683,9 +1683,23 @@ export class Spells3D {
     this.shape(center, .036, 0xfff9dd, alpha)
   }
 
-  mark(scene: BattlefieldScene, mark: StateMark) {
+  mark(scene: BattlefieldScene, mark: StateMark, motion: boolean) {
     const center = socket(scene, mark.at, mark.foot, this.head)
     const radius = mark.size * .46
+    if (mark.kind === 'breath') {
+      const phase = motion ? ((performance.timeOrigin + performance.now() + mark.id * 571) % 1900) / 1060 : .46
+      for (let i = 0; i < 3; i++) {
+        const age = phase - i * .12
+        if (age <= 0 || age >= 1) continue
+        this.tip.copy(center)
+        this.tip.x += (mark.side ?? 1) * (.04 + .22 * age + .028 * Math.sin(age * 8))
+        this.tip.y += .24 * age * age
+        this.tip.z -= .24 * age * age * scene.pitch
+        this.vapor({spell:'fog',visual:'wind'}, this.tip, .09 + .09 * age, .13 + .14 * age, i, age * 2, .78 * Math.sin(age * Math.PI))
+      }
+      return
+    }
+    if (mark.kind === 'rage') return this.ring(center, .36, palettes.slash, .76, false, 0, 1, 24)
     if (mark.aura) {
       const palette = palettes[mark.aura.tone]
       const spin = mark.id * 2.4
@@ -1708,7 +1722,7 @@ export class Spells3D {
       this.ring(center, radius * .68, palette, .82, false, 0, 1, 4)
       return
     }
-    const palette = mark.kind === 'frostburn' ? palettes.cold : mark.kind === 'rage' ? palettes.slash : palettes.burn
+    const palette = mark.kind === 'frostburn' ? palettes.cold : palettes.burn
     for (let index = -1; index <= 1; index++) {
       this.tip.set(index * radius * .52, radius * (index ? .7 : 1.4), 0).add(center)
       this.shape(center, .047, palette[index ? 0 : 1], .88, this.tip)

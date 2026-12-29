@@ -781,7 +781,6 @@ export class Composition3D {
     if (trips.length) this.actors.walk(this.board, this.pieces, trips, tempo(this.board))
     const wakes = this.wakes.update(scene)
     const active = this.effects.update()
-    this.actors.end(this.pieces)
     for (let i = 0; i < this.dynamicCards.length; i++) {
       const card=this.dynamicCards[i]
       const sprite=card.sprite

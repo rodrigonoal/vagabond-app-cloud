@@ -14,7 +14,7 @@ import { GmSpellPreview } from './GmSpellPreview'
 import { spellPreviewMode } from '../battlefield/view-options'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
-import { activeAuras, barbarianRage, gmPortraitPose, hexedTokens } from '@vagabond/domain/gm-visual-status'
+import { activeAuras, barbarianRage, gmPortraitPose, hexStatuses } from '@vagabond/domain/gm-visual-status'
 import { currentGrapple, actorAttachments } from '@vagabond/domain/gm-grapple'
 import { useAttachments } from './gm-attachments'
 import { Toast } from './Toast'
@@ -398,7 +398,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [actors, encounter.columns, diorama, active?.id, visualTokens])
   const floorArt = useMemo(() => floor(encounter.columns, encounter.rows, !!surroundings, !!encounter.underlay),
     [floor, encounter.columns, encounter.rows, surroundings, encounter.underlay])
-  const hexed = useMemo(() => hexedTokens(encounter, heroes), [encounter, heroes])
+  const {targets: hexed, casters: hexCasters} = useMemo(() => hexStatuses(encounter, heroes), [encounter, heroes])
   const attachments = useMemo(() => {
     const links = actorAttachments(encounter, heroes)
     for (const token of encounter.tokens) if (links.has(token.id) && !token.heroId && !mapProfiles.get(token.id) && !npcPortraits?.has(token.id) && !encounter.enemies.find(e=>e.id===token.enemyId)?.civilian) links.delete(token.id)
@@ -439,13 +439,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         focus:visibleState ? hero?.mapMagic?.focus : undefined,
         auras:hero && visibleState && (!previewOnly || token.publication?.showEffects!==false) ? activeAuras(token) : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
+        hexCaster: !form && !previewOnly && hexCasters.has(token.id),
+        breathReady: !form && !previewOnly && hero?.hp !== 0 && !states.includes('invisible') &&
+          hero?.combat?.sprite?.ancestry === 'draken' && hero.combat.breathPrepared,
         rage: !form && !!hero && !remains && barbarianRage(hero, hero.conditions) && (!previewOnly ||
           token.publication?.visible !== false && !hero.conditions.includes('invisible') &&
           !concealedCells?.some(cell => cell.x === token.x && cell.y === token.y)), east: mirrored,
         facing: held || gripFacing.has(token.id) ? mirrored ? 'east' : 'west' : hex ? undefined : gmTokenFacing(token) })
     }
     return map
-  }, [native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions])
+  }, [native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters])
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   function linked({ heroId, enemyId }: MarkerDraft) {
     return heroId === undefined ? enemyId === undefined ? undefined : enemiesById.get(enemyId) : heroesById.get(heroId)

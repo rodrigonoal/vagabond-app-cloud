@@ -13,6 +13,8 @@ export type Appearance = {
   carry?: 'front' | 'grapple'
   attachment?: PublicToken['attachment']
   rage?: boolean
+  hexCaster?: boolean
+  breathReady?: boolean
   airborne?: boolean
   health?: number | null
   sprite?: PublicToken['sprite']

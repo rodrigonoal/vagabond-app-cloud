@@ -113,6 +113,10 @@ test('Rage stays visible on a copper Draken with GM labels off and respects priv
   const mirror=player.locator('.gm-public-map [data-token="1"]')
   const views = [page, player]
   for (const view of views) await expect(view.locator('.gm-grid canvas[data-battlefield=ready]')).toHaveAttribute('data-actor-ids', /(^|,)1(,|$)/)
+  // Copper scales change the red pixel count when the head lifts. Compare
+  // both snapshots at rest, leaving gesture playback enabled for the attack.
+  await Promise.all(views.map(view => view.emulateMedia({reducedMotion:'reduce'})))
+  for (const marker of [actor, mirror]) await expect(marker).not.toHaveAttribute('data-idle-pose', /.+/)
   const resting=await redPixels(actor)
   const visible=await redPixels(mirror)
   await button('Entrar em Fúria').click()
@@ -121,6 +125,7 @@ test('Rage stays visible on a copper Draken with GM labels off and respects priv
   await expect(page.locator('.gm-inspector-identity .gm-rage')).toBeVisible()
   await expect(page.locator('[data-participant="hero-1"] .gm-rage')).toBeVisible()
   expect(await redPixels(mirror)).toBeLessThanOrEqual(visible + 5)
+  await Promise.all(views.map(view => view.emulateMedia({reducedMotion:'no-preference'})))
   const inspector=page.getByRole('region',{name:'Participante selecionado'})
   await selectChoice(inspector.getByLabel('Ação para consultar'),'weapon-0')
   const form=inspector.locator('.gm-strike')

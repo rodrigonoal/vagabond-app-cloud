@@ -12,7 +12,7 @@ import { publicDiscoveries } from './gm-discovery-state'
 import type { GmPublicDiscovery } from './gm-discovery-state'
 import { statusRules } from '@vagabond/rulebook/status'
 import { isScenery } from './gm-scenery'
-import { activeAuras, auraTones, barbarianRage, gmHarpyFlight, gmPortraitPose, hexedTokens, type ActiveAura } from './gm-visual-status'
+import { activeAuras, auraTones, barbarianRage, gmHarpyFlight, gmPortraitPose, hexStatuses, type ActiveAura } from './gm-visual-status'
 import { gmBackdrop, gmLimits, gmSurfaces, defaultGmGrid, gmMarkerIsPublic, gmOverlayTools, gmTerrainTypes, gmMapRoles } from './gm-table'
 import type { GmAreaGeometry, GmClock, GmCondition, GmEncounter, GmHero, GmOverlay, GmTimedEffect, GmToken } from './gm-table'
 import type { GmPoint } from './gm-grid'
@@ -50,6 +50,8 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
   auras?: ActiveAura[]
   frostburn?: true
   rage?: true
+  hexCaster?: true
+  breathReady?: true
   attachment?: ActorAttachment
   kind: 'hero' | 'object' | 'marker'
   hovering?: true
@@ -146,7 +148,7 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
   const heroById = new Map(heroes.map((hero) => [hero.id, hero]))
   const creatureById = new Map(encounter.enemies.map((creature) => [creature.id, creature]))
   const disclosed = (t: GmToken) => gmMarkerIsPublic(t) && t.publication?.showEffects !== false && t.publication?.showConditions !== false
-  const hexed = settings.conditions && hexedTokens(encounter, heroes, disclosed)
+  const hexed = settings.conditions && hexStatuses(encounter, heroes, disclosed)
   const marks = new Set(encounter.tokens.flatMap(owner => {
     const hero = owner.heroId && heroById.get(owner.heroId)
     return hero && !hero.archived && !hero.conditions.includes('invisible') && owner.markedEnemy && disclosed(owner) &&
@@ -175,6 +177,10 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
     const profile = form ?? creature
     const auras = hero && current !== 0 && settings.combatEffects && conditions && !conditions.includes('invisible') &&
       publication?.showEffects !== false && disclosed(token) && activeAuras(token)
+    // Publish only the appearance. Preparing a breath is private unless the
+    // GM explicitly shares the hero's conditions as well as their effects.
+    const cues = hero && !form && current !== 0 && settings.conditions && settings.combatEffects &&
+      disclosed(token) && !hero.conditions.includes('invisible')
     const lights = activeLights(token.lights, hero?.combat?.heldLights)
     const hands = settings.background && !encounter.underlay && encounter.grid?.mode !== 'hex' && litHands(lights,hero?.combat?.sprite)
     const sprite = remains ? undefined : creature?.civilian ? {portrait:gmPortraitPose(civilianPortrait(creature.civilian),token.movementMode)} : profile?.profileId && gmReferenceProfileById.has(profile.profileId)
@@ -225,12 +231,15 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
       ...(name && { name }),
       ...(auras && {auras}),
       ...(settings.combatEffects && conditions && !conditions.includes('invisible') && disclosed(token) && creature && marks.has(creature.id) && {marked:true as const}),
-      ...(!remains && hexed && hexed.has(token.id) && disclosed(token) && gmMarkerSharesConditions(token) && !participant?.conditions.includes('invisible') && { hexed: true as const }),
+      ...(!remains && hexed && hexed.targets.has(token.id) && disclosed(token) && gmMarkerSharesConditions(token) && !participant?.conditions.includes('invisible') && { hexed: true as const }),
       ...(conditions && !conditions.includes('invisible') && publication?.showEffects!==false && creature?.hp && (creature.winter?.darkness||creature.winter?.ink)
         ? {shroud:creature.winter.darkness?'darkness' as const:'ink' as const}:{}),
       ...(conditions?.includes('burning') && !conditions.includes('invisible') && publication?.showEffects !== false && participant?.effects?.some(e=>e.frostburn) && {frostburn:true as const}),
       ...(conditions && !conditions.includes('invisible') && publication?.showEffects !== false && participant?.effects?.some(e=>e.wardCaster) && {warded:true as const}),
-      ...(conditions && { conditions, ...(!form && barbarianRage(hero, conditions) && { rage: true as const }) }),
+      ...(conditions && { conditions }),
+      ...(cues && barbarianRage(hero, hero!.conditions) && { rage: true as const }),
+      ...(cues && hexed && hexed.casters.has(token.id) && { hexCaster: true as const }),
+      ...(cues && conditions && hero?.combat?.breathPrepared && hero.combat.sprite?.ancestry === 'draken' && { breathReady: true as const }),
       ...(!remains && effects?.length && { effects }),
       ...(!remains && health && { health }),
     }]
@@ -429,7 +438,13 @@ function validPublicTokens(tokens: unknown, partial = false): tokens is PublicTo
         token.auras.length<=gmLimits.counters && token.auras.every(aura=>record(aura) && auraTones.some(tone=>tone===aura.tone) &&
           nonNegativeInteger(aura.radius) && aura.radius>=2 && aura.radius<=101)) &&
       (token.marked === undefined || token.marked === true && !token.remains && token.kind === 'marker') &&
-      (token.rage === undefined || token.rage === true && token.kind === 'hero' && Array.isArray(token.conditions) && token.conditions.includes('berserk')) &&
+      (token.rage === undefined || token.rage === true && token.kind === 'hero' && (token.conditions === undefined ||
+        Array.isArray(token.conditions) && token.conditions.includes('berserk') && !token.conditions.includes('invisible'))) &&
+      (token.hexCaster === undefined || token.hexCaster === true && token.kind === 'hero' && !token.remains &&
+        !(Array.isArray(token.conditions) && token.conditions.includes('invisible'))) &&
+      (token.breathReady === undefined || token.breathReady === true && token.kind === 'hero' && !token.remains &&
+        Array.isArray(token.conditions) && !token.conditions.includes('invisible') && record(token.sprite) &&
+        record(token.sprite.portrait) && token.sprite.portrait.ancestry === 'draken') &&
       (token.hexed === undefined || token.hexed === true && token.kind === 'marker' && !token.remains) &&
       (token.attachment === undefined || record(token.attachment) && (token.attachment.pose === 'two-handed' || token.attachment.pose === 'grapple' || token.attachment.pose === 'reach') &&
         nonNegativeInteger(token.attachment.parent) && token.attachment.parent !== token.id && !!token.sprite && token.kind !== 'object') &&

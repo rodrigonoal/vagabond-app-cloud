@@ -63,7 +63,7 @@ type Animation = {
   ids: number[]
 }
 type Kind = CombatEffect['damageType']
-export type StateMark = { id: number; kind: 'burn' | 'frostburn' | 'ward' | 'focus' | 'rage' | 'hunter' | 'hex' | 'aura'; spell?: SpellVisual; aura?:ActiveAura; at: Point; foot: number; size: number }
+export type StateMark = { id: number; kind: 'burn' | 'frostburn' | 'ward' | 'focus' | 'rage' | 'hunter' | 'hex' | 'aura' | 'breath'; side?: number; spell?: SpellVisual; aura?:ActiveAura; at: Point; foot: number; size: number }
 
 export class Effects {
   paused = ''
@@ -133,7 +133,7 @@ export class Effects {
       tips?.[0] ?? { x: x + width * socket.x, y: y + height * socket.y }
     const box = actorBounds.get(this.board)?.get(id)
     const ink = box?.ink
-    const left = box && ink ? x+ink.x-box.x : x
+    const left = box && ink ? sprite.x - box.width / 2 + ink.x - box.x : x
     const top = box && ink ? y+ink.y-box.y : y
     const span = ink?.width ?? width, tall = ink?.height ?? height
     const chest = { x: left + span*.5, y: top + tall*(span > tall*1.5 ? .6 : .56) }
@@ -177,6 +177,7 @@ export class Effects {
       if (look.marked) add('hunter')
       if (look.hexed) add('hex')
       if (look.rage) add('rage')
+      if (look.breathReady) add('breath')
       for (const spell of look.focus ?? []) add('focus', spell)
       for (const aura of look.auras ?? []) add('aura', undefined, aura)
     }
@@ -498,10 +499,12 @@ export class Effects {
     const now = performance.now()
     this.accents.clear()
     for (const [id, until] of this.contacts) if (until <= now || !this.scene?.appearances.has(id)) this.contacts.delete(id)
+    if (this.jobs.length) this.advance(now)
+    this.actors.end(this.pieces)
     if (options.quality !== 'off') for (const [id, marks] of this.marks) {
       const body = this.pose(id, 'magic')
       if (!body?.sprite.visible) continue
-      const side = this.scene?.appearances.get(id)?.east ? 1 : -1
+      const side = (this.scene?.appearances.get(id)?.east ? 1 : -1) * Math.sign(body.sprite.scale.x)
       let index = 0
       for (const mark of marks) {
         mark.foot = body.foot
@@ -509,7 +512,17 @@ export class Effects {
         mark.at.x = body.chest.x + side * body.span * (mark.kind === 'focus' ? -.46 : .38)
         mark.at.y = mark.kind === 'focus' ? body.chest.y - body.height * .19 + index++ * mark.size * .57 :
           mark.kind === 'ward' ? body.chest.y : body.foot - body.height * .24
-        if (mark.kind === 'focus' || mark.kind === 'ward') {
+        if (mark.kind === 'breath') {
+          const sprite = body.sprite, width = sprite.texture.width
+          const nose = this.actors.snout(id, width)
+          if (nose === undefined) continue
+          mark.side = side
+          mark.at.x = sprite.x + (nose % width + .5 - width / 2) * sprite.scale.x
+          mark.at.y = sprite.y + (Math.floor(nose / width) + .5 - sprite.anchor.y * sprite.texture.height) * sprite.scale.y
+        } else if (mark.kind === 'rage') {
+          mark.at.x = body.sprite.x
+          mark.at.y = mark.foot = body.foot - .38 * (this.scene?.pitch ?? 1)
+        } else if (mark.kind === 'focus' || mark.kind === 'ward') {
           mark.at.x = body.sprite.x + (mark.kind === 'focus' ? side * (.31 + .17 * (index-1)) : 0)
           mark.at.y = mark.foot = body.foot
         } else if (mark.kind === 'aura') {
@@ -522,7 +535,10 @@ export class Effects {
         this.stateMark?.(mark)
       }
     }
-    if (!this.jobs.length) return false
+    return !!this.jobs.length
+  }
+
+  private advance(now: number) {
     this.used = 0
     this.jobs = this.jobs.filter((job) => {
       const age = (now - job.start) / job.scale
@@ -538,7 +554,7 @@ export class Effects {
       this.pool[i].visible = false
       this.pool[i].texture = SpriteFrame.white
     }
-    return !!this.jobs.length
+
   }
 
   destroy() {

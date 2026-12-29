@@ -4,6 +4,7 @@ import { wingPose } from './wing-poses'
 
 export interface Anatomy {
   waist?: number
+  snout?: number
   eyes: number[]
   wings?: Uint8Array
   gear?: Uint8Array
@@ -32,6 +33,7 @@ export function watchAnatomy(b: Brush, width: number, height: number, east: bool
       b.index?.(i)
     },
     pose(p) {
+      anatomy.snout = pixel(p.face.noseX - 6, p.face.noseY)
       anatomy.waist = b.rise + Math.round(p.anatomy.shoulderY * 0.43 + p.foot * 0.57)
       b.pose?.(p)
     },
