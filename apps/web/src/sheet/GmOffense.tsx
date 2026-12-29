@@ -275,6 +275,11 @@ export function GmOffense({
   const noRoll = s.manual || restore || missile
   const attacking = attack && s.targets.length > 0
   const chosen = attacking && !multiple ? s.targets[0] : undefined
+  const removeTarget = (item: StrikeTarget) => {
+    const label = t('Remover ', 'Remove ') + item.name
+    return <button type="button" className="gm-button gm-strike-remove" aria-label={label} title={label}
+      onClick={() => set({ targets: s.targets.filter((row) => row !== item) })}>×</button>
+  }
   const showAdjustments = !attack || (attacking && !!s.outcome && s.outcome !== 'fail')
   const showDamage = showAdjustments && !s.resourcesOnly && (spell ? !!review?.deals : !!(review?.deals ?? true) || !player)
   const raise = spell === 'raise'
@@ -322,9 +327,7 @@ export function GmOffense({
       <div className="gm-strike-title">
         <strong>{kind}</strong>
         {spell && review && (
-          <strong>
-            Mana {hero?.mana ?? '—'} → {(hero?.mana ?? 0) - review.cost}
-          </strong>
+          <strong>Mana {hero?.mana ?? '—'} → {(hero?.mana ?? 0) - review.cost} · {t('Custo', 'Cost')} {review.mana}</strong>
         )}
         {review?.release && <span>{review.release.hand==='left'?t('Mão esquerda','Left hand'):t('Mão direita','Right hand')}
           {review.release.recall==='automatic'?t(' · Retorna',' · Returns'):review.release.recall==='willed'?
@@ -486,6 +489,7 @@ export function GmOffense({
             ))}
           </select>
         </label>
+        {chosen && removeTarget(chosen)}
         <button type="button" className="gm-button" aria-pressed={picking} onClick={pick}>
           {picking ? t('Parar', 'Stop') : t('No mapa', 'On map')}
         </button>
@@ -680,7 +684,6 @@ export function GmOffense({
           )}
           {spell && (
             <div className="gm-strike-line">
-              <strong>{t('Custo em Mana', 'Mana cost')}: {review?.mana ?? '—'}</strong>
               {(review?.canSurge || s.arcaneSurge) && <label><input type="checkbox" checked={!!s.arcaneSurge}
                 onChange={event => set({arcaneSurge:event.currentTarget.checked,mana:undefined})}/>
                 {t('Surto Arcano','Arcane Surge')}</label>}
@@ -705,19 +708,12 @@ export function GmOffense({
         const diff = row?.hp != null && row.next != null ? row.next - row.hp : undefined
         return (
           <section key={key} className="gm-strike-row">
-            <div className="gm-strike-title">
-              <strong>{r.name}</strong>
+            {(!chosen || row && !row.unresolved) && <div className="gm-strike-title">
+              {!chosen && <strong>{r.name}</strong>}
               <span>{row && !row.unresolved && (restore ? t('Cura', 'Healing')
                 : spell && !review?.deals && row.result === 'contact' ? t('Efeito', 'Effect') : feedback[row.result][side])}</span>
-              <button
-                type="button"
-                className="text-button"
-                aria-label={t('Remover ', 'Remove ') + r.name}
-                onClick={() => set({ targets: s.targets.filter((item) => item !== r) })}
-              >
-                ×
-              </button>
-            </div>
+              {!chosen && removeTarget(r)}
+            </div>}
             {arms.length>0 && player && (attack || showDamage) && <label>{t('Mirar','Aim')}
               <select value={r.arm ?? ''} onChange={event=>patch({arm:Number(event.target.value)||undefined})}>
                 <option value="">{t('Corpo','Body')}</option>
@@ -843,7 +839,7 @@ export function GmOffense({
                 )}
               </>
             )}
-            <div className="gm-strike-title">
+            {(showAdjustments || !attack || (row && !row.unresolved)) && <div className="gm-strike-title">
               {showAdjustments && !raise && (
                 <details>
                   <summary>{t('Ajustar alvo', 'Adjust target')}</summary>
@@ -959,14 +955,13 @@ export function GmOffense({
                     review.bodies.enemies.find(enemy=>enemy.id===monster.id)?.hp
                   : diff != null && (diff !== 0 || showDamage) && t('PV ', 'HP ') + row.hp + ' → ' + row.next + ' (' + signed(diff) + ')'}
               </output>
-            </div>
+            </div>}
           </section>
         )
       })}
       {spell && review && (
         <small>
-          {info ? info[lang === 'en' ? 'original' : 'name'] : spell} · {review.mana} Mana · {hero?.mana ?? '—'} →{' '}
-          {(hero?.mana ?? 0) - review.cost}
+          {info ? info[lang === 'en' ? 'original' : 'name'] : spell}
           {review.tap ? ' + ' + review.tap + t(' PV', ' HP') : ''}
           {!!review.recovered && t(' · Cura do conjurador +', ' · Caster healing +') + review.recovered}
           {!!review.refund && t(' · Reembolso ', ' · Refund ') + review.refund}
