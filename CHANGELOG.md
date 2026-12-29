@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.4.7 — Fighter
+### Fixed
+- track moving recipients and cover the full silhouette during form changes
+- preserve contact across missed frames and clarify short steps
+- time recoil to confirmed loss and animate resolved breath cones and form swaps
+- reconcile Rage, active Hex and prepared breath on rendered actors
+- flush the complete actor batch and restore independent idle frames
+### Performance
+- reuse idle shadows and batch layout reads during selection and movement
+
 ## v1.4.6 — Fighter
 ### Fixed
 - enlarge combat controls and keep phone confirmation visible
