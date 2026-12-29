@@ -6,6 +6,12 @@ Os relatórios [oeste](refinement/catalog/west.json) e [leste](refinement/catalo
 
 Use [a comparação de cabeças](span/heads.png), [a Mesa](span/diorama-gm.png) e [a apresentação](span/diorama-audience.png) para conferir o enquadramento. A Harpia em voo usa a largura nativa de 120 px. O recorte central histórico de 96 × 120 px pode cortar a ponta das asas.
 
+## Braço livre ao agarrar e empunhar
+
+A mão do Orc se deslocava para a cintura e deixava a manga vazia. A [comparação na Mesa e na apresentação](refinement/orc/carry.png) mostra a pose desarmada e as duas ações antes e depois do ajuste, na mesma escala em cada linha. O braço exposto acompanha a pose desarmada. O ponto que orienta o giro do zumbi continua independente do punho visível.
+
+Conferimos 134 combinações de cabelo e traje de Orc nas duas direções e nas duas ações. A metade exposta coincidiu com o repouso nas 536 comparações. Usamos a [camisa original](illustrated/orc.png) e a [juba](illustrated/orc-manes.png) como referência. O ajuste foi feito na pose, sem gerar ou alterar a arte.
+
 ## Histórico das revisões
 
 [Galeria local](gallery.html) · [42 visuais iniciais](refinement/catalog/west-defaults.png) · [Acabamentos antes e depois](refinement/catalog/compare-accents.png) · [Cinco viajantes na mesa](refinement/travelers/travelers.png) · [Registro das 21 ancestralidades](manifest.json)

@@ -3,6 +3,30 @@ import { gmStorageKey, gmBackup } from '@vagabond/domain/gm-table'
 import { bullyTable } from '../fixtures/gm-bully'
 import { selectChoice } from './selection'
 
+test('grappling and wielding keep the exposed arm in its unarmed idle pose', async ({ page }) => {
+  await page.goto('/marionette.html')
+  const failures = await page.evaluate(async () => {
+    const module = '/src/marionette/player.ts'
+    const { playerRig } = await import(module) as typeof import('../../apps/web/src/marionette/player')
+    const canvas = Object.assign(document.createElement('canvas'), { width: 96, height: 120 })
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    const errors: string[] = []
+    for (const east of [false, true]) {
+      const portrait = { ancestry: 'orc' } as const
+      const exposed = () => ctx.getImageData(east ? 0 : 48, 0, 48, canvas.height).data
+      playerRig(portrait, east).paint(ctx, 'Rest', 0)
+      const idle = exposed()
+      for (const carry of ['front', 'grapple'] as const) {
+        const actor = playerRig(portrait, east, carry)
+        actor.paint(ctx, 'Rest', 0)
+        if (exposed().some((value, i) => value !== idle[i])) errors.push(carry + (east ? ' east' : ' west'))
+      }
+    }
+    return errors
+  })
+  expect(failures).toEqual([])
+})
+
 test('the grappling hand stays planted while the free wrist punches or casts', async ({ page }) => {
   await page.goto('/mesa-local/gm')
   const frames = await page.evaluate(async () => {
