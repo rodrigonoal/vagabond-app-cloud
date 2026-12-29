@@ -837,7 +837,7 @@ const campaignDraftRecovery = (scenario: 'conflict' | 'map outage') => test(`rec
   pauseMap = false
   await reopen()
   const finalNotes = conflict ? remoteNotes : newNotes
-  await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
+  await expect(page.locator('.gm-grid[data-has-underlay=true] canvas[data-battlefield=ready]')).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Campanha salva na nuvem.' })).toBeVisible()
   await expectNotes(finalNotes)
   await openCampaign()
@@ -1036,7 +1036,7 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
           await importer.getByRole('button', { name: 'Substituir mesa', exact: true }).click()
           await expect(local.getByText('Mesa importada.', { exact: true })).toBeVisible()
           await local.reload()
-          await expect(local.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
+          await expect(local.locator('.gm-grid[data-has-underlay=true] canvas[data-battlefield=ready]')).toBeVisible()
           const [reexport] = await Promise.all([
             local.waitForEvent('download'), local.getByRole('button', { name: 'Backup da mesa', exact: true }).click(),
           ])
@@ -1046,7 +1046,7 @@ test('opens a saved hero, notes and a private map in a second browser, preservin
         await openSessionTool(page, 'Notas')
         await expect(page.getByLabel('Anotações da sessão')).toHaveValue(restoredNote)
         await closeSessionTools(page)
-        await expect(page.locator('.gm-grid img.gm-map-underlay')).toBeVisible()
+        await expect(page.locator('.gm-grid[data-has-underlay=true] canvas[data-battlefield=ready]')).toBeVisible()
       }
       const guest = await page.evaluate(() => localStorage.getItem('vagabond-gm-table'))
       expect(guest ?? '').not.toContain(restoredNote)

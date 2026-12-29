@@ -14,6 +14,7 @@ export async function openNavigation(page: Page) {
 }
 
 export async function openLibraryLinks(page: Page) {
+  await page.locator('.masthead').waitFor({ state: 'visible' })
   await openNavigation(page)
   const library = page.locator('.nav-library > button')
   if (await library.isVisible() && await library.getAttribute('aria-expanded') === 'false') await library.click()
