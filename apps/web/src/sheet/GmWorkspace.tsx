@@ -10,7 +10,7 @@ import { GmGrapple } from './GmGrapple'
 import { bullyAction, changeGrapple, reconcileGrapples, wieldedBeing, type GrappleChange } from '@vagabond/domain/gm-grapple'
 import { Toast } from './Toast'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
-import { effectField, hazardField, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
+import { confirmedRecipients, effectField, hazardField, recipientCone, stageArea, type AreaPlayback, type Cue, type StagedEffect } from './gm-effect-field'
 import { trace } from '../battlefield/trace'
 import { gestureCue } from './gm-gesture-cue'
 import { planClassReport, type ClassReport } from '@vagabond/domain/gm-class-action'
@@ -295,11 +295,11 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
       const review = gmResolutionPreview({...draft,flankingBonus:gmIsAttack(action)&&!!gmFlankers(encounter,target.token,table.heroes).length}, action, actor, target)
       if (gmIsAttack(action) || review.rules.dealsHp || review.damage) {
         const guarded = draft.bullyGuard !== undefined && review.outcome !== 'fail' && draft.reduction > 0
-        pendingImpact.current = { committed, effects: stageArea([{
+        pendingImpact.current = { committed, effects: confirmedRecipients(stageArea([{
           attacker: source.id, targets: [target.token.id], damageType: review.damageType ?? 'untyped',
           ...(draft.defense === 'guard' && { guard: true as const }),
           result: guarded ? 'resist' : confirmedImpact(draft, review),
-        }, ...(guarded && draft.rawDamage ? [{ attacker: source.id, targets: [draft.bullyGuard!], damageType: review.damageType ?? 'untyped' as const, result: 'damage' as const }] : [])],cue) }
+        }, ...(guarded && draft.rawDamage ? [{ attacker: source.id, targets: [draft.bullyGuard!], damageType: review.damageType ?? 'untyped' as const, result: 'damage' as const }] : [])],cue ?? recipientCone(encounter,presentation.scene,action.range, {attacker:source.id,targets:[target.token.id]})),table,committed,session.id,encounter) }
       }
     }
     edit(current => current === table ? committed : current,
@@ -871,7 +871,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
             try { writeGmTable(committed); persistedTable.current=committed }
             catch { setSaved(false); return false }
           }
-          pendingImpact.current = { committed, effects: stageArea(plan.effects,cue,strike.parts[0]?.type) }
+          pendingImpact.current = { committed, effects: confirmedRecipients(stageArea(plan.effects,cue ?? recipientCone(encounter,presentation.scene,strike.action.range,plan.effects[0]),strike.parts[0]?.type),table,committed,session.id,encounter) }
           if (plan.defenses.length) setNotice(plan.defenses.map(({name,result})=>name+' · '+(
             result==='weak'?t('Fraqueza','Weakness'):result==='immune'?t('Imunidade','Immunity'):
             result==='absorb'?t('Absorção','Absorption'):t('Resistência','Resistance'))).join(' / '))

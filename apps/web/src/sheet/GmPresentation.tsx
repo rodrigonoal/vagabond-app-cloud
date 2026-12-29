@@ -305,8 +305,20 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const send = (effect: import('./gm-effect-field').StagedEffect) => {
     const frame = latest.current
     if (!settings.combatEffects) return
-    const impact = frame && frame.scene.sceneId === sceneId && channel.current && (!effect.field || effect.audience)
-      ? projectImpact(effect.field ? { ...effect, field: effect.audience } : effect, frame.scene) : undefined
+    // A public marker can still have private conditions. Check the original
+    // participant here, before sending any effects or filtered recipient IDs.
+    const allowed = (id: number) => {
+      if (!id) return true
+      const token = encounter.tokens.find(t => t.id === id)
+      if (!token || token.publication?.showEffects === false) return false
+      const actor = token.heroId !== undefined ? heroes.find(h => h.id === token.heroId)
+        : encounter.enemies.find(e => e.id === token.enemyId)
+      return !actor?.conditions.includes('invisible')
+    }
+    const impact = frame && frame.scene.sceneId === sceneId && channel.current && allowed(effect.attacker) &&
+      (!effect.field || effect.audience && (!effect.aimedAt || allowed(effect.aimedAt)))
+      ? projectImpact({ ...effect, targets: effect.targets.filter(allowed), hurt: effect.hurt?.filter(allowed),
+        field: effect.audience }, frame.scene) : undefined
     const eventId = impact ? ++sequence.current : ++privateSequence.current
     const stamp = impactStamp(frame?.revision ?? 0, eventId, Date.now(), sceneId)
     // Let the player start painting while the GM resolves local ink bounds.
@@ -454,10 +466,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, prepare, clearance, gutter, contacts, panes, bodies, placement: layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const appearances = useMemo(() => new Map(scene.tokens.filter(token => token.sprite || token.remains)
-    .map(({id, sprite, remains, east, facing, health, attachment, rage, hexCaster, breathReady, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
+    .map(({id, kind, sprite, remains, east, facing, health, attachment, rage, hexCaster, breathReady, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
       const held = attachment?.pose === 'two-handed'
       const mirrored = held ? tokensById.get(attachment.parent)?.east : gripFacing.get(id) ?? east
-      return [id, { sprite, remains, east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
+      return [id, { sprite, remains, form: kind === 'hero' && sprite && 'id' in sprite ? sprite.id : undefined, east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
         burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,marked,hexed,auras,
         airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
         facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]

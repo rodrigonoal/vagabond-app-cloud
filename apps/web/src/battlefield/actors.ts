@@ -306,6 +306,12 @@ export class Actors {
     for (const frame of this.active.values()) frame.texture.dispose()
     this.active.clear()
   }
+  private prepared = new WeakMap<Appearance, Promise<Composition>>()
+  prepare(look: Appearance, surface?: HandSurface) {
+    const ready = compose(look, look.carry || look.airborne ? undefined : surface)
+    this.prepared.set(look, ready)
+    return ready.catch(() => { this.prepared.delete(look) })
+  }
   private cache = new Map<string, Promise<Composition>>()
   private recent = new Map<string, Composition>()
   private generation = 0
@@ -337,7 +343,7 @@ export class Actors {
         let pending = this.cache.get(key)
         if (!pending) {
           const prior = this.recent.get(key)
-          pending = prior || drowned ? Promise.resolve(prior ?? drownedTrace()) : compose(look, surface)
+          pending = prior || drowned ? Promise.resolve(prior ?? drownedTrace()) : this.prepared.get(look) ?? compose(look, surface)
           this.cache.set(key, pending)
         }
         const composition = await pending

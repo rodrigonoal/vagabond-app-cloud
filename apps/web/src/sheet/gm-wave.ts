@@ -1,3 +1,4 @@
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { SpatialEffect } from '@vagabond/domain/gm-combat-effect'
 import type { Ground } from './GmRelief'
 
@@ -5,12 +6,12 @@ type Anchor = { x: number; y: number; along: number; across: number; distance: n
 export type Cluster = Anchor & { primary: boolean; variant: number; start: number; size: number; mirror: boolean }
 // Coordinates are in cells. A cluster borrows an anchor from the authoritative list.
 // Contact, launch order and arrangement can change without producing new targets.
-export function wavePlan({ origin, cells, shape }: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>) {
+export function wavePlan({ origin, cells, shape, cone }: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>) {
   const line = shape === 'line' || shape === 'wall'
   const directed = line || shape === 'cone'
   const aura = shape === 'aura'
-  const dx = cells.reduce((n, p) => n + p.x - origin.x, 0)
-  const dy = cells.reduce((n, p) => n + p.y - origin.y, 0)
+  const dx = cone ? cone.aim.x - origin.x : cells.reduce((n, p) => n + p.x - origin.x, 0)
+  const dy = cone ? cone.aim.y - origin.y : cells.reduce((n, p) => n + p.y - origin.y, 0)
   const axis = Math.atan2(dy, dx)
   const angle = Math.atan2(dy * ground.pitch, dx)
   const cos = Math.cos(axis),
@@ -144,4 +145,43 @@ export function lightningEnd(field: SpatialEffect, layout: ReturnType<typeof spe
     }
     if (clear) return point
   }
+}
+
+// Sample the same union of directed triangles as gmActionField. Clip each
+// sample to the resolved stencil, including terrain occlusion and map edges.
+export function coneFan(field: SpatialEffect, caster: Parameters<typeof gmFootprintCells>[0] = field.origin) {
+  const shape = field.cone
+  if (!shape) return
+  const cells = new Set(field.cells.map(p => p.x + ',' + p.y))
+  const origins = gmFootprintCells(caster)
+  const lanes = Math.max(3, Math.min(13, Math.ceil(shape.width * 3 / Math.sqrt(origins.length))))
+  const rows = Math.max(4, Math.min(28, Math.ceil(shape.length * 4 / Math.sqrt(origins.length))))
+  const points: { x:number; z:number; depth:number; size:number }[] = []
+  const arrival = new Map<string, number>()
+  for (const origin of origins) {
+    const dx = shape.aim.x - origin.x, dy = shape.aim.y - origin.y
+    const length = Math.hypot(dx, dy)
+    if (!length) continue
+    const ux = dx / length, uy = dy / length
+    const forward = .5 / Math.max(Math.abs(ux), Math.abs(uy))
+    for (let row = 1; row <= rows; row++) {
+      const depth = row / rows
+      const count = Math.ceil(lanes * depth)
+      for (let lane = 0; lane < count; lane++) {
+        const across = ((lane + .5) / count - .5) * shape.width * depth
+        const along = forward + shape.length * depth
+        const x = origin.x + .5 + ux * along - uy * across
+        const z = origin.y + .5 + uy * along + ux * across
+        const key = Math.floor(x) + ',' + Math.floor(z)
+        if (!cells.has(key)) continue
+        arrival.set(key, Math.min(arrival.get(key) ?? 1, depth))
+        points.push({x,z,depth,size:Math.min(.52, .12 + .64 * Math.max(shape.width / lanes, shape.length / rows))})
+      }
+    }
+  }
+  return {points, arrival}
+}
+
+export function coneContact(depth: number) {
+  return 525 * (1 - (1 - Math.min(1, Math.max(0, depth))) ** (1 / 1.45))
 }

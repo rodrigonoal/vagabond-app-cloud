@@ -1,3 +1,4 @@
+import { actionTiming, poseKey, recoilDuration, recoilPixels, takesHit } from './contact'
 import { ProjectedSprite, SpriteFrame } from './sprites'
 import { narrativeSpells, type CombatEffect, type SpellVisual } from '@vagabond/domain/gm-combat-effect'
 import { options } from './view-options'
@@ -8,7 +9,7 @@ import { headroom } from '../art/pixels'
 import { clips } from '../marionette/motion'
 import { castSocket } from '../sheet/gm-impact-pose'
 import { tempo } from '../sheet/gm-travel'
-import { lightningEnd, spellWave } from '../sheet/gm-wave'
+import { coneFan, coneContact, lightningEnd, spellWave } from '../sheet/gm-wave'
 import { expression, type Element } from './spellcraft'
 import { compose, type Actors } from './actors'
 import type { Plates } from './plates'
@@ -31,6 +32,7 @@ export interface SpellCast {
   wave?: boolean
   crowded?: boolean
   field?: {
+    fan?: ReturnType<typeof coneFan>
     shape: NonNullable<CombatEffect['field']>['shape']
     tiles: ReturnType<typeof spellWave>['tiles']
     extent: number
@@ -72,9 +74,10 @@ export class Effects {
   private marks = new Map<number, StateMark[]>()
   private seen = new Set<string>()
   private jobs: Animation[] = []
+  private offsets = new Map<number, number>()
   private contacts = new Map<number, number>()
   readonly accents = new Map<ProjectedSprite,{color:number; strength:number; lean:number; scale:number; width?:number; opacity?:number; lift?:number}>()
-  private wavefront?: { attacker: number; start: number; release: number; shape: string; x: number; y: number; extent: number; travel: number }
+  private wavefront?: { fan?: ReturnType<typeof coneFan>; attacker: number; start: number; release: number; shape: string; x: number; y: number; extent: number; travel: number }
   private pool: ProjectedSprite[] = []
   private used = 0
   private dead = false
@@ -242,7 +245,9 @@ export class Effects {
       return
     }
     const wave = event.delivery === 'wave'
-    const windup = event.visual && !imbued ? 320 : 100
+    const heavy = event.gesture === 'two' || event.gesture === 'bully' ||
+      event.gesture === 'swing' && this.actors.art.get(attacker)?.player?.gear === 'axe'
+    const { release: windup, recovery } = actionTiming(event, heavy)
     const gesture = (id: number, blockAt?: number) => {
       const rig = this.actors.art.get(id)?.player
       const kind = blockAt !== undefined ? 'block' : event.gesture ?? (flight && 'throw')
@@ -254,7 +259,7 @@ export class Effects {
       const held = player.carry === 'front' ? [...scene.appearances].find(([, look]) =>
         look.attachment?.parent === id && look.attachment.pose === 'two-handed')?.[0] : undefined
       const source = this.actors.art.get(id)!
-      const phases = [0,motion === 'Great axe' ? .4 : .28,.52,.76,.9]
+      const settle = blockAt === undefined ? recovery : 180
       const owner = blockAt === undefined ? origin : this.pose(id,type)
       if (!owner) return
       const socket = (phase:number, end:boolean) => {
@@ -262,11 +267,11 @@ export class Effects {
         return {x:(.5-owner.sprite.anchor.x)*source.canvas.width+(player.east ? -1 : 1)*(across-48),
           y:down+headroom-owner.sprite.anchor.y*source.canvas.height}
       }
-      this.actors.interrupt(id, (release + 220) * scale)
-      queue(release + 160, held === undefined ? [id] : [id, held], age => {
+      this.actors.interrupt(id, (release + settle + 60) * scale)
+      queue(release + settle, held === undefined ? [id] : [id, held], age => {
         if (this.actors.art.get(id) !== source) return
-        const frame = age < release * .55 ? 0 : age < release ? 1 : age < release + 80 ? 2 : age < release + 120 ? 3 : 4
-        const delta = this.actors.animate(this.board, this.pieces, id, player, motion, phases[frame], hand, kind)
+        const frame = poseKey(age, release, settle, motion === 'Great axe')
+        const delta = this.actors.animate(this.board, this.pieces, id, player, motion, frame, hand, kind)
         if (delta && held !== undefined) this.pieces.hold(held, delta)
       }, () => {
         if (held !== undefined && this.scene?.appearances.get(held)?.attachment?.parent === id)
@@ -279,17 +284,26 @@ export class Effects {
       }
       return release
     }
-    const release = reduced ? 0 : gesture(attacker) ?? ((event.visual && !wave && !imbued) || event.cues?.includes('sneak-attack') ? windup : 0)
+    const anticipates = (event.visual && !wave && !imbued) || event.cues?.includes('sneak-attack') ||
+      field?.shape === 'cone' || (!wave && !field && !heal && attacker && !event.flourish)
+    const release = reduced ? 0 : gesture(attacker) ?? (anticipates ? windup : 0)
     const react = (id: number, delay: number) => {
-      if (reduced || heal || id === attacker) return
+      if (reduced || heal) return
       if (event.guard) gesture(id, delay)
-      else if (result === 'damage' || result === 'weak') {
+      if (takesHit(event, id)) {
         const motion = scene.appearances.get(id)?.health === 0 ? 'Defeat' : 'Hit'
         const duration = clips[motion].duration
+        const side = (this.pieces.actor(id)?.x ?? 0) < (origin?.sprite.x ?? 0) ? -1 : 1
         this.actors.interrupt(id, (delay + duration + 60) * scale)
         queue(delay + duration, [id], age => {
           const rig = this.actors.art.get(id)?.player
-          if (age >= delay && rig) this.actors.animate(this.board, this.pieces, id, rig, motion, Math.floor((age - delay) / duration * 12) / 12)
+          const sprite = this.pieces.actor(id)
+          if (age < delay || !sprite) return
+          if (age < delay + recoilDuration) {
+            const pixel = Math.abs(sprite.scale.x)
+            this.offsets.set(id, side * recoilPixels(age - delay) * pixel)
+          }
+          if (rig && !event.guard) this.actors.animate(this.board, this.pieces, id, rig, motion, Math.floor((age - delay) / duration * 12) / 12)
         })
       }
     }
@@ -310,9 +324,19 @@ export class Effects {
       const lightning = field.shape === 'line' && visual === 'zap'
       const end = lightning ? lightningEnd(field, layout) : undefined
       const target = end ? { x: end.x, y: end.y - .46 } : { x: layout.ox, y: layout.oy }
-      const area = { shape: field.shape, tiles: layout.tiles, offsetX: 0, offsetY: 0,
+      const fan = !event.visual && field.cone ? coneFan(field, scene.placement.positioned.find(t => t.id === attacker)) : undefined
+      if (fan && origin) {
+        const sprite = origin.sprite
+        const w = sprite.texture.width
+        const nose = this.actors.snout(attacker, w)
+        if (nose !== undefined) origin.cast = {
+          x: sprite.x + (nose % w + .5 - w / 2) * sprite.scale.x,
+          y: sprite.y + (Math.floor(nose / w) + .5 - sprite.anchor.y * sprite.texture.height) * sprite.scale.y,
+        }
+      }
+      const area = { fan, shape: field.shape, tiles: layout.tiles, offsetX: 0, offsetY: 0,
         extent: layout.extent, halfWidth: layout.radius + .35, heading: layout.axis }
-      this.wavefront = { attacker, start, release, shape: field.shape, x: layout.ox, y: layout.oy, extent: layout.extent,
+      this.wavefront = { fan, attacker, start, release, shape: field.shape, x: layout.ox, y: layout.oy, extent: layout.extent,
         travel: field.shape === 'sphere' ? visual === 'zap' ? 105 : 195 : 0 }
       const cast: SpellCast = { ...common, source: origin?.cast ?? target, sourceFoot: origin?.foot ?? layout.oy,
         target, foot: end?.y ?? layout.oy, size: 1, delay: release, duration: reduced ? 220 : layout.aura ? 1100 : field.shape==='line' && !lightning ? 920 : 710, lead: true, field: area }
@@ -348,9 +372,11 @@ export class Effects {
         Math.min(300, (event.visual === 'missile' ? 148 : 80) + distance * 24) : 0
       let delay = reduced ? 0 : wave || field ? 455 : release + travel
       const front = this.wavefront
-      if (!reduced && wave && front && front.attacker === attacker && front.shape === common.method && Math.abs(start - front.start) < 150) {
+      if (!reduced && wave && front && front.attacker === attacker && (front.shape === common.method || front.fan && !common.spell) && Math.abs(start - front.start) < 250) {
         const fraction = Math.min(1, Math.hypot(chest.x - front.x, (foot - front.y) / scene.pitch) / front.extent)
-        const propagation = front.shape === 'cone' ? 525 * (1 - (1 - fraction) ** (1 / 1.45)) :
+        const token = front.fan && scene.placement.positioned.find(t => t.id === id)
+        const arrival = token && front.fan?.arrival.get(token.x + ',' + token.y)
+        const propagation = front.shape === 'cone' ? coneContact(arrival ?? fraction) :
           front.shape === 'sphere' ? (710 - front.travel) * .79 * (1 - (1 - fraction) ** (1 / 2.2)) :
           front.shape === 'aura' ? 429 * (1 - Math.cbrt(1 - fraction)) : front.shape === 'line' && visual !== 'zap' ? 95 : undefined
         if (propagation !== undefined) delay = Math.max(0, (front.start - start) / scale + front.release + front.travel + propagation)
@@ -398,7 +424,7 @@ export class Effects {
             ids,
             (age) => {
               if (age < windup) return
-              if (unarmed && !body.destroyed && this.actors.art.get(attacker) === source && (!release || age >= release + 160)) {
+              if (unarmed && !body.destroyed && this.actors.art.get(attacker) === source && (!release || age >= release + recovery)) {
                 hidden = true
                 this.pieces.release(attacker, flight.hand, true)
                 this.stamp(unarmed, body.x, body.y, body.zIndex, unarmed.width * Math.abs(body.scale.x),
@@ -430,8 +456,8 @@ export class Effects {
           )
         }
       }
-      if (!reduced && result !== 'miss' && !heal && delay > 0) {
-        this.contacts.set(id, Math.max(this.contacts.get(id) ?? 0, start + (delay + 55) * scale))
+      if (!reduced && takesHit(event, id) && !heal) {
+        this.contacts.set(id, Math.max(this.contacts.get(id) ?? 0, start + (delay + recoilDuration) * scale))
       }
       react(id, delay)
       const duration = reduced ? 220 : heal ? 620 : result === 'miss' ? 210 : event.visual === 'missile' ? 205 :
@@ -479,6 +505,7 @@ export class Effects {
   cancel() {
     this.generation++
     this.accents.clear()
+    this.restore()
     this.contacts.clear()
     this.wavefront = undefined
     for (const job of this.jobs) job.finish?.()
@@ -501,6 +528,7 @@ export class Effects {
     for (const [id, until] of this.contacts) if (until <= now || !this.scene?.appearances.has(id)) this.contacts.delete(id)
     if (this.jobs.length) this.advance(now)
     this.actors.end(this.pieces)
+    for (const [id, x] of this.offsets) this.pieces.recoil(id, x)
     if (options.quality !== 'off') for (const [id, marks] of this.marks) {
       const body = this.pose(id, 'magic')
       if (!body?.sprite.visible) continue
@@ -536,6 +564,11 @@ export class Effects {
       }
     }
     return !!this.jobs.length
+  }
+
+  restore() {
+    this.pieces.restoreRecoil()
+    this.offsets.clear()
   }
 
   private advance(now: number) {

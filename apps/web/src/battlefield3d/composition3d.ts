@@ -798,6 +798,7 @@ export class Composition3D {
       sprite.y=foot
       sprite.scale.set(width,height)
     }
+    this.effects.restore()
     // Publish one coherent frame, including texture-only changes and the last
     // transform. A partial flush drops earlier dirty ranges before WebGL reads them.
     this.flushCardBatches()

@@ -162,6 +162,22 @@ export class Plates {
     if (mask) mask.sprite.visible = visible
   }
 
+  // Shift only the displayed layers. Revert after batching, before the next
+  // input sample, so the displacement never enters movement or picking.
+  private neutral = new Map<ProjectedSprite, number>()
+  recoil(id: number, x: number) {
+    const layers = this.byActor.get(id)
+    if (layers) for (const { sprite, plate } of layers)
+      if (plate.key.startsWith('actor')) {
+        this.neutral.set(sprite, sprite.x)
+        sprite.x += x
+      }
+  }
+  restoreRecoil() {
+    for (const [sprite, x] of this.neutral) sprite.x = x
+    this.neutral.clear()
+  }
+
   hold(id: number, delta: { x: number; y: number; angle: number }) {
     const items = this.byActor.get(id)
     if (!items) return
