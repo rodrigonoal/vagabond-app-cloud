@@ -36,7 +36,7 @@ import { GmFootprintBody } from './GmFootprintBody'
 import { GmMapInspector, GmMapLegend, gmAreaInspectionPoint, gmInspectableAreas, mapItemsAt, useGmMapInspection, useGmSemanticName } from './GmMapInspector'
 import { GmHexLines } from './GmHexLines'
 import { markerIcons, initials } from './gm-marker-icons'
-import { translate, useLanguage, useT } from './language'
+import { LanguageContext, translate, useLanguage, useT } from './language'
 import { ThemeToggle } from './ThemeToggle'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { groundNames, groundStyle } from './gm-environment'
@@ -731,7 +731,8 @@ export default function GmPresentation({ id }: { id: string }) {
       setFullScreenIssue(false)
     } catch { setFullScreenIssue(true) }
   }
-  return <main className="gm-presentation" ref={root} lang={resolvedLanguage === 'en' ? 'en' : 'pt-BR'}>
+  return <LanguageContext.Provider value={resolvedLanguage}>
+  <main className="gm-presentation" ref={root} lang={resolvedLanguage === 'en' ? 'en' : 'pt-BR'}>
     <h1 className="sr-only">{t('Mesa para jogadores', 'Player map')}</h1>
     {scene && <PublicMap scene={scene} drawing={drawing} zoom={zoom} centerRequest={centerRequest} />}
     {!scene && <p className="gm-public-empty" role="status">{t('Aguardando o mapa da Mesa do Mestre…', 'Waiting for the GM map…')}</p>}
@@ -759,4 +760,5 @@ export default function GmPresentation({ id }: { id: string }) {
         <Maximize size={18} aria-hidden="true" /></button>
     </div>
   </main>
+  </LanguageContext.Provider>
 }

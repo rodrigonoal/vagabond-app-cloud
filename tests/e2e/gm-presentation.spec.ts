@@ -13,6 +13,23 @@ import { areasFor, stage } from './gm-native'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
+test('the player legend follows the GM language in the open window', async ({ page, context }) => {
+  const { table } = presentationFixture()
+  await page.goto('/mesa-local/sobre')
+  await page.evaluate(([key, save]) => localStorage.setItem(key, save), [gmStorageKey, gmBackup(table)])
+  await page.goto('/mesa-local/gm?lang=en')
+  const [player] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('button', { name: 'Show to players', exact: true }).click(),
+  ])
+  const legend = player.locator('.gm-map-legend summary')
+  await expect(legend).toHaveText('Map legend')
+  await page.getByRole('button', { name: 'PT — Português' }).click()
+  await expect(legend).toHaveText('Legenda do mapa')
+  await expect(player.locator('main')).toHaveAttribute('lang', 'pt-BR')
+  await expect(player.locator('body')).not.toContainText('Alarme secreto')
+})
+
 test('exibe o mapa em outra janela, separa os dados e recupera a apresentação após recarga', async ({ context, page }) => {
   const { table, hero, encounter: tomb, session, creature } = presentationFixture()
   hero.color = 'indigo'
