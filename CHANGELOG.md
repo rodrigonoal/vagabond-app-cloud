@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.8 — Fighter
+### Fixed
+- show distinct check, damage and healing sums in the 3D tray
+- keep the exposed arm at rest when grappling or wielding a creature
+
 ## v1.4.7 — Fighter
 ### Fixed
 - track moving recipients and cover the full silhouette during form changes
