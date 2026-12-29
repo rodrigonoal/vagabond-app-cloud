@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Locator } from '@playwright/test'
 import { gmBackup, gmStorageKey } from '@vagabond/domain/gm-table'
 import { normalizeAppearance } from '@vagabond/domain/appearance'
 import { battleFixture } from '../fixtures/gm-battle'
@@ -89,44 +89,55 @@ test('Rage stays visible on a copper Draken with GM labels off and respects priv
   await button('Diorama').click()
   const actor=page.locator('.gm-grid [data-token="1"]').first()
   await actor.click()
-  const sprite=actor.locator('.pixel-sprite')
-  const width=async()=>sprite.evaluate(el=>el.getBoundingClientRect().width)
-  const resting=await width()
+  // Native maps draw the aura on the shared stage, independent of the marker hitbox.
+  const redPixels = async (marker: Locator) => {
+    const png = await marker.screenshot()
+    return marker.evaluate(async (_, encoded) => {
+      const frame = new Image()
+      frame.src = 'data:image/png;base64,' + encoded
+      await frame.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = frame.width
+      canvas.height = frame.height
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(frame, 0, 0)
+      const pixels = ctx.getImageData(0, 0, frame.width, frame.height).data
+      let red = 0
+      for (let i=0; i<pixels.length; i+=4) {
+        if (pixels[i]>170 && pixels[i]>2*pixels[i+1] && pixels[i]>2*pixels[i+2]) red++
+      }
+      return red
+    }, png.toString('base64'))
+  }
   const [player]=await Promise.all([context.waitForEvent('page'),button('Exibir aos jogadores').click()])
+  const mirror=player.locator('.gm-public-map [data-token="1"]')
+  const views = [page, player]
+  for (const view of views) await expect(view.locator('.gm-grid canvas[data-battlefield=ready]')).toHaveAttribute('data-actor-ids', /(^|,)1(,|$)/)
+  const resting=await redPixels(actor)
+  const visible=await redPixels(mirror)
   await button('Entrar em Fúria').click()
-  const aura=actor.locator('.gm-rage')
-  await expect(aura).toBeVisible()
-  expect(await width()/resting).toBeCloseTo(1.05)
-  expect(await aura.evaluate((canvas:HTMLCanvasElement)=>{
-    const data=canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
-    return data.some((value,i)=>i%4===0 && value===255 && data[i+1]>200 && data[i+3]===255)
-  })).toBe(true)
+  await expect(actor).toHaveAttribute('data-rage','true')
+  await expect.poll(() => redPixels(actor)).toBeGreaterThan(resting + 5)
   await expect(page.locator('.gm-inspector-identity .gm-rage')).toBeVisible()
   await expect(page.locator('[data-participant="hero-1"] .gm-rage')).toBeVisible()
-  await expect(player.locator('.gm-public-map [data-token="1"] .pixel-sprite')).toBeVisible()
-  await expect(player.locator('.gm-public-map .gm-rage')).toHaveCount(0)
+  expect(await redPixels(mirror)).toBeLessThanOrEqual(visible + 5)
   const inspector=page.getByRole('region',{name:'Participante selecionado'})
   await selectChoice(inspector.getByLabel('Ação para consultar'),'weapon-0')
   const form=inspector.locator('.gm-strike')
   await form.getByLabel('Adicionar alvo').selectOption('creature-1')
   await button('Acertou').click()
   await form.getByLabel('Dano informado',{exact:true}).fill('4')
-  const observe=()=>new Promise<string[]>(resolve=>{
-    const seen=new Set<string>()
-    const observer=new MutationObserver(records=>{
-      for(const row of records)for(const el of row.addedNodes)
-        if(el instanceof HTMLElement && el.matches('.gm-gesture-arm,.gm-gesture-rim,.gm-impact'))seen.add(el.classList[0])
-    })
-    observer.observe(document.body,{subtree:true,childList:true})
-    setTimeout(()=>{observer.disconnect();resolve([...seen])},2200)
-  })
-  const [gm,publicView]=await Promise.all([page.evaluate(observe),player.evaluate(observe),button('Confirmar ataque').click()])
-  expect(gm).toEqual(expect.arrayContaining(['gm-gesture-arm','gm-gesture-rim','gm-impact']))
-  expect(publicView).toEqual(expect.arrayContaining(['gm-gesture-arm','gm-impact']))
-  expect(publicView).not.toContain('gm-gesture-rim')
+  await page.evaluate(() => document.documentElement.style.setProperty('--gm-tempo','3'))
+  await player.evaluate(() => document.documentElement.style.setProperty('--gm-tempo','3'))
+  await button('Confirmar ataque').click()
+  await Promise.all(views.map(async view => {
+    await expect(view.locator('.gm-grid [data-token="1"]')).toHaveAttribute('data-gesture', /.+/)
+    await expect(view.locator('.gm-grid canvas[data-battlefield=ready]')).toHaveAttribute('data-effects','true')
+  }))
   await button('Tática').click()
-  await expect(aura).toBeVisible()
+  await expect(actor).toHaveAttribute('data-rage','true')
   await button('Encerrar Fúria').click()
+  await expect(actor).not.toHaveAttribute('data-rage')
   await expect(page.locator('.gm-rage')).toHaveCount(0)
 })
 

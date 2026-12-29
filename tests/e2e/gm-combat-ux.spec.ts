@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
 import type { GmEncounter, GmToken } from '../../packages/domain/src/gm-table'
 import { enableGmAccount } from './account-navigation'
-import { savedGmTable } from './gm-workspace-navigation'
+import { expectMapMiniature, savedGmTable } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -86,13 +86,13 @@ test('usa a miniatura padrão na peça da ficha antiga mesmo com retrato cadastr
   })
   await openBats(page, true)
   const pawn = page.getByRole('button', { name: /^Iara · 2, 3/ })
-  await expect(pawn.locator('canvas[data-miniature]')).toBeVisible({ timeout: 15000 })
+  await expectMapMiniature(pawn)
   await expect(pawn.locator('.gm-map-portrait')).toHaveCount(0)
   await pawn.click()
   await expect(page.getByRole('heading', { name: 'Iara', exact: true })).toBeVisible()
   await expect(pawn.locator('.gm-marker-caption')).toHaveText('Iara')
   await page.reload()
-  await expect(pawn.locator('canvas[data-miniature]')).toBeVisible()
+  await expectMapMiniature(pawn)
   expect(requests).toEqual([])
 })
 

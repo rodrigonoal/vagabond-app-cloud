@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { gmBackup, gmStorageKey, readGmBackup } from '@vagabond/domain/gm-table'
 import { presentationFixture } from '../fixtures/gm-presentation'
 import { selectChoice } from './selection'
+import { expectMapMiniature } from './gm-workspace-navigation'
 import { enableGmAccount } from './account-navigation'
 
 if (process.env.GM_RECORD) test.use({ video:'on' })
@@ -33,28 +34,32 @@ test('keeps confirmed remains and sends only transient public impacts', async ({
   const [player] = await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
   const map = player.locator('.gm-public-map')
   await map.waitFor()
-  await expect(map.locator('[data-remains]')).toHaveCount(4)
+  const stage = map.locator('canvas[data-battlefield=ready]')
+  await expect(map.locator('[data-fallen]')).toHaveCount(4)
   await expect(map.locator('[data-token="3"]')).toHaveCount(0)
   const publicEnemy = map.locator('[data-token="2"]')
-  await expect(publicEnemy.locator('canvas:not([data-remains])')).toBeVisible()
+  await expect(publicEnemy).not.toHaveAttribute('data-fallen')
+  await expectMapMiniature(publicEnemy)
   await page.locator('.gm-grid [data-token="2"]').click()
   const inspector = page.getByRole('region',{name:'Participante selecionado'})
   await inspector.getByRole('tab',{name:'Gerenciar'}).click()
   const confirm = inspector.getByRole('button',{name:'Confirmar morte'})
   await confirm.click()
-  await expect(publicEnemy.locator('[data-remains=bones]')).toBeVisible()
+  await expect(publicEnemy).toHaveAttribute('data-fallen','bones')
   await expect(publicEnemy.locator('.gm-public-health')).toHaveCount(0)
   await expect(publicEnemy).not.toHaveAttribute('data-facing', /.+/)
-  await expect(page.locator('.gm-grid canvas[data-remains]')).toHaveCount(5)
+  await expect(page.locator('.gm-grid [data-fallen]')).toHaveCount(5)
   for (const [style, plate] of [['fire','ash'],['cold','ice'],['acid','acid'],['natural','bones']]) {
     await selectChoice(inspector.getByRole('combobox', { name: 'Restos' }), style)
-    await expect(publicEnemy.locator('canvas')).toHaveAttribute('data-remains', plate)
+    await expect(publicEnemy).toHaveAttribute('data-fallen', plate)
+    await expectMapMiniature(publicEnemy)
   }
   await player.reload()
-  await expect(map.locator('[data-remains]')).toHaveCount(5,{timeout:20000})
+  await expect(map.locator('[data-fallen]')).toHaveCount(5,{timeout:20000})
   await map.screenshot({path:info.outputPath('remains.png')})
   await inspector.getByRole('button',{name:'Restaurar miniatura'}).click()
-  await expect(publicEnemy.locator('canvas:not([data-remains])')).toBeVisible()
+  await expect(publicEnemy).not.toHaveAttribute('data-fallen')
+  await expectMapMiniature(publicEnemy)
   await page.locator('summary[aria-label="Visibilidade da apresentação"]').click()
   const picker = page.locator('.gm-impact-picker')
   await picker.locator('summary').click()
@@ -67,44 +72,33 @@ test('keeps confirmed remains and sends only transient public impacts', async ({
   const result = picker.getByLabel('Resultado')
   await player.evaluate(() => {
     const log: string[] = []
-    new MutationObserver(list => {
-      for (const entry of list) for (const node of entry.addedNodes) {
-        if (node instanceof HTMLElement && node.matches('.gm-impact')) {
-          log.push([node.dataset.hit,node.dataset.result,node.dataset.target].join('/'))
-          document.body.dataset.events = log.join(' ')
-        }
-      }
-    }).observe(document.body,{childList:true,subtree:true})
+    document.addEventListener('battlefield-impact', event => {
+      const { damageType, result, targets } = (event as CustomEvent).detail
+      for (const id of targets) log.push([damageType, result, id].join('/'))
+      document.body.dataset.events = log.join(' ')
+    }, true)
   })
-  if (process.env.COMBAT_REVIEW) await player.addStyleTag({ content:
-    '.gm-impact,.gm-impact::before,.gm-impact::after {animation-play-state:paused!important;animation-delay:-104ms!important}' })
   const hits=['slash','blunt','pierce','fire','acid','shock','cold','poison','magic']
   const outcomes=['damage','miss','resist','weak','immune','absorb']
   for (const [index,type] of (process.env.GM_RECORD?[...hits,...outcomes.map(()=>'magic')]:hits).entries()) {
     const outcome = process.env.GM_RECORD ? (index<hits.length?'damage':outcomes[index-hits.length]) : outcomes[index%6]
     await picker.getByLabel('Tipo de dano').selectOption(type)
     await result.selectOption(outcome)
-    const capture = process.env.COMBAT_REVIEW && player.waitForSelector('.gm-impact[data-hit='+type+']')
-      .then(async () => {
-        const box = (await map.locator('[data-token="12"]').boundingBox())!
-        await player.screenshot({path: info.outputPath(type+'.png'),clip: {
-          x: Math.max(0,box.x-15), y: box.y-110, width: Math.min(350,box.width*3.6), height:210,
-        }})
-      })
     await send.click()
-    if (capture) await capture
+    await expect(stage).toHaveAttribute('data-effects','true')
+    if (process.env.COMBAT_REVIEW) await map.screenshot({path: info.outputPath(type+'.png')})
     if(process.env.GM_RECORD)await player.waitForTimeout(1040*tempo)
     await expect(player.locator('body')).toHaveAttribute('data-events', new RegExp(type+'/'+outcome+'/12 '+type+'/'+outcome+'/13'))
   }
-  await expect(map.locator('.gm-impact')).toHaveCount(0)
+  await expect(stage).not.toHaveAttribute('data-effects','true')
   await page.getByLabel('Efeitos de combate').uncheck()
   await expect(picker).toHaveCount(0)
   await player.reload()
-  await map.waitFor()
-  await expect(map.locator('.gm-impact')).toHaveCount(0)
-  await expect(map.locator('[data-remains]')).toHaveCount(4)
+  await expect(stage).toBeVisible()
+  await expect(stage).not.toHaveAttribute('data-effects','true')
+  await expect(map.locator('[data-fallen]')).toHaveCount(4)
   await page.reload()
-  await expect(page.locator('.gm-grid canvas[data-remains]')).toHaveCount(4,{timeout:20000})
+  await expect(page.locator('.gm-grid [data-fallen]')).toHaveCount(4,{timeout:20000})
 })
 
 test('renders 96 remains under multiple lights and eight concurrent impacts at three zooms', async ({ context, page }, info) => {
@@ -137,8 +131,10 @@ test('renders 96 remains under multiple lights and eight concurrent impacts at t
   await page.getByRole('button',{name:'Diorama',exact:true}).first().click()
   const [player] = await Promise.all([context.waitForEvent('page'),page.getByRole('button',{name:'Exibir aos jogadores'}).click()])
   const map = player.locator('.gm-public-map')
-  await expect(map.locator('[data-remains]')).toHaveCount(96,{timeout:15000})
-  await expect(map.locator('[data-token="98"] canvas')).toBeVisible()
+  await expect(map.locator('[data-fallen]')).toHaveCount(96,{timeout:15000})
+  const stage = map.locator('canvas[data-battlefield=ready]')
+  await expect.poll(async () => (await stage.getAttribute('data-actor-ids'))?.split(',').length).toBe(105)
+  await expectMapMiniature(map.locator('[data-token="98"]'))
   await page.locator('summary[aria-label="Visibilidade da apresentação"]').click()
   const picker = page.locator('.gm-impact-picker')
   await picker.locator('summary').click()
@@ -151,17 +147,20 @@ test('renders 96 remains under multiple lights and eight concurrent impacts at t
     if (zoom) await player.getByRole('button',{name:'Aumentar zoom',exact:true}).click()
     if (process.env.COMBAT_REVIEW) await map.screenshot({path:info.outputPath('crowd-'+zoom+'.png')})
     for (let i=0;i<8;i++) {
-      await player.evaluate(() => {
+      // Measure the first rendered effects frame for this specific public event.
+      await map.evaluate(board => {
         delete document.body.dataset.paint
-        const observer = new MutationObserver(records => {
-          if (!records.some(r => Array.from(r.addedNodes).some(n => n instanceof HTMLElement && n.matches('.gm-impact')))) return
-          if (document.querySelectorAll('.gm-impact').length !== 8) return
-          observer.disconnect()
-          requestAnimationFrame(() => setTimeout(() => {
+        board.addEventListener('battlefield-impact', event => {
+          const { targets } = (event as CustomEvent).detail
+          if (targets.length !== 8 || new Set(targets).size !== 8 || targets.some((id:number) => id < 98 || id > 105)) return
+          const canvas = board.querySelector('canvas[data-battlefield=ready]')!
+          const observer = new MutationObserver(() => {
+            if (!canvas.hasAttribute('data-effects')) return
+            observer.disconnect()
             document.body.dataset.paint = String(performance.timeOrigin + performance.now())
-          }, 0))
-        })
-        observer.observe(document.querySelector('.gm-public-map')!, { childList:true })
+          })
+          observer.observe(canvas, { attributes:true, attributeFilter:['data-draws'] })
+        }, { once:true })
       })
       const start = await send.evaluate(button => {
         const time = performance.timeOrigin + performance.now()
@@ -171,11 +170,11 @@ test('renders 96 remains under multiple lights and eight concurrent impacts at t
       await player.waitForFunction(() => document.body.dataset.paint,undefined,{timeout:3000})
       samples.push(await player.evaluate(() => Number(document.body.dataset.paint)) - start)
     }
-    await expect(map.locator('.gm-impact')).toHaveCount(0)
+    await expect(stage).not.toHaveAttribute('data-effects','true')
   }
   samples.sort((a,b) => a-b)
   console.log('Eight public targets, 24 samples (ms)', { median:samples[11],p95:samples[22],max:samples[23] })
   await player.emulateMedia({reducedMotion:'reduce'})
   await send.click()
-  await expect(map.locator('.gm-impact')).toHaveCount(0)
+  await expect(stage).not.toHaveAttribute('data-effects','true')
 })

@@ -8,7 +8,7 @@ import { downloadCharacter } from './export'
 
 import { openLibraryLinks, enableGmAccount } from './account-navigation'
 import { areasFor } from './gm-native'
-import { closeSessionTools, openCompactMapTools, openSessionTool, pickMapArea, savedGmTable } from './gm-workspace-navigation'
+import { closeSessionTools, expectMapMiniature, openCompactMapTools, openSessionTool, pickMapArea, savedGmTable } from './gm-workspace-navigation'
 
 test.beforeEach(({ context }) => enableGmAccount(context))
 
@@ -707,7 +707,7 @@ test('importa ficha local e JSON sem alterar a ficha original, recupera a mesa e
   const marker = map(page).getByRole('button', { name: /^Nina ·/ })
   await expect(marker).toHaveAttribute('data-color', 'indigo')
   await expect(marker).toHaveCSS('--marker-tone', '#493b91')
-  await expect(marker.locator('canvas.pixel-sprite')).toBeVisible()
+  await expectMapMiniature(marker)
   const identity = async (target: Page) => (await savedGmTable(target))?.heroes.find(hero => hero.name === 'Nina')
   await expect.poll(() => identity(page)).toMatchObject({ color: 'indigo', symbol: 'wind' })
   await nina.getByRole('button', { name: 'Nina', exact: true }).click()
@@ -718,7 +718,7 @@ test('importa ficha local e JSON sem alterar a ficha original, recupera a mesa e
   await selectChoice(edit.getByRole('combobox', { name: 'Símbolo', exact: true }), 'sun')
   await edit.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(marker).toHaveAttribute('data-color', 'copper')
-  await expect(marker.locator('canvas.pixel-sprite')).toBeVisible()
+  await expectMapMiniature(marker)
   await expect.poll(() => identity(page)).toMatchObject({ color: 'copper', symbol: 'sun' })
   await changeEncounter(page, 'Salvar preparação')
   expect(await page.evaluate(() => localStorage.getItem('vagabond-character-draft'))).toEqual(original)
@@ -896,7 +896,8 @@ test('descarta a verificação de um backup substituído durante a decodificaç�
   await backgroundButton(page).click()
   await uploadMapImage(page)
   await backgroundDialog(page).getByRole('button', { name: 'Aplicar imagem', exact: true }).click()
-  await expect(mapImage(page)).toBeVisible()
+  const boardWithImage = page.locator('.gm-grid[data-has-underlay=true] canvas[data-battlefield=ready]')
+  await expect(boardWithImage).toBeVisible()
   const saved = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Backup da mesa', exact: true }).click()
   const backup = await readFile(await (await saved).path())
@@ -928,7 +929,7 @@ test('descarta a verificação de um backup substituído durante a decodificaç�
   await expect(replace).toBeDisabled()
   await expect(dialog.getByRole('alert')).toContainText('não é um backup válido')
   await page.keyboard.press('Escape')
-  await expect(mapImage(page)).toBeVisible()
+  await expect(boardWithImage).toBeVisible()
 })
 
 test('mantém identidades com nomes iguais e limita desfazer ao encontro da alteração', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { expectMapMiniature } from './gm-workspace-navigation'
 import { expectChoice, optionValues, selectChoice, withSelectionOptions } from './selection'
 import { expect, test } from '@playwright/test'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
@@ -427,15 +428,5 @@ test('mantém o símbolo do Dúplice na Referência e a miniatura com cor da cla
   const token = grid.locator('.gm-marker').filter({ hasText: 'Faísca' })
   await expect(token).toHaveAttribute('data-color', 'ocher')
   await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
-  // The Three.js board paints actors on one canvas. Check the actual texture
-  // used for picking this token, including its non-transparent pixels.
-  await expect.poll(() => token.evaluate(async marker => {
-    const modulePath = '/src/battlefield/scene.ts'
-    const { actorBounds } = await import(modulePath)
-    const board = marker.closest('.gm-grid')
-    const id = Number(marker.getAttribute('data-token'))
-    const image: HTMLCanvasElement | undefined = actorBounds.get(board)?.get(id)?.hit?.canvas
-    return !!image?.getContext('2d')?.getImageData(0, 0, image.width, image.height).data
-      .some((channel, index) => index % 4 === 3 && channel > 0)
-  })).toBe(true)
+  await expectMapMiniature(token)
 })

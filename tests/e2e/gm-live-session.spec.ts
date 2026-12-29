@@ -207,15 +207,20 @@ test('gear, saved auras and manual movement stay in step with the player window'
   await dialog.getByRole('button',{name:'Adicionar',exact:true}).click()
   await dialog.getByLabel('Mão esquerda').selectOption('light:torch-basic')
   await dialog.getByRole('button',{name:'Aplicar na mesa'}).click()
-  await expect(mirror.locator('canvas[data-emission=warm]').first()).toBeAttached()
+  const stage = player.locator('.gm-public-map canvas[data-battlefield=ready]')
+  await expect.poll(() => stage.evaluate(canvas => Reflect.get(canvas, 'battlefieldLamps')?.has(1))).toBe(true)
+  const auraOrigin = () => stage.evaluate(canvas => {
+    const guides = Reflect.get(canvas, 'battlefieldGuides')
+    return guides.areas.find((area: {tool:string}) => area.tool === 'aura')?.origin
+  })
   await pickMapArea(page,'Aura')
   await hero.click()
   await button(page,'Manter no mapa').click()
   await button(page,'Salvar sobreposição').click()
   await page.keyboard.press('Escape')
-  await expect(player.locator('[data-cast="aura,3,3"]').first()).toBeVisible()
+  await expect.poll(auraOrigin).toMatchObject({x:3, y:3})
   await hero.press('ArrowLeft')
-  await expect(player.locator('[data-cast="aura,2,3"]').first()).toBeVisible()
+  await expect.poll(auraOrigin).toMatchObject({x:2, y:3})
   await hero.dragTo(page.locator('.gm-grid button[data-token="54"]'))
   await expect(page.locator('.gm-move-warning')).toBeVisible()
   await expect(mirror).toHaveAttribute('data-x','2')
@@ -223,7 +228,7 @@ test('gear, saved auras and manual movement stay in step with the player window'
   await expect(mirror).toHaveAttribute('data-y','9')
   await button(page,'Desfazer').click()
   await expect(mirror).toHaveAttribute('data-y','3')
-  await expect(player.locator('[data-cast="aura,2,3"]').first()).toBeVisible()
+  await expect.poll(auraOrigin).toMatchObject({x:2, y:3})
 })
 
 test.describe('touch play', () => {
