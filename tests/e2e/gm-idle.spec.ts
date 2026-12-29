@@ -63,12 +63,15 @@ async function setup(page: Page, count: number) {
     page.waitForEvent('popup'),
     page.getByRole('button', { name: 'Exibir aos jogadores', exact: true }).click(),
   ])
-  for (const p of [page, player]) await expect(p.locator('.gm-grid .gm-marker canvas.pixel-sprite')).toHaveCount(count)
+  for (const p of [page, player]) {
+    const stage = p.locator('.gm-grid canvas[data-battlefield=ready]')
+    await expect.poll(async () => (await stage.getAttribute('data-actor-ids'))?.split(',').length).toBe(count)
+  }
   return [page, player]
 }
 async function sample(page: Page, ms: number) {
   return page.evaluate(async (ms) => {
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.gm-marker canvas.pixel-sprite'))
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.gm-grid .gm-marker[data-token]'))
     const events: Record<string, number> = {}
     const actors = new Set<string>()
     const watch = new MutationObserver((records) => {
@@ -109,9 +112,9 @@ test('the GM can land and launch a bestiary Harpy in both windows', async ({ pag
   const panel = page.getByRole('region', { name: 'Participante selecionado' })
   await marker(page, 2).press('Enter')
   await panel.getByRole('button', { name: 'Pousar', exact: true }).click()
-  for (const p of pages) await expect(marker(p, 2).locator('canvas[data-flight]')).toHaveCount(0)
+  for (const p of pages) await expect(marker(p, 2)).not.toHaveAttribute('data-airborne', 'true')
   await panel.getByRole('button', { name: 'Voar', exact: true }).click()
-  for (const p of pages) await expect(marker(p, 2).locator('canvas[data-flight]')).toHaveCount(1)
+  for (const p of pages) await expect(marker(p, 2)).toHaveAttribute('data-airborne', 'true')
   await marker(page, 1).press('Enter')
   await expect(panel.getByRole('button', { name: /^(Voar|Pousar)$/ })).toHaveCount(0)
 })
@@ -119,7 +122,7 @@ test('the GM can land and launch a bestiary Harpy in both windows', async ({ pag
 test('idle poses stop for preferences and both views follow the GM setting', async ({ page }) => {
   const pages = await setup(page, 6)
   for (const p of pages) {
-    const moving = p.locator('.gm-marker canvas[data-idle-pose]')
+    const moving = p.locator('.gm-grid .gm-marker[data-idle-pose]')
     await expect(moving.first()).toBeVisible()
     await p.emulateMedia({ reducedMotion: 'reduce' })
     await expect(moving).toHaveCount(0)
@@ -128,7 +131,7 @@ test('idle poses stop for preferences and both views follow the GM setting', asy
   }
   await page.locator('.gm-presentation-settings > summary').click()
   await page.getByLabel('Animações em repouso').uncheck()
-  for (const p of pages) await expect(p.locator('.gm-marker canvas[data-idle-pose]')).toHaveCount(0)
+  for (const p of pages) await expect(p.locator('.gm-grid .gm-marker[data-idle-pose]')).toHaveCount(0)
 })
 test('gesture interrupts a raised pose and the same actor resumes in both windows', async ({ page }) => {
   const pages = await setup(page, 6)
@@ -140,13 +143,13 @@ test('gesture interrupts a raised pose and the same actor resumes in both window
   await panel.getByRole('button', { name: 'Acertou', exact: true }).click()
   await panel.getByLabel('Dano informado', { exact: true }).fill('4')
   for (const p of pages) await p.evaluate(() => document.documentElement.style.setProperty('--gm-tempo', '1.6'))
-  await expect(actor(page).locator('canvas[data-idle-pose]')).toHaveCount(1, { timeout: 6500 })
+  await expect(actor(page)).toHaveAttribute('data-idle-pose', /breath/, { timeout: 6500 })
   await panel.getByRole('button', { name: 'Confirmar ataque', exact: true }).click()
   await Promise.all(
     pages.map(async (p) => {
       await expect(actor(p)).toHaveAttribute('data-gesture', /swing|two|fist/)
-      await expect(actor(p).locator('canvas[data-idle-pose]')).toHaveCount(0)
-      await expect(actor(p).locator('canvas[data-idle-pose]')).toHaveCount(1, { timeout: 9000 })
+      await expect(actor(p)).not.toHaveAttribute('data-idle-pose', /.+/)
+      await expect(actor(p)).toHaveAttribute('data-idle-pose', /breath/, { timeout: 9000 })
     })
   )
 })

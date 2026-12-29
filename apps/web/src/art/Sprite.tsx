@@ -115,7 +115,13 @@ export function composeHero(ctx: CanvasRenderingContext2D,
     const watch=onBoard && !saved && !carry ? watchAnatomy(base,size,portraitHeight,east,portrait.ancestry==='harpy' && !!portrait.airborne) : undefined
     const brush=watch?.brush ?? base
     const eyes: number[] = []
-    if (rage) brush.eye = (x, y) => eyes.push((y + brush.rise) * size + (east ? size - 1 - x - brush.inset : x + brush.inset))
+    if (rage) {
+      const record = brush.eye
+      brush.eye = (x, y) => {
+        record?.(x, y)
+        eyes.push((y + brush.rise) * size + (east ? size - 1 - x - brush.inset : x + brush.inset))
+      }
+    }
     let grip: number[] | undefined
     if (!player && carry === 'front') brush.shieldSlot = (x, y, width, height) => {
       // Shield center relative to ground, in the unscaled 96-unit map frame.

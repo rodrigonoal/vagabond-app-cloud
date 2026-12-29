@@ -454,7 +454,9 @@ export class Composition3D {
     for (const card of this.cards.values()) if (card.sprite.destroyed) this.remove(card)
     for (const plate of plates) {
       const sprite = this.pieces.spriteFor(plate.key)!
-      const original = sprite.texture
+      // Only an immutable source can enter the atlas. A retained plate may
+      // currently display a mutable idle or action canvas.
+      const original = this.pieces.baseFor(plate.key) ?? sprite.texture
       const rawMap = original.map
       const packed = !plate.smooth ? this.atlas.pack(rawMap) : undefined
       let originalMap: THREE.Texture
@@ -659,7 +661,8 @@ export class Composition3D {
       if (card.castShadow) card.shadowMatIdx = this.shadowMats.get(nextMap)
       this.cardsDirty = true
       if (trackShadow && card.castShadow) {
-        this.shadowsDirty = true
+        // Keep the new UVs ready for the next shadow pass. A blink alone
+        // does not move the caster or justify redrawing every light's cube.
         if (!isFixtureShadow) this.shadowBatchDirty = true
       }
     }
@@ -676,7 +679,6 @@ export class Composition3D {
       card.vTop = nextVTop
       card.vBot = nextVBot
       slotDirty = true
-      if (trackShadow && card.castShadow) this.shadowsDirty = true
     }
     if (card.renderOrder !== sprite.zIndex) {
       card.renderOrder = sprite.zIndex
@@ -719,7 +721,6 @@ export class Composition3D {
       card.placed = true
       card.lx = sprite.x
       card.ly = sprite.y
-    this.flushCardBatches()
       card.lrot = sprite.rotation
       card.lsx = sx
       card.lsy = sy
@@ -798,6 +799,9 @@ export class Composition3D {
       sprite.y=foot
       sprite.scale.set(width,height)
     }
+    // Publish one coherent frame, including texture-only changes and the last
+    // transform. A partial flush drops earlier dirty ranges before WebGL reads them.
+    this.flushCardBatches()
     if (fade || wakes || active) this.invalidate()
     const { columns, rows, lines, pitch, hex } = scene
     this.fxGroup.rotation.x = -Math.asin(pitch)

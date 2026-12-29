@@ -98,6 +98,6 @@ export function idleClock(id: number, profile: Idle) {
             ? 5100 + v * 1400
             : profile === 'flame'
               ? 840 + v * 490
-              : 3050 + v * 1900
+              : profile === 'breath' || profile === 'chest' ? 2700 + v * 1250 : 3050 + v * 1900
   return { period, offset: variation(id, 2) * period }
 }

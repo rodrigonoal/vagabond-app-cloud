@@ -133,6 +133,10 @@ export class Plates {
     return this.sprites.get('actor' + id)?.sprite
   }
 
+  baseFor(key: string) {
+    return this.sprites.get(key)?.base
+  }
+
   spriteFor(key: string) {
     return this.sprites.get(key)?.sprite
   }

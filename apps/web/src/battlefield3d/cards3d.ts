@@ -20,7 +20,7 @@ export class CardAtlas {
     rowH: number
     dirty: boolean
   }[] = []
-  private regions = new Map<THREE.Texture, AtlasRegion>()
+  private regions = new WeakMap<THREE.Texture, AtlasRegion>()
   private readonly size = 2048
 
   pack(map: THREE.Texture): AtlasRegion | undefined {
@@ -91,7 +91,7 @@ export class CardAtlas {
       page.texture.dispose()
     }
     this.pages.length = 0
-    this.regions.clear()
+    this.regions = new WeakMap()
   }
 }
 

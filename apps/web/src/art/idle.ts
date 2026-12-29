@@ -1,3 +1,4 @@
+import { options as preferences } from '../battlefield/view-options'
 import { harpyStroke, idleClock, idleProfile, isBeat, variation, type Idle } from './idle-profile'
 import { idleFrame, beatFrame, type Anatomy } from './idle-frames'
 import { harpyBeat } from './harpy-beats'
@@ -20,7 +21,7 @@ let observer: IntersectionObserver | undefined,
   timer = 0
 function schedule(delay: number) {
   clearTimeout(timer)
-  if (document.hidden || media?.matches || study === 'A') {
+  if (document.hidden || media?.matches || !preferences.motion || study === 'A') {
     // Media can change between the start of a tick and its next timeout.
     // Always return each canvas to the original raster before suspending.
     for (const job of jobs.values()) job.reset()
@@ -29,7 +30,7 @@ function schedule(delay: number) {
   if (visible.size) timer = window.setTimeout(update, delay)
 }
 function update() {
-  if (document.hidden || media?.matches || study === 'A') {
+  if (document.hidden || media?.matches || !preferences.motion || study === 'A') {
     schedule(0)
     return
   }
@@ -37,6 +38,9 @@ function update() {
   let delay = Infinity
   for (const job of visible) delay = Math.min(delay, job.tick(now))
   if (Number.isFinite(delay)) schedule(Math.max(18, delay))
+}
+function refreshMotion(event: Event) {
+  if ((event as CustomEvent).detail.preferences) restart()
 }
 function restart() {
   for (const job of visible) job.reset()
@@ -64,6 +68,7 @@ function observe(canvas: Element, job: Job) {
     media = matchMedia('(prefers-reduced-motion: reduce)')
     media.addEventListener('change', restart)
     document.addEventListener('visibilitychange', restart)
+    window.addEventListener('battlefield-atmosphere', refreshMotion)
     switches?.observe(document.body, {
       subtree: true,
       attributes: true,
@@ -93,6 +98,7 @@ function observe(canvas: Element, job: Job) {
       observer = undefined
       media?.removeEventListener('change', restart)
       document.removeEventListener('visibilitychange', restart)
+      window.removeEventListener('battlefield-atmosphere', refreshMotion)
       switches?.disconnect()
     }
   }
@@ -122,8 +128,10 @@ export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Ana
   let profile: Idle = 'still',
     period = 0,
     offset = 0
-  let nextBlink = performance.now() + 4000 + variation(seed, 7) * 5000,
-    blinkIndex = 8
+  const closed = 140
+  let blinkIndex = 7
+  const interval = () => 3000 + variation(seed, blinkIndex++) * 4000
+  let nextBlink = performance.now() + interval()
   let state = '',
     current = ''
   let base: ImageData | undefined
@@ -166,7 +174,7 @@ export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Ana
       const up = beats ? phase < 0.25 : phase < 0.32
       const down = beats && phase >= 0.5 && phase < 0.75
       const blinkable = meta.eyes.length > 3 && study !== 'B' && !beats && profile === 'breath'
-      if (now > nextBlink + 112) nextBlink = now + 4000 + variation(seed, blinkIndex++) * 5000
+      if (now >= nextBlink + closed) nextBlink = now + interval()
       const blink = blinkable && now >= nextBlink
       const stroke = beats && id === 'harpy' && meta.wings ? harpyStroke(phase) : undefined
       const pose = stroke ? 'wing-' + stroke.pose : (up ? 'up' : down ? 'down' : '') + (blink ? 'blink' : '')
@@ -203,7 +211,7 @@ export function installIdle(ctx: CanvasRenderingContext2D, id: string, meta: Ana
           native?.update(parseFloat(shift) / 100)
         }
       }
-      return Math.min(next, blinkable ? nextBlink + (blink ? 112 : 0) - now : Infinity)
+      return Math.min(next, blinkable ? nextBlink + (blink ? closed : 0) - now : Infinity)
     },
   })
 }
