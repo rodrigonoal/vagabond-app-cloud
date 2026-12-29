@@ -1,4 +1,4 @@
-import { actorBounds } from '../battlefield/scene'
+import { actorBounds, formOf } from '../battlefield/scene'
 import { trace } from '../battlefield/trace'
 import { battlefieldMode, useBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
@@ -466,10 +466,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   useTravel(map,scene.tokens,ground,scene.surface)
   const { floor, prepare, clearance, gutter, contacts, panes, bodies, placement: layout } = useSceneArt(drawing, hex, true, scene.surface,undefined,undefined,columns,ground)
   const appearances = useMemo(() => new Map(scene.tokens.filter(token => token.sprite || token.remains)
-    .map(({id, kind, sprite, remains, east, facing, health, attachment, rage, hexCaster, breathReady, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
+    .map(({id, noTransition, sprite, remains, east, facing, health, attachment, rage, hexCaster, breathReady, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
       const held = attachment?.pose === 'two-handed'
       const mirrored = held ? tokensById.get(attachment.parent)?.east : gripFacing.get(id) ?? east
-      return [id, { sprite, remains, form: kind === 'hero' && sprite && 'id' in sprite ? sprite.id : undefined, east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
+      return [id, { sprite, remains, form: formOf(sprite), noTransition, east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
         burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,marked,hexed,auras,
         airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
         facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]

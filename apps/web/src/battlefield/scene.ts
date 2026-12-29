@@ -4,6 +4,7 @@ import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
 
 export type Appearance = {
   form?: string
+  noTransition?: true
   burning?: boolean
   frostburn?: boolean
   warded?: boolean
@@ -22,6 +23,12 @@ export type Appearance = {
   remains?: PublicToken['remains']
   east?: boolean
   facing?: GmFacing
+}
+
+// Compare the authorized appearance of the same marker across revisions.
+export function formOf(sprite: Appearance['sprite']) {
+  if (sprite && 'id' in sprite) return sprite.id
+  return sprite?.portrait.harbor === 'whiskers' ? 'whiskers' : undefined
 }
 
 type Bounds = { x: number; y: number; width: number; height: number }

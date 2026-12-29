@@ -79,7 +79,14 @@ export class World3D {
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
     this.composition.group.add(this.spells.mesh)
     this.composition.effects.stateMark = mark => {
-      if (this.scene) this.spells.mark(this.scene, mark, options.motion && !this.reduced.matches)
+      if (!this.scene) return
+      const { left, right, top, bottom } = this.camera
+      // The ground is projected with positive y down. Leave room for wisps.
+      if (mark.kind === 'breath') {
+        if (mark.at.x < left - 1 || mark.at.x > right + 1 || mark.at.y < -top - 1 || mark.at.y > -bottom + 1) return
+        this.charged = true
+      }
+      this.spells.mark(this.scene, mark, options.motion && !this.reduced.matches)
     }
     this.composition.effects.spatialSpell = (cast, age) => {
       if (this.scene) this.spells.draw(this.scene, cast, age)
@@ -185,7 +192,6 @@ export class World3D {
   }
 
   sync(scene: BattlefieldScene) {
-    this.charged = [...scene.appearances.values()].some(look => look.breathReady)
     const previous = this.scene
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
@@ -203,13 +209,13 @@ export class World3D {
     if (previous && !replaced && previous.appearances !== scene.appearances) {
       for (const id of this.changes.keys()) {
         const look = scene.appearances.get(id)
-        if (!look?.sprite || look.remains || look.health === 0) this.changes.delete(id)
+        if (!look?.sprite || look.remains || look.noTransition || look.health === 0) this.changes.delete(id)
       }
       for (const id of this.falling.keys()) if (!scene.appearances.get(id)?.remains) this.falling.delete(id)
       if (options.motion && !this.reduced.matches && options.quality !== 'off' && !document.hidden) {
         for (const [id, look] of scene.appearances) {
           const prior = previous.appearances.get(id)
-          if (prior?.sprite && look.sprite && look.health !== 0 && prior.form !== look.form) {
+          if (prior?.sprite && look.sprite && look.health !== 0 && !look.noTransition && !prior.noTransition && prior.form !== look.form) {
             const pending = this.changes.get(id)
             const from = pending && !pending.swapped ? pending.from : prior
             const box = actorBounds.get(this.board)?.get(id)
@@ -418,6 +424,7 @@ export class World3D {
         if (end) this.dragOffset = undefined
       }
       const atmosphere = this.atmosphere.update(scene, delta, now, cell, this.lighting.flames, this.composition.pieces, this.camera)
+      this.charged = false
       this.spells.begin()
       const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
       for (const [id, change] of this.changes) {

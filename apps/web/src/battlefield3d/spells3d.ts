@@ -1711,14 +1711,19 @@ export class Spells3D {
     const cover = THREE.MathUtils.smoothstep(phase, 0, .35) * (1 - THREE.MathUtils.smoothstep(phase, .55, 1))
     const rise = THREE.MathUtils.smoothstep(phase, .5, 1)
     const size = span * (.5 + .5 * cover)
-    socket(scene, {x, y:foot - span * (.4 + .25 * rise)}, foot, this.head)
+    socket(scene, {x, y:foot - span * (.46 + .25 * rise)}, foot, this.head)
+    // The top of a leaning card sits closer to the camera than its feet.
+    // Bring the cloud forward along the view axis without shifting its pixels.
+    const slope = Math.sqrt(1 - scene.pitch ** 2)
+    this.head.y += scene.pitch * size * .55
+    this.head.z += slope * size * .55
     for (let i = 0; i < 13; i++) {
       const angle = i * 2.4 + phase * 1.65
       const r = i ? .36 * size : 0
       this.tip.copy(this.head)
       this.tip.x += r * Math.cos(angle)
       const dy = r * Math.sin(angle)
-      this.tip.y += dy * Math.sqrt(1 - scene.pitch ** 2)
+      this.tip.y += dy * slope
       this.tip.z -= dy * scene.pitch
       const radius = (i ? .43 : .65) * size
       this.vapor({spell:'fog', visual:'wind'}, this.tip, radius, radius, i, 3 * phase, cover * 1.44)

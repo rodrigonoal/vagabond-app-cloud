@@ -1,6 +1,6 @@
 import { trace } from '../battlefield/trace'
 import { gesture } from './gm-drag-owner'
-import type { Appearance } from '../battlefield/scene'
+import { formOf, type Appearance } from '../battlefield/scene'
 import { useBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
 import {civilianPortrait} from '@vagabond/domain/gm-civilian'
@@ -430,7 +430,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const states=participant && !remains ? gmFormConditions(participant.conditions,form) : []
       const visibleState=(mapLabels.conditions || previewOnly) && !states.includes('invisible') && !remains &&
         (!previewOnly || token.publication?.visible!==false && !concealedCells?.some(cell=>cell.x===token.x && cell.y===token.y))
-      if (sprite || remains) map.set(token.id, { sprite, remains, form: form?.profileId, health: hero?.hp ?? enemy?.hp,
+      if (sprite || remains) map.set(token.id, { sprite, remains, form: formOf(sprite), health: hero?.hp ?? enemy?.hp,
         burning:visibleState && states.includes('burning'),
         marked:visibleState && !previewOnly && !!enemy && encounter.tokens.some(owner => owner.markedEnemy === enemy.id && !!owner.heroId && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
         hexed:visibleState && !previewOnly && hexed.has(token.id),
@@ -441,7 +441,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
         hexCaster: !form && !previewOnly && hexCasters.has(token.id),
         breathReady: !form && !previewOnly && hero?.hp !== 0 && !states.includes('invisible') &&
-          hero?.combat?.sprite?.ancestry === 'draken' && hero.combat.breathPrepared,
+          !!hero?.combat?.breathPrepared && !!sprite && 'portrait' in sprite && sprite.portrait?.ancestry === 'draken',
         rage: !form && !!hero && !remains && barbarianRage(hero, hero.conditions) && (!previewOnly ||
           token.publication?.visible !== false && !hero.conditions.includes('invisible') &&
           !concealedCells?.some(cell => cell.x === token.x && cell.y === token.y)), east: mirrored,

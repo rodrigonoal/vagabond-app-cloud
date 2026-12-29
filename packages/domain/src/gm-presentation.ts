@@ -52,6 +52,7 @@ export type PublicToken = Pick<GmToken, 'windowLight'|'lights'|'doorway' | 'surf
   rage?: true
   hexCaster?: true
   breathReady?: true
+  noTransition?: true
   attachment?: ActorAttachment
   kind: 'hero' | 'object' | 'marker'
   hovering?: true
@@ -239,7 +240,8 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
       ...(conditions && { conditions }),
       ...(cues && barbarianRage(hero, hero!.conditions) && { rage: true as const }),
       ...(cues && hexed && hexed.casters.has(token.id) && { hexCaster: true as const }),
-      ...(cues && conditions && hero?.combat?.breathPrepared && hero.combat.sprite?.ancestry === 'draken' && { breathReady: true as const }),
+      ...(sprite && (!settings.combatEffects || publication?.showEffects === false) && {noTransition:true as const}),
+      ...(cues && conditions && hero?.combat?.breathPrepared && sprite && 'portrait' in sprite && sprite.portrait?.ancestry === 'draken' && { breathReady: true as const }),
       ...(!remains && effects?.length && { effects }),
       ...(!remains && health && { health }),
     }]

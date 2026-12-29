@@ -132,10 +132,12 @@ export class Effects {
       y = sprite.y - sprite.anchor.y * height
     const tips = this.actors.tips.get(id)
     const socket = castSocket(look.sprite && 'id' in look.sprite ? look.sprite.id : '', !!look.east)
-    const cast = tips?.find((t) => t.element === type) ??
+    const tip = tips?.find((t) => t.element === type) ??
       tips?.find((t) => t.staff) ??
-      tips?.[0] ?? { x: x + width * socket.x, y: y + height * socket.y }
+      tips?.[0]
     const box = actorBounds.get(this.board)?.get(id)
+    const cast = tip && box ? { x: tip.x + x - box.x, y: tip.y + y - box.y } :
+      { x: x + width * socket.x, y: y + height * socket.y }
     const ink = box?.ink
     const left = box && ink ? sprite.x - box.width / 2 + ink.x - box.x : x
     const top = box && ink ? y+ink.y-box.y : y
@@ -336,7 +338,13 @@ export class Effects {
         const sprite = origin.sprite
         const w = sprite.texture.width
         const nose = this.actors.snout(attacker, w)
-        if (nose !== undefined) origin.cast = {
+        const source = scene.appearances.get(attacker)?.sprite
+        // The small hatchling's head sits high and close to its centerline.
+        // The generic long-neck dragon socket lands by its feet.
+        if (source && 'id' in source && source.id === 'dragon-hatchling') {
+          origin.cast = { x: origin.chest.x + (scene.appearances.get(attacker)?.east ? 1 : -1) * origin.span * .13,
+            y: origin.foot - origin.height * .76 }
+        } else if (nose !== undefined) origin.cast = {
           x: sprite.x + (nose % w + .5 - w / 2) * sprite.scale.x,
           y: sprite.y + (Math.floor(nose / w) + .5 - sprite.anchor.y * sprite.texture.height) * sprite.scale.y,
         }
@@ -369,6 +377,8 @@ export class Effects {
       const target = this.pose(id, type)
       if (!target || !origin) continue
       const { chest, foot, size, z } = target
+      const startX = target.sprite.x, startY = target.sprite.y
+      const chestX = chest.x, chestY = chest.y
       const dx = chest.x - origin.cast.x
       const distance = Math.hypot(dx, chest.y - origin.cast.y)
       const ids = id === attacker ? owners : [...owners, id]
@@ -474,6 +484,14 @@ export class Effects {
       const respond = !reduced && event.mode!=='damage' && !event.drain &&
         (result==='contact'||result==='damage'||result==='weak') && common.method!=='imbue' && common.method!=='aura' && event.visual
       queue(delay + duration, ids, age => {
+        // Follow a travelling recipient through contact without shifting the
+        // resolved area or accumulating the visual recoil on the next frame.
+        const sprite = this.pieces.actor(id)
+        if (sprite) {
+          chest.x = chestX + sprite.x - startX
+          chest.y = chestY + sprite.y - startY
+          cast.foot = foot + sprite.y - startY
+        }
         if(respond && age>=delay) this.spellPose(id,respond,(age-delay)/duration)
         this.spatialSpell?.(cast, age)
       }, undefined, !reduced && takesHit(event, id) ? delay : undefined)
