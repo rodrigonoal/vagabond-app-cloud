@@ -2,11 +2,14 @@ import { expect, test } from '@playwright/test'
 import { enableGmAccount } from './account-navigation'
 import { chooseCatalog } from './catalog'
 import { initialDecisions } from '../../packages/domain/src/choices'
-import { catalog, ratEars } from '../../packages/domain/src/appearance'
+import { armorStyles, catalog, ratEars } from '../../packages/domain/src/appearance'
 import { deriveCharacter } from '../../packages/domain/src/character'
 import { gmBackup, gmHeroAppearance, gmStorageKey, initialGmTable } from '../../packages/domain/src/gm-table'
 import { gmHeroCombat } from '../../packages/domain/src/gm-hero-combat'
 import { buyer } from '../fixtures/purchases'
+import { stage } from './gm-native'
+
+const armorNames = ['Armadura leve', 'Armadura média', 'Armadura pesada']
 
 // Opt in for a production review. Inspect real editor choices on both bases,
 // then compare those exact native pixels to the saved party on the board.
@@ -78,9 +81,14 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         }
         if (reviewSuits) {
           await tab('Roupa')
-          const index = h % 4 === 0 ? 0 : 3 + (h % 4)
-          defaults.outfit = options.outfit[index]
-          await editor.locator('button:has([data-crop="outfit"])').nth(index).click()
+          // The editor groups armor after all civilian outfits, unlike the stored catalog.
+          const armor = h % (armorStyles.length + 1) - 1
+          const outfits = editor.getByRole('group', { name: 'Roupa', exact: true })
+          defaults.outfit = armor < 0 ? options.outfit[0] : armorStyles[armor]
+          const choice = armor < 0
+            ? outfits.getByRole('button').first()
+            : outfits.getByRole('button', { name: armorNames[armor], exact: true })
+          await choice.click()
           await editor.screenshot({ path: info.outputPath(ancestry, gender + '-' + defaults.outfit + '.png') })
           await tab('Cabeça')
         }
@@ -120,7 +128,8 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
               id,
               heroId: id,
               x: 1 + (pair % columns),
-              y: 1 + (2 * Math.floor(pair / columns) + side) * (spaceRows ? 2 : 1),
+              // Keep tall ears inside the diorama screenshot as the board tilts.
+              y: (1 + 2 * Math.floor(pair / columns) + side) * (spaceRows ? 2 : 1),
               name: '',
               facing,
               kind: 'hero',
@@ -133,7 +142,7 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
       }
       await tab('Roupa')
       const poses = new Set<string>()
-      for (const name of ['Armadura leve', 'Armadura média', 'Armadura pesada']) {
+      for (const name of armorNames) {
         await editor
           .getByRole('group', { name: 'Roupa', exact: true })
           .getByTitle(name, { exact: true })
@@ -161,17 +170,22 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
     )
     await page.goto('/#gm')
     const grid = page.locator('.gm-grid')
-    const canvases = grid.locator('canvas.pixel-sprite')
-    await expect(canvases).toHaveCount(previews.length * 2, { timeout: 15000 })
+    const actorIds = board.tokens.map(({ id }) => id)
+    await expect(stage(page)).toHaveAttribute('data-actor-ids', actorIds.join(','), { timeout: 15000 })
     await page
       .getByRole('button', { name: 'Restaurar zoom', exact: true })
       .first()
       .evaluate((el: HTMLElement) => el.click())
     await grid.screenshot({ path: info.outputPath(ancestry, 'gm.png') })
-    const views = await canvases.evaluateAll((sprites: HTMLCanvasElement[]) =>
-      sprites.map((canvas) => {
-        const token = canvas.closest('[data-token]')!
-        const id = Number(token.getAttribute('data-token'))
+    // The native board renders a single scene. Inspect each actor's actual source
+    // canvas before lighting and undo only the eastward mirror for comparison.
+    const views = await grid.evaluate(async (element, ids) => {
+      const modulePath = '/src/battlefield/scene.ts'
+      const { actorBounds } = await import(modulePath)
+      const boxes = actorBounds.get(element)
+      return ids.map(id => {
+        const canvas: HTMLCanvasElement | undefined = boxes?.get(id)?.hit?.canvas
+        if (!canvas) throw new Error('Missing native portrait for token ' + id)
         const copy = document.createElement('canvas')
         copy.width = canvas.width
         copy.height = canvas.height
@@ -180,13 +194,14 @@ for (const ancestry of process.env.VAGABOND_FACE_REVIEW?.split(',') ?? [])
         ctx.drawImage(canvas, 0, 0)
         return { id, data: copy.toDataURL() }
       })
-    )
+    }, actorIds)
     for (const { id, data } of views)
       expect(data === previews[Math.floor((id - 1) / 2)], ancestry + ' token ' + id).toBe(true)
     if (spaceRows) {
       await page.getByRole('button', { name: 'Diorama', exact: true }).click()
       await expect(grid).toHaveAttribute('data-diorama', 'true')
-      await expect(canvases).toHaveCount(previews.length * 2)
+      await expect(stage(page)).toHaveAttribute('data-board', 'diorama')
+      await expect(stage(page)).toHaveAttribute('data-actor-ids', actorIds.join(','))
       await grid.screenshot({ path: info.outputPath(ancestry, 'diorama.png') })
     }
   })
