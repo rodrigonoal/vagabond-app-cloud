@@ -62,7 +62,7 @@ export async function compose(
     const { portrait } = sprite
     const { imbuements, handLight, litHands } = carry || portrait.airborne ? {} : sprite
     const width = nativeSize(portrait, !!carry)
-    const ctx = paint(width, portraitHeight)
+    const ctx = paint(width, portraitHeight, true)
     const masks = new Map<string | number, HTMLCanvasElement>()
     const left = canGlow(portrait.left) && !portrait.both ? imbuements?.left : undefined
     const right = canGlow(portrait.right) ? imbuements?.right : undefined
@@ -102,7 +102,7 @@ export async function compose(
     if (image.naturalWidth) {
       const { naturalWidth: w, naturalHeight: h } = image
       const pad = airborne && physicalWings(id) ? Math.ceil(Math.max(w, h) * .12) : 0
-      const ctx = paint(w + 2 * pad, h + 2 * pad)
+      const ctx = paint(w + 2 * pad, h + 2 * pad, true)
       const mirrored = east && (name === fit.key || name.endsWith('-west'))
       if (mirrored) ctx.setTransform(-1, 0, 0, 1, w + 2 * pad, 0)
       ctx.drawImage(image, pad, pad)
@@ -117,7 +117,7 @@ export async function compose(
   }
   const { creatureCanvas, creature } = await import('../art/creatures')
   const [width, height] = creatureCanvas(id, airborne)
-  const ctx = paint(width, height)
+  const ctx = paint(width, height, true)
   const brush = pixels(ctx)
   const watch = height === portraitHeight ? watchAnatomy(brush, width, height, east, id === 'harpy' && !!airborne) : undefined
   creature(watch?.brush ?? brush, id, airborne)
@@ -254,7 +254,7 @@ export class Actors {
       const marker = board.querySelector<HTMLElement>(`[data-token="${id}"]`)
       if (!marker) continue
       const name = 'portrait' in look.sprite ? look.sprite.portrait.ancestry ?? '' : look.sprite.id
-      const ctx = paint(source.canvas.width, source.canvas.height)
+      const ctx = paint(source.canvas.width, source.canvas.height, true)
       ctx.drawImage(source.canvas, 0, 0)
       Object.assign(ctx.canvas.dataset, source.canvas.dataset)
       let texture: SpriteFrame | undefined
@@ -272,6 +272,7 @@ export class Actors {
             pieces.showMask(id, accent, false)
           }
           texture ??= SpriteFrame.from(ctx.canvas)
+          texture.idle = true
           texture.map.needsUpdate = true
           pieces.idle(id, texture, lift)
           marker.dataset.idlePose = ctx.canvas.dataset.idlePose

@@ -39,8 +39,10 @@ export function BattleIndicators({ conditions, hexed, language }: Props) {
         const right = (ink.x + ink.width) * cell + 4
         const left = right + width <= board.clientWidth ? right : Math.max(0, ink.x * cell - width - 4)
         const height = ink.height * cell
-        row.style.left = left + width / 2 - marker.offsetLeft - marker.clientLeft + 'px'
-        row.style.top = ink.y * cell + Math.max(row.offsetHeight, height * .36) - marker.offsetTop - marker.clientTop + 'px'
+        const x = left + width / 2 - marker.offsetLeft - marker.clientLeft
+        const y = ink.y * cell + Math.max(row.offsetHeight, height * .36) - marker.offsetTop - marker.clientTop
+        row.style.left = x + 'px'
+        row.style.top = y + 'px'
         row.style.setProperty('--skull', Math.round(Math.max(12, Math.min(26, height * .23))) + 'px')
         row.style.setProperty('--head-side', '0px')
         return
@@ -53,13 +55,15 @@ export function BattleIndicators({ conditions, hexed, language }: Props) {
       const top = rect.top + (ink?.top ?? 0) * unit
       const height = ink ? (ink.bottom - ink.top) * unit : rect.height
       const center = ink ? rect.left + (ink.left + ink.right) * unit / 2 : rect.left + rect.width / 2
-      row.style.left = center - box.x - marker.clientLeft + 'px'
+      const x = center - box.x - marker.clientLeft
       let y = top - 3
       for (const label of marker.querySelectorAll('.gm-public-marker-label,.gm-marker-caption,.gm-marker-health')) {
         const r = label.getBoundingClientRect()
         if (r.height && r.bottom > y - 18 && r.top < y) y = r.top - 2
       }
-      row.style.top = y - box.top - marker.clientTop + 'px'
+      const topOffset = y - box.top - marker.clientTop
+      row.style.left = x + 'px'
+      row.style.top = topOffset + 'px'
       row.style.setProperty('--skull', Math.round(Math.max(12, Math.min(26, height * .23))) + 'px')
       row.style.setProperty('--head-side', Math.round(Math.min(height * .32, box.width * .42)) + 'px')
     }
@@ -73,12 +77,18 @@ export function BattleIndicators({ conditions, hexed, language }: Props) {
     }
     ready()
     marker.addEventListener('gm-ink', ready)
-    board?.addEventListener('battlefield-actors', position)
-    const frame = requestAnimationFrame(position)
+    // Actor bindings can finish mid-commit. Coalesce them with the existing
+    // initial layout pass so we don't force layout inside the scene build.
+    let frame = 0
+    const refresh = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; position() })
+    }
+    board?.addEventListener('battlefield-actors', refresh)
+    refresh()
     return () => {
       observer.disconnect()
       marker.removeEventListener('gm-ink', ready)
-      board?.removeEventListener('battlefield-actors', position)
+      board?.removeEventListener('battlefield-actors', refresh)
       cancelAnimationFrame(frame)
     }
   }, [active, hexed, fading])

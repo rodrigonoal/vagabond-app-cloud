@@ -1,6 +1,6 @@
 // Opt-in, in-memory only. Never include event objects, URLs, actor IDs or map data.
 type Entry = { at: number; move: number; stage: string; ms: number }
-type Stats = { textures: number; geometries: number; programs: number; targets: number; calls: number; uploads: number }
+type Stats = { materials: number; particles: number; objects: number; textures: number; geometries: number; programs: number; targets: number; calls: number; uploads: number }
 function createTrace() {
   const events: Entry[] = []
   const frames: number[] = []

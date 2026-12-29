@@ -155,6 +155,9 @@ export function Selection({ id, name, value, defaultValue, onChange, children, s
             'aria-required': required, 'data-choice-value': current?.value ?? '' } }} />}
       />
     </> : <Select<string>
+      // Controlled MUI selects otherwise read clientWidth on every closed
+      // render, forcing layout between unrelated map and inspector updates.
+      autoWidth={!open}
       id={inputId} labelId={labelId} fullWidth size="small" displayEmpty
       open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)}
       value={current?.value ?? ''} name={name} disabled={disabled} required={required}

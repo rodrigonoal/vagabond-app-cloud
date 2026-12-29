@@ -30,11 +30,11 @@ export type Plate = {
   cut?: number
 }
 
-export function paint(width: number, height: number) {
+export function paint(width: number, height: number, willReadFrequently = false) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  return canvas.getContext('2d')!
+  return canvas.getContext('2d', { willReadFrequently })!
 }
 
 // SpriteFrame identity includes the source pixel recipe. Unchanged plates

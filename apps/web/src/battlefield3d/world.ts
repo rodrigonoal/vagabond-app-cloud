@@ -72,6 +72,10 @@ export class World3D {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.08
     this.composition = new Composition3D(this.board, this.invalidate)
+    if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Reflect.set(canvas, 'battlefieldSample', (id: number) => ({
+      actor: this.composition.sampleActor(id), sprite:this.scene?.appearances.get(id)?.sprite, swapped: this.changes.get(id)?.swapped,
+      particles: this.spells.particleCount, form: this.scene?.appearances.get(id)?.form,
+    }))
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
     this.composition.group.add(this.spells.mesh)
     this.composition.effects.stateMark = mark => {
@@ -449,7 +453,9 @@ export class World3D {
       this.renderer.render(this.scene3d, this.camera)
       trace?.frame(performance.now(), this.continuous, () => {
         const { memory, programs, render } = this.renderer.info
-        return { ...memory, programs: programs?.length ?? 0, calls: render.calls, targets: this.lighting.shadowTargets,
+        let objects = 0
+        this.scene3d.traverse(() => objects++)
+        return { ...memory, objects, materials:this.composition.materials, particles:this.spells.particleCount, programs: programs?.length ?? 0, calls: render.calls, targets: this.lighting.shadowTargets,
           uploads: this.composition.textures.uploads + this.terrain.textures.uploads }
       })
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
@@ -478,6 +484,7 @@ export class World3D {
     if (this.stopped) return
     actorBounds.delete(this.board)
     this.stopped = true
+    if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Reflect.deleteProperty(this.canvas, 'battlefieldSample')
     this.changes.clear()
     this.stopFrame()
     window.clearTimeout(this.resumeTimer)

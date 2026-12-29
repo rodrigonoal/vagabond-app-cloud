@@ -282,6 +282,7 @@ export class Spells3D {
   private foreground=this.strokeBatch(199999)
   private ground=this.strokeBatch(0)
   readonly mesh=this.foreground.mesh
+  get particleCount() { return this.strokeCount + this.mist.count + this.ice.count + this.frost.count + this.crags.count }
   get strokeCount() { return this.mesh.count+this.ground.mesh.count }
   private lines: ReturnType<typeof lineSurface>[] = []
   private ice=iceCrystals()

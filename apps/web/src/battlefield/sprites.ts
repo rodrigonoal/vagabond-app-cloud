@@ -29,6 +29,7 @@ export class SpriteFrame {
   }
 
   static readonly white = new SpriteFrame(new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), 0, 0, 1, 1)
+  idle = false
   disposed = false
   dispose() {
     this.disposed = true
