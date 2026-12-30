@@ -209,8 +209,19 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   // the previous document below the new scene and impact sequences.
   const revision = useRef(Date.now() * 1000)
   const camera = useRef<GmPresentationCamera>(undefined)
-  const scene = useMemo(() => open ? { ...projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea, cast }, settings, language), sceneId } : undefined,
-    [encounter, heroes, clocks, actionArea, previewArea, cast, language, open, settings, view, sceneId])
+  // A turn is announced explicitly. Selection, targeting and dragging stay private.
+  const [announcement, announce] = useState<{ id: number; sceneId: string; round: number }>()
+  const turn = announcement?.sceneId === sceneId && announcement.round === encounter.time.round ? announcement.id : undefined
+  const showTurn = useCallback((id?: number) => {
+    announce(id === undefined ? undefined : { id, sceneId, round: encounter.time.round })
+  }, [sceneId, encounter.time.round])
+  const project = useCallback(() => ({
+    ...projectGmScene({ turn, view, encounter, heroes, clocks, actionArea, previewArea, cast }, settings, language), sceneId,
+  }), [encounter, heroes, clocks, actionArea, previewArea, cast, language, settings, view, sceneId, turn])
+  const scene = useMemo(() => open ? project() : undefined, [open, project])
+  useEffect(() => {
+    if (announcement && scene?.turn !== announcement.id) announce(undefined)
+  }, [announcement, scene?.turn])
   const publish = useCallback((scene: GmPublicScene, cameraOnly = false, moves?:GmPresentationSource['encounter']['tokens']) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
@@ -353,7 +364,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     }
     showImpact({ ...effect, stamp }, '.gm-grid:not(.gm-public-map)')
   }
-  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, cue, scene, sceneId, connection, retryRenderer }
+  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, cue, scene, sceneId, connection, retryRenderer, showTurn }
 }
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {
@@ -554,11 +565,11 @@ export function PublicMap({ scene, revision, drawing = scene.tokens, zoom, cente
     .map(({id, noTransition, sprite, remains, east, facing, health, attachment, rage, hexCaster, breathReady, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
       const held = attachment?.pose === 'two-handed'
       const mirrored = held ? tokensById.get(attachment.parent)?.east : gripFacing.get(id) ?? east
-      return [id, { sprite, remains, form: formOf(sprite), noTransition, entering: entering(tokensById.get(id)!), east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
+      return [id, { turn: scene.turn === id, sprite, remains, form: formOf(sprite), noTransition, entering: entering(tokensById.get(id)!), east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
         burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,marked,hexed,auras,
         airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
         facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]
-    })), [scene.tokens, tokensById, carries, gripFacing])
+    })), [scene.tokens, tokensById, carries, gripFacing, scene.turn])
   const crowded = !!native && appearances.size >= 20
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
   const piece = useMemo(() => prepare(light.emission, light.panels), [prepare, light.emission, light.panels])
@@ -656,7 +667,7 @@ export function PublicMap({ scene, revision, drawing = scene.tokens, zoom, cente
     const short=tokenName.match(/\d+$/)?.[0]??initials(tokenName)
     const drawn = !!(hasSprite || drawing || paving)
     const Wrapper = drawn ? 'button' : 'div'
-    return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, relation, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
+    return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[scene.turn === id && t('Turno atual', 'Current turn'), tokenName, relation, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
       hitPoints ?? healthBar].filter(Boolean).join(' · ')}
       aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
       className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
@@ -679,6 +690,7 @@ export function PublicMap({ scene, revision, drawing = scene.tokens, zoom, cente
             {healthIndicator}
           </div>)}
       {!native && (kind === 'hero' ? <FormChange form={token.sprite && 'id' in token.sprite ? token.sprite.id : undefined}>{sprite}</FormChange> : sprite)}
+      {scene.turn === id && <span aria-hidden="true" className="gm-turn-signal" data-flat={!native || !hasSprite || undefined} />}
       {token.shroud && <span aria-hidden="true" className="gm-shroud" data-effect={token.shroud}/>}
       {token.warded && <span aria-hidden="true" className="gm-ward-ring" />}
       {conditions && !conditions.includes('invisible') && <BattleIndicators conditions={token.rage ? conditions.filter(id => id !== 'berserk') : conditions} hexed={token.hexed} language={scene.language} />}
@@ -691,7 +703,7 @@ export function PublicMap({ scene, revision, drawing = scene.tokens, zoom, cente
         {hasSprite && healthIndicator}
       </div>}
     </Wrapper>
-  }), [scene.tokens, scene.language, hex, gripLabels, carries, tokensById, gripFacing, native, light, piece, t, semanticName,
+  }), [scene.tokens, scene.turn, scene.language, hex, gripLabels, carries, tokensById, gripFacing, native, light, piece, t, semanticName,
     crowded, inspection?.id, columns, rows, smallCaption, pitch, ground])
   const centerX = followed?.centerX ?? .5
   const centerY = followed?.centerY ?? .5
@@ -815,6 +827,7 @@ export default function GmPresentation({ id }: { id: string }) {
   const { scene, revision, drawing, live } = usePublicScene(id)
   const [language] = useState(initialLanguage)
   const resolvedLanguage = scene?.language ?? language
+  const turn = scene?.tokens.find(token => token.id === scene.turn)
   const t = translate(resolvedLanguage)
   const [zoom, setZoom] = useState(1)
   const [centerRequest, setCenterRequest] = useState(0)
@@ -836,6 +849,10 @@ export default function GmPresentation({ id }: { id: string }) {
     <h1 className="sr-only">{t('Mesa para jogadores', 'Player map')}</h1>
     {scene && <PublicMap scene={scene} revision={revision} drawing={drawing} zoom={zoom} centerRequest={centerRequest} />}
     {!scene && <p className="gm-public-empty" role="status">{t('Aguardando o mapa da Mesa do Mestre…', 'Waiting for the GM map…')}</p>}
+    {turn && <div role="status" key={turn.id} className="gm-turn-caption">
+      <strong>{t('Turno', 'Turn')}{turn.name && ' · ' + turn.name}</strong>
+      {turn.conditions?.map(condition => <span key={condition}> · {statusRules[condition][resolvedLanguage].name}</span>)}
+    </div>}
     {scene && !live && <p className="gm-public-status" role="status">{t('Aguardando conexão com a Mesa do Mestre.', 'Waiting to reconnect to the GM table.')}</p>}
     {fullScreenIssue && <p className="gm-public-status" role="status">{t('Tela cheia indisponível neste navegador.', 'Full screen is unavailable in this browser.')}</p>}
     {scene && scene.clocks.length > 0 && <aside className="gm-public-clocks" aria-label={t('Relógios públicos', 'Public clocks')}>

@@ -1874,6 +1874,7 @@ export class Spells3D {
       }
       return
     }
+    if (mark.kind === 'turn') return this.ring(center, .49, palettes.dawn, .84, false, 0, 1, 32, this.ground)
     if (mark.kind === 'rage') return this.ring(center, .36, palettes.slash, .76, false, 0, 1, 24, this.ground)
     if (mark.aura) {
       const palette = palettes[mark.aura.tone]

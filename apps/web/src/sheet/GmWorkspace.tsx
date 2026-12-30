@@ -847,7 +847,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
           edit(current => current === table ? committed : current, encounterScope, force ? t('Força da natureza', 'Force of Nature') : t('Metamorfose', 'Polymorph'))
           return true
         }}
-        sceneId={presentation.sceneId} audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined} triggerGlyph={triggerGlyph}
+        showTurn={presentation.showTurn} sceneId={presentation.sceneId} audience={presentation.scene} playEffect={presentation.settings.combatEffects?presentation.send:undefined} triggerGlyph={triggerGlyph}
         stowAndFly={(heroId, tokenId, mode) => edit(current => patchGmEncounter({
           ...current, heroes: current.heroes.map(hero => hero.id === heroId ? stowForFlight(hero) : hero),
         }, session.id, encounter.id, board => ({
@@ -1058,7 +1058,7 @@ function GmTime({ time, adjust, units = gmRounds }: { time: ReturnType<typeof cu
 
 function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round, nextRound, encounter, emptyAction, heroes, edit, sessionXp, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   saveHero, changeHero, deleteHero, onMoveHero, onHeroTokenChange, onMorale, sessionTools, onCameraChange, onViewChange, shareActionArea, shareMapPreview,
-  listShared, account, audience, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, commitTrip, reportFeature, reportBenefit, stopFocus, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
+  listShared, account, audience, showTurn, playEffect, triggerGlyph, sceneId, confirmResolution, commitOffense, commitTrip, reportFeature, reportBenefit, stopFocus, renderHeroSheet, canUseForce, changeDruidForm, atmosphereCue }: {
   commitTrip:CommitTrip
   stopFocus:(owner:number,spell:string)=>void
   reportBenefit: (report:ClassReport | ActivationReport) => boolean
@@ -1074,6 +1074,7 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
   mapLibrary?: GmMapAsset[]; mapAssetInUse: (id: string) => boolean; renameMapAsset: (id: string, name: string) => void; deleteMapAsset: (id: string) => Promise<boolean>
   saveHero: (draft: Omit<GmHero, 'id'>, id?: number) => void; changeHero: (id: number, patch: (hero: GmHero) => GmHero, label: string) => void
   deleteHero: (id: number) => void; onMorale: () => void
+  showTurn: (id?: number) => void
   audience?:import('@vagabond/domain/gm-presentation').GmPublicScene
   playEffect?:(effect:StagedEffect)=>void
   atmosphereCue: (kind: import('@vagabond/domain/gm-atmosphere').SceneCue) => void
@@ -1464,6 +1465,12 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
       spent={selectedToken?.movement?.enabled ? selectedToken.movement.spent : undefined}/>}
     {(!inspectorOpen || inspectorView !== 'tactical') &&
       <FlankNote brief names={flankers.map(nameOf)} protected={selectedHero?.combat?.perks.includes('situational-awareness')}/>}
+    {track && selectedToken && playEffect && !targeting && !casting &&
+      audience?.tokens.some(token => token.id === selectedToken.id && token.kind !== 'object' && !token.remains && !token.noTransition) &&
+      <button type="button" className="gm-button" aria-pressed={audience.turn === selectedToken.id}
+        onClick={() => showTurn(audience.turn === selectedToken.id ? undefined : selectedToken.id)}>
+        {t('Exibir turno', 'Show turn')}
+      </button>}
     {track && <button type="button" className="gm-button" disabled={round >= gmLimits.number} onClick={nextRound}
       title={t('Renova o movimento e limpa as ações de todos neste encontro.', 'Refresh movement and clear actions for everyone in this encounter.')}>
       {t('Nova rodada', 'New round')} · {round + 1}</button>}
@@ -1553,7 +1560,7 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
       <GmMap encounter={board} heroes={heroes} edit={edit} saveUnderlay={saveUnderlay} selected={marker} populationStart={batch?.start}
         placement={batch?(batch.start?t('canto oposto','opposite corner'):t('primeiro canto','first corner')):pending?.name}
         ref={mapControls} freeMode={freeMode} targeting={targeting || !!travel.tools} targetMarker={targetMarker}
-        castPreview={travel.preview ?? cast.preview} onCastPoint={travel.place ?? cast.place}
+        publicTurn={audience?.turn} castPreview={travel.preview ?? cast.preview} onCastPoint={travel.place ?? cast.place}
         targetingTools={travel.tools ?? cast.tools ?? (hexAim && hex && selectedHero ?
           <GmHexPanel hero={selectedHero} choices={hex} spell={hexAim.spell}
             change={spell => setTargeting({...hexAim, spell})} choose={chooseHex} />

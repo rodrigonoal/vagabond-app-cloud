@@ -302,3 +302,19 @@ dialog.gm-atmosphere[open], dialog.gm-atmosphere[open] :is(button,input,select) 
 }
 .gm-public-map [data-small-caption="bar"] .gm-public-marker-label strong { display: none; }
 .gm-public-map [data-small-caption="bar"] .gm-public-marker-label { background: transparent; }
+
+
+.gm-turn-signal {
+  position:absolute; pointer-events:none; inset:auto 0 0; height:40%;
+  border-radius:50%; color:#ffdf80;
+}
+.gm-turn-signal[data-flat] {
+  box-shadow:0 0 0 2px #40240e, inset 0 0 0 2px currentColor, 0 0 .45rem #ffd965;
+}
+.gm-turn-caption {
+  position:absolute; top:.75rem; left:50%; translate:-50% 0; z-index:3; pointer-events:none;
+  color:#ffdf80; max-width:42%; overflow-wrap:anywhere; padding:.3rem .6rem; border-radius:.3rem; background:#271d19;
+  font:700 .95rem/1.2 system-ui; animation:gm-turn-caption 2.4s both;
+}
+@keyframes gm-turn-caption { 0%,80% {opacity:1} 100% {opacity:0} }
+@media (prefers-reduced-motion: reduce) { .gm-turn-caption { animation-timing-function:steps(1,end); } }
