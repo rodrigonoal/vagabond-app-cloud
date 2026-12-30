@@ -52,14 +52,19 @@ export class World3D {
 
   private low = false
   private listening = false
-  private resumeTimer = 0
+  private built = -1
+  private lastReport = -Infinity
   private charged = false
   private continuous = false
   private readonly backdropColor = new THREE.Color('rgb(' + landscapeEdge + ')')
   private lastCamPose = ''
   private lastCamProj = ''
 
-  constructor(canvas: HTMLCanvasElement, failed: (error: unknown) => void, low = false) {
+  private readonly painted?: (scene: BattlefieldScene) => void
+
+  constructor(canvas: HTMLCanvasElement, failed: (error: unknown) => void, low = false,
+    painted?: (scene: BattlefieldScene) => void) {
+    this.painted = painted
     this.low = low
     this.canvas = canvas
     this.failed = failed
@@ -131,7 +136,7 @@ export class World3D {
     await this.composition.start()
     if (this.stopped) return
     this.listening = true
-    if (trace) trace.counts.listeners += 12 // incl. the composition's flank listener
+    if (trace) trace.counts.listeners += 11 // incl. the composition's flank listener
     const listener = { signal: this.events.signal }
     this.board.addEventListener('battlefield-aim', event => {
       this.aim = (event as CustomEvent<Aim | null>).detail ?? undefined
@@ -181,17 +186,7 @@ export class World3D {
       this.dragOffset = undefined
       trace?.stage('lost')
       this.canvas.dataset.context = 'lost'
-      this.resumeTimer = window.setTimeout(() => {
-        if (this.lost && !this.stopped) this.failed(new Error('WebGL restore timeout'))
-      }, 8000)
-    }, listener)
-    this.canvas.addEventListener('webglcontextrestored', () => {
-      window.clearTimeout(this.resumeTimer)
-      this.lost = false
-      trace?.stage('restored')
-      delete this.canvas.dataset.context
-      this.renderer.shadowMap.needsUpdate = true
-      this.cameraChanged()
+      this.failed(new Error('WebGL context lost'))
     }, listener)
     this.resize.observe(this.viewport)
     this.resize.observe(this.board)
@@ -337,11 +332,17 @@ export class World3D {
         masks: plates.filter(plate => plate.art.startsWith('mask/')).map(({ key, art }) => ({ key, art })),
       } })
     }
+    this.built = revision
     this.canvas.dataset.battlefield = 'ready'
     this.canvas.dataset.uploads = String(textures.uploads + this.terrain.textures.uploads)
     this.canvas.dataset.textureBytes = String(textures.bytes + this.terrain.textures.bytes)
     this.board.dispatchEvent(new Event('battlefield-actors'))
     this.invalidate()
+  }
+
+  // Static boards also need occasional proof of a real, current frame.
+  checkFrame() {
+    if (performance.now() - this.lastReport >= 850) this.invalidate()
   }
 
   private stopFrame() {
@@ -508,6 +509,10 @@ export class World3D {
       if (this.movement.moving) this.canvas.dataset.moving = [...offsets.keys()].join(',')
       else if (this.canvas.dataset.moving) delete this.canvas.dataset.moving
       this.canvas.dataset.draws = String(++this.draws)
+      if (this.built === this.revision && scene === this.scene && !this.renderer.getContext().isContextLost()) {
+        this.lastReport = now
+        this.painted?.(scene)
+      }
       this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && (this.terrain.hasWater || this.charged && options.quality !== 'off'))
       if (this.continuous) this.invalidate()
     } catch (error) {
@@ -523,11 +528,10 @@ export class World3D {
     if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Reflect.deleteProperty(this.canvas, 'battlefieldSample')
     this.changes.clear()
     this.stopFrame()
-    window.clearTimeout(this.resumeTimer)
     if (trace) {
       trace.counts.contexts--
       trace.counts.observers--
-      if (this.listening) trace.counts.listeners -= 12
+      if (this.listening) trace.counts.listeners -= 11
       trace.stage('unmount')
     }
     this.events.abort()
@@ -538,6 +542,6 @@ export class World3D {
     this.lighting.destroy()
     this.atmosphere.destroy()
     this.renderer.dispose()
-    if (!this.canvas.isConnected && !this.lost) this.renderer.forceContextLoss()
+    if (!this.lost) this.renderer.forceContextLoss()
   }
 }

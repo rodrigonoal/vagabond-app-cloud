@@ -87,6 +87,7 @@ import { dioramaBackdrop } from './gm-diorama-backdrop'
 import { useSceneArt, scenePitch } from './GmSceneArt'
 import type { GmVisualView } from '@vagabond/domain/gm-presentation'
 import { GmSceneryCatalog } from './GmSceneryCatalog'
+import { GmCastGuide } from './GmCastGuide'
 import { GmAimPreview } from './GmAimPreview'
 import { pickFigure } from './gm-picking'
 import { LockKeyhole, LockKeyholeOpen, Trees } from 'lucide-react'
@@ -331,7 +332,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const activeStack = active ? encounter.tokens.filter((token) =>
     !protectedObject(token) && gmFootprintsOverlap(token, active, hex)) : []
   const selectedIds = new Set(active ? group?.anchor === active.id ? group.ids.filter((id) => markerById.has(id) && !protectedObject(markerById.get(id))) : [active.id] : [])
-  const native = useBattlefield()
+  const { native, stage } = useBattlefield()
   const previewById = useMemo(() => preview && new Map(preview.map((position) => [position.id, position])), [preview])
   // Three already animates actors and carried lights with destination-relative offsets.
   // Leave their authoritative anchors alone until the drop, including between cells.
@@ -411,7 +412,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     id => tokenName(markerById.get(id)!))
   const appearances = useMemo(() => {
     const map = new Map<number, Appearance>()
-    if (!native) return map
+
     for (const token of visualTokens) {
       const hero = token.heroId === undefined ? undefined : heroesById.get(token.heroId)
       const enemy = token.enemyId === undefined ? undefined : enemiesById.get(token.enemyId)
@@ -2031,10 +2032,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (suppressGridClick.current) { suppressGridClick.current = false; return }
           selectSquare(cellAt(event))
         }}>
+        {!native && castPreview && <GmCastGuide cast={castPreview} ground={ground} hex={hex} />}
         {native && (spellAim || areaTool && !completeArea) && <GmAimPreview native grid={grid} pointAt={pointAt} ground={ground}
           columns={encounter.columns} rows={encounter.rows} area={spellAim ?? {tool:areaTool!, origin, steps:areaSteps,
             widthSteps:lineWidth, heightSteps:lineHeight, wall:wall || undefined}} />}
-        {native?.({sceneId,hex,atmosphere:encounter.atmosphere,weather:encounter.weather,placement:layout,surroundings,exterior,appearances,contacts,panes,light,background:encounter.underlay,lighting:hex||encounter.underlay?undefined:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.underlay?undefined:encounter.surface,
+        {stage({sceneId,hex,atmosphere:encounter.atmosphere,weather:encounter.weather,placement:layout,surroundings,exterior,appearances,contacts,panes,light,background:encounter.underlay,lighting:hex||encounter.underlay?undefined:lighting,columns:encounter.columns,rows:encounter.rows,pitch,surface:encounter.underlay?undefined:encounter.surface,
           guides:nativeGuides,
           lines:gridStyle?.visible===false?undefined:{color:gridStyle?.color,opacity:(targeting||rangeCells?.length||movementCells?.length||placement||moving||tool!=='move'&&tool!=='pan')?Math.max(.56,gridStyle?.opacity??0):gridStyle?.opacity}})}
         {!hex && showFinds && <DiscoveryPins list={encounter.discoveries} pitch={pitch} shift={ground.shift}/>}
