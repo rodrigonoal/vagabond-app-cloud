@@ -1371,7 +1371,6 @@ export class Spells3D {
         this.shape(this.tip, .025 + .018 * noise(seed + 1), palette[2], fade)
         const growth = fade * (.6 + .4 * Math.sin(i + elapsed * .022) ** 2)
         this.crystal(this.next, Math.atan2(uz, ux) + lane, 0, .055 * growth, (.07 + .22 * noise(seed)) * growth, .33)
-        this.vapor({spell:'fog', visual:'wind'}, this.next, .21, .12, i, elapsed * .006, fade * .59)
       }
     }
     // Keep an irregular branching pattern fixed on the floor as it opens.

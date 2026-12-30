@@ -79,6 +79,10 @@ export class World3D {
     }))
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
     this.composition.group.add(this.spells.mesh)
+    // Prepare the existing particle programs once, before the first live
+    // reveal or spell can stall on shader compilation during contact.
+    if (this.board.closest('.gm-presentation') && options.quality !== 'off' && !this.reduced.matches)
+      this.renderer.compile(this.spells.mesh, this.camera, this.scene3d)
     this.composition.effects.stateMark = mark => {
       if (!this.scene) return
       const { left, right, top, bottom } = this.camera

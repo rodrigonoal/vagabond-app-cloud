@@ -54,6 +54,29 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
   await player.setViewportSize({width:1600,height:900})
   await stage(player).waitFor()
   const impacts = () => player.evaluate(() => Reflect.get(window,'impacts') as CombatEffect[])
+  const measure = async (label:string) => {
+    if (!process.env.GM_MEASURE) return () => Promise.resolve()
+    const stop = await stage(player).evaluateHandle((canvas, reveal) => {
+      const frames:number[] = []
+      let previous = 0
+      let active = false
+      if (!reveal) document.addEventListener('battlefield-impact', () => {active = true}, {capture:true,once:true})
+      const observer = new MutationObserver(() => {
+        if (!active && reveal) active = !!document.querySelector('.gm-public-marker[data-token="6"]')
+        if (!active) return
+        const time = performance.now()
+        if (previous) frames.push(time-previous)
+        previous = time
+      })
+      observer.observe(canvas,{attributes:true,attributeFilter:['data-draws']})
+      return () => {
+        observer.disconnect()
+        frames.sort((a,b) => a-b)
+        return { samples:frames.length, p95:frames[Math.floor(frames.length*.95)], peak:frames.at(-1) }
+      }
+    }, label === 'Reveal')
+    return async () => console.log(label, await stop.evaluate(read => read()))
+  }
   const marker = (id:number) => page.locator('.gm-grid [data-token="'+id+'"]')
   const strip = page.locator('.gm-cast')
   const cast = async (name:string) => {
@@ -111,9 +134,11 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
   expect(await impacts()).toEqual([])
 
   await cone()
+  const missTiming = await measure('Miss')
   await strip.locator('[data-result=fail]').click()
   await expect.poll(impacts).toMatchObject([{visual:'freeze',method:'cone',result:'miss',targets:[2,3]}])
   await clear()
+  await missTiming()
   expect(await resources()).toEqual({...initial,mana:6})
   await undo()
 
@@ -128,6 +153,12 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
     await context.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
   }
   const firstFrame = process.env.GM_MEASURE ? await player.evaluate(() => Reflect.get(window,'gmTrace')().frames.length) : 0
+  if (process.env.GM_MEASURE) {
+    await strip.locator('[data-confirm]').evaluate(el => el.addEventListener('click', () =>
+      Reflect.set(window,'confirmedAt', performance.timeOrigin + performance.now()), {capture:true, once:true}))
+    await player.evaluate(() => document.addEventListener('battlefield-impact', () => requestAnimationFrame(() =>
+      Reflect.set(window,'receivedAt', performance.timeOrigin + performance.now())), {capture:true, once:true}))
+  }
   await strip.locator('[data-confirm]').click()
   await expect.poll(impacts).toMatchObject([
     {result:'miss'},
@@ -151,6 +182,9 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
     await expect(health).toHaveAttribute('style',id===4 ? /100%/ : /70%/)
   }
   if (process.env.GM_MEASURE) {
+    const confirmedAt = await page.evaluate(() => Reflect.get(window,'confirmedAt'))
+    const receivedAt = await player.evaluate(() => Reflect.get(window,'receivedAt'))
+    console.log('Confirmation to player frame (ms)', receivedAt - confirmedAt)
     console.log('Player frames',await player.evaluate(start => {
       const {frames, counts, stats} = Reflect.get(window,'gmTrace')()
       const resolve = frames.slice(start)
@@ -158,10 +192,45 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
       return {resolve,p50:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)],counts,stats}
     }, firstFrame))
   }
+  // Reveal the third, previously concealed recipient after the spell is
+  // over. The new public health bar may show its current state, but no
+  // historical hit may play, including after a move and a reload.
+  const hidden = player.locator('.gm-public-marker[data-token="6"]')
+  await expect(hidden).toHaveCount(0)
+  await marker(6).click({button:'right'})
+  const revealTiming = await measure('Reveal')
+  if (frames) await context.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1500))
+  await page.getByRole('menuitem',{name:'Mostrar aos jogadores'}).click()
+  await expect(hidden).toBeVisible()
+  if (frames) {
+    await context.clock.runFor(64)
+    await context.clock.fastForward(96)
+    await context.clock.runFor(32)
+    await player.screenshot({path:info.outputPath('reveal.png')})
+    await context.clock.resume()
+  }
+  await expect(hidden.locator('.gm-public-health span')).toHaveAttribute('style',/70%/)
+  if (process.env.GM_MEASURE) {
+    await player.waitForTimeout(540)
+    await revealTiming()
+  }
+  await marker(6).press('ArrowUp')
+  await expect(hidden).toHaveAttribute('data-y','2')
+  expect(await impacts()).toHaveLength(3)
+  await player.reload()
+  await stage(player).waitFor()
+  await expect(hidden).toHaveAttribute('data-y','2')
+  expect(await impacts()).toEqual([])
+  await button('Desfazer').click()
+  await expect(hidden).toHaveAttribute('data-y','3')
+  await button('Desfazer').click()
+  await expect(hidden).toHaveCount(0)
   await undo()
+  await marker(1).click()
   await cone('Combustão')
   await strip.locator('[data-result=pass]').click()
   await strip.getByLabel('Dano',{exact:true}).fill('2')
+  const fireTiming = await measure('Fire')
   if (frames) await context.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1500))
   await strip.locator('[data-confirm]').click()
   await expect.poll(async () => (await impacts()).slice(-2)).toMatchObject([
@@ -178,6 +247,7 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
     await context.clock.resume()
   }
   await clear()
+  await fireTiming()
   expect((await resources()).hp).toEqual([8,8,10,10,8])
   await player.emulateMedia({reducedMotion:'reduce'})
   await player.reload()
