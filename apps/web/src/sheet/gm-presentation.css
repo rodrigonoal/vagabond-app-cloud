@@ -1,5 +1,5 @@
 .gm-presentation-admin { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-.gm-atmosphere {
+dialog.gm-atmosphere {
   box-sizing: border-box; width: min(23rem, 94vw); max-height: 90dvh; overflow: auto;
   color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px;
   margin: auto 2vw auto auto; padding: .85rem; font-size: .9rem;
@@ -14,9 +14,16 @@ dialog.gm-atmosphere[open], dialog.gm-atmosphere[open] :is(button,input,select) 
 .gm-atmosphere select { border: 1px solid var(--rule); background: var(--recess); color: inherit; min-height: 2rem; }
 .gm-atmosphere output { width: 3rem; text-align: end; font-variant-numeric: tabular-nums; }
 .gm-presentation-admin > .warning { flex-basis: 100%; margin: 0; }
-.gm-link-status { width: .56rem; height: .56rem; border-radius: 50%; background: #aaa; box-shadow: 0 0 0 1px currentColor; }
-.gm-link-status[data-state=connected] { background: #67df9a; }
-.gm-link-status[data-state=retry] { background: #ffba44; }
+.gm-presentation-admin > .gm-display-launch { padding-block: 0; }
+.gm-display-button { display: grid; text-align: start; line-height: 1.1; }
+.gm-link-status { display: flex; gap: .32rem; align-items: center; font: 600 .75rem/1.1 var(--sans, system-ui); }
+.gm-link-status::before {
+  content: ''; flex: none; width: .5rem; height: .5rem; border-radius: 50%;
+  background: #ffba44; box-shadow: 0 0 0 1px currentColor;
+}
+.gm-link-status[data-state=connected]::before { background: #67df9a; }
+.gm-link-status[data-state=offline]::before { background: #aaa; }
+.gm-link-status:is([data-state=error],[data-state=stalled])::before { background: #ff6a60; }
 .gm-presentation-short-label { display: none; }
 .gm-presentation-settings { position: relative; }
 .gm-presentation-settings > summary { box-sizing: border-box; cursor: pointer; list-style: none; }
@@ -224,6 +231,13 @@ dialog.gm-atmosphere[open], dialog.gm-atmosphere[open] :is(button,input,select) 
 .gm-public-map .gm-public-underlay { z-index: -2; }
 .gm-public-map .gm-public-grid[data-hex=false] { background-size: var(--gm-cell) var(--gm-row,var(--gm-cell)); z-index: -1; }
 .gm-public-plane { position:absolute; inset:0; transform-origin:0 0; pointer-events:none; z-index:70; overflow:clip; }
+.gm-cast-guide { position: absolute; inset: 0; overflow: clip; pointer-events: none; z-index: 71; }
+.gm-public-map > .gm-cast-guide { z-index: 4; }
+.gm-cast-guide > svg {
+  display: block; width: var(--gm-cell); height: var(--gm-cell); overflow: visible;
+  filter: drop-shadow(0 1px 1px #102342) drop-shadow(0 -1px 1px #102342);
+}
+.gm-cast-guide > svg > * { vector-effect: non-scaling-stroke; }
 .gm-public-map.gm-grid .gm-public-marker.gm-marker {
   --marker-inset: 0px;
   pointer-events: none;
@@ -288,3 +302,19 @@ dialog.gm-atmosphere[open], dialog.gm-atmosphere[open] :is(button,input,select) 
 }
 .gm-public-map [data-small-caption="bar"] .gm-public-marker-label strong { display: none; }
 .gm-public-map [data-small-caption="bar"] .gm-public-marker-label { background: transparent; }
+
+
+.gm-turn-signal {
+  position:absolute; pointer-events:none; inset:auto 0 0; height:40%;
+  border-radius:50%; color:#ffdf80;
+}
+.gm-turn-signal[data-flat] {
+  box-shadow:0 0 0 2px #40240e, inset 0 0 0 2px currentColor, 0 0 .45rem #ffd965;
+}
+.gm-turn-caption {
+  position:absolute; top:.75rem; left:50%; translate:-50% 0; z-index:3; pointer-events:none;
+  color:#ffdf80; max-width:42%; overflow-wrap:anywhere; padding:.3rem .6rem; border-radius:.3rem; background:#271d19;
+  font:700 .95rem/1.2 system-ui; animation:gm-turn-caption 2.4s both;
+}
+@keyframes gm-turn-caption { 0%,80% {opacity:1} 100% {opacity:0} }
+@media (prefers-reduced-motion: reduce) { .gm-turn-caption { animation-timing-function:steps(1,end); } }

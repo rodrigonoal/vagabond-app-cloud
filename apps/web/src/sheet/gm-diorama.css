@@ -684,7 +684,7 @@ canvas[data-profile=wolf] { --body-factor: 1.14; }
   border-color: transparent;
   margin-block-start: 2px;
 }
-.gm-grid:has(> canvas[data-battlefield="loading"]) { opacity:0; }
+.gm-grid:has(> canvas[data-battlefield="loading"]:not([data-recovering])) { opacity:0; }
 .gm-grid[data-grid=square]:has(> canvas[data-battlefield="ready"]) > :is(button.gm-marker,.gm-public-marker)[data-paving],
 .gm-public-map:has(> canvas[data-battlefield="ready"]) > .gm-public-marker[data-paving] {
   background: transparent;
@@ -693,3 +693,11 @@ canvas[data-profile=wolf] { --body-factor: 1.14; }
   border-color: transparent;
   box-shadow: none;
 }
+
+
+.gm-render-status { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; font-size:.8rem; }
+.gm-render-status[data-floating] {
+  position:absolute; inset:.65rem .65rem auto auto; z-index:4; max-width: min(60%, 21rem);
+  background:var(--paper); color:var(--ink); border-radius:.35rem; padding:.25rem;
+}
+.gm-render-status .gm-button { border-inline-start: .25rem solid #ce8d24; white-space:nowrap; }

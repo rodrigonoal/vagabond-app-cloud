@@ -81,6 +81,7 @@ export type CastPreview = { area?: GmAreaGeometry; marks: number[]; cubes?:GmAre
 export type CastPlacement = CastPreview & { caster: number; anchor?: number; picks?:{point:GmAreaGeometry['origin'];token?:number}[] }
 
 export type GmPublicScene = {
+  turn?: number
   cast?: CastPreview
   sceneId?: string
   atmosphere?: Atmosphere
@@ -105,6 +106,7 @@ export type GmPublicScene = {
 }
 
 export type GmPresentationSource = {
+  turn?: number
   cast?: CastPlacement
   view?: GmVisualView
   encounter: GmEncounter
@@ -140,7 +142,7 @@ import { defaultGmLighting } from './gm-relief'
 function publicLight({id,on,band,beam,direction,squares,color,appearance}:GmLightSource){
   return {id,on,...(band&&{band}),...(beam&&{beam}),...(direction&&{direction}),...(squares&&{squares}),...(color&&{color}),...(appearance&&{appearance})}
 }
-export function projectGmScene({ cast, encounter, heroes, view, clocks = [], camera, actionArea, previewArea }: GmPresentationSource,
+export function projectGmScene({ turn, cast, encounter, heroes, view, clocks = [], camera, actionArea, previewArea }: GmPresentationSource,
   settings: GmPresentationSettings, language: GmPublicScene['language']): GmPublicScene {
   // The Desk's camera mode is local. Only a rendered square backdrop
   // can opt unlabelled scenery into publication.
@@ -288,6 +290,8 @@ export function projectGmScene({ cast, encounter, heroes, view, clocks = [], cam
   return {
     language,
     diorama: true,
+    ...(turn !== undefined && encounter.trackTurns && settings.combatEffects && mayMark(turn) &&
+      tokens.some(token => token.id === turn && token.kind !== 'object' && !token.remains) && { turn }),
     ...(settings.idleAnimations===false && {noIdle:true as const}),
     ...(view?.neutral && {neutral:true}),
     ...(settings.background && !underlay && !hex && encounter.relief?.length && {relief:encounter.relief.map(({x,y,level,trim,walkable,rim,material,edges})=>({x,y,level,...(trim&&{trim}),walkable,rim,material,...(edges&&{edges:{...edges}})}))}),
@@ -495,6 +499,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
   return value.type === 'scene' && record(value.scene.grid)
     && (value.baseRevision === undefined || nonNegativeInteger(value.baseRevision) && value.baseRevision < value.revision)
     && (value.scene.language === 'pt' || value.scene.language === 'en')
+    && (value.scene.turn === undefined || nonNegativeInteger(value.scene.turn))
     && (value.scene.noIdle === undefined || value.scene.noIdle === true)
     && (value.scene.atmosphere === undefined || validAtmosphere(value.scene.atmosphere))
     && (value.scene.neutral === undefined || typeof value.scene.neutral === 'boolean')

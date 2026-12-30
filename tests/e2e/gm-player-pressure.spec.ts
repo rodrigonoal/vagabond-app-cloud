@@ -77,6 +77,13 @@ test('moving a raging hero, repeated public impacts and a scene switch stay inde
   }
   await player.getByRole('button',{name:'Ajustar e centralizar mapa'}).click()
   await player.screenshot({path:info.outputPath('party.png')})
+  await marker(1).click()
+  for (const [view,token,name] of [[page,marker(23),'gm'],[player,mirror,'player']] as const) {
+    const box = (await token.boundingBox())!
+    await view.screenshot({path:info.outputPath('rage-'+name+'.png'),clip:{
+      x:box.x-box.width,y:box.y-2*box.height,width:box.width*3,height:box.height*4,
+    }})
+  }
   const health = async () => (await savedGmTable(page))!.heroes.map(h => [h.hp,h.mana])
   const before = await health()
   const settings = page.locator('summary[aria-label="Visibilidade da apresentação"]')

@@ -1,4 +1,5 @@
-import { actorBounds, formOf } from '../battlefield/scene'
+import { actorBounds, formOf, type BattlefieldHealth } from '../battlefield/scene'
+import { DisplayMonitor, transportTimeout, type DisplayRequest, type DisplayReport, type DisplayStatus } from './gm-display-health'
 import { trace } from '../battlefield/trace'
 import { battlefieldMode, useBattlefield } from '../battlefield/Battlefield'
 import { unproject } from '../battlefield/projection'
@@ -29,9 +30,10 @@ import {
   isPresentationMessage, isPresentationRequest, presentationUpdate, projectGmScene, restoreGmPresentationSettings, sameGmScene,
 } from '@vagabond/domain/gm-presentation'
 import type { GmPresentationCamera, GmPresentationSettings, GmPresentationSource, GmPublicScene, GmVisualView,
-  PresentationFrame, PresentationMessage, PresentationRequest } from '@vagabond/domain/gm-presentation'
+  PresentationFrame, PresentationMessage } from '@vagabond/domain/gm-presentation'
 import { gmMapCells as mapCells } from './gm-map-geometry'
 import { GmMapArea } from './GmMapArea'
+import { GmCastGuide } from './GmCastGuide'
 import { GmFootprintBody } from './GmFootprintBody'
 import { GmMapInspector, GmMapLegend, gmAreaInspectionPoint, gmInspectableAreas, mapItemsAt, useGmMapInspection, useGmSemanticName } from './GmMapInspector'
 import { GmHexLines } from './GmHexLines'
@@ -60,7 +62,7 @@ import './gm-presentation.css'
 import './gm-environment.css'
 
 const requestEveryMs = 3_000
-const staleAfterMs = 10_000
+const staleAfterMs = transportTimeout
 
 type LabelBox = { left: number; top: number; width: number; height: number }
 function positionPublicLabels(map: HTMLElement) {
@@ -188,7 +190,12 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const key = 'gm-display/' + scope
   const [resume] = useState(() => resumeChannel(key))
   const [id] = useState(() => resume ?? createGmPresentationId())
-  const [connection, setConnection] = useState<'connected' | 'retry' | 'offline'>(resume ? 'retry' : 'offline')
+  const [connection, setConnection] = useState<DisplayStatus>({ state: resume ? 'retry' : 'offline' })
+  const monitor = useRef<DisplayMonitor>(undefined)
+  const checkDisplay = useCallback(() => {
+    const status = viewer.current?.closed ? { state: 'offline' as const } : monitor.current?.status(Date.now())
+    if (status) setConnection(previous => previous.state === status.state && previous.reason === status.reason ? previous : status)
+  }, [])
   const [attempt, retry] = useState(0)
   const [settings, setSettings] = useState(getSettings)
   const [open, setOpen] = useState(!!resume)
@@ -202,14 +209,28 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   // the previous document below the new scene and impact sequences.
   const revision = useRef(Date.now() * 1000)
   const camera = useRef<GmPresentationCamera>(undefined)
-  const scene = useMemo(() => open ? { ...projectGmScene({ view, encounter, heroes, clocks, actionArea, previewArea, cast }, settings, language), sceneId } : undefined,
-    [encounter, heroes, clocks, actionArea, previewArea, cast, language, open, settings, view, sceneId])
+  // A turn is announced explicitly. Selection, targeting and dragging stay private.
+  const [announcement, announce] = useState<{ id: number; sceneId: string; round: number }>()
+  const turn = announcement?.sceneId === sceneId && announcement.round === encounter.time.round ? announcement.id : undefined
+  const showTurn = useCallback((id?: number) => {
+    announce(id === undefined ? undefined : { id, sceneId, round: encounter.time.round })
+  }, [sceneId, encounter.time.round])
+  const project = useCallback(() => ({
+    ...projectGmScene({ turn, view, encounter, heroes, clocks, actionArea, previewArea, cast }, settings, language), sceneId,
+  }), [encounter, heroes, clocks, actionArea, previewArea, cast, language, settings, view, sceneId, turn])
+  const scene = useMemo(() => open ? project() : undefined, [open, project])
+  useEffect(() => {
+    if (announcement && scene?.turn !== announcement.id) announce(undefined)
+  }, [announcement, scene?.turn])
   const publish = useCallback((scene: GmPublicScene, cameraOnly = false, moves?:GmPresentationSource['encounter']['tokens']) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
     const next = { type: 'scene', revision: ++revision.current,
       scene: moves ? publicEntrances(previous, scene, moves) : scene } satisfies PresentationFrame
     latest.current = next
+    const newScene = previous?.scene.sceneId !== next.scene.sceneId
+    monitor.current?.publish(newScene, Date.now())
+    if (newScene) checkDisplay()
     const travel = moves && previous?.scene.sceneId === scene.sceneId ? projectTravel(moves, previous?.scene, scene) : undefined
     let update=presentationUpdate(previous,next)
     // Bind live additions to their predecessor. Reconnection always receives
@@ -220,7 +241,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     }
     trace?.stage('publish')
     channel.current.postMessage(travel?.length ? {...update,travel}:update)
-  }, [])
+  }, [checkDisplay])
   const reportCamera = useCallback((next: GmPresentationCamera) => {
     const before = camera.current
     if (before?.zoom === next.zoom && before.centerX === next.centerX && before.centerY === next.centerY) return
@@ -237,39 +258,42 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     try { active = new BroadcastChannel(gmPresentationChannel(id)) }
     catch { setIssue('channel'); return }
     channel.current = active
-    let lastAck = Date.now()
+    const display = monitor.current = new DisplayMonitor()
     const reconnect = () => {
-      if (Date.now() - lastAck > staleAfterMs) setConnection('retry')
+      checkDisplay()
       if (latest.current) active.postMessage(latest.current)
     }
     const unsubscribe = onResume(reconnect)
     active.onmessageerror = reconnect
     active.onmessage = ({ data }: MessageEvent<unknown>) => {
-      if (!isPresentationRequest(data) || !latest.current) return
+      if (!latest.current) return
+      if (display.receive(data, latest.current, Date.now())) { checkDisplay(); return }
+      if (!isPresentationRequest(data)) return
+      display.request(data, Date.now())
+      checkDisplay()
       const { revision } = latest.current
       if (data.revision === revision) {
-        lastAck = Date.now()
-        setConnection('connected')
         active.postMessage({ type: 'alive', revision } satisfies PresentationMessage)
       } else active.postMessage(latest.current)
     }
+    const watchdog = window.setInterval(checkDisplay, 300)
     const timer = window.setInterval(() => {
-      const silence = Date.now() - lastAck
-      if (silence <= staleAfterMs) return
+      if (display.status(Date.now()).state !== 'offline') return
       // Detached windows can lose their proxy. Only the receiver can
       // acknowledge a frame. Keep listening even after a long suspension.
-      setConnection(silence > 3 * staleAfterMs ? 'offline' : 'retry')
       if (latest.current) active.postMessage({ type: 'alive', revision: latest.current.revision })
     }, requestEveryMs)
     return () => {
       unsubscribe()
+      window.clearInterval(watchdog)
       window.clearInterval(timer)
       active.postMessage({ type: 'closed', revision: revision.current } satisfies PresentationMessage)
       active.close()
       channel.current = undefined
+      monitor.current = undefined
       latest.current = undefined
     }
-  }, [open, id, ready, attempt])
+  }, [open, id, ready, attempt, checkDisplay])
 
   useEffect(() => {
     if (scene) publish(canFollow && settings.followCamera ? { ...scene, camera: camera.current } : scene,false,encounter.tokens)
@@ -279,7 +303,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     if (typeof BroadcastChannel !== 'function') { setIssue('channel'); return }
     if (viewer.current && !viewer.current.closed) {
       viewer.current.focus()
-      if (connection !== 'connected') retry(n => n + 1)
+      if (connection.state === 'offline') retry(n => n + 1)
       return
     }
     // Keep the channel nonce out of server request paths and referrers.
@@ -289,8 +313,12 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     viewer.current = next
     setIssue(undefined)
     try { sessionStorage.setItem(key, id) } catch { /* The current connection remains usable. */ }
-    setConnection('retry')
+    setConnection({ state: 'retry' })
     setOpen(true)
+  }
+
+  const retryRenderer = () => {
+    if (latest.current && monitor.current) channel.current?.postMessage(monitor.current.retry(latest.current))
   }
 
   const change = useMemo(() => (key: keyof GmPresentationSettings, checked: boolean) => {
@@ -336,7 +364,7 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
     }
     showImpact({ ...effect, stamp }, '.gm-grid:not(.gm-public-map)')
   }
-  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, cue, scene, sceneId, connection }
+  return { present, settings, change, issue, canFollow, reportCamera, reportView, send, cue, scene, sceneId, connection, retryRenderer, showTurn }
 }
 
 export function GmPresentationControls({ presentation }: { presentation: ReturnType<typeof useGmPresentation> }) {
@@ -362,18 +390,44 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
   }
   const openLabel = t('Exibir aos jogadores', 'Show to players')
   const settingsLabel = t('Visibilidade da apresentação', 'Presentation visibility')
-  const status = { connected: t('Conectado', 'Connected'), retry: t('Reconectando', 'Reconnecting'), offline: t('Desconectado', 'Disconnected') }[presentation.connection]
+  const { state, reason } = presentation.connection
+  const [status, explanation] = {
+    connected: [t('Apresentação ativa', 'Presentation active'), t('A tela dos jogadores exibiu o mapa atual em 3D.', 'The player screen drew the current map in 3D.')],
+    retry: [t('Sincronizando', 'Syncing'), t('Aguardando a tela dos jogadores exibir o mapa atual.', 'Waiting for the player screen to draw the current map.')],
+    offline: [t('Desconectado', 'Disconnected'), t('A janela dos jogadores está fechada ou sem comunicação.', 'The player window is closed or unreachable.')],
+    paused: [t('Apresentação pausada', 'Presentation paused'), t('Traga a janela dos jogadores para o primeiro plano.', 'Bring the player window to the foreground.')],
+    unknown: [t('Exibição não confirmada', 'Display unconfirmed'), t('A janela está conectada, mas não informa se exibiu o mapa.', 'The window is connected but does not report whether it drew the map.')],
+    stalled: [t('Mapa indisponível', 'Map unavailable'), t('A tela dos jogadores parou de atualizar o mapa.', 'The player screen stopped drawing the map.')],
+    error: [t('Mapa indisponível', 'Map unavailable'), t('A tela dos jogadores não conseguiu exibir o mapa. Tente reabri-lo.', 'The player screen could not draw the map. Try reopening it.')],
+    fallback: [t('Modo 2D', '2D mode'), {
+      lost: t('A tela dos jogadores perdeu a conexão gráfica 3D.', 'The player screen lost its 3D graphics context.'),
+      safe: t('A tela dos jogadores usa o modo com menos efeitos.', 'The player screen is using reduced effects.'),
+      render: t('A tela dos jogadores encontrou um erro ao exibir o mapa em 3D.', 'The player screen encountered a 3D rendering error.'),
+      unavailable: t('WebGL indisponível na tela dos jogadores.', 'WebGL is unavailable on the player screen.'),
+    }[reason ?? 'unavailable']],
+  }[state]
+  const canRetry = state === 'fallback' || state === 'error'
   return <div className="gm-presentation-admin">
-    <button className="gm-button" type="button" aria-label={openLabel} onClick={presentation.present}>
-      <MonitorUp size={16} aria-hidden="true" /><span className="gm-presentation-label">{openLabel}</span>
-      <span className="gm-presentation-short-label">{t('Exibir', 'Show')}</span>
-      <span className="gm-link-status" data-state={presentation.connection} title={status} role="status"><span className="sr-only">{status}</span></span>
+    <button className="gm-button gm-display-launch" type="button" aria-label={openLabel}
+      aria-describedby="gm-display-status gm-display-reason" title={explanation} onClick={presentation.present}>
+      <MonitorUp size={16} aria-hidden="true" />
+      <span className="gm-display-button">
+        <span className="gm-presentation-label">{openLabel}</span>
+        <span className="gm-presentation-short-label">{t('Exibir', 'Show')}</span>
+        <span className="gm-link-status" id="gm-display-status" data-state={state} role="status"
+          aria-atomic="true" aria-label={status}>{status}</span>
+        <span className="sr-only" id="gm-display-reason">{explanation}</span>
+      </span>
     </button>
     <details className="gm-presentation-settings">
       <summary className="gm-button" aria-label={settingsLabel}
         title={t('Configurar o que os jogadores veem', 'Configure what players see')}><Settings2 size={16} aria-hidden="true" />
         <span className="gm-presentation-label">{t('Visibilidade', 'Visibility')}</span></summary>
       <div className="gm-presentation-settings-body">
+        {(canRetry || state === 'stalled') && <span>{explanation}</span>}
+        {canRetry && <button type="button" className="gm-button" onClick={presentation.retryRenderer}>
+          {t('Tentar 3D novamente', 'Retry 3D')}
+        </button>}
         {fields}
         {presentation.scene && presentation.settings.combatEffects &&
           <ManualImpact tokens={presentation.scene.tokens} send={presentation.send} />}
@@ -384,7 +438,7 @@ export function GmPresentationControls({ presentation }: { presentation: ReturnT
 }
 
 function usePublicScene(id: string) {
-  const [frame, setFrame] = useState<{ scene: GmPublicScene; drawing: GmPublicScene['tokens'] }>()
+  const [frame, setFrame] = useState<{ scene: GmPublicScene; revision: number; drawing: GmPublicScene['tokens'] }>()
   const [live, setLive] = useState(false)
   useEffect(() => {
     let channel: BroadcastChannel
@@ -395,11 +449,35 @@ function usePublicScene(id: string) {
     let displayed: GmPublicScene | undefined
     setFrame(undefined)
     setLive(false)
-    const ask = () => channel.postMessage({ type: 'request', revision: seen } satisfies PresentationRequest)
+    const display = performance.timeOrigin + performance.now()
+    let sequence = 0
+    const ask = () => channel.postMessage({ type: 'request', ...(battlefieldMode() !== 'legacy' && { display }), revision: seen } satisfies DisplayRequest)
+    const report = (status: DisplayReport['status'], reason?: BattlefieldHealth['reason']) => {
+      if (displayed?.sceneId) channel.postMessage({
+        type: 'health', display, sceneId: displayed.sceneId, revision: seen,
+        sequence: ++sequence, time: Date.now(), status, reason,
+      } satisfies DisplayReport)
+    }
+    const health = (event: Event) => {
+      const current = (event as CustomEvent<BattlefieldHealth>).detail
+      if (!current || current.sceneId !== displayed?.sceneId || current.revision !== seen || document.hidden) return
+      report(current.status, current.reason)
+    }
+    const visibility = () => report(document.hidden ? 'paused' : 'waiting')
+    const close = () => report('closed')
+    document.addEventListener('battlefield-health', health)
+    document.addEventListener('visibilitychange', visibility)
+    window.addEventListener('pagehide', close)
     const unsubscribe = onResume(ask)
     channel.onmessageerror = ask
     let lastImpact = 0
     channel.onmessage = ({ data }: MessageEvent<unknown>) => {
+      if (data && typeof data === 'object' && 'type' in data && data.type === 'retry-renderer') {
+        if ('display' in data && data.display === display && 'sceneId' in data && data.sceneId === displayed?.sceneId &&
+            'revision' in data && data.revision === seen)
+          document.querySelector('.gm-public-map')?.dispatchEvent(new Event('battlefield-retry'))
+        return
+      }
       if (displayed && acceptsCue(data,seen,lastImpact,displayed.sceneId)) {
         lastImpact = data.sequence
         if (!document.hidden) changeAtmosphere({cue:data.kind,time:data.time})
@@ -418,14 +496,15 @@ function usePublicScene(id: string) {
         if (!scene) { ask(); return }
         if('travel' in data && displayed?.sceneId===scene.sceneId)receiveTravel(data.travel,displayed,scene)
         trace?.stage('public-update')
-        const first = seen === -1 || !heartbeat || Date.now() - heartbeat > staleAfterMs
+        const first = displayed?.sceneId !== scene.sceneId || seen === -1 || !heartbeat || Date.now() - heartbeat > staleAfterMs
         if (!first && !document.hidden && data.type === 'scene' && data.baseRevision === seen && data.revision === seen + 1)
           receiveReveals(displayed, scene)
         displayed = scene
         seen = data.revision
         if (first) ask()
+        if (document.hidden) report('paused')
         setFrame(previous => ({
-          scene,
+          scene, revision: data.revision,
           drawing: previous && previous.scene.sceneId === scene.sceneId && samePublicDrawing(previous.drawing, scene.tokens) ? previous.drawing : scene.tokens,
         }))
       }
@@ -445,12 +524,19 @@ function usePublicScene(id: string) {
       }
       ask()
     }, requestEveryMs)
-    return () => { unsubscribe(); window.clearInterval(timer); channel.close() }
+    return () => {
+      document.removeEventListener('battlefield-health', health)
+      document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('pagehide', close)
+      unsubscribe()
+      window.clearInterval(timer)
+      channel.close()
+    }
   }, [id])
   return { ...frame, live }
 }
 
-export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }: { scene: GmPublicScene; drawing?: GmPublicScene['tokens']; zoom: number; centerRequest: number }) {
+export function PublicMap({ scene, revision, drawing = scene.tokens, zoom, centerRequest }: { scene: GmPublicScene; revision?: number; drawing?: GmPublicScene['tokens']; zoom: number; centerRequest: number }) {
   const t = translate(scene.language)
   const viewport = useRef<HTMLDivElement>(null)
   const map = useRef<HTMLElement>(null)
@@ -470,7 +556,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const ground=useGround(scene.relief,pitch)
   const tokensById = useMemo(() => new Map(scene.tokens.map(token => [token.id, token])), [scene.tokens])
   const attachments = useMemo(() => new Map(scene.tokens.flatMap(t => t.attachment ? [[t.id, t.attachment] as const] : [])), [scene.tokens])
-  const native = useBattlefield()
+  const { native, stage } = useBattlefield()
   const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(map, attachments, scene.tokens,
     id => tokensById.get(id)?.name || t('Marcador ', 'Marker ') + id)
   useTravel(map,scene.tokens,ground,scene.surface)
@@ -479,17 +565,18 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     .map(({id, noTransition, sprite, remains, east, facing, health, attachment, rage, hexCaster, breathReady, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
       const held = attachment?.pose === 'two-handed'
       const mirrored = held ? tokensById.get(attachment.parent)?.east : gripFacing.get(id) ?? east
-      return [id, { sprite, remains, form: formOf(sprite), noTransition, entering: entering(tokensById.get(id)!), east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
+      return [id, { turn: scene.turn === id, sprite, remains, form: formOf(sprite), noTransition, entering: entering(tokensById.get(id)!), east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
         burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,marked,hexed,auras,
         airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
         facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]
-    })), [scene.tokens, tokensById, carries, gripFacing])
+    })), [scene.tokens, tokensById, carries, gripFacing, scene.turn])
   const crowded = !!native && appearances.size >= 20
   const light=useIllumination(columns,rows,drawing,ground,scene.lighting,undefined,undefined,undefined,undefined,bodies)
   const piece = useMemo(() => prepare(light.emission, light.panels), [prepare, light.emission, light.panels])
   const floorArt = useMemo(() => floor(columns, rows, !!surroundings, !!scene.background),
     [floor, columns, rows, surroundings, scene.background])
   const threats=useMemo(()=>scene.cast ? [] : publicThreats(drawing),[drawing, scene.cast])
+  const cast = scene.cast && { ...scene.cast, player: true, marks: scene.tokens.filter(t => scene.cast!.marks.includes(t.id)) }
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
@@ -580,7 +667,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     const short=tokenName.match(/\d+$/)?.[0]??initials(tokenName)
     const drawn = !!(hasSprite || drawing || paving)
     const Wrapper = drawn ? 'button' : 'div'
-    return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[tokenName, relation, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
+    return <Wrapper key={id} type={drawn?'button':undefined} tabIndex={drawn?-1:undefined} role="img" aria-label={[scene.turn === id && t('Turno atual', 'Current turn'), tokenName, relation, token.flank&&t('Flanqueado','Flanked'),token.remains && t('Restos', 'Remains'), ...conditionNames, ...effectLabels.map(({ text }) => text),
       hitPoints ?? healthBar].filter(Boolean).join(' · ')}
       aria-description={direction ? t(`Frente: ${direction}`, `Facing: ${direction}`) : undefined}
       className={drawn?'gm-public-marker gm-marker':'gm-public-marker'}
@@ -603,6 +690,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
             {healthIndicator}
           </div>)}
       {!native && (kind === 'hero' ? <FormChange form={token.sprite && 'id' in token.sprite ? token.sprite.id : undefined}>{sprite}</FormChange> : sprite)}
+      {scene.turn === id && <span aria-hidden="true" className="gm-turn-signal" data-flat={!native || !hasSprite || undefined} />}
       {token.shroud && <span aria-hidden="true" className="gm-shroud" data-effect={token.shroud}/>}
       {token.warded && <span aria-hidden="true" className="gm-ward-ring" />}
       {conditions && !conditions.includes('invisible') && <BattleIndicators conditions={token.rage ? conditions.filter(id => id !== 'berserk') : conditions} hexed={token.hexed} language={scene.language} />}
@@ -615,7 +703,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         {hasSprite && healthIndicator}
       </div>}
     </Wrapper>
-  }), [scene.tokens, scene.language, hex, gripLabels, carries, tokensById, gripFacing, native, light, piece, t, semanticName,
+  }), [scene.tokens, scene.turn, scene.language, hex, gripLabels, carries, tokensById, gripFacing, native, light, piece, t, semanticName,
     crowded, inspection?.id, columns, rows, smallCaption, pitch, ground])
   const centerX = followed?.centerX ?? .5
   const centerY = followed?.centerY ?? .5
@@ -676,8 +764,8 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
         ...(zooming && { transform: `scale(${scale})`, willChange: 'transform',
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
-        {native?.({sceneId:scene.sceneId,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
-          guides:{threats,cast:scene.cast && {player:true,area:scene.cast.area,cubes:scene.cast.cubes, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
+        {stage({sceneId:scene.sceneId,revision,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
+          guides:{threats,cast,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
         {!native&&inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
@@ -707,6 +795,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           ground={ground} area={scene.previewArea} variant="public" color="amber" />}
         {scene.actionArea && <FieldMist kind="preview" cells={scene.actionArea} pitch={1} shift={ground.shift}/>}
         </div>}
+        {!native && cast && <GmCastGuide cast={cast} ground={ground} hex={hex} />}
         {!native && !hex && <GmWeather weather={scene.weather} columns={columns} rows={rows}/>}
         {!hex && <GmSpellZones zones={scene.spellZones} pitch={pitch} shift={ground.shift} />}
         {publicMarkers}
@@ -735,9 +824,10 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
 }
 
 export default function GmPresentation({ id }: { id: string }) {
-  const { scene, drawing, live } = usePublicScene(id)
+  const { scene, revision, drawing, live } = usePublicScene(id)
   const [language] = useState(initialLanguage)
   const resolvedLanguage = scene?.language ?? language
+  const turn = scene?.tokens.find(token => token.id === scene.turn)
   const t = translate(resolvedLanguage)
   const [zoom, setZoom] = useState(1)
   const [centerRequest, setCenterRequest] = useState(0)
@@ -757,8 +847,12 @@ export default function GmPresentation({ id }: { id: string }) {
   return <LanguageContext.Provider value={resolvedLanguage}>
   <main className="gm-presentation" ref={root} lang={resolvedLanguage === 'en' ? 'en' : 'pt-BR'}>
     <h1 className="sr-only">{t('Mesa para jogadores', 'Player map')}</h1>
-    {scene && <PublicMap scene={scene} drawing={drawing} zoom={zoom} centerRequest={centerRequest} />}
+    {scene && <PublicMap scene={scene} revision={revision} drawing={drawing} zoom={zoom} centerRequest={centerRequest} />}
     {!scene && <p className="gm-public-empty" role="status">{t('Aguardando o mapa da Mesa do Mestre…', 'Waiting for the GM map…')}</p>}
+    {turn && <div role="status" key={turn.id} className="gm-turn-caption">
+      <strong>{t('Turno', 'Turn')}{turn.name && ' · ' + turn.name}</strong>
+      {turn.conditions?.map(condition => <span key={condition}> · {statusRules[condition][resolvedLanguage].name}</span>)}
+    </div>}
     {scene && !live && <p className="gm-public-status" role="status">{t('Aguardando conexão com a Mesa do Mestre.', 'Waiting to reconnect to the GM table.')}</p>}
     {fullScreenIssue && <p className="gm-public-status" role="status">{t('Tela cheia indisponível neste navegador.', 'Full screen is unavailable in this browser.')}</p>}
     {scene && scene.clocks.length > 0 && <aside className="gm-public-clocks" aria-label={t('Relógios públicos', 'Public clocks')}>

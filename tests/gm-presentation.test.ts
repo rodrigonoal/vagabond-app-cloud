@@ -283,3 +283,22 @@ describe('projeção pública da Mesa', () => {
     expect(presentationUpdate(moved, calibrated)).toBe(calibrated)
   })
 })
+
+
+it('shares only explicitly announced, eligible turns while tracking is active', () => {
+  const { table, encounter, hero } = presentationFixture()
+  const project = (turn?:number, combatEffects = true) => projectGmScene({ turn, heroes:table.heroes, encounter },
+    { ...initialGmPresentationSettings, combatEffects }, 'pt')
+  expect(project(1).turn).toBeUndefined()
+  encounter.trackTurns = true
+  expect(project().turn).toBeUndefined()
+  expect(project(1).turn).toBe(1)
+  expect(project(2).turn).toBe(2)
+  expect(project(3)).toEqual(project())
+  expect(project(4)).toEqual(project())
+  expect(project(1,false).turn).toBeUndefined()
+  hero.conditions = ['invisible']
+  expect(project(1)).toEqual(project())
+  encounter.tokens[1].publication!.showEffects = false
+  expect(project(2)).toEqual(project())
+})

@@ -1,6 +1,6 @@
 .gm-relief,
 .gm-elevation-overlay,
-.gm-atmosphere {
+svg.gm-atmosphere {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -379,7 +379,7 @@
   flex-wrap: wrap;
   margin: 0.45rem 0;
 }
-.gm-atmosphere {
+svg.gm-atmosphere {
   z-index: 1;
   overflow: visible;
 }

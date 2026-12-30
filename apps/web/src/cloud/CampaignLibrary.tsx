@@ -8,7 +8,7 @@ import type { CampaignImage } from '@vagabond/contracts/assets'
 import type { CampaignMember, CampaignSummary } from '@vagabond/contracts/campaigns'
 import type { HeroSummary } from '@vagabond/contracts/heroes'
 import { useT } from '../sheet/language'
-import { cloud } from './api'
+import { CloudError, cloud } from './api'
 import { connectCampaign } from './campaign-desk'
 import type { CampaignConnection } from './campaign-desk'
 
@@ -17,7 +17,7 @@ export default function CampaignLibrary({ account, active, onOpen, onLeave, canM
   onOpen: (connection: CampaignConnection) => void; onLeave: () => void
 }) {
   const t = useT()
-  const [results, setResults] = useState<CampaignSummary[]>([])
+  const [list, setList] = useState<{ items: CampaignSummary[] } | { failed: number }>()
   const [name, setName] = useState('')
   const [archived, setArchived] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -29,9 +29,18 @@ export default function CampaignLibrary({ account, active, onOpen, onLeave, canM
   const creation = useRef<{ name: string; key: string }>(undefined)
   useEffect(() => {
     const controller = new AbortController()
-    void cloud<Page<CampaignSummary>>('/campaigns?limit=100&trash=' + archived, { account, signal: controller.signal })
-      .then(({ items }) => { if (!controller.signal.aborted) setResults(items) })
-      .catch(() => { if (!controller.signal.aborted) setError(true) })
+    const { signal } = controller
+    setList(undefined)
+    // Let an immediate remount cancel the pending read before it goes on the wire.
+    queueMicrotask(async () => {
+      if (signal.aborted) return
+      try {
+        const { items } = await cloud<Page<CampaignSummary>>('/campaigns?limit=100&trash=' + archived, { account, signal })
+        if (!signal.aborted) setList(Array.isArray(items) ? { items } : { failed: 0 })
+      } catch (error) {
+        if (!signal.aborted) setList({ failed: error instanceof CloudError ? error.status : 0 })
+      }
+    })
     return () => controller.abort()
   }, [account, archived, reload])
   useEffect(() => () => connectionRequest.current?.abort(), [])
@@ -93,8 +102,15 @@ export default function CampaignLibrary({ account, active, onOpen, onLeave, canM
       <button type="button" className="button" aria-pressed={archived} onClick={() => setArchived(true)}>{t('Lixeira', 'Trash')}</button>
     </div></>}
     {!canManage && active && <button type="button" className="button" onClick={() => onLeave()}>{t('Fechar mesa da campanha', 'Close campaign table')}</button>}
-    {!results.length && !busy && <p className="quiet">{t('Nenhuma campanha encontrada.', 'No campaigns found.')}</p>}
-    <ul className="cloud-hero-list">{results.map((item) => <li key={item.id}>
+    {!list && <p className="quiet" role="status">{t('Carregando campanhas…', 'Loading campaigns…')}</p>}
+    {list && 'failed' in list && <>
+      <p role="alert">{list.failed === 401 ? t('Sua sessão expirou. Entre novamente.', 'Your session expired. Sign in again.')
+        : list.failed === 403 ? t('Sua conta não tem permissão para consultar as campanhas.', 'Your account does not have permission to list campaigns.')
+        : t('Não foi possível consultar a lista de campanhas.', 'Could not fetch the campaign list.')}</p>
+      <button type="button" className="button" onClick={() => setReload(value => value + 1)}>{t('Tentar novamente', 'Try again')}</button>
+    </>}
+    {list && 'items' in list && !list.items.length && !busy && <p className="quiet">{t('Nenhuma campanha encontrada.', 'No campaigns found.')}</p>}
+    {list && 'items' in list && <ul className="cloud-hero-list">{list.items.map((item) => <li key={item.id}>
       <div><strong>{item.name}</strong> {item.description && <small>{item.description}</small>}</div>
       <div className="cloud-library-actions">
         {!archived && (item.role === 'gm' || (canManage && item.role === 'owner')) && <button type="button" className="button" onClick={() => void openCampaign(item.id)} disabled={busy}>
@@ -111,7 +127,7 @@ export default function CampaignLibrary({ account, active, onOpen, onLeave, canM
       </div>
       {canManage && images === item.id && <CampaignImages account={account} campaign={item.id} />}
       {manage?.id === item.id && <CampaignParticipants key={item.id} account={account} campaign={item} canManage={canManage} />}
-    </li>)}</ul>
+    </li>)}</ul>}
   </div>
 }
 

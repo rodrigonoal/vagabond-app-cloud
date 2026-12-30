@@ -17,6 +17,7 @@ import { clearGmOriginalDrafts } from '../storage/gm-image-store'
 import { deleteAccountCampaignDrafts } from './campaign-draft'
 import AccountForms from './AccountForms'
 import HeroCard, { heroIdentity } from './HeroCards'
+import { CampaignPanel } from './CampaignPanel'
 import type { HeroOperation, LibraryHero } from './HeroCards'
 import { HeroSharingDialog } from './HeroSharingDialog'
 import { HeroPortrait } from './HeroPortrait'
@@ -28,7 +29,6 @@ import { CloudError, cloud, cloudSessionCheck } from './api'
 import { clearCloudHeroDrafts, cloudHeroDraft, removeCloudHeroDraft } from './hero-draft'
 import type { CloudHero } from './hero-draft'
 
-const CampaignLibrary = lazy(() => import('./CampaignLibrary'))
 const HeroPortraitEditor = lazy(() => import('./HeroPortraitEditor'))
 
 type Config = { enabled: boolean }
@@ -483,10 +483,8 @@ export default function CloudLibrary({ campaignsOpen, heroesVisible, sheetVisibl
       {campaignsOpen && !accountDialog && feedback}
       {!session && connection}
       {accountActions}
-      {owner && campaignsOpen && <Suspense fallback={<p role="status">{t('Carregando campanhas…', 'Loading campaigns…')}</p>}>
-        <CampaignLibrary key={owner + ':' + gmAllowed} account={owner} active={campaign}
-          onOpen={onOpenCampaign} onLeave={onLeaveCampaign} canManage={gmAllowed} />
-      </Suspense>}
+      {owner && campaignsOpen && <CampaignPanel key={owner + ':' + gmAllowed} account={owner} active={campaign}
+        onOpen={onOpenCampaign} onLeave={onLeaveCampaign} canManage={gmAllowed} />}
     </PlayDialog>
     {session && <PlayDialog title={t('Trocar senha', 'Change password')} open={changingPassword} onClose={() => setChangingPassword(false)}>
       <AccountForms key={session.id} account={session} onLogin={signedIn} onClose={() => setChangingPassword(false)} />

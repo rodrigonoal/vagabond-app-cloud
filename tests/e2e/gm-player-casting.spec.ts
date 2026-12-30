@@ -4,8 +4,9 @@ import type { CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { castFixture } from '../fixtures/gm-cast'
 import { savedGmTable } from './gm-workspace-navigation'
 import { stage } from './gm-native'
+import { launchPair, origin } from './presentation-pair'
 
-test('Congelar holds a public cone through discussion, then resolves manual rolls once', async ({page,context}, info) => {
+test('Congelar holds a public cone through discussion, then resolves manual rolls once', async ({page,context,baseURL}, info) => {
   test.setTimeout(210_000)
   page.setDefaultTimeout(25_000)
   const issues:string[] = []
@@ -42,12 +43,15 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
   for (const enemy of encounter.enemies) enemy.hp = enemy.maxHp = 10
   encounter.tokens.find(t => t.id === 4)!.y = 6 // just outside the eastward cone
   await page.setViewportSize({width:1440,height:900})
-  await page.goto('/mesa-local/sobre')
-  await page.evaluate(([key,save]) => localStorage.setItem(key,save), [gmStorageKey,gmBackup(table)])
-  await page.goto('/mesa-local/gm')
   const button = (name:string) => page.getByRole('button',{name, exact:true}).first()
+  const pair = baseURL === origin ? await launchPair(page,[],{table,encounter}) : undefined
+  if (!pair) {
+    await page.goto('/mesa-local/sobre')
+    await page.evaluate(([key,save]) => localStorage.setItem(key,save), [gmStorageKey,gmBackup(table)])
+    await page.goto('/mesa-local/gm')
+  }
   await button('Diorama').click()
-  const [player] = await Promise.all([context.waitForEvent('page'),button('Exibir aos jogadores').click()])
+  const player = pair?.player ?? (await Promise.all([context.waitForEvent('page'),button('Exibir aos jogadores').click()]))[0]
   const windowId = async (target: typeof page) =>
     (await (await context.newCDPSession(target)).send('Browser.getWindowForTarget')).windowId
   expect(await windowId(player)).not.toBe(await windowId(page))
@@ -169,7 +173,10 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
     let previous = 0
     for (const ms of [96,208,272,320,336,352,400,480,640,880]) {
       await context.clock.runFor(ms - previous)
-      await player.screenshot({path:info.outputPath('cone-'+ms+'.png')})
+      await Promise.all([
+        page.screenshot({path:info.outputPath('gm-cone-'+ms+'.png')}),
+        player.screenshot({path:info.outputPath('cone-'+ms+'.png')}),
+      ])
       previous = ms
     }
     await context.clock.resume()
@@ -203,10 +210,15 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
   await page.getByRole('menuitem',{name:'Mostrar aos jogadores'}).click()
   await expect(hidden).toBeVisible()
   if (frames) {
-    await context.clock.runFor(64)
-    await context.clock.fastForward(96)
-    await context.clock.runFor(32)
-    await player.screenshot({path:info.outputPath('reveal.png')})
+    let previous = 0
+    for (const ms of [64,192,320,480,640]) {
+      await context.clock.runFor(ms - previous)
+      await Promise.all([
+        page.screenshot({path:info.outputPath('gm-reveal-'+ms+'.png')}),
+        player.screenshot({path:info.outputPath(ms===192?'reveal.png':'reveal-'+ms+'.png')}),
+      ])
+      previous=ms
+    }
     await context.clock.resume()
   }
   await expect(hidden.locator('.gm-public-health span')).toHaveAttribute('style',/70%/)
@@ -271,5 +283,5 @@ test('Congelar holds a public cone through discussion, then resolves manual roll
   expect(await resources()).toEqual({...initial,mana:7,ally:7})
   await player.close()
   await undo()
-  expect(issues).toEqual([])
+  expect([...issues,...(pair?.issues ?? [])]).toEqual([])
 })

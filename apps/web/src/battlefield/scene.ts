@@ -3,6 +3,7 @@ import type { GmFacing } from '@vagabond/domain/gm-facing'
 import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
 
 export type Appearance = {
+  turn?: boolean
   form?: string
   noTransition?: true
   entering?: boolean
@@ -40,9 +41,17 @@ import type { useIllumination } from '../sheet/GmLighting'
 import type { GmLighting } from '@vagabond/domain/gm-relief'
 import type { GmSurface } from '@vagabond/domain/gm-table'
 
+export type BattlefieldHealth = {
+  sceneId?: string
+  revision?: number
+  status: 'webgl' | '2d' | 'error'
+  reason?: 'unavailable' | 'lost' | 'render' | 'safe'
+}
+
 // Only data supplied by this view. The public adapter never fetches a GM encounter.
 export type BattlefieldScene = {
   sceneId?: string
+  revision?: number
   atmosphere?: import('@vagabond/domain/gm-atmosphere').Atmosphere
   weather?: import('@vagabond/domain/gm-presentation').GmPublicScene['weather']
   hex: boolean

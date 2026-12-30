@@ -71,7 +71,7 @@ type Animation = {
   ids: number[]
 }
 type Kind = CombatEffect['damageType']
-export type StateMark = { id: number; kind: 'burn' | 'frostburn' | 'ward' | 'focus' | 'rage' | 'hunter' | 'hex' | 'aura' | 'breath'; side?: number; spell?: SpellVisual; aura?:ActiveAura; at: Point; foot: number; size: number }
+export type StateMark = { id: number; kind: 'turn' | 'burn' | 'frostburn' | 'ward' | 'focus' | 'rage' | 'hunter' | 'hex' | 'aura' | 'breath'; side?: number; spell?: SpellVisual; aura?:ActiveAura; at: Point; foot: number; size: number }
 
 export class Effects {
   paused = ''
@@ -193,6 +193,7 @@ export class Effects {
       if (look.warded) add('ward')
       if (look.marked) add('hunter')
       if (look.hexed) add('hex')
+      if (look.turn) add('turn')
       if (look.rage) add('rage')
       if (look.breathReady) add('breath')
       for (const spell of look.focus ?? []) add('focus', spell)
@@ -588,10 +589,7 @@ export class Effects {
           mark.side = side
           mark.at.x = sprite.x + (nose % width + .5 - width / 2) * sprite.scale.x
           mark.at.y = sprite.y + (Math.floor(nose / width) + .5 - sprite.anchor.y * sprite.texture.height) * sprite.scale.y
-        } else if (mark.kind === 'rage') {
-          mark.at.x = body.sprite.x
-          mark.at.y = mark.foot = body.foot - .38 * (this.scene?.pitch ?? 1)
-        } else if (mark.kind === 'focus' || mark.kind === 'ward') {
+        } else if (mark.kind === 'turn' || mark.kind === 'rage' || mark.kind === 'focus' || mark.kind === 'ward') {
           mark.at.x = body.sprite.x + (mark.kind === 'focus' ? side * (.31 + .17 * (index-1)) : 0)
           mark.at.y = mark.foot = body.foot
         } else if (mark.kind === 'aura') {
