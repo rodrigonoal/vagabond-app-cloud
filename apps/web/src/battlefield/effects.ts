@@ -14,9 +14,12 @@ import { expression, type Element } from './spellcraft'
 import { compose, type Actors } from './actors'
 import type { Plates } from './plates'
 import { actorBounds, type BattlefieldScene } from './scene'
+import { coneTravel, playerCone } from './player-wave'
 
 type Point = { x: number; y: number }
 export interface SpellCast {
+  presentation?: boolean
+  casterX?: number
   cues?: CombatEffect['cues']
   flourish?: CombatEffect['flourish']
   visual: Element
@@ -32,6 +35,7 @@ export interface SpellCast {
   wave?: boolean
   crowded?: boolean
   field?: {
+    front?: ReturnType<typeof playerCone>
     fan?: ReturnType<typeof coneFan>
     shape: NonNullable<CombatEffect['field']>['shape']
     tiles: ReturnType<typeof spellWave>['tiles']
@@ -78,7 +82,7 @@ export class Effects {
   private offsets = new Map<number, number>()
   private contacts = new Map<number, number>()
   readonly accents = new Map<ProjectedSprite,{color:number; strength:number; lean:number; scale:number; width?:number; opacity?:number; lift?:number}>()
-  private wavefront?: { fan?: ReturnType<typeof coneFan>; attacker: number; start: number; release: number; shape: string; x: number; y: number; extent: number; travel: number }
+  private wavefront?: { front?: ReturnType<typeof playerCone>; spell?: SpellVisual; fan?: ReturnType<typeof coneFan>; attacker: number; start: number; release: number; shape: string; x: number; y: number; extent: number; travel: number }
   private pool: ProjectedSprite[] = []
   private used = 0
   private dead = false
@@ -256,7 +260,10 @@ export class Effects {
     const wave = event.delivery === 'wave'
     const heavy = event.gesture === 'two' || event.gesture === 'bully' ||
       event.gesture === 'swing' && this.actors.art.get(attacker)?.player?.gear === 'axe'
-    const { release: windup, recovery } = actionTiming(event, heavy)
+    const presentation = !!this.board.closest('.gm-presentation')
+    const timing = actionTiming(event, heavy)
+    const windup = presentation && event.visual && event.method !== 'imbue' ? 192 : timing.release
+    const recovery = timing.recovery
     const gesture = (id: number, blockAt?: number) => {
       const rig = this.actors.art.get(id)?.player
       const kind = blockAt !== undefined ? 'block' : event.gesture ?? (flight && 'throw')
@@ -319,6 +326,7 @@ export class Effects {
     const visual = expression(event)
     const owners = attacker ? [attacker] : []
     const common = {
+      presentation, casterX: origin?.sprite.x,
       visual, spell: event.visual, mode: event.mode, wave, crowded: targets.length > 1 || event.followup, guard: event.guard, reduced, heal, cues:event.cues,
       flourish:event.flourish, drain: event.drain, gesture: event.gesture, physical: !event.visual && !heal && !event.flourish,
       method: event.method ?? (event.delivery === 'touch' ? 'touch' : undefined),
@@ -349,12 +357,13 @@ export class Effects {
           y: sprite.y + (Math.floor(nose / w) + .5 - sprite.anchor.y * sprite.texture.height) * sprite.scale.y,
         }
       }
-      const area = { fan, shape: field.shape, tiles: layout.tiles, offsetX: 0, offsetY: 0,
+      const front = presentation && (event.visual === 'freeze' || event.visual === 'burn') && field.shape === 'cone' ? playerCone(field) : undefined
+      const area = { front, fan, shape: field.shape, tiles: layout.tiles, offsetX: 0, offsetY: 0,
         extent: layout.extent, halfWidth: layout.radius + .35, heading: layout.axis }
-      this.wavefront = { fan, attacker, start, release, shape: field.shape, x: layout.ox, y: layout.oy, extent: layout.extent,
+      this.wavefront = { front, spell: event.visual, fan, attacker, start, release, shape: field.shape, x: layout.ox, y: layout.oy, extent: layout.extent,
         travel: field.shape === 'sphere' ? visual === 'zap' ? 105 : 195 : 0 }
       const cast: SpellCast = { ...common, source: origin?.cast ?? target, sourceFoot: origin?.foot ?? layout.oy,
-        target, foot: end?.y ?? layout.oy, size: 1, delay: release, duration: reduced ? 220 : layout.aura ? 1100 : field.shape==='line' && !lightning ? 920 : 710, lead: true, field: area }
+        target, foot: end?.y ?? layout.oy, size: 1, delay: release, duration: reduced ? 220 : front ? coneTravel + 240 : layout.aura ? 1100 : field.shape==='line' && !lightning ? 920 : 710, lead: true, field: area }
       const guide = [field.shape === 'wall' ? 'line' : field.shape, field.origin.x, field.origin.y].join(',')
       const anchor = layout.aura && origin ? { x: origin.sprite.x, y: origin.sprite.y } : undefined
       this.paused = guide
@@ -374,6 +383,8 @@ export class Effects {
     }
     let lead = !field && !wave && !event.followup
     for (const id of targets) {
+      // One failed area cast dissolves at its source, regardless of mark count.
+      if (presentation && event.visual && result === 'miss' && !wave && !lead) break
       const target = this.pose(id, type)
       if (!target || !origin) continue
       const { chest, foot, size, z } = target
@@ -386,17 +397,19 @@ export class Effects {
       const direct = flight || heal || id === attacker || common.method === 'touch' || common.method === 'imbue' ||
         event.visual === 'blink' || event.visual === 'portal' || event.visual === 'raise' || result === 'miss' && !!event.visual
       const travel = !direct && (event.visual || ranged || event.delivery === 'remote') ?
-        Math.min(300, (event.visual === 'missile' ? 148 : 80) + distance * 24) : 0
+        Math.min(300, Math.max(presentation && event.visual ? 180 : 0, (event.visual === 'missile' ? 148 : 80) + distance * 24)) : 0
       let delay = reduced ? 0 : wave || field ? 455 : release + travel
-      const front = this.wavefront
-      if (!reduced && wave && front && front.attacker === attacker && (front.shape === common.method || front.fan && !common.spell) && Math.abs(start - front.start) < 250) {
-        const fraction = Math.min(1, Math.hypot(chest.x - front.x, (foot - front.y) / scene.pitch) / front.extent)
-        const token = front.fan && scene.placement.positioned.find(t => t.id === id)
-        const arrival = token && front.fan?.arrival.get(token.x + ',' + token.y)
-        const propagation = front.shape === 'cone' ? coneContact(arrival ?? fraction) :
-          front.shape === 'sphere' ? (710 - front.travel) * .79 * (1 - (1 - fraction) ** (1 / 2.2)) :
-          front.shape === 'aura' ? 429 * (1 - Math.cbrt(1 - fraction)) : front.shape === 'line' && visual !== 'zap' ? 95 : undefined
-        if (propagation !== undefined) delay = Math.max(0, (front.start - start) / scale + front.release + front.travel + propagation)
+      const fieldCast = this.wavefront
+      if (!reduced && wave && fieldCast && fieldCast.attacker === attacker && (!presentation || fieldCast.spell === event.visual) &&
+          (fieldCast.shape === common.method || fieldCast.fan && !common.spell) && Math.abs(start - fieldCast.start) < 250) {
+        const { front, fan, shape, extent, travel } = fieldCast
+        const fraction = Math.min(1, Math.hypot(chest.x - fieldCast.x, (foot - fieldCast.y) / scene.pitch) / extent)
+        const token = (front || fan) && scene.placement.positioned.find(t => t.id === id)
+        const arrival = token && fan?.arrival.get(token.x + ',' + token.y)
+        const propagation = front && token ? front.contact(token) : shape === 'cone' ? coneContact(arrival ?? fraction) :
+          shape === 'sphere' ? (710 - travel) * .79 * (1 - (1 - fraction) ** (1 / 2.2)) :
+          shape === 'aura' ? 429 * (1 - Math.cbrt(1 - fraction)) : shape === 'line' && visual !== 'zap' ? 95 : undefined
+        if (propagation !== undefined) delay = Math.max(0, (fieldCast.start - start) / scale + fieldCast.release + travel + propagation)
       }
       if (!reduced && flight && event.gesture !== 'card' && id === targets[0]) {
         const angle = Math.atan2(chest.y - origin.cast.y, dx)
@@ -477,7 +490,7 @@ export class Effects {
         this.contacts.set(id, Math.max(this.contacts.get(id) ?? 0, start + (delay + recoilDuration) * scale))
       }
       react(id, delay)
-      const duration = reduced ? 220 : heal ? 620 : result === 'miss' ? 210 : event.visual === 'missile' ? 205 :
+      const duration = reduced ? 220 : heal ? 620 : result === 'miss' ? 210 : presentation && event.visual === 'freeze' ? 280 : event.visual === 'missile' ? 205 :
         event.visual === 'raise' || event.drain ? 560 : event.visual ? 420 : 310
       const cast: SpellCast = { ...common, source: origin.cast, sourceFoot: origin.foot, target: chest, foot, size,
         delay, duration, lead, seed: common.seed + id, physical: common.physical && !flight }
