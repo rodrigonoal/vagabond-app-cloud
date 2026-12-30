@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5.1 — Monk
+### Added
+- announce public turns without exposing GM selection
+### Fixed
+- contain campaign panel failures and retry interrupted loads
+- recover live boards in 2D and report actual player draws
+- draw the Rage ring on the floor beneath the character
+
 ## v1.5.0 — Monk
 ### Added
 - distinguish armored contact from damage with a single recoil
