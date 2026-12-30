@@ -15,7 +15,7 @@ type Box = GmPoint & { width?: number; height?: number }
 type Footprint = Parameters<typeof gmFootprintCells>[0]
 
 export type Guides = {
-  cast?: { area?: GmArea; marks: readonly Footprint[]; cubes?:GmArea['origin'][] }
+  cast?: { area?: GmArea; marks: readonly Footprint[]; cubes?:GmArea['origin'][]; player?: boolean }
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
   range?: readonly GmPoint[]
@@ -158,9 +158,14 @@ export class Tactical {
     const { pitch, shift } = ground
     const spell = this.spell.clear()
     const area = plan.cast?.area
-    const shape = plan.cast?.cubes ? {cells:plan.cast.cubes.map(cell=>({x:cell.x,y:cell.y-ground.shift(cell)}))} : area && projectedArea(area, ground)
+    const player = plan.cast?.player
+    // Composition draws the actor batch at 1. Keep the public footprint
+    // under the figures and the GM's targeting tools above them.
+    spell.mesh.renderOrder = player ? .5 : 1.5
+    const shape = plan.cast?.cubes ? {cells:plan.cast.cubes.map(cell=>({x:cell.x,y:cell.y-ground.shift(cell)}))}
+      : area && projectedArea(area, ground, area.origin, player ? 'straight' : 'arc')
     const edge = { color:0xffe6a3, alpha:.94, width:unit }
-    const wash = { color:0xfab951, alpha:.14 }
+    const wash = player ? { color:0x42c7ff, alpha:.23 } : { color:0xfab951, alpha:.14 }
     if (shape) {
       if (shape.cells) {
         // Fill joined cubes, tracing only exposed edges (also handles partial rows).
@@ -174,17 +179,46 @@ export class Tactical {
           if (!cells.has((x-1)+','+row)) spell.moveTo(x,y*pitch).lineTo(x,(y+1)*pitch)
           if (!cells.has((x+1)+','+row)) spell.moveTo(x+1,y*pitch).lineTo(x+1,(y+1)*pitch)
         }
-        spell.stroke(edge)
       } else {
         if (shape.points) spell.poly(shape.points)
         else if (shape.round) spell.ellipse(shape.x,shape.y,shape.w/2,shape.h/2)
         else spell.rect(shape.x-shape.w/2,shape.y-shape.h/2,shape.w,shape.h)
-        spell.fill(wash).stroke(edge)
+        spell.fill(wash)
+      }
+      if (player) {
+        // Keep the edge readable on both snow and dark terrain. These layers
+        // share one mesh and stay still for the entire discussion.
+        spell.stroke({color:0x36caff,alpha:.22,width:unit*5})
+          .stroke({color:0x102342,alpha:.8,width:unit*2.7})
+          .stroke({color:0xaffbff,alpha:1,width:unit*1.35})
+        // GuideMesh strokes each segment independently. Cap the joins.
+        if (shape.points) {
+          for (let i = 0; i < shape.points.length; i += 2)
+            spell.circle(shape.points[i], shape.points[i+1], unit*.72)
+          spell.fill(0xaffbff)
+        }
+        if (area && (area.tool === 'cone' || area.tool === 'line' || area.tool === 'aura')) {
+          const x = area.origin.x + .5, y = (area.origin.y + .74 - shift(area.origin)) * pitch
+          spell.ellipse(x,y,.55,.39*pitch).fill({color:0x44caff,alpha:.16})
+          spell.ellipse(x,y,.46,.29*pitch).fill({color:0x61eaff,alpha:.2})
+            .stroke({color:0x4adbff,alpha:.4,width:unit*3})
+            .stroke({color:0xd9ffff,alpha:.96,width:unit})
+        }
+      } else {
+        spell.stroke(edge)
       }
     }
     for (const token of plan.cast?.marks ?? []) {
       const w=token.width ?? 1, h=token.height ?? 1
       const center=gmCellCenter(token,hex)
+      if (player) {
+        const x = center.x + (w-1)/2
+        const y = (center.y + (h-1)/2 + (hex ? 0 : .21) - ground.base(token,token)) * pitch
+        spell.ellipse(x,y,w*.42,h*.30*pitch).fill({color:0xffc45a,alpha:.22})
+          .stroke({color:0x35203e,alpha:.93,width:unit*2.9})
+          .stroke({color:0xffdf84,alpha:1,width:unit*1.5})
+        continue
+      }
       spell.ellipse(center.x+(w-1)/2,(center.y+(h-1)/2-shift(token))*pitch,w*.47,h*.43*pitch)
         .fill({color:0xffeb9f,alpha:.12}).stroke({color:0x37253d,alpha:.76,width:unit*2.35}).stroke(edge)
     }

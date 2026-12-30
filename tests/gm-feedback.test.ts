@@ -44,6 +44,10 @@ it('preserves the release frame across refresh rates and never integrates a disp
       expect(poseKey(first-step,release,recovery,heavy)).toBeLessThan(.52)
       expect(release+recovery).toBe(heavy ? 720 : 500)
       expect(recoilPixels(first - release)).toBeGreaterThan(0)
+      for (let t=step;t<recoilDuration;t+=step) {
+        expect(recoilPixels(t, true)).toBeGreaterThanOrEqual(0)
+        expect(recoilPixels(t, true)).toBeLessThanOrEqual(recoilPixels(t-step, true))
+      }
       for (let t=0;t<recoilDuration;t+=step) expect(Math.abs(recoilPixels(t))).toBeLessThanOrEqual(3)
       expect(recoilPixels(recoilDuration)).toBe(0)
       expect(recoilPixels(4000)).toBe(0)

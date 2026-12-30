@@ -46,6 +46,7 @@ export class World3D {
   private scene?: BattlefieldScene
   private changes = new Map<number, { from: Appearance; start: number; ready: boolean; swapped: boolean; span: number }>()
   private falling = new Map<number, { look: Appearance; waitForEvent: number }>()
+  private entrances = new Map<number, { queued: number; start?: number; span: number }>()
   private scenery: Plate[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -78,6 +79,10 @@ export class World3D {
     }))
     this.scene3d.add(this.terrain.group, this.composition.group, this.lighting.group, this.atmosphere.group)
     this.composition.group.add(this.spells.mesh)
+    // Prepare the existing particle programs once, before the first live
+    // reveal or spell can stall on shader compilation during contact.
+    if (this.board.closest('.gm-presentation') && options.quality !== 'off' && !this.reduced.matches)
+      this.renderer.compile(this.spells.mesh, this.camera, this.scene3d)
     this.composition.effects.stateMark = mark => {
       if (!this.scene) return
       const { left, right, top, bottom } = this.camera
@@ -152,6 +157,7 @@ export class World3D {
     }, listener)
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        this.entrances.clear()
         this.composition.effects.cancel()
         if (this.changes.size && this.scene) {
           this.changes.clear()
@@ -195,6 +201,7 @@ export class World3D {
     const previous = this.scene
     const replaced = previous && previous.sceneId !== scene.sceneId
     if (replaced) {
+      this.entrances.clear()
       this.changes.clear()
       this.falling.clear()
       this.aim = undefined
@@ -207,6 +214,10 @@ export class World3D {
       this.movement = new Movement()
     }
     if (previous && !replaced && previous.appearances !== scene.appearances) {
+      for (const id of this.entrances.keys()) {
+        const look = scene.appearances.get(id)
+        if (!look?.sprite || look.remains || look.noTransition || look.health === 0) this.entrances.delete(id)
+      }
       for (const id of this.changes.keys()) {
         const look = scene.appearances.get(id)
         if (!look?.sprite || look.remains || look.noTransition || look.health === 0) this.changes.delete(id)
@@ -215,6 +226,11 @@ export class World3D {
       if (options.motion && !this.reduced.matches && options.quality !== 'off' && !document.hidden) {
         for (const [id, look] of scene.appearances) {
           const prior = previous.appearances.get(id)
+          if (!prior && look.entering && this.entrances.size < 12) {
+            const token = scene.placement.positioned.find(t => t.id === id)
+            const span = Math.min(2, token?.width ?? 1, token?.height ?? 1)
+            this.entrances.set(id, { queued: performance.now(), span })
+          }
           if (prior?.sprite && look.sprite && look.health !== 0 && !look.noTransition && !prior.noTransition && prior.form !== look.form) {
             const pending = this.changes.get(id)
             const from = pending && !pending.swapped ? pending.from : prior
@@ -427,6 +443,18 @@ export class World3D {
       this.charged = false
       this.spells.begin()
       const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
+      for (const [id, entrance] of this.entrances) {
+        const sprite = this.composition.pieces.actor(id)
+        if (!motion || document.hidden || options.quality === 'off' ||
+          now - (entrance.start ?? entrance.queued) >= 460) {
+          this.entrances.delete(id)
+          continue
+        }
+        if (!sprite?.visible) continue
+        entrance.start ??= now
+        this.spells.reveal(scene, sprite.x, sprite.y, entrance.span, (now - entrance.start) / 460)
+        this.invalidate()
+      }
       for (const [id, change] of this.changes) {
         const sprite = this.composition.pieces.actor(id)
         if (!sprite?.visible) continue
@@ -488,6 +516,7 @@ export class World3D {
   }
 
   destroy() {
+    this.entrances.clear()
     if (this.stopped) return
     actorBounds.delete(this.board)
     this.stopped = true

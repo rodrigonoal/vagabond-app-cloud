@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.5.0 — Monk
+### Added
+- distinguish armored contact from damage with a single recoil
+- synchronize frost and fire fronts with confirmed contact
+- clarify public spell areas and animate deliberate reveals
+### Fixed
+- show spell guides in the standard player window
+- recognize explicit visibility changes in marker edits
+### Performance
+- prepare spell shaders and remove frost wave stalls
+
 ## v1.4.8 — Fighter
 ### Fixed
 - show distinct check, damage and healing sums in the 3D tray

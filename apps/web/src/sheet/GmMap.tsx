@@ -46,6 +46,7 @@ import { hasVerticalPoses } from '../art/monster-render'
 import { defaultGmLighting } from '@vagabond/domain/gm-relief'
 import { gmParticipantMovement, gmRecordManualMove, gmReliefMove, gmTravelRoute } from '@vagabond/domain/gm-movement'
 import { rememberTravel, useTravel } from './gm-travel'
+import { rememberReveal } from './gm-reveal'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
 import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
@@ -271,6 +272,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const [elevationOverlay,setElevationOverlay]=useState(false)
   const [jump,setJump]=useState(false)
   const isPublic = (token:Partial<GmToken>) => gmMarkerIsPublic(token, !hex && gmBackdrop(token,encounter))
+  const publishedEdit = (before: GmToken, after: GmToken) =>
+    !isPublic(before) && isPublic(after) ? rememberReveal(after) : after
   const row = (y: number) => cells(y * pitch)
   const areas = encounter.overlays ?? emptyAreas
   const size = gmGridSize(encounter.columns, encounter.rows, hex)
@@ -782,7 +785,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }
   const togglePublication = (token: GmToken) => edit((current) => ({
     ...current, tokens: current.tokens.map((item) => item.id === token.id
-      ? { ...item, publication: { ...item.publication, visible: !isPublic(item) } } : item),
+      ? publishedEdit(item, { ...item, publication: { ...item.publication, visible: !isPublic(item) } }) : item),
   }), true, t('Visibilidade do marcador', 'Marker visibility'))
   const duplicateMarker = (token: GmToken) => {
     if (token.heroId !== undefined || encounter.tokens.length >= gmLimits.tokens) return
@@ -817,7 +820,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       publication: editor.draft.publication && { ...editor.draft.publication, name: editor.draft.publication.name?.trim() || undefined } }
     if (editor.publicOnly) {
       edit((current) => ({ ...current, tokens: current.tokens.map((token) => token.id === editor.token
-        ? { ...token, publication: draft.publication } : token) }), true, t('Apresentação do marcador', 'Marker presentation'))
+        ? publishedEdit(token, { ...token, publication: draft.publication }) : token) }), true, t('Apresentação do marcador', 'Marker presentation'))
       setEditor(undefined)
       return
     }
@@ -844,7 +847,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       if (!markerChanged && !appearanceChanged) return current
       return { ...current,
         enemies: appearanceChanged ? current.enemies.map((enemy) => enemy === creature ? { ...enemy, color: draft.color, symbol: draft.symbol } : enemy) : current.enemies,
-        tokens: !markerChanged ? current.tokens : previous ? current.tokens.map((token) => token === previous ? updated : token) : [...current.tokens, updated],
+        tokens: !markerChanged ? current.tokens : previous ? current.tokens.map((token) => token === previous ? publishedEdit(token, updated) : token) : [...current.tokens, updated],
       }
     }
     const hero = draft.heroId === undefined ? undefined : heroesById.get(draft.heroId)

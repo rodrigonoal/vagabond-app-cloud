@@ -48,6 +48,7 @@ import { GmLightIcons } from './GmLightIcons'
 import {LightInspector} from './GmGroundControls'
 import { GmContact } from './GmContact'
 import { projectTravel, receiveTravel, useTravel } from './gm-travel'
+import { entering, publicEntrances, receiveReveals } from './gm-reveal'
 import { GmReliefFloor,useGround } from './GmRelief'
 import { GmSurroundings } from './GmSurroundings'
 import { dioramaBackdrop } from './gm-diorama-backdrop'
@@ -206,10 +207,17 @@ export function useGmPresentation({ encounter, heroes, clocks, actionArea, previ
   const publish = useCallback((scene: GmPublicScene, cameraOnly = false, moves?:GmPresentationSource['encounter']['tokens']) => {
     const previous = latest.current
     if (!channel.current || (previous && !cameraOnly && sameGmScene(previous.scene, scene))) return
-    const next = { type: 'scene', revision: ++revision.current, scene } satisfies PresentationFrame
+    const next = { type: 'scene', revision: ++revision.current,
+      scene: moves ? publicEntrances(previous, scene, moves) : scene } satisfies PresentationFrame
     latest.current = next
     const travel = moves && previous?.scene.sceneId === scene.sceneId ? projectTravel(moves, previous?.scene, scene) : undefined
-    const update=presentationUpdate(previous,next)
+    let update=presentationUpdate(previous,next)
+    // Bind live additions to their predecessor. Reconnection always receives
+    // the standalone frame above and must never play an entrance.
+    if (previous && update.type === 'scene' && next.scene.sceneId === previous.scene.sceneId &&
+      !previous.scene.background && !next.scene.background && next.scene.tokens.length > previous.scene.tokens.length) {
+      update = { ...update, baseRevision: previous.revision }
+    }
     trace?.stage('publish')
     channel.current.postMessage(travel?.length ? {...update,travel}:update)
   }, [])
@@ -410,8 +418,10 @@ function usePublicScene(id: string) {
         if (!scene) { ask(); return }
         if('travel' in data && displayed?.sceneId===scene.sceneId)receiveTravel(data.travel,displayed,scene)
         trace?.stage('public-update')
-        displayed = scene
         const first = seen === -1 || !heartbeat || Date.now() - heartbeat > staleAfterMs
+        if (!first && !document.hidden && data.type === 'scene' && data.baseRevision === seen && data.revision === seen + 1)
+          receiveReveals(displayed, scene)
+        displayed = scene
         seen = data.revision
         if (first) ask()
         setFrame(previous => ({
@@ -469,7 +479,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
     .map(({id, noTransition, sprite, remains, east, facing, health, attachment, rage, hexCaster, breathReady, movementMode, hovering, conditions, frostburn, warded, marked, hexed, auras}) => {
       const held = attachment?.pose === 'two-handed'
       const mirrored = held ? tokensById.get(attachment.parent)?.east : gripFacing.get(id) ?? east
-      return [id, { sprite, remains, form: formOf(sprite), noTransition, east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
+      return [id, { sprite, remains, form: formOf(sprite), noTransition, entering: entering(tokensById.get(id)!), east: mirrored, attachment, carry: carries.get(id), rage, hexCaster, breathReady, health: health?.fraction,
         burning:conditions?.includes('burning') && !conditions.includes('invisible'),frostburn,warded,marked,hexed,auras,
         airborne: hovering || gmFlying(movementMode, sprite && 'id' in sprite ? sprite.id : undefined),
         facing: held || gripFacing.has(id) ? mirrored ? 'east' as const : 'west' as const : facing }]
@@ -479,7 +489,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const piece = useMemo(() => prepare(light.emission, light.panels), [prepare, light.emission, light.panels])
   const floorArt = useMemo(() => floor(columns, rows, !!surroundings, !!scene.background),
     [floor, columns, rows, surroundings, scene.background])
-  const threats=useMemo(()=>publicThreats(drawing),[drawing])
+  const threats=useMemo(()=>scene.cast ? [] : publicThreats(drawing),[drawing, scene.cast])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
@@ -667,7 +677,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
         {native?.({sceneId:scene.sceneId,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
-          guides:{threats,cast:scene.cast && {area:scene.cast.area,cubes:scene.cast.cubes, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
+          guides:{threats,cast:scene.cast && {player:true,area:scene.cast.area,cubes:scene.cast.cubes, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
         {!native&&inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{

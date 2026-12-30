@@ -5,6 +5,7 @@ import type { BattlefieldScene } from '../battlefield/scene'
 import { options } from '../battlefield/view-options'
 import { elevationY, plateLean } from './terrain3d'
 import { SpellMotifs } from './spell-motifs'
+import { coneTravel, type playerCone } from '../battlefield/player-wave'
 
 const capacity = 2048
 const turn = Math.PI * 2
@@ -1321,7 +1322,116 @@ export class Spells3D {
     this.illuminate(this.to, palette[1], 2.7 * fade)
   }
 
+  private sweepCone(scene: BattlefieldScene, cast: SpellCast, cone: NonNullable<ReturnType<typeof playerCone>>, elapsed: number) {
+    const { x, z, ux, uz, length, width, contains } = cone
+    const fire = cast.spell === 'burn'
+    const reach = Math.min(1, elapsed / coneTravel)
+    const fade = 1 - THREE.MathUtils.smoothstep(elapsed, coneTravel, cast.duration)
+    const palette = palettes[cast.visual]
+    const steps = Math.max(10, Math.min(options.quality === 'low' ? 16 : 32, Math.ceil(width * 6)))
+    // Three narrowing ripples trail the bright edge. Break the ribbon at
+    // gaps in the disclosed floor, even when the camera is zoomed out.
+    for (let layer = 0; layer < 3; layer++) {
+      const depth = reach - layer * .115
+      if (depth <= 0) break
+      const opacity = fade * (layer ? .48 / layer : 1)
+      let joined = false
+      for (let i = 0; i <= steps; i++) {
+        const lane = i / steps - .5
+        const along = depth * (length - .02 - .33 * lane * lane)
+        const across = (width - .025) * depth * lane
+        const px = x + ux * along - uz * across, pz = z + uz * along + ux * across
+        if (!contains(px, pz)) { joined = false; continue }
+        const seed = cast.seed + i * 7
+        const lift = .06 + .055 * Math.sin(i * 1.8 + elapsed * .024) ** 2
+        this.next.set(px, elevationY(scene, px, pz) + lift, pz)
+        if (joined) {
+          this.paintGround(this.last, .14, palette[0], opacity * .55, this.next)
+          this.paintGround(this.last, .068, palette[1], opacity * .88, this.next)
+          this.paintGround(this.last, .026, palette[2], opacity, this.next)
+        }
+        this.last.copy(this.next)
+        joined = true
+        if (i % 2) continue
+        if (fire) {
+          const roll = (elapsed / 265 + noise(seed) + layer * .3) % 1
+          const size = (.1 + reach * .19) * (1 - roll * .36)
+          this.tip.copy(this.next)
+          this.tip.y += .06 + roll * roll * .28
+          this.tip.x -= ux * .14 * roll
+          this.tip.z -= uz * .14 * roll
+          if (!layer) this.vapor(cast, this.tip, size, size * (1 + roll), noise(seed), elapsed * .012, fade * .59)
+          this.tip.y += .29 * roll
+          this.shape(this.tip, .024 * fade, 0xffdf80, fade)
+          continue
+        }
+        if (layer) continue
+        this.tip.copy(this.next)
+        this.tip.y += .035 + .19 * noise(seed) * reach
+        this.shape(this.tip, .025 + .018 * noise(seed + 1), palette[2], fade)
+        const growth = fade * (.6 + .4 * Math.sin(i + elapsed * .022) ** 2)
+        this.crystal(this.next, Math.atan2(uz, ux) + lane, 0, .055 * growth, (.07 + .22 * noise(seed)) * growth, .33)
+      }
+    }
+    // Keep an irregular branching pattern fixed on the floor as it opens.
+    for (let i = 0; i <= 6; i++) {
+      if (fire && i % 6) continue
+      const lane = i / 6 - .5
+      let joined = false
+      for (let j = 0; j <= 10; j++) {
+        const depth = Math.min(j / 10, reach)
+        const seed = i * 37 + j + cast.seed
+        const across = depth * ((width - .025) * lane + (Math.abs(lane) < .5 ? .45 * (noise(seed) - .5) : 0))
+        const along = depth * (length - .02 - .33 * lane * lane)
+        const px = x + ux * along - uz * across, pz = z + uz * along + ux * across
+        if (!contains(px, pz)) { joined = false; continue }
+        this.next.set(px, elevationY(scene, px, pz) + .043, pz)
+        if (joined) {
+          const strength = fade * (i % 6 ? .34 + .4 * noise(-seed) : .93)
+          this.paintGround(this.last, .11 * depth, palette[0], .61 * strength, this.next)
+          this.paintGround(this.last, i % 6 ? .014 : .023, palette[1], strength, this.next)
+          if (i % 6 && j % 3 === 0) {
+            const branch = .22 * depth
+            this.branch.set(-uz * branch, .01, ux * branch).add(this.next)
+            if (contains(this.branch.x, this.branch.z)) this.paintGround(this.last, .012, palette[2], strength, this.branch)
+          }
+        }
+        joined = true
+        this.last.copy(this.next)
+        if (depth === reach) break
+      }
+    }
+  }
+
+  private frostGlint(scene: BattlefieldScene, cast: SpellCast, phase: number) {
+    this.floorPoint(scene, cast.target.x, cast.foot, this.bed)
+    const size = Math.min(1, cast.size)
+    this.bed.z += .14
+    const fade = 1 - THREE.MathUtils.smoothstep(phase, .22, 1)
+    this.patch(this.bed, size * (.36 + .24 * phase), fade)
+    for (let i = 0; i < 5; i++) {
+      const angle = turn * i / 5 + cast.seed % 7
+      const reach = size * (.27 + .34 * phase)
+      this.tip.set(Math.cos(angle) * reach, .07, Math.sin(angle) * reach).add(this.bed)
+      this.crystal(this.tip, angle, 0, size * .061 * fade, size * .18 * fade, .7)
+      this.tip.y += .08 + .1 * phase
+      this.shape(this.tip, .057 * fade, 0xf7ffff, fade)
+      if (i % 2) continue
+      this.last.copy(this.tip)
+      this.next.copy(this.tip)
+      this.last.y -= .17 * fade
+      this.next.y += .17 * fade
+      this.shape(this.last, .019, 0xe7ffff, fade, this.next)
+      this.last.copy(this.tip)
+      this.next.copy(this.tip)
+      this.last.x -= .09 * fade
+      this.next.x += .09 * fade
+      this.shape(this.last, .017, 0xc3faff, fade, this.next)
+    }
+  }
+
   private spread(scene: BattlefieldScene, cast: SpellCast, field: NonNullable<SpellCast['field']>, elapsed: number) {
+    if (field.front) return this.sweepCone(scene, cast, field.front, elapsed)
     const fire = fiery(cast.visual)
     const lightning = cast.visual === 'zap'
     const palette = palettes[cast.visual]
@@ -1707,6 +1817,24 @@ export class Spells3D {
     this.shape(center, .036, 0xfff9dd, alpha)
   }
 
+  reveal(scene: BattlefieldScene, x: number, foot: number, span: number, phase: number) {
+    this.floorPoint(scene, x, foot, this.head)
+    const bloom = 1 - (1 - phase) ** 3
+    const fade = 1 - THREE.MathUtils.smoothstep(phase, .24, 1)
+    for (let i = 0; i < 7; i++) {
+      const angle = i * turn / 7
+      const drift = (.07 + .24 * bloom) * span
+      this.tip.set(drift * Math.cos(angle), span * (.07 + phase * (.11 + .16 * noise(i))),
+        drift * Math.sin(angle)).add(this.head)
+      const size = span * (.23 + .18 * bloom) * (.8 + .2 * noise(31 + i))
+      this.vapor({ spell: 'fog', visual: 'wind' }, this.tip, size, size * .85, i, 2 * phase, .94 * fade)
+      if (i % 2) {
+        this.tip.y += span * (.09 + .24 * phase)
+        this.shape(this.tip, span * .032 * fade, 0xffefc6, fade)
+      }
+    }
+  }
+
   transformCloud(scene: BattlefieldScene, x: number, foot: number, span: number, phase: number) {
     const cover = THREE.MathUtils.smoothstep(phase, 0, .35) * (1 - THREE.MathUtils.smoothstep(phase, .55, 1))
     const rise = THREE.MathUtils.smoothstep(phase, .5, 1)
@@ -1964,7 +2092,21 @@ export class Spells3D {
         this.shape(this.last, .052, palettes.wind[2], fade, this.tip)
       }
     }
-    if (cast.guard || cues?.includes('armor')) this.ring(this.to, radius * .85, palettes.blunt, fade, true, .4, .48, 3)
+    if (cast.guard || cues?.includes('armor')) {
+      this.ring(this.to, radius * .85, palettes.blunt, fade, true, .4, .48, 3)
+      if (cast.presentation && !cast.reduced && phase < .62) {
+        const side = this.from.x < this.to.x ? -1 : 1
+        const t = phase / .62
+        for (let i = 0; i < 5; i++) {
+          const angle = i * .56 - .82
+          const length = (.16 + .43 * t) * Math.min(cast.size, 1.5)
+          this.last.set(side * .18, -.19 * t * t, .08).add(this.to)
+          this.tip.set(side * Math.cos(angle) * length, Math.sin(angle) * length, 0).add(this.last)
+          this.last.lerp(this.tip, .35 + .6 * t)
+          this.shape(this.last, .037, i % 2 ? 0xffc45a : 0xfff6c4, 1 - t, this.tip)
+        }
+      }
+    }
     if (cues?.includes('hunters-mark') || cues?.includes('precision')) this.sign(this.to, radius * (1.4 - phase), fade)
     if (cues?.includes('sneak-attack')) this.ring(this.to, radius, palettes.dusk, fade, true, 2.3 - phase * 3, .42)
     if (cues?.includes('bully')) this.ring(this.to, radius * 1.25, palettes.blunt, fade, false, phase, .72, 7)
@@ -2133,6 +2275,25 @@ export class Spells3D {
     const wind = (scene.atmosphere?.wind ?? 0) / 100
     const phase = cast.reduced ? .37 : (age - cast.delay) / cast.duration
     if (cast.spell === 'raise') this.from.copy(this.to)
+    if (cast.presentation && cast.reduced) {
+      // The public placement already showed the area. Keep only a quiet,
+      // stationary result marker, never a frozen explosion across the map.
+      if (cast.field) return
+      const miss = cast.result === 'miss'
+      const guarded = cast.guard || cast.cues?.includes('armor') || cast.result === 'immune' ||
+        cast.result === 'resist' || cast.result === 'absorb'
+      const tone = cast.heal ? palettes.grove : miss ? palettes.wind : guarded ? palettes.blunt : palette
+      const center = miss && cast.spell && !cast.wave ? this.from : this.to
+      this.ring(center, .38, tone, .93, true, .4, miss ? .45 : 1, guarded ? 6 : 18)
+      if (cast.heal) {
+        for (const axis of [0,1]) {
+          this.last.set(.16 * axis, .21 * (1 - axis), 0).add(center)
+          this.next.set(-.16 * axis, -.21 * (1 - axis), 0).add(center)
+          this.shape(this.last, .045, tone[2], 1, this.next)
+        }
+      }
+      return
+    }
     if (age < cast.release) {
       if (cast.lead && (cast.method === 'imbue'||cast.method==='aura')) {
         if(cast.method==='aura') this.floorPoint(scene,cast.target.x,cast.foot,this.from)
@@ -2150,6 +2311,12 @@ export class Spells3D {
           this.shape(this.tip, .061, palettes.dusk[0], .91)
         }
       } else if (cast.lead && cast.spell) {
+        if (cast.presentation && cast.casterX !== undefined && cast.spell === 'freeze') {
+          const progress = age / cast.release
+          this.floorPoint(scene, cast.casterX, cast.sourceFoot, this.bed)
+          this.bed.z -= .23
+          this.ring(this.bed, .61 - .17 * progress, palette, .7 + .25 * progress, false, progress, 1, 28)
+        }
         this.signature(cast, this.from, age / cast.release, true)
         if (cast.cues?.includes('tap')) this.ring(this.from, .28, palettes.slash, .8, true, age * .01, .7, 5)
         if (cast.cues?.includes('sorcerer-quickening')) this.ring(this.from, .23 + .14 * Math.sin(age * .048), palettes.wind, .94, true, age * .015, .65, 9)
@@ -2161,6 +2328,14 @@ export class Spells3D {
       this.head.copy(cast.spell && !cast.wave ? this.from : this.to)
       if (cast.spell) {
         this.ring(this.head, .37 * (1 - phase), palette, 1 - phase, true, phase * 2, .62, 8)
+        if (cast.presentation && !cast.reduced && cast.spell === 'freeze') {
+          for (let i = 0; i < 6; i++) {
+            const angle = i * turn / 6
+            const reach = .13 + .33 * phase
+            this.tip.set(reach * Math.cos(angle), .18 - phase * phase * .49, reach * Math.sin(angle)).add(this.head)
+            this.crystal(this.tip, angle, 0, .055 * (1 - phase), .18 * (1 - phase), .4 + phase)
+          }
+        }
       } else {
         const side = this.to.x >= this.from.x ? 1 : -1
         this.head.x += side * Math.min(.83, cast.size * .48)
@@ -2196,6 +2371,27 @@ export class Spells3D {
       return
     }
     this.feedback(cast, phase)
+    if (cast.presentation && cast.mitigated && (!cast.spell || cast.mode === 'damage') &&
+        !cast.drain && !cast.cues?.includes('condition')) {
+      if (!cast.guard && !cast.cues?.includes('armor') && cast.result !== 'resist')
+        this.ring(this.to, .3 + .14 * phase, palettes.wind, 1 - phase, true, 0, .66, 8)
+      return
+    }
+    if (cast.presentation && !blocked && cast.spell === 'freeze' && cast.method !== 'imbue') {
+      return this.frostGlint(scene, cast, phase)
+    }
+    if (cast.presentation && !blocked && cast.wave && cast.spell === 'burn') {
+      const fade = 1 - THREE.MathUtils.smoothstep(phase, .08, .68)
+      for (let i = 0; i < 6; i++) {
+        const angle = turn * i / 6 + cast.seed
+        const distance = .18 + .34 * phase
+        this.tip.set(distance * Math.cos(angle), -.16 + phase * .85, distance * Math.sin(angle)).add(this.to)
+        this.vapor(cast, this.tip, .14, .23 * fade, i, phase * 4, .72 * fade)
+        this.tip.y += .18
+        this.shape(this.tip, .034, 0xffef99, fade)
+      }
+      return
+    }
     if(cast.spell && !blocked) this.contact(cast,phase)
     if (cast.drain === 'return') {
       this.head.lerpVectors(this.to, this.from, phase)

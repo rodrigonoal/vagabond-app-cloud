@@ -35,7 +35,7 @@ test('persistent attachments, double contact in transit, replay and reduced moti
         const actor=sample(8).actor
         if(!actor)return
         const ring=actor.marks?.find((m:{kind:string})=>m.kind==='rage')
-        log.push({x:actor.root,offset:Math.abs((actor.x-actor.root)/actor.pixel),drift:ring?.at.x-actor.x})
+        log.push({x:actor.root,offset:(actor.x-actor.root)/actor.pixel,drift:ring?.at.x-actor.x})
       }).observe(canvas,{attributes:true,attributeFilter:['data-draws']})
       Reflect.set(canvas,'readFeedback',()=>log.splice(0))
       Reflect.set(canvas,'newImpact',()=>play(hit(33)))
@@ -54,10 +54,14 @@ test('persistent attachments, double contact in transit, replay and reduced moti
   await page.waitForTimeout(1700)
   for(const view of pages){
     const frames=await read(view)
-    expect(frames.some(f=>f.x>3.5 && f.x<8.5 && f.offset>.01)).toBe(true)
-    expect(frames.every(f=>Math.abs(f.drift)<.00001 && f.offset<=2.801)).toBe(true)
-    const peaks=frames.filter((f,i)=>f.offset>1 && (!i||frames[i-1].offset<=1))
+    expect(frames.some(f=>f.x>3.5 && f.x<8.5 && Math.abs(f.offset)>.01)).toBe(true)
+    expect(frames.every(f=>Math.abs(f.drift)<.00001 && Math.abs(f.offset)<=2.801)).toBe(true)
+    // The GM animation springs back by ~1.15px. Count each outward kick,
+    // including the second one after the moving target passes the attacker.
+    const threshold=view===player ? 1 : 2
+    const peaks=frames.filter((f,i)=>Math.abs(f.offset)>threshold && (!i||Math.abs(frames[i-1].offset)<=threshold))
     expect(peaks).toHaveLength(2)
+    if (view===player) expect(frames.every(f=>Math.abs(f.offset)<.001 || peaks.some(p=>Math.sign(p.offset)===Math.sign(f.offset)))).toBe(true)
     expect(frames.at(-1)).toMatchObject({offset:0,x:8.5})
     await view.emulateMedia({reducedMotion:'reduce'})
     await stage(view).evaluate(canvas=>Reflect.get(canvas,'newImpact')())
