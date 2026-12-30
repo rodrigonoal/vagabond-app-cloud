@@ -2093,7 +2093,21 @@ export class Spells3D {
         this.shape(this.last, .052, palettes.wind[2], fade, this.tip)
       }
     }
-    if (cast.guard || cues?.includes('armor')) this.ring(this.to, radius * .85, palettes.blunt, fade, true, .4, .48, 3)
+    if (cast.guard || cues?.includes('armor')) {
+      this.ring(this.to, radius * .85, palettes.blunt, fade, true, .4, .48, 3)
+      if (cast.presentation && !cast.reduced && phase < .62) {
+        const side = this.from.x < this.to.x ? -1 : 1
+        const t = phase / .62
+        for (let i = 0; i < 5; i++) {
+          const angle = i * .56 - .82
+          const length = (.16 + .43 * t) * Math.min(cast.size, 1.5)
+          this.last.set(side * .18, -.19 * t * t, .08).add(this.to)
+          this.tip.set(side * Math.cos(angle) * length, Math.sin(angle) * length, 0).add(this.last)
+          this.last.lerp(this.tip, .35 + .6 * t)
+          this.shape(this.last, .037, i % 2 ? 0xffc45a : 0xfff6c4, 1 - t, this.tip)
+        }
+      }
+    }
     if (cues?.includes('hunters-mark') || cues?.includes('precision')) this.sign(this.to, radius * (1.4 - phase), fade)
     if (cues?.includes('sneak-attack')) this.ring(this.to, radius, palettes.dusk, fade, true, 2.3 - phase * 3, .42)
     if (cues?.includes('bully')) this.ring(this.to, radius * 1.25, palettes.blunt, fade, false, phase, .72, 7)
@@ -2358,6 +2372,12 @@ export class Spells3D {
       return
     }
     this.feedback(cast, phase)
+    if (cast.presentation && cast.mitigated && (!cast.spell || cast.mode === 'damage') &&
+        !cast.drain && !cast.cues?.includes('condition')) {
+      if (!cast.guard && !cast.cues?.includes('armor') && cast.result !== 'resist')
+        this.ring(this.to, .3 + .14 * phase, palettes.wind, 1 - phase, true, 0, .66, 8)
+      return
+    }
     if (cast.presentation && !blocked && cast.spell === 'freeze' && cast.method !== 'imbue') {
       return this.frostGlint(scene, cast, phase)
     }

@@ -26,6 +26,7 @@ export interface SpellCast {
   spell?: SpellVisual
   mode?: CombatEffect['mode']
   guard?: boolean
+  mitigated?: boolean
   reduced?: boolean
   heal?: number
   drain?: CombatEffect['drain']
@@ -317,7 +318,7 @@ export class Effects {
           if (age < delay || !sprite) return
           if (age < delay + recoilDuration) {
             const pixel = Math.abs(sprite.scale.x)
-            this.offsets.set(id, side * recoilPixels(age - delay) * pixel)
+            this.offsets.set(id, side * recoilPixels(age - delay, presentation) * pixel)
           }
           if (rig && !event.guard) this.actors.animate(this.board, this.pieces, id, rig, motion, Math.floor((age - delay) / duration * 12) / 12)
         }, undefined, delay)
@@ -493,6 +494,8 @@ export class Effects {
       const duration = reduced ? 220 : heal ? 620 : result === 'miss' ? 210 : presentation && event.visual === 'freeze' ? 280 : event.visual === 'missile' ? 205 :
         event.visual === 'raise' || event.drain ? 560 : event.visual ? 420 : 310
       const cast: SpellCast = { ...common, source: origin.cast, sourceFoot: origin.foot, target: chest, foot, size,
+        mitigated: event.hurt !== undefined ? !event.hurt.includes(id) :
+          result === 'contact' && (event.guard || event.cues?.includes('armor')),
         delay, duration, lead, seed: common.seed + id, physical: common.physical && !flight }
       const respond = !reduced && event.mode!=='damage' && !event.drain &&
         (result==='contact'||result==='damage'||result==='weak') && common.method!=='imbue' && common.method!=='aura' && event.visual

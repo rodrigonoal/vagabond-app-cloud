@@ -15,10 +15,11 @@ export function poseKey(age: number, release: number, recovery: number, heavy: b
 }
 
 export const recoilDuration = 190
-export function recoilPixels(age: number) {
+export function recoilPixels(age: number, presentation = false) {
   if (age < 0 || age >= recoilDuration) return 0
   const t = Math.max(0, age - 35) / (recoilDuration - 35)
-  return 2.8 * (1 - t) ** 2 * Math.cos(t * Math.PI * 2.7)
+  // A single kick on the projector. A second bounce reads as another hit.
+  return 2.8 * (1 - t) ** 2 * (presentation ? 1 : Math.cos(t * Math.PI * 2.7))
 }
 
 // If a slow frame skipped contact, show it once on the next visible draw.

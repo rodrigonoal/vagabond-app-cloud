@@ -601,7 +601,8 @@ test('dark battlefield separates outcomes, cleans up and honors local effects of
   }
   for (const [name,receipt] of Object.entries(cases)) {
     await dispatch(player,{...event,...receipt})
-    await context.clock.fastForward(110)
+    // Physical strikes make contact at 260ms. Sample the actual result.
+    await context.clock.fastForward(300)
     expect(Number(await stage.getAttribute('data-spell-instances')),name).toBeGreaterThan(baseline)
     await stage.screenshot({path:info.outputPath(`${name}.png`)})
     await context.clock.fastForward(1000)
@@ -679,7 +680,8 @@ test('spatial spell preview stays local and the default player renders public ca
     expect(Number(await stage.getAttribute('data-spell-instances')), `${damage} ${method}`).toBeGreaterThan(0)
     expect((await stage.screenshot({ path: info.outputPath(`${damage}-${method}.png`) })).equals(baseline)).toBe(false)
     expect(await display.getAttribute('data-effects')).toBeNull()
-    await context.clock.fastForward(950)
+    // The local aura has a 470ms windup and a 1100ms field lifetime.
+    await context.clock.fastForward(method === 'aura' ? 1040 : 950)
     expect(await stage.getAttribute('data-spell-instances')).toBeNull()
   }
   expect(await page.evaluate(key => localStorage.getItem(key), gmStorageKey)).toBe(before)
@@ -756,9 +758,13 @@ test('native spell replay on the actual table and authorized presentation', asyn
           expect((await stage.screenshot()).equals(baseline[index]), `${visual} in view ${index}`).toBe(false)
         }
         if (captures && calibration.includes(visual)) await stage.screenshot({ path: info.outputPath(`${visual}-${index}-${time}.png`) })
-        if (time === 1050) expect(await stage.getAttribute('data-effects')).toBeNull()
+        if (time === 1050 && view === player) expect(await stage.getAttribute('data-effects'),visual).toBeNull()
       }))
     }
+    // The GM animation retains its full 470ms windup, up to 300ms of
+    // flight and 420ms of contact. The player check above stays at 1050ms.
+    await context.clock.fastForward(160)
+    expect(await page.locator(canvas).getAttribute('data-effects'),visual).toBeNull()
   }
   const burst: CombatEffect = {attacker,targets:[recipient],visual:'missile',bolts:10000,gesture:'missile',delivery:'remote',result:'damage',damageType:'magic'}
   await Promise.all(views.map(view=>dispatch(view,burst)))
