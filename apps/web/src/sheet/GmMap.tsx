@@ -46,6 +46,7 @@ import { hasVerticalPoses } from '../art/monster-render'
 import { defaultGmLighting } from '@vagabond/domain/gm-relief'
 import { gmParticipantMovement, gmRecordManualMove, gmReliefMove, gmTravelRoute } from '@vagabond/domain/gm-movement'
 import { rememberTravel, useTravel } from './gm-travel'
+import { rememberReveal } from './gm-reveal'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
 import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
@@ -782,7 +783,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }
   const togglePublication = (token: GmToken) => edit((current) => ({
     ...current, tokens: current.tokens.map((item) => item.id === token.id
-      ? { ...item, publication: { ...item.publication, visible: !isPublic(item) } } : item),
+      ? rememberReveal({ ...item, publication: { ...item.publication, visible: !isPublic(item) } }) : item),
   }), true, t('Visibilidade do marcador', 'Marker visibility'))
   const duplicateMarker = (token: GmToken) => {
     if (token.heroId !== undefined || encounter.tokens.length >= gmLimits.tokens) return
@@ -817,7 +818,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       publication: editor.draft.publication && { ...editor.draft.publication, name: editor.draft.publication.name?.trim() || undefined } }
     if (editor.publicOnly) {
       edit((current) => ({ ...current, tokens: current.tokens.map((token) => token.id === editor.token
-        ? { ...token, publication: draft.publication } : token) }), true, t('Apresentação do marcador', 'Marker presentation'))
+        ? rememberReveal({ ...token, publication: draft.publication }) : token) }), true, t('Apresentação do marcador', 'Marker presentation'))
       setEditor(undefined)
       return
     }

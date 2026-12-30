@@ -5,6 +5,7 @@ import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
 export type Appearance = {
   form?: string
   noTransition?: true
+  entering?: boolean
   burning?: boolean
   frostburn?: boolean
   warded?: boolean

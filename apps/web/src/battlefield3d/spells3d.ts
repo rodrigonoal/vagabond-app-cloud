@@ -1707,6 +1707,24 @@ export class Spells3D {
     this.shape(center, .036, 0xfff9dd, alpha)
   }
 
+  reveal(scene: BattlefieldScene, x: number, foot: number, span: number, phase: number) {
+    this.floorPoint(scene, x, foot, this.head)
+    const bloom = 1 - (1 - phase) ** 3
+    const fade = 1 - THREE.MathUtils.smoothstep(phase, .24, 1)
+    for (let i = 0; i < 7; i++) {
+      const angle = i * turn / 7
+      const drift = (.07 + .24 * bloom) * span
+      this.tip.set(drift * Math.cos(angle), span * (.07 + phase * (.11 + .16 * noise(i))),
+        drift * Math.sin(angle)).add(this.head)
+      const size = span * (.23 + .18 * bloom) * (.8 + .2 * noise(31 + i))
+      this.vapor({ spell: 'fog', visual: 'wind' }, this.tip, size, size * .85, i, 2 * phase, .94 * fade)
+      if (i % 2) {
+        this.tip.y += span * (.09 + .24 * phase)
+        this.shape(this.tip, span * .032 * fade, 0xffefc6, fade)
+      }
+    }
+  }
+
   transformCloud(scene: BattlefieldScene, x: number, foot: number, span: number, phase: number) {
     const cover = THREE.MathUtils.smoothstep(phase, 0, .35) * (1 - THREE.MathUtils.smoothstep(phase, .55, 1))
     const rise = THREE.MathUtils.smoothstep(phase, .5, 1)
