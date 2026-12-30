@@ -1,5 +1,3 @@
-import { jumpToSection } from './controls'
-import { Plate } from './Plate'
 import { useId } from 'react'
 import type { ReactNode, Ref } from 'react'
 import { PencilLine, Swords } from 'lucide-react'
@@ -32,7 +30,6 @@ export function CharacterHeader({
   ].flatMap((marker) => marker ? [{ ...marker, iconOnly: true as const }] : [])
 
   return <header className={`character-heading character-heading-${mode}`}>
-    {play && <div className="hero-landscape"><Plate id="valley" /></div>}
     {portrait}
     <div className="character-heading-details">
       <div className="character-heading-identity">
@@ -55,7 +52,6 @@ export function CharacterHeader({
       {progressActions}
     </div>
     <div className="character-heading-controls">
-      {play && <strong className="turn-title">{t('Em jogo', 'In play')}</strong>}
       <div className="sheet-mode" role="group" aria-label={t('Modo da ficha', 'Sheet view')}>
         <button type="button" aria-pressed={!play} onClick={() => switchMode('create')}>
           <PencilLine size={17} aria-hidden="true" />{t('Editar', 'Edit')}
@@ -70,16 +66,5 @@ export function CharacterHeader({
       </div>
       {filesButton}
     </div>
-    {!play && <nav className="creation-sections" data-next={sheet.ancestry ? "class" : "ancestry"} aria-label={t('Etapas de criação', 'Creation sections')}>
-      {[
-        ['ancestry', t('Ancestralidade','Ancestry')], ['heroClass', t('Classe','Class')],
-        ['atributos', t('Atributos','Stats')], ['treinos', t('Treinamentos','Training')],
-        ['habilidades', t('Talentos','Perks')], ['equipamento', t('Equipamento','Gear')],
-      ].map(([id, label]) => <button key={id} type="button" onClick={() => {
-        const chooser = document.querySelector<HTMLButtonElement>(`#${id} .catalog-chooser-trigger`)
-        if (chooser && !chooser.disabled) chooser.click()
-        else jumpToSection(id)
-      }}>{label}</button>)}
-    </nav>}
   </header>
 }

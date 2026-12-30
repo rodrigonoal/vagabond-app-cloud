@@ -1,4 +1,3 @@
-import { Sprite } from '../art/Sprite'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
@@ -144,7 +143,7 @@ function CreatureCard({ entry, profile, kind, origin, skill, onChange, onRemove,
   const facts = Object.entries(profile.stats).filter(([key]) => key !== 'Armor' && Object.hasOwn(creatureStatLabels, key))
   return <li className="play-creature-card" data-origin={origin}>
     <div className="play-creature-top">
-      <div className="creature-identity"><Sprite id={profile.id} /><h3>{name}</h3><small className="quiet">{kind}{entry.name && ` · ${displayName(language, profile)}`}</small></div>
+      <div><h3>{name}</h3><small className="quiet">{kind}{entry.name && ` · ${displayName(language, profile)}`}</small></div>
       <div className="play-creature-hp play-metric-steps" role="group" aria-label={t('Pontos de Vida', 'Hit Points')}>
         <button className="icon-action" type="button" disabled={entry.hp === 0}
           aria-label={t(`Reduzir PV: ${name}`, `Decrease HP: ${name}`)} onClick={() => onChange({ ...entry, hp: entry.hp - 1 })}>
@@ -160,7 +159,7 @@ function CreatureCard({ entry, profile, kind, origin, skill, onChange, onRemove,
       {armor && <div><dt>{t('Armadura', 'Armor')}</dt><dd>{armor}</dd></div>}
       {skill && <div><dt>{t('Teste', 'Check')}</dt><dd>{skill}</dd></div>}
     </dl>
-    {(origin === 'companion' || origin === 'familiar' || origin === 'summon') && <p className="creature-command">
+    {(origin === 'companion' || origin === 'familiar' || origin === 'summon') && <p className="quiet">
       {t('Comandar · use uma Ação ou abra mão do Movimento.', 'Command · use an Action or skip your Move.')}
       {origin === 'companion' && t(' Sem comando, ataca seus inimigos por instinto.', ' Without a command, it instinctively attacks your enemies.')}
     </p>}

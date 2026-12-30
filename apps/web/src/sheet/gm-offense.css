@@ -119,20 +119,3 @@
   background: var(--action);
   color: var(--actionInk);
 }
-
-.gm-participant-inspector .gm-strike {
-  border: 0; padding: .35rem 0; background: transparent;
-  & > .gm-strike-title:first-child {
-    border-block: 1px solid var(--rule); padding: .5rem 0;
-    & > strong:first-child { font: 700 1.25rem/1.15 var(--serif); }
-  }
-  &[data-breath] > .gm-strike-title:first-child {
-    color: #fffaf0; background: linear-gradient(90deg,#1c211ff5 12%,#1c211fba 65%,#1c211f55),url('./plates/dragon.webp') right 30% / cover;
-    padding: .75rem; min-height: 4.25rem;
-  }
-  & .gm-strike-row { border-radius: 0; border: none; border-top: 1px solid var(--rule); padding: .55rem .25rem; }
-  & .gm-strike-row[data-resolved] { border-left: 3px solid var(--accent); padding-inline: .55rem; background: var(--selection); }
-  & .gm-strike-buttons { padding: .55rem .1rem; border-block-start: 1px solid var(--rule); background: var(--paper); }
-  & .gm-confirm-strike { flex: 1; min-height: 44px; }
-  & .gm-confirm-strike:enabled { color: #fffaf0; background: var(--seal); border: none; }
-}

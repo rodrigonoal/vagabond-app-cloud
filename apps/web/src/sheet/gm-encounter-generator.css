@@ -186,25 +186,3 @@
 }
 
 .gm-generation-number-appearing { grid-column: 1 / -1; order: 1; }
-
-.gm-tactical-builder .gm-generation-section {
-  border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: transparent;
-  & legend { font: 700 1.33rem/1.2 var(--serif); padding-inline-end: .65rem; }
-}
-.gm-tactical-builder .gm-private-preview {
-  color: var(--rubric); font: 700 1.05rem/1.2 var(--label); text-transform: uppercase; margin: 0;
-}
-.gm-tactical-builder .gm-generation-actions .button:enabled {
-  background: var(--seal); border-color: var(--seal); color: #fffaf0; min-height: 44px;
-}
-@media (min-width: 1100px) {
-  .play-dialog.gm-tactical-builder-preview .MuiDialog-paper { max-inline-size: 88rem; width: calc(100vw - 3rem); }
-  .gm-tactical-builder-preview .gm-generation-preview-layout:has(.gm-generation-map) {
-    grid-template-columns: minmax(0, 7fr) minmax(18rem, 3fr);
-  }
-  .gm-tactical-builder-preview .gm-generation-map .gm-map-scroll { block-size: clamp(14rem, 47dvh, 37rem); }
-  .gm-generation-settings .gm-generation-mode {
-    border-top: 4px solid var(--accent);
-    &::after { content: ''; height: 5rem; background: url('./plates/dungeon.webp') center 40% / cover; }
-  }
-}

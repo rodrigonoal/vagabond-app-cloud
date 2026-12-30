@@ -327,7 +327,7 @@ export function GmOffense({
               ? t('Peça o dado extra de fraqueza ao jogador.', 'Ask the player for the extra weakness die.')
               : undefined
   return (
-    <div className="gm-strike" data-breath={s.action.id === 'draken-breath' || undefined} ref={panel}>
+    <div className="gm-strike" ref={panel}>
       <div className="gm-strike-title">
         <strong>{kind}</strong>
         {spell && review && (
@@ -711,7 +711,7 @@ export function GmOffense({
         const signed = (n: number) => (n > 0 ? '+' + n : String(n))
         const diff = row?.hp != null && row.next != null ? row.next - row.hp : undefined
         return (
-          <section key={key} className="gm-strike-row" data-resolved={row && !row.unresolved ? true : undefined}>
+          <section key={key} className="gm-strike-row">
             {(!chosen || row && !row.unresolved) && <div className="gm-strike-title">
               {!chosen && <strong>{r.name}</strong>}
               <span>{row && !row.unresolved && (restore ? t('Cura', 'Healing')
@@ -1006,7 +1006,7 @@ export function GmOffense({
         <button className="gm-button" type="button" onClick={cancel}>
           {t('Cancelar', 'Cancel')}
         </button>
-        <button className="gm-button gm-confirm-strike" type="button" disabled={blocked || !review?.ready} onClick={confirm}>
+        <button className="gm-button" type="button" disabled={blocked || !review?.ready} onClick={confirm}>
           {spell
             ? s.resourcesOnly ? t('Confirmar custo', 'Confirm cost') : t('Confirmar magia', 'Confirm spell')
             : s.manual

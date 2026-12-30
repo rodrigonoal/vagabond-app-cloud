@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { Plate, plateUrl } from './Plate'
-import { ArrowLeft, BookOpen, Check, Dices, Lock, Maximize2, Search } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Dices, Lock, Search } from 'lucide-react'
 import { CatalogFilterToolbar } from './CatalogFilterToolbar'
 import { contains } from './controls'
 import { gmCompactQuery } from './gm-compact'
@@ -32,7 +31,7 @@ export type CatalogChoice = {
   metadata?: ReactNode
 }
 
-const splitQuery = '(min-width: 1100px) and (min-height: 40rem)'
+const splitQuery = '(min-width: 75rem) and (min-height: 40rem)'
 
 function catalogScrollRegion(results: HTMLElement) {
   const regions = [results, results.closest<HTMLElement>('.catalog-chooser-browse'),
@@ -94,7 +93,6 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<string[]>([])
-  const [comparison, setComparison] = useState<string>()
   const [inspectedId, setInspectedId] = useState<string>()
   const compact = useMediaQuery(gmCompactQuery)
   // Wide screens compare options side by side; narrower ones open the details in place of the list.
@@ -108,7 +106,6 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   const available = choices.filter(({ unavailable }) => !unavailable)
   const rollable = (randomChoices ?? available.map(({ id }) => id)).filter((choice) => choice !== value)
 
-  const illustrated = !catalog && (kind === 'ancestries' || kind === 'classes')
   const words = query.trim()
   const visible = choices.filter((choice) => (!words || contains([choice.name, choice.preview, ...(choice.keywords ?? []),
     ...choice.markers.map(({ label }) => label)].join(' '), words))
@@ -152,7 +149,7 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
     results.current.querySelector<HTMLElement>(`[data-choice-id="${CSS.escape(id)}"] .reference-card-read`)?.focus({ preventScroll: true })
   }, [reading])
 
-  const close = () => { setOpen(false); setComparison(undefined); setInspectedId(undefined); returnTo.current = undefined }
+  const close = () => { setOpen(false); setInspectedId(undefined); returnTo.current = undefined }
   const choose = (choice: string) => {
     onChange(choice)
     if (resetOnChoose) {
@@ -165,7 +162,6 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
     if (!split && results.current) {
       returnTo.current = { id: choice.id, scroll: catalogScrollRegion(results.current).scrollTop }
     }
-    if (!current && kind === 'classes' && inspected) setComparison(inspected.id)
     setInspectedId(choice.id)
   }
   const roll = () => {
@@ -175,9 +171,7 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   }
   const chooseLabel = t(`Escolher ${label.toLocaleLowerCase('pt-BR')}`, `Choose ${label.toLocaleLowerCase('en')}`)
 
-  const preview = split ? visible.find(choice => choice.id === inspectedId) ?? (illustrated ? visible[0] : undefined) : reading
-  const alternative = current ?? choices.find(choice => choice.id === comparison)
-  const content = <div className="catalog-chooser-body" data-gallery={illustrated ? kind : undefined} data-editorial-catalog={catalog ?? kind} data-split={split || undefined}>
+  const content = <div className="catalog-chooser-body" data-editorial-catalog={catalog ?? kind} data-split={split || undefined}>
         <div className="catalog-chooser-browse" hidden={Boolean(reading)}>
           <div className="catalog-chooser-tools">
             <p className="sr-only" id={`${id}-hint`}>{t('Clique numa opção para ler as regras antes de escolher.', 'Click an option to read its rules before choosing.')}</p>
@@ -187,24 +181,18 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
           </div>
           <div className="catalog-chooser-results" ref={results}>
             {visible.length ? <ul className="reference-grid catalog-chooser-grid" aria-label={label}>
-              {visible.map((choice) => <ReferenceCard key={choice.id} kind={kind} catalog={catalog} title={choice.name}
-                illustration={illustrated && <Plate id={choice.id} />} preview={choice.preview}
+              {visible.map((choice) => <ReferenceCard key={choice.id} kind={kind} catalog={catalog} title={choice.name} preview={choice.preview}
                 markers={choice.markers} prerequisites={choice.prerequisites} metadata={choice.metadata}
                 actionLabel={t('Ler regras de', 'Read rules for')} open={() => read(choice)}
                 select={{ id: choice.id, onSelect: () => choose(choice.id), selected: choice.id === value, unavailable: choice.unavailable,
-                  inspected: split && choice.id === preview?.id, detailsId: split ? `${id}-detail` : undefined }} />)}
+                  inspected: split && choice.id === inspectedId, detailsId: split ? `${id}-detail` : undefined }} />)}
             </ul> : <div className="catalog-chooser-none">
               <p>{t('Nenhuma opção nesta busca.', 'No matching options.')}</p>
             </div>}
           </div>
         </div>
-        {illustrated && split && preview && <figure className="catalog-feature">
-          <PortraitPreview choice={preview} />
-          <figcaption>{preview.name}</figcaption>
-        </figure>}
-        {(split || reading) && <CatalogDetail key={preview?.id} id={`${id}-detail`} choice={preview} current={value}
-          art={illustrated && !split} compare={kind === 'classes' && alternative?.id !== preview?.id ? alternative : undefined}
-          onChoose={choose} onBack={split ? undefined : () => { setComparison(inspectedId); setInspectedId(undefined) }} />}
+        {(split || reading) && <CatalogDetail id={`${id}-detail`} choice={split ? inspected : reading} current={value}
+          onChoose={choose} onBack={split ? undefined : () => setInspectedId(undefined)} />}
       </div>
   if (inline) return <div className="catalog-chooser-inline">{content}</div>
 
@@ -223,7 +211,6 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
           setInspectedId(split ? current?.id : undefined)
           setOpen(true)
         }}>
-        {illustrated && <Plate id={current?.id ?? (kind === 'classes' ? 'rogue' : 'elf')} />}
         {current ? <>
           <span className="marked-title">
             <RuleMarkers markers={current.markers.filter(({ lead }) => lead)} tooltips={false} />
@@ -245,29 +232,11 @@ export function CatalogChooser({ id, label, kind, catalog, value, choices, onCha
   </div>
 }
 
-function PortraitPreview({ choice }: { choice: CatalogChoice }) {
-  const t = useT()
-  const [expanded, setExpanded] = useState(false)
-  const id = plateUrl(choice.id) ? choice.id : 'valley'
-  return <>
-    <button type="button" className="catalog-portrait" aria-haspopup="dialog"
-      aria-label={t(`Ampliar ilustração de ${choice.name}`, `Enlarge illustration of ${choice.name}`)}
-      onClick={() => setExpanded(true)}>
-      <Plate id={id} />
-      <Maximize2 aria-hidden="true" size={18} />
-    </button>
-    {expanded && <PlayDialog title={choice.name} className="catalog-art-dialog" open onClose={() => setExpanded(false)}>
-      <Plate id={id} />
-    </PlayDialog>}
-  </>
-}
-
 /**
  * Detail of one catalog entry, shared by the side panel and the narrow full-height view: identity, characteristics,
  * prerequisites, the complete Reference rules, and a single contextual Choose action pinned to the bottom.
  */
-function CatalogDetail({ id, choice, current, onChoose, onBack, art, compare }: {
-  art?: boolean; compare?: CatalogChoice
+function CatalogDetail({ id, choice, current, onChoose, onBack }: {
   id: string; choice?: CatalogChoice; current: string; onChoose: (id: string) => void; onBack?: () => void
 }) {
   const t = useT()
@@ -293,13 +262,6 @@ function CatalogDetail({ id, choice, current, onChoose, onBack, art, compare }: 
       </div>
     </header>
     <div className="catalog-detail-body">
-      {art && <PortraitPreview choice={choice} />}
-      {compare && <details className="catalog-compare">
-        <summary>{t('Comparar com', 'Compare with')} {compare.name}</summary>
-        <Plate id={compare.id} />
-        <p>{compare.preview}</p>
-        {compare.rules}
-      </details>}
       <ReferenceDetailMarkers markers={characteristics} />
       {choice.prerequisites && <div className="catalog-detail-prerequisites">{choice.prerequisites}</div>}
       <div className="catalog-chooser-rules">{choice.rules}</div>

@@ -1,11 +1,10 @@
-import { Plate } from './Plate'
 import { useDiceTray } from '../dice/useDiceTray'
 import { orderedDice, capacity, diceSums } from '../dice/ordered'
 import { ChoiceField, ChoiceOption, Selection } from './Selection'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import { ArrowDown, ArrowUp, Dice5, Dices, Flame, Minus, Plus, RotateCcw, X } from 'lucide-react'
-import { edgedTotal, quickDiceCountLimit, quickDiceFaces, rollQuickDice } from '@vagabond/domain/quick-roll'
+import { quickDiceCountLimit, quickDiceFaces, rollQuickDice } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace, QuickDieConfig, QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { diceRetentionMs, type DiceRollReceipt, type DiceRollRequest } from '@vagabond/contracts/dice'
 import { cloud, CloudError } from '../cloud/api'
@@ -19,13 +18,12 @@ import './quick-dice.css'
 const prefillEvent = 'vagabond-quick-dice-prefill'
 const defaultSelection: QuickDieConfig[] = [{ sides: 20, count: 1 }]
 
-type RollContext = { title: string; illustration?: string; difficulty?: number | null; note?: string; immediate?: boolean }
-type Prefill = { context?: RollContext; pool: readonly QuickDieConfig[]; onRolled?: (result: QuickDiceResult) => void }
+type Prefill = { pool: readonly QuickDieConfig[]; onRolled?: (result: QuickDiceResult) => void }
 
 /** Opens the roller with a pool. `onRolled` runs once after the player rolls it; closing without rolling drops it. */
-export function openQuickDice(pool: readonly QuickDieConfig[], onRolled?: (result: QuickDiceResult) => void, context?: RollContext) {
+export function openQuickDice(pool: readonly QuickDieConfig[], onRolled?: (result: QuickDiceResult) => void) {
   // Open after the initiating click has reached the click-away listener.
-  window.setTimeout(() => window.dispatchEvent(new CustomEvent<Prefill>(prefillEvent, { detail: { pool, onRolled, context } })), 0)
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent<Prefill>(prefillEvent, { detail: { pool, onRolled } })), 0)
 }
 
 type Attempt = { key:string; data:DiceRollRequest; started:number; callback?:Prefill['onRolled'] }
@@ -53,8 +51,6 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
     if (action.current) action.current.callback = undefined
   }, [])
   const afterRoll = useRef<(result: QuickDiceResult) => void>(undefined)
-  const [context, setContext] = useState<RollContext>()
-  const autoRoll = useRef(false)
   const [open, setOpen] = useState(false)
   const [selection, setSelection] = useState<QuickDieConfig[]>(() => [...embedded?.initialPool ?? sheetRoll?.pool ?? []])
   const [result, setResult] = useState<QuickDiceResult | undefined>(sheetRoll?.result)
@@ -88,9 +84,7 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
     if (embedded) return
     const prefill = (event: Event) => {
       if (pending.current || sheetRoll?.uncertain) return
-      const { pool, onRolled, context } = (event as CustomEvent<Prefill>).detail
-      setContext(context)
-      autoRoll.current = !!context?.immediate
+      const { pool, onRolled } = (event as CustomEvent<Prefill>).detail
       afterRoll.current = onRolled
       if (document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement
       setSelection([...pool])
@@ -119,19 +113,11 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
     returnFocus.current = undefined
     target?.focus({ preventScroll: true })
   }
-  // A skill value requests exactly one throw through the ordinary local/cloud path.
-  useEffect(() => {
-    if (!autoRoll.current || !open) return
-    autoRoll.current = false
-    roll()
-  }, [open, selection])
   const changeDie = (index: number, patch: Partial<QuickDieConfig>) => {
-    if (patch.count !== undefined) setContext(undefined)
     setSelection((previous) => previous.map((entry, current) => current === index ? { ...entry, ...patch } : entry))
   }
   const toggleDie = (sides: QuickDiceFace) => {
     setEditingRange(undefined)
-    setContext(undefined)
     setSelection((previous) => previous.some((entry) => entry.sides === sides && entry.count > 0)
       ? previous.filter((entry) => entry.sides !== sides || entry.count === 0)
       : [...previous, { sides, count: 1 }].sort((a, b) => a.sides - b.sides))
@@ -206,16 +192,7 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
 
   const ordered=tray.active && result ? orderedDice(result) : undefined
   const sums = tray.active && result && !tray.running ? diceSums(result) : []
-  const check = tray.running ? undefined : result?.groups.find(group => group.sides === 20 && group.dice.length === 1)
-  const total = check && edgedTotal(check.dice[0], check.edge, 0)
   const controls = <>
-        {context && <div className="roll-context">
-          <Plate id={context.illustration} />
-          <strong>{context.title}</strong>
-          {context.difficulty != null && <span>{t('Dificuldade', 'Difficulty')} {context.difficulty}+</span>}
-          {context.note && <small>{context.note}</small>}
-          {total !== undefined && context.difficulty != null && <output>{total} {t('contra', 'vs')} {context.difficulty}+</output>}
-        </div>}
         {tray.modes}
         <div className="quick-dice-options">
           <div className="quick-dice-faces" role="group" aria-label={t('Tipos de dado', 'Die types')}>
@@ -319,10 +296,7 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
           }}>{t('Descartar tentativa','Discard attempt')}</button>
         </div>}
         <footer className="quick-dice-footer">
-          {context && result && !uncertain && <button className="return-to-play" type="button" onClick={close}>
-            {t('Voltar à ficha', 'Back to sheet')}
-          </button>}
-          {account ? <HelperText keepOnFocus interactive={false} text={t(
+          {account ? <HelperText interactive={false} text={t(
             'Rolagens feitas com a conta conectada ficam disponíveis por 24 horas para consulta autorizada.',
             'Rolls made while signed in are available for authorized review for 24 hours.',
           )}>{rollButton}</HelperText> : rollButton}
@@ -349,7 +323,6 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
         onClick={() => {
           if (open) close()
           else {
-            setContext(undefined)
             returnFocus.current = undefined
             // A fresh roller starts with the d20 Check ready; an earlier roll or selection is kept as it was.
             if (!pool.length) setSelection(defaultSelection)
@@ -357,14 +330,14 @@ export function QuickDiceRoller({ account, heroId, embedded, sheetRoll }: {
             setOpen(true)
           }
         }}>
-        <Dice5 size={22} aria-hidden="true" /><span className="dice-nav-label">{t('Dados', 'Dice')}</span>
+        <Dice5 size={22} aria-hidden="true" />
       </button>
-      {open && <section id={id} role="dialog" aria-labelledby={`${id}-title`} className="quick-dice-panel" data-context={context ? true : undefined}>
+      {open && <section id={id} role="dialog" aria-labelledby={`${id}-title`} className="quick-dice-panel">
         <header className="quick-dice-heading">
           <h2 id={`${id}-title`}><Dices size={20} aria-hidden="true" />{t('Rolar dados', 'Roll dice')}</h2>
           <button type="button" className="icon-action" aria-label={t('Limpar dados', 'Clear dice')} title={t('Limpar dados', 'Clear dice')}
             disabled={rolling || !!uncertain || !result && JSON.stringify(selection) === JSON.stringify(defaultSelection)}
-            onClick={() => { setContext(undefined); tray.clear(); if(sheetRoll){sheetRoll.result=undefined;sheetRoll.pool=undefined} setSelection(defaultSelection); setResult(undefined); setLocalFallback(false); setEditingRange(undefined) }}>
+            onClick={() => { tray.clear(); if(sheetRoll){sheetRoll.result=undefined;sheetRoll.pool=undefined} setSelection(defaultSelection); setResult(undefined); setLocalFallback(false); setEditingRange(undefined) }}>
             <RotateCcw size={17} aria-hidden="true" />
           </button>
           <button ref={closeButton} type="button" className="icon-action" aria-label={t('Fechar rolador', 'Close dice roller')} onClick={close}>

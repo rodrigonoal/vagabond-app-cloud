@@ -74,7 +74,7 @@ export function CardDrawer({ decks, saved, onChange, alongsideDice }: {
         aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => {
           if (open) close()
           else { openFloatingUtility('cards'); setOpen(true) }
-        }}><CardDeck size={21} aria-hidden="true" /><span className="dice-nav-label">{t('Cartas', 'Cards')}</span></button>
+        }}><CardDeck size={21} aria-hidden="true" /></button>
       {open && <section id={id} role="dialog" aria-labelledby={id + '-title'} className="quick-dice-panel">
         <header className="quick-dice-heading">
           <h2 id={id + '-title'}><CardDeck size={20} aria-hidden="true" />{t('Sortear cartas', 'Draw cards')}</h2>

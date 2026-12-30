@@ -135,7 +135,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const breather = breatherHeroes && explorationBreatherOptions(party)
   const takingBreather = breather?.participants.filter(({ id }) => breatherHeroes?.includes(id)).map(({ id }) => id) ?? []
   const breatherTitle = t('Pausa', 'Breather')
-  return <section className="league-combat league-exploration" aria-labelledby="league-exploration-heading">
+  return <section className="league-combat" aria-labelledby="league-exploration-heading">
     <h2 id="league-exploration-heading">{encounter.name || t(`Área ${encounter.id}`, `Area ${encounter.id}`)}</h2>
     <p className="league-combat-phase" role="status">{t(`Cenas de exploração · ${exploration.scenes}`, `Exploration Scenes · ${exploration.scenes}`)}</p>
     <Button variant="outlined" aria-haspopup="dialog" disabled={pendingHero !== undefined || !active} onClick={() => {

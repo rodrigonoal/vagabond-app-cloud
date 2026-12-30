@@ -152,13 +152,13 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
   gap: .45rem;
   inline-size: 100%;
   min-block-size: 3rem;
-  border: 1px solid var(--seal);
+  border: 1px solid color-mix(in srgb, var(--accent) 75%, transparent);
   border-radius: .5rem;
-  background: var(--seal);
-  color: white;
+  background: color-mix(in srgb, var(--accent) 44%, var(--elevation));
+  color: var(--ink);
   font: 750 1.05rem/1 var(--sans);
 }
-.quick-dice-roll:hover:not(:disabled) { background: color-mix(in srgb, var(--seal) 88%, black); }
+.quick-dice-roll:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 56%, var(--elevation)); }
 .quick-dice-roll:disabled { background: color-mix(in srgb, var(--accent) 16%, var(--elevation)); color: color-mix(in srgb, var(--ink) 55%, transparent); border-color: transparent; }
 .quick-dice-roll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -224,6 +224,11 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
     grid-template-columns: minmax(0, 1fr) minmax(0, 5rem) 44px 1.5rem 44px;
   }
   .quick-dice-die-controls button:not(.quick-dice-range-toggle) { min-inline-size: 44px; }
+  [data-color-mode='dark'] .quick-dice-roll:enabled {
+    background: var(--action);
+    color: var(--actionInk);
+  }
+  [data-color-mode='dark'] .quick-dice-roll:enabled:hover { background: var(--selection); }
   body:has(.character-sheet .play-board[data-layout='mobile']):has(.quick-dice) {
     padding-block-end: calc(3.7rem + env(safe-area-inset-bottom));
   }
@@ -237,6 +242,8 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 [data-color-mode='light'] .quick-dice-edge button { background: var(--paper); border-color: color-mix(in srgb, var(--edge) 45%, var(--rule)); color: var(--edge); }
 [data-color-mode='light'] .quick-dice-edge button:hover { background: color-mix(in srgb, var(--edge) 8%, var(--paper)); }
 [data-color-mode='light'] .quick-dice-edge button[aria-pressed='true'] { background: var(--edge); border-color: var(--edge); color: #fff; }
+[data-color-mode='light'] .quick-dice-roll { background: var(--accent); border-color: var(--accent); color: #fff; }
+[data-color-mode='light'] .quick-dice-roll:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
 [data-color-mode='light'] .quick-dice-roll:disabled { background: var(--hover); color: var(--disabledInk); border-color: var(--rule); }
 .quick-dice-embedded {
   display: grid;
@@ -246,74 +253,3 @@ body:has(.quick-dice) { padding-block-end: 1.5rem; }
 }
 .quick-dice-embedded .quick-dice-options { overflow: visible; }
 .quick-dice-embedded .quick-dice-result { padding-block: .35rem; }
-
-.dice-nav-label { display: none; }
-.roll-context {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .65rem;
-  background: var(--recess); border-inline-start: 3px solid var(--rubric); padding: .55rem;
-  & strong, & output { font: 700 1.25rem/1.2 var(--serif); }
-  & span { font: 700 .97rem/1 var(--label); color: var(--accent); text-transform: uppercase; }
-  & small { flex: 1 1 100%; }
-}
-.quick-dice-panel[data-context] {
-  inline-size: min(25rem,calc(100vw - 2rem)); max-block-size: min(41rem,calc(100dvh - 5rem));
-  & .quick-dice-chips { justify-content: center; }
-  & .quick-dice-chip { min-width: 3.5rem; border-radius: .2rem; }
-  & .quick-dice-chip[data-total] { background: var(--selection); border-color: var(--accent); color: var(--accent); }
-  & .quick-dice-chip[data-sides="20"] :is(small,span) { color: #fffaf0; }
-  & .quick-dice-chip[data-sides="20"] { color: #fffaf0; background: var(--seal); }
-}
-@media (min-width: 1100px) {
-  body:has(#ficha:not([hidden])[data-view=play]) .header-actions { anchor-name: --preferences; }
-  @supports (position-anchor: --preferences) {
-    body:has(#ficha:not([hidden])[data-view=play]) .quick-dice:not(.card-drawer) {
-      position-anchor: --preferences; inset: anchor(center) calc(100% - anchor(left) + .25rem) auto auto;
-      margin-top: calc(-.5 * var(--quick-dice-button));
-      & .quick-dice-launcher { background: transparent; color: #fffaf0; border: none; }
-      & .quick-dice-panel { position: fixed; top: 4rem; bottom: auto; right: 1.5rem; }
-      & .quick-dice-panel[data-context] {
-        top: 50%; left: 50%; transform: translate(-50%,-50%); right: auto;
-        width: min(38rem, 90vw); max-height: calc(100dvh - 2rem);
-        box-shadow: 0 0 0 100vmax var(--overlay), 0 .4rem 1rem #0005;
-        & .quick-dice-chip { min-width: 5rem; min-height: 4.65rem; }
-        & .quick-dice-result-die { font: 700 1.7rem/1.1 var(--serif); }
-      }
-    }
-  }
-}
-
-
-.quick-dice-panel[data-context] {
-  & .roll-context {
-    position: relative; isolation: isolate; overflow: hidden; min-height: 5rem;
-    color: #fffaf0; background: #162421; padding: .8rem 1rem; align-content: center;
-    & span { color: #92dfbd; }
-    & strong { font-size: 1.55rem; }
-    & output { font: 700 1.45rem/1.1 var(--serif); }
-    &:has(img) { padding-right: 36%; }
-    & img { position: absolute; width: 40%; height: 100%; inset: 0 0 0 auto; z-index: -1; object-position: center 27%; mask-image: linear-gradient(90deg, transparent, black 44%); }
-  }
-  & .quick-dice-footer { display: flex; gap: .45rem; }
-  & .quick-dice-roll { flex: 1; }
-  & .return-to-play {
-    color: var(--ink); background: transparent; padding: .5rem; border: 1px solid var(--border);
-    font-weight: 700; min-height: 44px;
-    &:hover { background: var(--selection); }
-  }
-}
-@media (max-height: 34rem) {
-  .quick-dice-panel[data-context] {
-    overflow: auto;
-    overscroll-behavior: contain;
-    & .roll-context {
-      flex: none; min-height: 0; gap: .1rem .5rem; padding: .3rem .6rem;
-      & strong, & output { font-size: 1.15rem; overflow-wrap: anywhere; }
-      & small { flex: 0 1 auto; }
-      &:has(img) { padding-right: 22%; }
-      & img { width: 22%; }
-    }
-    & .quick-dice-options { min-height: 5.5rem; align-content: start; }
-    & .quick-dice-result { order: -1; }
-    & .quick-dice-footer { position: sticky; bottom: 0; background: var(--elevation); }
-  }
-}

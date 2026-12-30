@@ -1,4 +1,3 @@
-import { Plate } from './Plate'
 import { Toast } from './Toast'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -101,13 +100,6 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
     {feedback && <Toast role="status" severity={feedback.tone} onDismiss={() => setFeedback(null)}>{feedback.message}</Toast>}
     <Button type="button" variant="contained" onClick={close}>{t('Concluir', 'Done')}</Button>
   </>}>
-    <aside className="shop-pack">
-      <Plate id="shop" />
-      <h3>{t('Na mochila', 'Backpack')}</h3>
-      <ul>{sheet.gear.inventoryLines.filter(line => line.carried > 0).map(line =>
-        <li key={line.key}>{displayName(language, line.item)} <strong>× {line.carried}</strong></li>)}</ul>
-      <p>{t('Capacidade', 'Capacity')} · {sheet.gear.capacity ?? '—'}</p>
-    </aside>
     <div className="inventory-shop-toolbar">
       {shopper}
       {!custom && <label className="field">{t('Buscar itens', 'Search items')}<input type="search" value={query} onChange={(event) => {
@@ -149,8 +141,7 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
         const armor = item.armor && t('Armadura ' + item.armor.rating + ' · Força ' + item.armor.might, 'Armor ' + item.armor.rating + ' · Might ' + item.armor.might)
         const metadata = [categoryLabels[shopCategory(item)], slotLabel, armor,
           item.travelSpeed === undefined ? null : `${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`].filter(Boolean).join(' · ')
-        const balance = !receive && price && total !== null ? currency - total : null
-        return <li key={item.id} data-item-id={item.id} data-inspecting={selected || undefined}>
+        return <li key={item.id} data-item-id={item.id}>
           <div className="inventory-shop-row">
             <button type="button" className="inventory-shop-item" aria-expanded={selected} onClick={() => {
               setExpanded(selected ? '' : item.id)
@@ -171,11 +162,6 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
             </div>
           </div>
           {selected && <div className="inventory-shop-options">
-            <h3>{name}</h3>
-            {balance !== null && <p className="shop-balance-after" data-short={balance < 0 || undefined} aria-live="polite">
-              {balance < 0 ? t('Faltam', 'Short by') : t('Saldo após a compra', 'Balance after purchase')}
-              {' · '}<strong>{money(Math.abs(balance), english)}</strong>
-            </p>}
             <EquipmentReference item={item} metal={metalById.get(metal)} />
             {item.metal && <SelectField id="shop-metal" label={t('Metal', 'Metal')} value={metal}
               options={metals.map((entry) => ({ id: entry.id, name: displayName(language, entry) }))}

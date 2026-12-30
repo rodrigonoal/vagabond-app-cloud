@@ -13,7 +13,7 @@ export function ClickOnlyHelp({ children, enabled = true }: { children: ReactNod
 
 const nativelyActivated = 'button, a[href], input, select, textarea, summary'
 
-export function HelperText({ text, children, toggle: requestedToggle = false, interactive = true, focusVisibleOnly = false, keepOnFocus = false, hoverDelay = 0 }: {
+export function HelperText({ text, children, toggle: requestedToggle = false, interactive = true, focusVisibleOnly = false, hoverDelay = 0 }: {
   text: ReactNode
   children: ReactElement<{
     onClick?: MouseEventHandler<HTMLElement>
@@ -25,7 +25,6 @@ export function HelperText({ text, children, toggle: requestedToggle = false, in
   toggle?: boolean
   interactive?: boolean
   focusVisibleOnly?: boolean
-  keepOnFocus?: boolean
   hoverDelay?: number
 }) {
   const clickOnly = useContext(ClickOnlyContext)
@@ -33,7 +32,6 @@ export function HelperText({ text, children, toggle: requestedToggle = false, in
   const [active, setActive] = useState(false)
   const [pinned, setPinned] = useState(false)
   const dismissed = useRef(false)
-  const focused = useRef(false)
   const close = () => { setActive(false); setPinned(false) }
   const dismiss = () => { dismissed.current = true; close() }
   const flip = () => {
@@ -55,12 +53,10 @@ export function HelperText({ text, children, toggle: requestedToggle = false, in
       } else children.props.onKeyDown?.(event)
     },
     onBlur: (event: Parameters<FocusEventHandler<HTMLElement>>[0]) => {
-      focused.current = false
       close()
       children.props.onBlur?.(event)
     },
     onFocus: (event: Parameters<FocusEventHandler<HTMLElement>>[0]) => {
-      focused.current = true
       if (!clickOnly && (!focusVisibleOnly || event.target.matches(':focus-visible'))) {
         dismissed.current = false
         setActive(true)
@@ -78,7 +74,7 @@ export function HelperText({ text, children, toggle: requestedToggle = false, in
     open={Boolean(text) && (active || pinned)} onOpen={() => { if (!dismissed.current) setActive(true) }}
     onClose={(event) => {
       if ('key' in event && event.key === 'Escape') dismiss()
-      else if (!keepOnFocus || !focused.current) setActive(false)
+      else setActive(false)
     }}
     disableInteractive={!interactive} enterDelay={hoverDelay} enterNextDelay={hoverDelay} enterTouchDelay={350} placement="bottom"
     disableHoverListener={clickOnly} disableFocusListener={clickOnly} disableTouchListener={clickOnly}

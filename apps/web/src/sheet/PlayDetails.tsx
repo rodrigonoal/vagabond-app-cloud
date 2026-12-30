@@ -1,4 +1,3 @@
-import { openQuickDice } from './QuickDiceRoller'
 import { Toast } from './Toast'
 import { routePath } from '../navigation'
 import { useId, useRef, useState } from 'react'
@@ -50,7 +49,7 @@ import { PlayCapabilityNotes } from './PlayCapabilityNotes'
 
 const perkCreatureUse = { conjurer: 'summon', familiar: 'familiar', 'animal-companion': 'companion' } as const
 
-export function PlaySkills({ sheet, desktop, conditions, canRoll }: { canRoll?: boolean; sheet: Character; desktop: boolean; conditions: ReadonlySet<SheetConditionId> }) {
+export function PlaySkills({ sheet, desktop, conditions }: { sheet: Character; desktop: boolean; conditions: ReadonlySet<SheetConditionId> }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
@@ -74,16 +73,12 @@ export function PlaySkills({ sheet, desktop, conditions, canRoll }: { canRoll?: 
       </>}>
         <button type="button" className="play-skill-help">
           <SkillLabel name={skill.name} stat={skill.stat} trained={skill.trained} emphasized />
+          <span className="skill-difficulty">{conditions.has('incapacitated') && (skill.stat === 'might' || skill.stat === 'dexterity')
+            ? <span className="skill-failure" role="img" title={automaticFailure} aria-label={automaticFailure}>
+              <CircleX size={16} aria-hidden="true" />
+            </span> : skill.difficulty ?? '—'}</span>
         </button>
       </HelperText>
-      {conditions.has('incapacitated') && (skill.stat === 'might' || skill.stat === 'dexterity')
-        ? <span className="skill-failure" role="img" title={automaticFailure} aria-label={automaticFailure}><CircleX size={16} aria-hidden="true" /></span>
-        : !canRoll || skill.difficulty == null ? <span className="skill-difficulty">{skill.difficulty ?? '—'}</span>
-        : <button type="button" className="skill-difficulty skill-roll"
-          aria-label={t(`Rolar ${skill.name} · ${skill.difficulty}+`, `Roll ${skill.name} · ${skill.difficulty}+`)}
-          onKeyDown={event => { if (event.repeat) event.preventDefault() }}
-          onClick={event => event.detail < 2 && openQuickDice([{ sides: 20, count: 1, edge: conditions.has('confused') ? 'hinder' : undefined }],
-            undefined, { title: skill.name, illustration: sheet.heroClass?.id, difficulty: skill.difficulty, immediate: true })}>{skill.difficulty}+</button>}
     </li>)}
   </ul>
   return <Section id="pericias-jogo" title={t('Perícias', 'Skills')}>
@@ -398,11 +393,11 @@ export function PlayTraits({ state, sheet, change, shape, incapacitated, registe
   </Section>
 }
 
-export function PlayAttributes({ sheet, expanded }: { sheet: Character; expanded?: boolean }) {
+export function PlayAttributes({ sheet }: { sheet: Character }) {
   const english = useLanguage() === 'en'
   const t = useT()
   const grip = usePlayPanelGrip('atributos-jogo')
-  return <details open={expanded || undefined} id="atributos-jogo" className="sheet-section reference play-attributes">
+  return <details id="atributos-jogo" className="sheet-section reference play-attributes">
     <summary><h2 {...grip}>{t('Atributos', 'Stats')}</h2></summary>
     <dl className="play-stats">{sheet.stats.map(({ id, name, value, base, bonuses }) =>
       <div key={id}><dt><AttributeHint stat={id} name={english ? englishStats[id] : name} detail={<>

@@ -77,11 +77,7 @@ export function GmTacticalMovement({ board, hero, stow, wielding, movement, toke
         </Selection>
       </ChoiceField>}
       {!manage && prone && <small>{t('Caído: rastejar custa o dobro de Velocidade.', 'Prone: crawling costs twice the Speed.')}{' '}
-        {t('Custo para levantar', 'Cost to stand')} · {distance(movement.standCost)}
-        {remaining != null && <strong className="gm-after-standing">{remaining < movement.standCost
-          ? t('Movimento insuficiente', 'Insufficient movement')
-          : t('Após levantar', 'After standing') + ' · ' + distance(remaining - movement.standCost)}</strong>}
-      </small>}
+        {t('Custo para levantar', 'Cost to stand')} · {distance(movement.standCost)}</small>}
       {!manage && movement.fatigueBlocksRush && <small>{t('A Fadiga impede Correr.', 'Fatigue prevents Rush.')}</small>}
       {!manage && dazed && !tracker?.dazedAction && <small>{t('Atordoado: mover exige uma Ação.', 'Dazed: moving requires an Action.')}</small>}
       {!manage && token && <>

@@ -190,12 +190,6 @@ export function Attributes({ state, sheet, change }: SheetProps) {
       {[...sheet.stats].sort((a, b) => editorStatOrder.indexOf(a.id) - editorStatOrder.indexOf(b.id)).map(({ id, value, base }) => {
         const values = [...new Set(base === null ? remaining : [...remaining, base])].sort((a, b) => b - a)
         const hasBonus = base !== null && value !== base
-        const relevant = sheet.skillList.filter(skill => skill.stat === id && skill.difficulty != null)
-          .sort((a, b) => Number(b.trained) - Number(a.trained))[0]
-        const effect = id === 'might' && sheet.gear.capacity != null ? t(sheet.gear.capacity + ' espaços', sheet.gear.capacity + ' slots')
-          : id === 'reason' && sheet.trainingCount != null ? t(sheet.trainingCount + ' treinos', sheet.trainingCount + ' trainings')
-          : id === 'luck' && sheet.luck != null ? t(sheet.luck + ' de Sorte', sheet.luck + ' Luck')
-          : relevant && (english ? englishSkills[relevant.id] : relevant.name) + ' ' + relevant.difficulty + '+'
         return <div key={id} className="stat-cell" data-stat={id} data-empty={base === null || undefined}
           data-key={priorities?.includes(id) || undefined}>
           <strong aria-hidden={!hasBonus}><span className="sr-only">{t('Total', 'Total')} </span>{value ?? '—'}</strong>
@@ -203,7 +197,6 @@ export function Attributes({ state, sheet, change }: SheetProps) {
             value={base === null ? '' : String(base)} disabled={!array}
             blank={t('Base', 'Base')} options={values.map((n) => ({ id: String(n), name: String(n) }))}
             onChange={(next) => change({ base: { ...state.base, [id]: next === '' ? undefined : Number(next) } })} />
-          {value !== null && effect && <small className="stat-consequence">{effect}</small>}
         </div>
       })}
     </div>
@@ -323,7 +316,7 @@ export function Training({ state, sheet, change }: SheetProps) {
     title={t('Treinamentos e perícias', 'Training and skills')} lead={
     <span id="skill-training-count" role="status">
       {sheet.trainingCount === null && <>{t('Razão pendente', 'Reason pending')}{budget > 0 && ' · '}</>}
-      {(sheet.trainingCount !== null || budget > 0) && <span className="training-remaining">{budget > 0 ? t((budget - used) + ' disponíveis', (budget - used) + ' remaining') : trainingStatus}</span>}
+      {(sheet.trainingCount !== null || budget > 0) && <span className={budget > 0 ? 'sr-only' : undefined}>{trainingStatus}</span>}
       {budget > 0 && <span className="skill-training-budget" title={trainingStatus} aria-hidden="true">
         {Array.from({ length: budget }, (_, index) => <Star key={index} size={16}
           fill={index < used ? 'none' : 'currentColor'} />)}

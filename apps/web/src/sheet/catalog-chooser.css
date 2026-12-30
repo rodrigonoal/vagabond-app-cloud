@@ -24,17 +24,10 @@
   &:disabled { opacity: .6; }
 }
 .catalog-chooser-empty {
-  border-style: dashed; border-color: var(--border);
-  background: var(--input);
+  border-style: dashed; border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, var(--input, var(--paper)));
   > small { flex: none; white-space: nowrap; }
 }
-.editor-column .catalog-chooser-selected:enabled {
-  border-color: color-mix(in srgb, var(--success) 63%, var(--rule));
-  background: color-mix(in srgb, var(--success) 9%, var(--paper));
-  box-shadow: inset 3px 0 var(--success);
-  &:hover { background: color-mix(in srgb, var(--success) 15%, var(--paper)); }
-}
-.catalog-chooser-empty:not(:disabled) > svg { color: var(--rubric, var(--accent)); }
 /* Dialog: a fixed-size catalog browser. Header, search, filters and status stay put; only the results and details scroll.
    Wide screens add a detail panel beside the list (master-detail); narrower ones show the details in place of the list. */
 .catalog-chooser-dialog {
@@ -106,7 +99,7 @@
   min-block-size: 0; padding: .7rem .8rem .6rem;
   border: 1px solid var(--rule); border-radius: .45rem; background: var(--paper);
   .reference-title-line { display: flex; align-items: center; gap: .4rem; padding: 0; }
-  .reference-card-title { font: 600 1.22rem/1.04 var(--serif); color: var(--ink); }
+  .reference-card-title { font: 750 1.02rem/1.25 var(--sans); color: var(--ink); }
   .reference-preview {
     margin: 0; color: var(--ink); font-size: .88rem; line-height: 1.4;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
@@ -114,10 +107,10 @@
   .reference-metadata { color: var(--secondary); font-size: .8rem; }
   cursor: pointer;
   &:hover { border-color: var(--border); }
-  /* A green inset stays on the saved choice while the outer rule tracks the preview. */
-  &[data-selected] { box-shadow: inset 3px 0 var(--success); background: color-mix(in srgb, var(--success) 10%, var(--paper)); }
-  &[data-inspected] { border-color: var(--rubric); box-shadow: 0 0 0 1px var(--rubric); }
-  &[data-selected][data-inspected] { border-color: var(--success); box-shadow: inset 3px 0 var(--success), 0 0 0 1px var(--success); }
+  /* Assigned choice: a green edge (matches "Escolha atual"). Inspected entry: the focus-blue frame tied to the detail panel. */
+  &[data-selected] { box-shadow: inset 3px 0 var(--success); }
+  &[data-inspected] { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 9%, var(--paper)); box-shadow: 0 0 0 1px var(--focus); }
+  &[data-selected][data-inspected] { box-shadow: inset 3px 0 var(--success), 0 0 0 1px var(--focus); }
   &:has(.reference-card-read:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
   &[data-unavailable] { background: var(--recess); .reference-card-title, .reference-preview { opacity: .7; } }
 }
@@ -153,12 +146,11 @@
   &[data-empty] { align-items: center; justify-content: center; text-align: center; color: var(--secondary); padding: 2rem; > svg { color: var(--muted); } > p { margin: 0; max-inline-size: 20rem; } }
   &:not([data-split] > *) { flex: 1 1 auto; }
 }
-.catalog-detail-head::after { content: ''; flex: 1; border-block-start: 1px solid var(--rule); }
 .catalog-detail-head { display: flex; align-items: center; gap: .7rem; }
 .catalog-detail-icon { display: inline-flex; flex: none; .rule-markers { gap: 0; } }
 .catalog-detail-heading {
   display: grid; gap: .2rem; min-inline-size: 0;
-  > h3 { margin: 0; font: 600 1.52rem/1.03 var(--serif, var(--sans)); color: var(--ink); }
+  > h3 { margin: 0; font: 800 1.3rem/1.2 var(--serif, var(--sans)); color: var(--ink); }
 }
 .catalog-detail-state {
   display: inline-flex; align-items: center; gap: .3rem; color: var(--secondary); font: 700 .78rem/1 var(--sans);
@@ -177,9 +169,9 @@
 .catalog-chooser-back { align-self: start; display: inline-flex; align-items: center; gap: .3rem; }
 .catalog-chooser-confirm {
   min-block-size: 2.75rem; padding: 0 1rem;
-  border: 1px solid var(--rubric); border-radius: .35rem;
-  background: var(--seal); color: #fffaf0; font: 750 .9rem/1 var(--sans);
-  &:hover { background: color-mix(in srgb, var(--seal) 88%, black); }
+  border: 1px solid var(--accent); border-radius: .35rem;
+  background: var(--accent); color: var(--on-tone, var(--coverInk)); font: 750 .9rem/1 var(--sans);
+  &:hover { background: color-mix(in srgb, var(--accent) 86%, var(--tone-lift, var(--paper))); }
 }
 @media (max-width: 44rem) {
   .catalog-chooser-trigger { gap: .45rem; padding-inline: .6rem; }
@@ -216,125 +208,3 @@
     :is(.catalog-chooser-results, .catalog-detail-body) { flex: none; overflow: visible; }
   }
 }
-
-/* The same painting appears in narrow panels, square cards and wide banners. */
-.catalog-chooser, .catalog-chooser-dialog {
-  & .codex-plate {
-    &:is([data-plate=lepus], [data-plate=fiend]) { --face-x: 16%; }
-    &:is([data-plate=centaur], [data-plate=goblin], [data-plate=draken], [data-plate=witch], [data-plate=elf], [data-plate=magus]) { --face-x: 34%; }
-    &:is([data-plate=harpy], [data-plate=ratman], [data-plate=dancer], [data-plate=kobold],
-      [data-plate=spark-kindled], [data-plate=golem], [data-plate=vanguard]) { --face-x: 72%; }
-    &:is([data-plate=goblin], [data-plate=bard], [data-plate=rogue], [data-plate=wizard], [data-plate=jester]) { --face-y: 45%; }
-    &:is([data-plate=spark-kindled], [data-plate=revelator]) { --face-y: 10%; }
-    &:is([data-plate=centaur], [data-plate=vanguard], [data-plate=orc], [data-plate=golem], [data-plate=draken]) { --face-y: 6%; }
-  }
-}
-
-.catalog-chooser-trigger:has(.codex-plate) {
-  display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto auto;
-  position: relative; overflow: hidden; min-height: 9.5rem; align-content: end;
-  & .codex-plate { object-position: var(--face-x, 50%) var(--face-y, 25%); position: absolute; inset: 0; width: 100%; height: 100%; }
-  &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 25%, #0c1518df 95%); }
-  & > :is(span,svg,small) { position: relative; z-index: 1; color: #fffaf0; text-align: left; }
-  & > svg { display: none; }
-  & > span { grid-column: 1/-1; font: 700 1.35rem/1.15 var(--serif); }
-}
-.catalog-portrait {
-  position: relative; display: block; width: 100%; padding: 0; border: 0; background: #10221f; cursor: zoom-in;
-  & .codex-plate {
-    width: 100%; height: 100%; position: absolute; inset: 0;
-    object-position: var(--face-x, 50%) var(--face-y, 22%);
-  }
-  & svg { position: absolute; top: .55rem; right: .55rem; padding: .45rem; box-sizing: content-box; color: white; background: #0c1518b8; border-radius: 50%; }
-  &:hover svg, &:focus-visible svg { background: var(--seal); }
-  &:focus-visible::after { content: ''; position: absolute; inset: 3px; border: 3px solid var(--focus); box-shadow: 0 0 0 2px var(--paper); }
-}
-.catalog-feature {
-  position: relative; min-width: 0; margin: 0 0 1rem; overflow: hidden;
-  & .catalog-portrait { position: absolute; inset: 0; height: 100%; }
-  & figcaption { position: absolute; inset: auto 0 0; padding: 4rem 1rem 1.35rem; background: linear-gradient(transparent,#0b1718ed);
-    pointer-events: none; color: #fffaf0; font: 700 clamp(1.7rem,3vw,2.4rem)/1.1 var(--serif); overflow-wrap: anywhere; }
-}
-.play-dialog.catalog-art-dialog {
-  & .MuiDialog-paper { width: min(48rem, calc(100% - 1rem), (100dvh - 6rem) * 1.13); max-width: none; margin: .5rem; max-height: calc(100dvh - 1rem); }
-  & .MuiDialogContent-root { padding: 0; background: #10221f; }
-  & .codex-plate { width: 100%; height: auto; max-height: calc(100dvh - 6rem); object-fit: contain; }
-}
-
-.catalog-chooser-dialog .catalog-chooser-body[data-gallery] {
-  & .catalog-chooser-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .65rem; }
-  & .catalog-chooser-grid .reference-card:has(.codex-plate) {
-    overflow: hidden; border-radius: .25rem; padding: .55rem; gap: .35rem;
-    & .codex-plate {
-      position: static; width: calc(100% + 1.1rem); max-width: none; height: auto; max-height: 12rem;
-      margin: -.55rem -.55rem .55rem; object-position: var(--face-x, 50%) var(--face-y, 22%);
-    }
-    & .reference-title-line { display: contents; }
-    & .reference-title-line > .rule-markers, & .reference-preview { display: none; }
-    & .reference-card-title { overflow: visible; margin: 0; white-space: normal; font-size: 1.22rem; overflow-wrap: anywhere; }
-    & .reference-card-select { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; border: 0; padding: 0; }
-    & .reference-card-read { flex: 1; min-width: 2rem; }
-    & .reference-card-read .rule-markers { gap: .15rem; }
-    & .reference-card-choose { padding-inline: .5rem; }
-    &[data-inspected]::after { content: '✓'; position: absolute; top: 0; right: 0; padding: .2rem .55rem; background: var(--seal); color: white; pointer-events: none; }
-  }
-  & .catalog-detail-body, & .reference-entry { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-  & .catalog-detail { background: transparent; padding-inline: .35rem; }
-  & .catalog-detail-body > .catalog-portrait {
-    width: 100%; aspect-ratio: 1.3; max-height: min(40dvh, 23rem);
-  }
-  @media (height < 38rem) {
-    & .catalog-detail {
-      overflow-y: auto;
-      & > * { flex: none; }
-      & .catalog-detail-body { overflow: visible; }
-      & .catalog-detail-actions { position: sticky; bottom: 0; z-index: 1; }
-    }
-  }
-  @media (height < 38rem) and (width >= 34rem) {
-    & .catalog-detail:has(.catalog-portrait) {
-      display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-content: start; column-gap: 1rem;
-      & .catalog-detail-body { display: contents; }
-      & > *, & .catalog-detail-body > * { grid-column: 2; }
-      & .catalog-chooser-back { justify-self: start; }
-      & .catalog-detail-body > .catalog-portrait {
-        grid-column: 1; grid-row: 1 / span 3; align-self: start; aspect-ratio: 1.2; max-height: 50dvh;
-      }
-      & .catalog-detail-body > .catalog-chooser-rules, & .catalog-detail-actions { grid-column: 1 / -1; }
-    }
-  }
-  & .catalog-detail-heading h3 { font-size: 1.85rem; }
-  & .catalog-detail-actions { background: var(--background); }
-  & .catalog-chooser-confirm { width: 100%; min-height: 46px; }
-  & .catalog-compare { padding: .6rem; background: var(--selection); }
-  & .catalog-compare summary { cursor: pointer; font-weight: 700; }
-  & .catalog-compare img { object-position: var(--face-x, 50%) var(--face-y, 32%); width: 100%; height: 10rem; margin-top: .5rem; }
-  &[data-split] {
-    grid-template-columns: minmax(0, 37fr) minmax(0, 32fr) minmax(0, 31fr);
-    & .catalog-chooser-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    & .catalog-detail { padding-top: 0; }
-    &:not(:has(.catalog-feature)) { grid-template-columns: 1fr 1fr; }
-  }
-  &[data-gallery=classes][data-split] {
-    grid-template-columns: minmax(0,35fr) minmax(0,36fr) minmax(0,29fr);
-    & .catalog-chooser-browse { order: 3; }
-    & .catalog-chooser-grid { grid-template-columns: 1fr; }
-    & .catalog-chooser-grid .reference-card:has(.codex-plate) {
-      display: grid; grid-template-columns: 1fr auto; align-items: center; padding-inline-start: 5.6rem;
-      min-height: 5.5rem; background: transparent; border: 0; border-bottom: 1px solid var(--rule);
-      &::after { display: none; }
-      & .codex-plate { position: absolute; inset: .35rem auto .35rem .35rem; width: 4.65rem; height: calc(100% - .7rem); margin: 0; border-radius: .2rem; }
-      & .reference-card-title { font-size: 1.08rem; }
-      & .reference-card-select { grid-column: 1/-1; }
-      &[data-inspected] { background: var(--selection); box-shadow: inset 3px 0 var(--accent); }
-    }
-  }
-  @media (width < 720px) {
-    & .catalog-chooser-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: .5rem; }
-    & .reference-card-choose { min-height: 44px; }
-  }
-}
-@media (width < 720px) {
-  .catalog-chooser-trigger:has(.codex-plate) { min-height: 7rem; }
-}
-#ficha :has(> .catalog-chooser-trigger .codex-plate) > .dice-button { align-self: start; min-height: 44px; }

@@ -703,10 +703,7 @@ export default function GmWorkspace({ view, cloud, account, onReopenCloud, ref, 
     </div>}
     <div className="gm-table-tools" id="gm-table-tools" hidden={compact && !tableToolsOpen}>
     <header className="gm-header">
-      {!compact && <h1 className="desk-scene-title" aria-label={t('Mesa do Mestre', 'GM Table')}>
-        <span>{t('Mesa do Mestre', 'GM Table')}</span>
-        {encounter.name && <strong title={encounter.name}>{encounter.name}</strong>}
-      </h1>}
+      {!compact && <h1>{t('Mesa do Mestre', 'GM Table')}</h1>}
       {cloud && <strong className="gm-campaign-name" title={cloud.name}>{cloud.name}</strong>}
       <div className="gm-actions-row">
         <button type="button" className="gm-button" onClick={() => openLookup()}><Search size={16} aria-hidden="true" />{t('Buscar', 'Search')}</button>
