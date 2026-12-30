@@ -600,7 +600,7 @@ export class Spells3D {
   }
 
   private ring(center: THREE.Vector3, radius: number, palette: number[], alpha: number,
-    upright = false, rotation = 0, fraction = 1, steps = 22) {
+    upright = false, rotation = 0, fraction = 1, steps = 22, batch = this.foreground) {
     for (let index = 0; index <= steps; index++) {
       const angle = rotation + index / steps * turn * fraction
       const height = Math.sin(angle) * radius
@@ -608,8 +608,8 @@ export class Spells3D {
         center.z + height * (upright ? -.42 : 1))
       if (index) {
         const width = fraction === 1 ? .03 : .014 + .055 * Math.sin(Math.PI * index / steps)
-        this.shape(this.last, width, palette[1], alpha, this.next)
-        if (upright) this.shape(this.last, width * .44, palette[2], alpha, this.next)
+        this.shape(this.last, width, palette[1], alpha, this.next, batch)
+        if (upright) this.shape(this.last, width * .44, palette[2], alpha, this.next, batch)
       }
       this.last.copy(this.next)
     }
@@ -1874,7 +1874,7 @@ export class Spells3D {
       }
       return
     }
-    if (mark.kind === 'rage') return this.ring(center, .36, palettes.slash, .76, false, 0, 1, 24)
+    if (mark.kind === 'rage') return this.ring(center, .36, palettes.slash, .76, false, 0, 1, 24, this.ground)
     if (mark.aura) {
       const palette = palettes[mark.aura.tone]
       const spin = mark.id * 2.4
