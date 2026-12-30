@@ -489,7 +489,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
   const piece = useMemo(() => prepare(light.emission, light.panels), [prepare, light.emission, light.panels])
   const floorArt = useMemo(() => floor(columns, rows, !!surroundings, !!scene.background),
     [floor, columns, rows, surroundings, scene.background])
-  const threats=useMemo(()=>!previewOnly && scene.cast ? [] : publicThreats(drawing),[drawing, previewOnly, scene.cast])
+  const threats=useMemo(()=>scene.cast ? [] : publicThreats(drawing),[drawing, scene.cast])
   const inspectedFlank=threats.find(f=>f.target.id===inspection?.id)
   const size = gmGridSize(columns, rows, hex)
   const followed = scene.camera
@@ -677,7 +677,7 @@ export function PublicMap({ scene, drawing = scene.tokens, zoom, centerRequest }
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
         {native?.({sceneId:scene.sceneId,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
-          guides:{threats,cast:scene.cast && {player:!previewOnly,area:scene.cast.area,cubes:scene.cast.cubes, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
+          guides:{threats,cast:scene.cast && {player:true,area:scene.cast.area,cubes:scene.cast.cubes, marks:scene.tokens.filter(t=>scene.cast!.marks.includes(t.id))},inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
         {!native&&inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
