@@ -19,6 +19,7 @@ import { leagueDate, nextLeagueDawn } from './town-time'
 import packagedDungeons from './dungeon-layouts.json'
 
 export const partySaveKey = 'vagabond-ruinous-league'
+const recoveryKey = partySaveKey + '-recovery'
 export type StudiedBatch = { count: number; expiresAt: number }
 export type PartyHero = { id: number; choices: Decisions; lodgingDay?: number; studied?: StudiedBatch[]; travelShifts?: number; fallen?: true;
   sickness?: GmTimedEffect[]; dungeonDeathDawn?: number; lastBreatherShift?: number }
@@ -89,8 +90,28 @@ function isExpeditionRegeneration(value: unknown, shift: number): value is Exped
 }
 
 export function readPartySave(): PartyRead {
+  return readSlot(partySaveKey)
+}
+
+export function readRecovery() {
+  const snapshot = readSlot(recoveryKey)
+  return snapshot.raw && snapshot.party ? snapshot.party : undefined
+}
+
+// The normal loader validates the serialized form, including pending decisions.
+// A malformed or superseded save must never displace a usable recovery copy.
+export function rememberParty(raw: string) {
+  try {
+    if (localStorage.getItem(recoveryKey) === raw) return
+    const saved = readPartySave()
+    if (saved.raw === raw && saved.party && localStorage.getItem(partySaveKey) === raw)
+      localStorage.setItem(recoveryKey, raw)
+  } catch { /* The main save takes priority on devices with limited space. */ }
+}
+
+function readSlot(key: string): PartyRead {
   let raw: string | null
-  try { raw = localStorage.getItem(partySaveKey) } catch { return { raw: null, error: 'storage' } }
+  try { raw = localStorage.getItem(key) } catch { return { raw: null, error: 'storage' } }
   if (raw === null) return { raw, party: emptyParty() }
   try {
     const saved: unknown = JSON.parse(raw)
@@ -152,8 +173,22 @@ export function saveParty(expected: string | null, party?: PartySave): PartyRead
   try {
     if (localStorage.getItem(partySaveKey) !== expected) return readPartySave()
     const raw = party ? JSON.stringify(party) : null
-    if (raw === null) localStorage.removeItem(partySaveKey)
-    else localStorage.setItem(partySaveKey, raw)
+    if (raw === null) {
+      localStorage.removeItem(recoveryKey)
+      localStorage.removeItem(partySaveKey)
+    } else {
+      try { localStorage.setItem(partySaveKey, raw) } catch (error) {
+        // Only sacrifice a redundant copy, never the sole readable slot.
+        if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError'
+          || !expected || localStorage.getItem(recoveryKey) !== expected || localStorage.getItem(partySaveKey) !== expected) throw error
+        localStorage.removeItem(recoveryKey)
+        try { localStorage.setItem(partySaveKey, raw) } catch (retryError) {
+          rememberParty(expected)
+          throw retryError
+        }
+      }
+    }
+    if (localStorage.getItem(partySaveKey) !== raw) return readPartySave()
     return { raw, party: party ?? emptyParty() }
   } catch {
     return { raw: expected, error: 'storage' }

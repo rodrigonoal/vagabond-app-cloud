@@ -24,7 +24,7 @@ import { usePartyAntitoxin } from './antitoxin'
 import { leaguePoison } from './combat-conditions'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { usePartyRecovery } from './recovery-potions'
-import { eligiblePartyHero, partySaveKey, readPartySave, saveParty } from './party-save'
+import { eligiblePartyHero, partySaveKey, readPartySave, readRecovery, rememberParty, saveParty } from './party-save'
 import type { PartySave } from './party-save'
 import { TownRest } from './TownRest'
 import { advanceTownTime, leagueDate } from './town-time'
@@ -41,16 +41,39 @@ const LeagueDungeon = lazy(() => import('./LeagueDungeon'))
 
 export const leagueSheetPath = routePath('ficha')
 
-export function RuinousLeague({ draft, title, offline }: {
-  draft?: Decisions; title: string; offline?: 'pending' | 'ready' | 'unavailable'
+type LeagueProps = { draft?: Decisions; title: string; offline?: 'pending' | 'ready' | 'unavailable' }
+
+export function RuinousLeague(props: LeagueProps) {
+  const [session, setSession] = useState({ revision: 0, external: false })
+  function reload(external: boolean) {
+    setSession(old => ({ revision: old.revision + 1, external }))
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if ((event.key === partySaveKey || event.key === null) && event.storageArea === localStorage) reload(true)
+    }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [])
+  // Discard all drafts, including open confirmations, when another tab commits.
+  return <LeagueSession key={session.revision} {...props} external={session.external} reload={reload} />
+}
+
+function LeagueSession({ draft, title, offline, external, reload }: LeagueProps & {
+  external: boolean; reload: (external: boolean) => void
 }) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
   const [saved, setSaved] = useState(readPartySave)
   const [removingId, setRemovingId] = useState<number>()
+  const [retry, setRetry] = useState<{ party?: PartySave; attempts: number }>()
+  const [restore, setRestore] = useState(false)
+  const [changedElsewhere, setChangedElsewhere] = useState(external)
+  const recovery = useMemo(() => saved.error === 'invalid' ? readRecovery() : undefined, [saved])
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [writeIssue, setWriteIssue] = useState(false)
+  const [advanceIssue, setAdvanceIssue] = useState(false)
   const [equipmentId, setEquipmentId] = useState<number>()
   const [advancingId, setAdvancingId] = useState<number>()
   const [restOpen, setRestOpen] = useState(false)
@@ -80,19 +103,26 @@ export function RuinousLeague({ draft, title, offline }: {
   }
 
   useEffect(() => {
-    const refresh = (event: StorageEvent) => {
-      if (event.storageArea === localStorage && (event.key === partySaveKey || event.key === null)) setSaved(readPartySave())
-    }
-    window.addEventListener('storage', refresh)
-    return () => window.removeEventListener('storage', refresh)
-  }, [])
+    const raw = saved.raw
+    if (!raw || !saved.party) return
+    const timer = window.setTimeout(() => rememberParty(raw), 0)
+    return () => window.clearTimeout(timer)
+  }, [saved])
 
   const commit = (party?: PartySave) => {
     const result = saveParty(saved.raw, party)
-    const success = party ? result.party === party : result.raw === null && !!result.party
-    setWriteIssue(!success)
-    if (result.error !== 'storage') setSaved(result)
-    return success
+    if (result.error === 'storage') {
+      setRetry(current => ({ party, attempts: (current?.attempts ?? 0) + 1 }))
+      return false
+    }
+    if (party ? result.party !== party : result.raw !== null) {
+      reload(true)
+      return false
+    }
+    setAdvanceIssue(false)
+    setChangedElsewhere(false)
+    setSaved(result)
+    return true
   }
   const addHero = (choices: Decisions) => {
     if (!party) return false
@@ -116,6 +146,9 @@ export function RuinousLeague({ draft, title, offline }: {
   const heroEligibility = t('Use uma ficha completa de nível 1 a 4.', 'Use a completed Level 1–4 character sheet.')
   return <main className="library-page ruinous-league" id="liga-ruinosa" tabIndex={-1}>
     <h1>{title}</h1>
+    {changedElsewhere && <Toast severity="info" onDismiss={() => setChangedElsewhere(false)}>{t(
+      'Outra aba atualizou a partida. Confira a situação antes de continuar.',
+      'Another tab changed the save. Review the current situation before continuing.')}</Toast>}
     {offline && <Toast severity={offline === 'ready' ? 'success' : 'info'}>{offline === 'ready' ? t('Disponível offline.', 'Available offline.')
       : offline === 'pending' ? t('Preparando acesso offline…', 'Preparing offline access…')
         : t('O acesso offline está indisponível neste navegador.', 'Offline access is unavailable in this browser.')}</Toast>}
@@ -128,8 +161,7 @@ export function RuinousLeague({ draft, title, offline }: {
       </li>)}</ul>
     </section>}
     {party && (party.battle || inside && !inside.collapse) && <Suspense fallback={<p role="status">{t('Carregando o mapa…', 'Loading the map…')}</p>}>
-      <LeagueDungeon party={party} commit={commit} writeIssue={writeIssue} />
-      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
+      <LeagueDungeon party={party} commit={commit} />
       <Button className="league-delete" onClick={() => setConfirmDelete(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
         {t('Excluir partida local', 'Delete local save')}
       </Button>
@@ -142,7 +174,6 @@ export function RuinousLeague({ draft, title, offline }: {
         const restored = returnFromCollapse(party)
         if (restored) commit(restored)
       }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
-      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
     </section>}
     {party && !party.battle && !inside && date && party.heroes.length > 0 && <div className="league-location">
       {atTown && <section className="league-town" aria-labelledby="league-town-heading">
@@ -209,11 +240,13 @@ export function RuinousLeague({ draft, title, offline }: {
         <p role="alert">{saved.error === 'invalid' ? t('A partida local está ilegível ou é de outra versão.',
           'The local save is unreadable or uses a different version.') : t('O armazenamento local está indisponível.', 'Local storage is unavailable.')}</p>
         <Button variant="outlined" onClick={() => setSaved(readPartySave())}>{t('Tentar ler novamente', 'Retry loading')}</Button>
+        {recovery && <Button variant="contained" onClick={() => setRestore(true)}>
+          {t('Revisar cópia de recuperação', 'Review recovery copy')}</Button>}
         {saved.raw && <Button component="a" download="liga-ruinosa.json"
           href={'data:application/json;charset=utf-8,' + encodeURIComponent(saved.raw.replace(/[\uD800-\uDFFF]/gu,
             unit => '\\u' + unit.charCodeAt(0).toString(16)))}>{t('Baixar cópia original', 'Download original copy')}</Button>}
       </div>}
-      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva. Confira o armazenamento e tente novamente.',
+      {advanceIssue && <Toast severity="error" onDismiss={() => setAdvanceIssue(false)}>{t('A alteração não foi salva. Confira o armazenamento e tente novamente.',
         'The change was not saved. Check local storage and try again.')}</Toast>}
       {heroes?.length === 0 && <p className="quiet">{t('O grupo está vazio.', 'The party is empty.')}</p>}
       {party && !!heroes?.length && <ul className="league-party" aria-label={t('Heróis do grupo', 'Party Heroes')}>
@@ -302,7 +335,7 @@ export function RuinousLeague({ draft, title, offline }: {
         allowed: advance.available, explanation: t(`Custo do avanço: ${advance.cost} XP. Disponível: ${advance.xp} XP.`,
           `Advancement cost: ${advance.cost} XP. Available: ${advance.xp} XP.`) }} save={(selected) => {
         const updated = advanceLeagueHero(advancingHero.choices, selected)
-        if (updated === advancingHero.choices || !reviseHero(advancingHero.id, updated)) setWriteIssue(true)
+        if (updated === advancingHero.choices || !reviseHero(advancingHero.id, updated)) setAdvanceIssue(true)
         setAdvancingId(undefined)
       }} />}
     {equippedHero && <TownEquipment key={equippedHero.id} state={equippedHero.choices} close={() => setEquipmentId(undefined)}
@@ -311,8 +344,29 @@ export function RuinousLeague({ draft, title, offline }: {
       <Button onClick={() => setConfirmDelete(false)}>{t('Cancelar', 'Cancel')}</Button>
       <Button variant="contained" onClick={() => { if (commit()) setConfirmDelete(false) }}>{t('Excluir partida', 'Delete save')}</Button>
     </>}>
-      <p>{t('Isso exclui o grupo salvo na Liga neste navegador.', 'This deletes the party saved in the League in this browser.')}</p>
-      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('Não foi possível excluir a partida.', 'The save could not be deleted.')}</Toast>}
+      <p>{t('Isso exclui o grupo da Liga e sua cópia de recuperação neste navegador.', 'This deletes the League party and its recovery copy in this browser.')}</p>
     </PlayDialog>
+    {restore && recovery && <PlayDialog title={t('Restaurar a partida?', 'Restore save?')} critical open
+      onClose={() => setRestore(false)} footer={<>
+        <Button onClick={() => setRestore(false)}>{t('Cancelar', 'Cancel')}</Button>
+        <Button variant="contained" onClick={() => { if (commit(recovery)) reload(false) }}>
+          {t('Restaurar cópia', 'Restore copy')}</Button>
+      </>}>
+      <p>{recovery.heroes.map(hero => hero.choices.name).join(' · ')}</p>
+      <p>{t(`Dia ${leagueDate(recovery.elapsedShifts).day} · Jornada ${leagueDate(recovery.elapsedShifts).shift}`,
+        `Day ${leagueDate(recovery.elapsedShifts).day} · Shift ${leagueDate(recovery.elapsedShifts).shift}`)}</p>
+      <p>{t('Esta cópia substituirá a partida ilegível. Cancele para baixar o arquivo original antes.',
+        'This copy will replace the unreadable save. Cancel to download the original file first.')}</p>
+    </PlayDialog>}
+    {retry && <PlayDialog title={t('Alteração não salva', 'Change not saved')} critical open
+      onClose={() => setRetry(undefined)} footer={<>
+        <Button onClick={() => setRetry(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+        <Button variant="contained" onClick={() => { if (commit(retry.party)) reload(false) }}>
+          {t('Tentar salvar novamente', 'Retry saving')}</Button>
+      </>}>
+      {retry.attempts > 1 && <p role="status">{t(`Tentativa ${retry.attempts} sem sucesso.`, `Attempt ${retry.attempts} failed.`)}</p>}
+      <p role="alert">{t('Confira o espaço disponível e o acesso ao armazenamento deste navegador. A tentativa mantém a mesma decisão e os mesmos dados.',
+        'Check available space and browser storage access. Retrying keeps the same decision and dice.')}</p>
+    </PlayDialog>}
   </main>
 }

@@ -11,8 +11,8 @@ const decisions = new WeakSet<PartySave>()
 
 // Load both controllers together. The same GM scene stays mounted across a
 // door, an encounter and its aftermath. Only the local action selection resets.
-export default function LeagueDungeon({ party, commit, writeIssue }: {
-  party: PartySave; commit: (party: PartySave) => boolean; writeIssue: boolean
+export default function LeagueDungeon({ party, commit }: {
+  party: PartySave; commit: (party: PartySave) => boolean
 }) {
   const room = party.exploration?.outside ? undefined : party.exploration
   const battle = party.battle
@@ -33,6 +33,6 @@ export default function LeagueDungeon({ party, commit, writeIssue }: {
         const settled = next && settleExplorationBattle(next, battle)
         if (settled) play(settled)
       }} />
-      : room && <LeagueExploration key={room.current} exploration={room} party={party} save={play} writeIssue={writeIssue} />}
+      : room && <LeagueExploration key={room.current} exploration={room} party={party} save={play} />}
   </LeagueRoom>
 }

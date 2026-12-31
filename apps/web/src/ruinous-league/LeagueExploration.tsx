@@ -1,6 +1,5 @@
 import { leagueRoomLabels } from './room-language'
 import { PartyTransfer } from './PartyTransfer'
-import { Toast } from '../sheet/Toast'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { leagueDoorCanReach } from './doors'
 import Button from '@mui/material/Button'
@@ -40,8 +39,8 @@ import { collapseRisk, PassageList, PassagePreview } from './LeaguePassage'
 import { LeagueKnock } from './LeagueKnock'
 
 
-export default function LeagueExploration({ exploration, party, save, writeIssue }: {
-  exploration: Exploration; party: PartySave; save: (party: PartySave) => boolean; writeIssue: boolean
+export default function LeagueExploration({ exploration, party, save }: {
+  exploration: Exploration; party: PartySave; save: (party: PartySave) => boolean
 }) {
   const t = useT()
   const language = useLanguage()
@@ -383,7 +382,6 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
                 {t('Os participantes têm água para beber.', 'The participants have water to drink.')}</label>
             </> : <p>{t('Nenhum herói pode fazer uma Pausa agora. A Pausa exige uma ração na carga e está disponível uma vez por Jornada.',
               'No Hero can take a Breather now. It requires a carried ration and is available once per Shift.')}</p>}
-          {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
           </PlayDialog>}
         </>}
         {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} history />}
@@ -397,7 +395,6 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
         <p>{t('35/36 · A tentativa gasta 1 Cena e o último segmento. A masmorra desaba e todos os heróis morrem.',
           '35/36 · This attempt costs 1 Scene and the last segment. The dungeon collapses and every Hero dies.')}</p>
         <p>{t('Uma passagem conhecida não avança o relógio.', 'A known crossing does not advance the clock.')}</p>
-        {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
       </PlayDialog>}
   </>
 }

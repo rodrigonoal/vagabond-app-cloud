@@ -3751,6 +3751,73 @@ test('revisa o grupo pronto no telefone sem tocar na ficha original', async ({ b
   }
 })
 
+test('descarta uma confirmação de exclusão quando outra aba altera a partida', async ({ page, context }) => {
+  const key = 'vagabond-ruinous-league'
+  const town = JSON.stringify({ version: 1, heroes: savedCombatFixture().heroes })
+  await page.goto('/liga-ruinosa/index.html')
+  await page.evaluate(([key, town]) => localStorage.setItem(key, town), [key, town])
+  await page.reload()
+  await page.getByRole('button', { name: 'Excluir partida local' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('/liga-ruinosa/index.html')
+  await other.getByRole('button', { name: 'Rumo às ruínas' }).click()
+  await other.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  const updated = await other.evaluate(key => localStorage.getItem(key), key)
+  expect(JSON.parse(updated!).elapsedShifts).toBe(1)
+  await other.close()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText(/Outra aba atualizou/)).toBeVisible()
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(updated)
+})
+
+test('salva a mesma rolagem após falha e recupera a decisão após dano local', async ({ page }) => {
+  const key = 'vagabond-ruinous-league'
+  const town = JSON.stringify({ version: 1, heroes: savedCombatFixture().heroes, road: { random: 21, weather: {} } })
+  await page.goto('/liga-ruinosa/index.html')
+  await page.evaluate(([key, town]) => localStorage.setItem(key, town), [key, town])
+  await page.reload()
+  await page.getByRole('button', { name: 'Rumo às ruínas' }).click()
+  await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  const stored = () => page.evaluate(key => localStorage.getItem(key), key)
+  const prior = await stored()
+  await page.evaluate(key => {
+    const original = Storage.prototype.setItem
+    Storage.prototype.setItem = function (k, raw) {
+      if (k === key) {
+        sessionStorage.setItem('test-rejected', raw)
+        if (!sessionStorage.getItem('test-allow')) throw new DOMException('blocked', 'QuotaExceededError')
+      }
+      original.call(this, k, raw)
+    }
+  }, key)
+  await page.getByRole('button', { name: 'Rolar teste' }).click()
+  const retry = page.getByRole('button', { name: 'Tentar salvar novamente' })
+  await expect(retry).toBeVisible()
+  const proposed = await page.evaluate(() => sessionStorage.getItem('test-rejected'))
+  expect(await stored()).toBe(prior)
+  await retry.click()
+  await expect(page.getByText('Tentativa 2 sem sucesso.')).toBeVisible()
+  await page.evaluate(() => sessionStorage.setItem('test-allow', '1'))
+  await retry.click()
+  await expect(page.getByText('Falha', { exact: true })).toBeVisible()
+  expect(await stored()).toBe(proposed)
+  await expect.poll(() => page.evaluate(key => localStorage.getItem(key + '-recovery'), key)).toBe(proposed)
+  await page.evaluate(key => localStorage.setItem(key, '{bad'), key)
+  await page.reload()
+  await page.getByRole('button', { name: 'Revisar cópia de recuperação' }).click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  expect(await stored()).toBe('{bad')
+  await page.getByRole('button', { name: 'Revisar cópia de recuperação' }).click()
+  await page.getByRole('button', { name: 'Restaurar cópia' }).click()
+  await expect(page.getByText('Falha', { exact: true })).toBeVisible()
+  expect(JSON.parse((await stored())!).road).toEqual(JSON.parse(proposed!).road)
+  await page.getByRole('button', { name: 'Excluir partida local' }).click()
+  await page.getByRole('button', { name: 'Excluir partida', exact: true }).click()
+  expect(await stored()).toBeNull()
+  expect(await page.evaluate(key => localStorage.getItem(key + '-recovery'), key)).toBeNull()
+})
+
 test('preserva uma partida local ao detectar um estado de combate inválido', async ({ page }) => {
   const save = savedCombatFixture()
   await page.addInitScript((initial) => localStorage.setItem('vagabond-ruinous-league', initial),
