@@ -1,5 +1,7 @@
 import { Toast } from '../sheet/Toast'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import Button from '@mui/material/Button'
+import { changeLeagueHand } from './hero-hands'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { money } from '@vagabond/domain/choices'
@@ -22,6 +24,9 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
   const language = useLanguage()
   const [preferredCost, setPreferredCost] = useState<'action' | 'move'>('move')
   const [failed, setFailed] = useState(false)
+  const [draft, setDraft] = useState<{ hand: Hand; item: string }>()
+  const origin = useRef<HTMLSelectElement | null>(null)
+  const [receipt, setReceipt] = useState<string>()
   const cost = !combat || combat[preferredCost] ? preferredCost : preferredCost === 'move' ? 'action' : 'move'
   const editable = !!change && (!combat || combat[cost])
   const { choices } = member
@@ -43,12 +48,42 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
   ]
   const handName = (hand: Hand) => hand === 'left' ? t('Mão esquerda', 'Left hand') : t('Mão direita', 'Right hand')
   const hands = (count: number) => count === 2 ? t('Duas mãos', 'Two hands') : t('Uma mão', 'One hand')
-  return <PlayDialog title={hero.name} open onClose={close}>
+  const proposed = editable && draft && changeLeagueHand(member, draft.hand, draft.item)
+  const gear = proposed && deriveCharacter(proposed.choices).gear
+  const projected = gear && handLoadout(proposed.choices, gear)
+  const price = !combat ? t('Sem custo', 'Free') : cost === 'action' ? t('1 Ação', '1 Action')
+    : hero.conditions.includes('dazed') ? t('Movimento e Ação', 'Move and Action') : t('Movimento', 'Move')
+  const label = (item: typeof loadout.left) => item ? displayName(language, item.line.item)
+    + (item.kind === 'weapon' && item.line.carried > 1 ? ' #' + item.copy : '') : t('Mão livre', 'Free hand')
+  const apply = () => {
+    if (!draft || !proposed) return
+    if (!change?.(draft.hand, draft.item, cost)) { setFailed(true); return }
+    setDraft(undefined)
+    setFailed(false)
+    origin.current?.focus()
+    setReceipt(t('Troca concluída', 'Equipment changed') + ' · ' + price)
+  }
+  return <PlayDialog title={hero.name} open onClose={close} className="league-hero-sheet"
+    footer={draft && <div className="league-swap">
+      {projected && gear ? <div role="status">
+        {handIds.map(hand => loadout[hand]?.id !== projected[hand]?.id && <p key={hand}>
+          <b>{handName(hand)}</b> · {label(loadout[hand])} → {label(projected[hand])}
+          {projected[hand] && ' · ' + hands(projected[hand].hands)}
+        </p>)}
+        <p>{t('Carga', 'Load')} · {sheet.gear.occupied} → {gear.occupied}/{gear.capacity}</p>
+      </div> : <p role="alert">{t('Troca indisponível. Confira as mãos e o espaço na carga.',
+        'Cannot swap. Check your hands and carrying capacity.')}</p>}
+      <div className="league-party-actions">
+        <Button variant="contained" disabled={!proposed} onClick={apply}>{t('Trocar', 'Swap')} · {price}</Button>
+        <Button onClick={() => { setDraft(undefined); setFailed(false); origin.current?.focus() }}>{t('Cancelar', 'Cancel')}</Button>
+      </div>
+    </div>}>
     <p>{[sheet.ancestry && displayName(language, sheet.ancestry), sheet.heroClass && displayName(language, sheet.heroClass),
       t(`Nível ${sheet.level}`, `Level ${sheet.level}`)].filter(Boolean).join(' · ')}</p>
     <dl className="reference-facts">{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {!!hero.conditions.length && <p>{hero.conditions.map((id) => statusRules[id]?.[language].name ?? id).join(' · ')}</p>}
     <h3>{t('Equipamento em mãos', 'Held equipment')}</h3>
+    {receipt && <p role="status" className="league-receipt">{receipt}</p>}
     {combat && editable && <label className="field">{t('Custo da troca', 'Swap cost')}
       <select value={cost} onChange={(event) => setPreferredCost(event.target.value === 'action' ? 'action' : 'move')}>
         <option value="move" disabled={!combat.move}>{t('Abrir mão do Movimento', 'Skip Move')}</option>
@@ -60,10 +95,18 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
     {handIds.map((hand) => {
       const current = loadout[hand]
       const options = handChoices(sheet.gear, loadout, hand)
-      if (current && !options.some(({ id }) => id === current.id)) options.unshift(current)
+      const shown = projected ? projected[hand] : current
+      for (const choice of [current, shown]) {
+        if (choice && !options.some(({ id }) => id === choice.id)) options.unshift(choice)
+      }
       return <label className="field" key={hand}>{handName(hand)}
-        <select value={current?.id ?? ''} disabled={!editable} onChange={(event) =>
-          setFailed(!change?.(hand, event.target.value, cost))}>
+        <select value={draft?.hand === hand ? draft.item : shown?.id ?? ''} disabled={!editable} onChange={(event) => {
+          origin.current = event.currentTarget
+          const item = event.target.value
+          setReceipt(undefined)
+          setFailed(false)
+          setDraft(item === (current?.id ?? '') ? undefined : { hand, item })
+        }}>
           <option value="">{t('Mão livre', 'Free hand')}</option>
           {options.map((option) => <option key={option.id} value={option.id}>
             {displayName(language, option.line.item)}{option.line.metal && ` · ${displayName(language, option.line.metal)}`} · {hands(option.hands)}
@@ -73,7 +116,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
       </label>
     })}
     {failed && <Toast severity="error">{t('A troca de equipamento não foi concluída.', 'The equipment swap could not be completed.')}</Toast>}
-    <LeagueEnchantment state={choices} sheet={sheet} mode={combat ? 'combat' : conclusion ? 'conclusion' : 'ruins'} read={read} />
+    {!draft && <LeagueEnchantment state={choices} sheet={sheet} mode={combat ? 'combat' : conclusion ? 'conclusion' : 'ruins'} read={read} />}
     <h3>{t('Resistências', 'Saves')}</h3>
     <dl className="reference-facts">{saves.map(([label, value]) => <div key={label ?? ''}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
     <details><summary>{t('Perícias', 'Skills')}</summary>

@@ -502,3 +502,20 @@
 .league-impact-result { border-color: var(--league-brass); }
 .league-impact-result p { margin: 0; font-weight: 650; }
 .league-impact-result [role=status] > div + div { margin-block-start: .4rem; }
+
+.league-hero-sheet .field select {
+  color: var(--ink);
+  background: var(--input);
+  font: inherit;
+  font-weight: normal;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: .5rem;
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+}
+.league-hero-sheet .field { margin-block: .4rem; }
+.league-hero-sheet .league-swap { width: 100%; padding-inline: .5rem; overflow-wrap: anywhere; }
+.league-swap p { font-size: .9rem; margin: .2rem 0; }
+.league-swap .league-party-actions { margin-top: .5rem; }
+.league-swap button { min-height: 44px; }
