@@ -429,7 +429,8 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
     {exchange.roll && <DiceResults result={exchange.roll} />}
     {check && result && <strong role="status">{edgedTotal(result.dice[0], result.edge, 0) >= check.difficulty
       ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</strong>}
-    {!check && !choices.length && draft.outcome && <p role="status">
+    {rustItem && <p role="status">{t('Contato direto. O item quebra se sair 1 no d6.', 'Direct contact. The item breaks on a 1 on the d6.')}</p>}
+    {!rustItem && !check && !choices.length && draft.outcome && <p role="status">
       {draft.outcome === 'fail' ? t('Falha', 'Failure') : t('Sucesso', 'Success')}
       {draft.roll !== undefined && <> · {draft.roll}{!!draft.modifier && (draft.modifier > 0 ? ' +' : ' −')}{!!draft.modifier && Math.abs(draft.modifier)} / {draft.difficulty}</>}
     </p>}
@@ -529,7 +530,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [selectedTarget, setTarget] = useState<number>()
   const [selectedSurface, setSurface] = useState<number>()
   const [selectedDoor, setDoor] = useState<number>()
-  const [weaponId, setWeapon] = useState('')
+  const [preferredWeapons, setPreferredWeapons] = useState<Record<number, string>>({})
   const [skillId, setSkill] = useState('')
   const [sourceChoice, setSource] = useState<{ key: string; value: AttackRequest['source'] }>()
   const [markOnAttack, setMarkOnAttack] = useState(false)
@@ -546,7 +547,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     setTarget(undefined)
     setSurface(undefined)
     setDoor(undefined)
-    setWeapon('')
     setSkill('')
     setMarkOnAttack(false)
     setRageOnAttack(false)
@@ -639,13 +639,20 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const needsFreeHand = !second && hands?.left && hands.right && sheet?.gear.lines.some(line =>
     line.carried && line.item.weapon?.properties.includes('thrown') &&
     !sheet.gear.equipped.some(item => item.line === line))
-  const selectedWeapon = attacks.find(({ id }) => id === weaponId) ?? attacks.find(({ attack }) => attack.mechanics.ammunition) ?? attacks[0]
+  const setWeapon = (id: string) => {
+    if (hero) setPreferredWeapons(previous => ({ ...previous, [hero.id]: id }))
+  }
+  const selectedWeapon = attacks.find(({ id }) => hero && id === preferredWeapons[hero.id])
+    ?? attacks.find(({ attack }) => attack.mechanics.ammunition)
+    ?? attacks.find(option => !option.thrown && sheet?.gear.equipped.some(({ line, copy }) => option.id === `${line.key}-${copy}`))
+    ?? attacks[0]
   const weapon = selectedWeapon?.attack
   const ammo = weapon?.mechanics.ammunition
   const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
   const sourceKey = `${hero?.id}:${selectedWeapon?.id}`
   const source = sourceChoice?.key === sourceKey ? sourceChoice.value
-    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weapon?.id.startsWith('dagger-') ? 'pierce' as const : 'blunt' as const
+    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weapon?.id.startsWith('dagger-') ? 'pierce' as const
+      : weapon?.id.startsWith('battleaxe-') ? 'slash' as const : 'blunt' as const
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
   const targets = battle.encounter.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
@@ -654,7 +661,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const terrain = leagueCombatTerrain(battle.encounter)
   const marker = hero && linkedToken(battle.encounter, { type: 'hero', id: hero.id })
   const target = targets.find(({ id }) => id === selectedTarget)
-    ?? (marker && weapon && (ammo || selectedWeapon?.thrown) ? targets.find(({ id }) => {
+    ?? (marker && weapon ? targets.find(({ id }) => {
       const token = linkedToken(map, { type: 'creature', id })
       return token && !leagueShotBlock(terrain, marker, token, selectedWeapon?.thrown ? null : weapon.rangeFeet)
     }) : undefined) ?? targets[0]
@@ -731,7 +738,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     other.id !== target?.id && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id,
       request: { ...request, target: other.id, door: undefined, ice: undefined, web: undefined } }))
   const firingPosition = heroTurn && hero && marker && request && target && !attackDoor && !attackSurface && shotBlock
-    && (ammo && supply || request.thrown) && (!battle.encounter.acted?.heroIds.includes(hero.id) || second || carriedAction)
+    && (!ammo || supply || request.thrown) && (!battle.encounter.acted?.heroIds.includes(hero.id) || second || carriedAction)
     && [...moves].sort((a, b) => a.cost - b.cost).find(({ x, y }) => {
       if (!destination || leagueShotBlock(terrain, { ...marker, x, y }, destination, request.thrown ? null : weapon!.rangeFeet)) return false
       const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, point: { x, y }, mode })
@@ -828,7 +835,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         }} />
     </header>
 
-      <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={mapHeroes} outdoors={!inRoom}
+      <LeagueMap hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} heroes={mapHeroes} outdoors={!inRoom}
         selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
         movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
@@ -1022,6 +1029,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             </select></label>
           </div>}
           <FlankNote names={allies.map(p=>heroes.find(h=>h.id===p.heroId)?.name||p.name||'#'+p.id)}/>
+          {held !== 'move' && !selectedWeapon?.thrown && marker && destination && weapon?.rangeFeet != null && <small className="quiet">
+            {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)} · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}
+          </small>}
           {held !== 'move' && (supply || reason) && <p className="quiet" role="status" id="league-attack-status">
             {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
           </p>}
@@ -1030,7 +1040,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           }}>{t('Equipar', 'Equip')} {displayName(language, spare.line.item)} · {t('abrir mão do Movimento', 'skip Move')}</Button>}
           {firingPosition && target && <Button onClick={() => {
             if (submit({ kind: 'move', hero: hero.id, point: { x: firingPosition.x, y: firingPosition.y }, mode })) setTarget(target.id)
-          }}>{t('Mover para mirar', 'Move to aim at')} #{target.id} · {gmFormatMovement(firingPosition.cost, english)}</Button>}
+          }}>{ammo || request?.thrown ? t('Mover para mirar', 'Move to aim at') : t('Aproximar de', 'Approach')} #{target.id} · {gmFormatMovement(firingPosition.cost, english)}</Button>}
           {reachable && <Button onClick={() => { setSurface(undefined); setDoor(undefined); setTarget(reachable.id) }}>
             {t('Mirar', 'Aim at')} #{reachable.id} · {reachable.name}
           </Button>}
@@ -1117,7 +1127,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </div>}
         {[...battle.lastDefense?.corrosion ?? [], ...battle.lastAttack?.corrosion ?? []].map((roll, index) => {
           const item = itemById.get(roll.item)
-          return item && <p key={`${roll.item}-${index}`} className="quiet" role="status">{displayName(language, item)}
+          return item && <p key={`${roll.item}-${index}`} className="quiet" role="status">
+            {index < (battle.lastDefense?.corrosion?.length ?? 0) ? t('Na defesa', 'Defending') : t('Ao atacar', 'Attacking')}
+            {' · '}{displayName(language, item)}
             {roll.broken ? t(' quebrou por corrosão', ' broke from corrosion') : t(' resistiu à corrosão', ' resisted corrosion')}
             {t(` · ${roll.face} no d6`, ` · ${roll.face} on the d6`)}</p>
         })}

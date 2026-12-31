@@ -6,7 +6,8 @@ export type Appearance = {
   turn?: boolean
   form?: string
   noTransition?: true
-  entering?: boolean
+  // 'arrival' also permits a reveal on a committed room change.
+  entering?: boolean | 'arrival'
   burning?: boolean
   frostburn?: boolean
   warded?: boolean

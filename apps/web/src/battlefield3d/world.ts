@@ -46,7 +46,7 @@ export class World3D {
   private scene?: BattlefieldScene
   private changes = new Map<number, { from: Appearance; start: number; ready: boolean; swapped: boolean; span: number }>()
   private falling = new Map<number, { look: Appearance; waitForEvent: number }>()
-  private entrances = new Map<number, { queued: number; start?: number; span: number }>()
+  private entrances = new Map<number, { queued: number; start?: number; span: number; arrival: boolean }>()
   private scenery: Plate[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -208,7 +208,7 @@ export class World3D {
       this.atmosphere.reset()
       this.movement = new Movement()
     }
-    if (previous && !replaced && previous.appearances !== scene.appearances) {
+    if (previous && previous.appearances !== scene.appearances) {
       for (const id of this.entrances.keys()) {
         const look = scene.appearances.get(id)
         if (!look?.sprite || look.remains || look.noTransition || look.health === 0) this.entrances.delete(id)
@@ -220,11 +220,12 @@ export class World3D {
       for (const id of this.falling.keys()) if (!scene.appearances.get(id)?.remains) this.falling.delete(id)
       if (options.motion && !this.reduced.matches && options.quality !== 'off' && !document.hidden) {
         for (const [id, look] of scene.appearances) {
-          const prior = previous.appearances.get(id)
+          if (replaced && look.entering !== 'arrival') continue
+          const prior = replaced ? undefined : previous.appearances.get(id)
           if (!prior && look.entering && this.entrances.size < 12) {
             const token = scene.placement.positioned.find(t => t.id === id)
             const span = Math.min(2, token?.width ?? 1, token?.height ?? 1)
-            this.entrances.set(id, { queued: performance.now(), span })
+            this.entrances.set(id, { queued: performance.now(), span, arrival: look.entering === 'arrival' })
           }
           if (prior?.sprite && look.sprite && look.health !== 0 && !look.noTransition && !prior.noTransition && prior.form !== look.form) {
             const pending = this.changes.get(id)
@@ -446,8 +447,11 @@ export class World3D {
       const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
       for (const [id, entrance] of this.entrances) {
         const sprite = this.composition.pieces.actor(id)
+        // A new room can take longer to upload than the entire puff. Its
+        // clock starts on the first frame showing the new actor.
+        if (entrance.arrival && !entrance.start && this.built !== this.revision) continue
         if (!motion || document.hidden || options.quality === 'off' ||
-          now - (entrance.start ?? entrance.queued) >= 460) {
+          (entrance.arrival && !entrance.start ? !sprite?.visible : now - (entrance.start ?? entrance.queued) >= 460)) {
           this.entrances.delete(id)
           continue
         }

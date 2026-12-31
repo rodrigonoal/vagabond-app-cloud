@@ -2,6 +2,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { coin, type Decisions } from '@vagabond/domain/choices'
 import { outsideInventory } from '@vagabond/domain/gear'
 import { planInventoryChange, planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
+import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { explorationActorAt } from './exploration-access'
 import { eligiblePartyHero, type PartySave } from './party-save'
 
@@ -24,6 +25,12 @@ export function shareableItems(state: Decisions) {
   })
 }
 
+export const denominations = new Map([['coin:gold', coin.gold], ['coin:silver', coin.silver], ['coin:copper', 1]])
+
+export function wallet(choices: Decisions) {
+  return currentResources(deriveCharacter(choices), choices.tracking).currency
+}
+
 export function planPartyTransfer(party: PartySave, sender: number, recipient: number, key: string, count: number) {
   const source = party.heroes.find(({ id }) => id === sender)
   const target = party.heroes.find(({ id }) => id === recipient)
@@ -34,6 +41,20 @@ export function planPartyTransfer(party: PartySave, sender: number, recipient: n
     if (room.knock || room.tracking || room.pickpocket) return
     const marker = room.rooms.find(({ id }) => id === room.current)?.tokens.find(({ heroId }) => heroId === recipient)
     if (!marker || !explorationActorAt(party, marker.id, sender)) return { error: 'distance' as const }
+  }
+  const unit = denominations.get(key)
+  if (unit) {
+    const amount = unit * count
+    const balances = [wallet(source.choices), wallet(target.choices)]
+    const remaining = balances[0] - amount
+    const received = balances[1] + amount
+    if (remaining < 0 || !Number.isSafeInteger(received)) return { error: 'funds' as const }
+    const heroes = party.heroes.map(hero => {
+      if (hero !== source && hero !== target) return hero
+      const currency = hero === source ? remaining : received
+      return { ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, currency } } }
+    })
+    return { party: { ...party, heroes }, balances: [remaining, received] }
   }
   const offer = shareableItems(source.choices).find(({ line }) => line.key === key)
   if (!offer || count > offer.available) return

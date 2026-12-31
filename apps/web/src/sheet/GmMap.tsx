@@ -138,7 +138,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
   turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, publicTurn, castPreview, onCastPoint, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetingTools, targetMarker, targetMarkers,
   highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
-  previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
+  previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: string; live?: boolean; hunterMarks?: Record<number, number> }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
   enemyHealthBars?: boolean
   previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
@@ -411,6 +411,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [encounter, heroes, mapProfiles, npcPortraits])
   const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(grid, attachments, encounter.tokens,
     id => tokenName(markerById.get(id)!))
+  const liveReveal = previewProjection?.live
+  const hunterMarks = previewProjection?.hunterMarks
   const appearances = useMemo(() => {
     const map = new Map<number, Appearance>()
 
@@ -437,8 +439,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         (!previewOnly || token.publication?.visible!==false && !concealedCells?.some(cell=>cell.x===token.x && cell.y===token.y))
       if (sprite || remains) map.set(token.id, { sprite, remains, form: formOf(sprite), health: hero?.hp ?? enemy?.hp,
         turn:publicTurn === token.id,
+        entering: liveReveal && visibleState && sprite && enemy && enemy.hp > 0 ? 'arrival' : undefined,
         burning:visibleState && states.includes('burning'),
-        marked:visibleState && !previewOnly && !!enemy && encounter.tokens.some(owner => owner.markedEnemy === enemy.id && !!owner.heroId && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
+        marked:visibleState && !!enemy && encounter.tokens.some(owner => !!owner.heroId &&
+          (previewOnly ? hunterMarks?.[owner.heroId] : owner.markedEnemy) === enemy.id && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
         hexed:visibleState && !previewOnly && hexed.has(token.id),
         frostburn:visibleState && participant?.effects?.some(effect=>effect.frostburn),
         warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
@@ -454,7 +458,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         facing: held || gripFacing.has(token.id) ? mirrored ? 'east' : 'west' : hex ? undefined : gmTokenFacing(token) })
     }
     return map
-  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters])
+  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters,liveReveal,hunterMarks])
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   function linked({ heroId, enemyId }: MarkerDraft) {
     return heroId === undefined ? enemyId === undefined ? undefined : enemiesById.get(enemyId) : heroesById.get(heroId)
@@ -1678,7 +1682,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const toolHint = sizedParticipants && !previewOnly && !lightTool && (tool !== 'move' || inspectMode)
   const placingOnPhone = compact && !previewOnly && (placement || moving)
   const clearPlacement = () => { cancelPlacement(); setMovingArea(undefined); clearOverlay(); setMessage('') }
-  const help = <p className="gm-map-help" id={helpId} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{lightTool ? '' : (inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
+  const help = <p className="gm-map-help" id={helpId} aria-live={previewProjection ? 'polite' : undefined} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{previewProjection?.hint && tool !== 'pan' ? previewProjection.hint : lightTool ? '' : (inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
       : targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
       : moving ? t(`Escolha o destino de ${moving.name}.`, `Choose a destination for ${moving.name}.`)
       : placement ? hex ? t(`Escolha o hex de ${placement}.`, `Choose a hex for ${placement}.`) : t(`Escolha o quadrado de ${placement}.`, `Choose a square for ${placement}.`)
@@ -1883,6 +1887,27 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         event.preventDefault()
         event.stopPropagation()
         cancelAim()
+      }}
+      onClickCapture={event => {
+        // League previews do not enable GM drag and selection. They still need
+        // the same painted-pixel pick, including in the space above row zero.
+        const board = grid.current
+        if (!board || !previewProjection || !onPreviewCell || tool === 'pan' || !event.detail ||
+            !(event.target instanceof Element) || !event.currentTarget.contains(event.target) ||
+            event.target.closest('.gm-map-conditions') || board.querySelector('[data-context=lost]')) return
+        const hit = pickFigure(board, event.clientX, event.clientY)
+        let token = hit && markerById.get(Number(hit.dataset.token))
+        const point = pointAt(event)
+        if (!token && diorama && point.y < 0 && point.y >= 1 - 1.6 / pitch) {
+          // A north door's face continues up into the non-playable gutter.
+          token = encounter.tokens.find(t => t.door && t.y === 0 && t.x <= point.x && point.x < t.x + (t.width ?? 1))
+        }
+        if (!token || token.publication?.visible === false) return
+        const cell = gmCellAt(point, hex)
+        const target = gmFootprintHasCell(token, cell, hex) ? cell : gmFootprintCells(token, hex)[0]
+        if (concealedCells?.some(p => p.x === target.x && p.y === target.y)) return
+        event.stopPropagation()
+        inspectPoint(target, token)
       }}
       onPointerDown={beginPan} onPointerMove={updatePan} onLostPointerCapture={finishPan}>
       <div className="gm-grid" ref={grid} onPointerLeave={()=>setHoverMove(undefined)} data-light-level={lighting?.level} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}

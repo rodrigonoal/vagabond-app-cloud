@@ -4,7 +4,6 @@ import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import { Compass, Footprints } from 'lucide-react'
-import { deriveCharacter } from '@vagabond/domain/character'
 import { formatTravelDistance } from '@vagabond/domain/distance'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
@@ -14,7 +13,7 @@ import { ruinsDistance } from './party-save'
 import type { PartySave } from './party-save'
 import { addStudiedDie, advanceTownTime, leagueDate } from './town-time'
 import { TownRest } from './TownRest'
-import { canForage, paceMultiplier, roadResult, startRoadComplication, startRoadForaging } from './road-rules'
+import { canForage, paceMultiplier, roadCheckData, roadResult, startRoadComplication, startRoadForaging } from './road-rules'
 import type { RoadPace } from './road-state'
 import { RoadResolution } from './RoadResolution'
 import { DiceResults } from '../sheet/DiceResults'
@@ -46,12 +45,13 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
   const heading = atTown ? t('Rota até as ruínas', 'Road to the ruins')
     : atRuins ? t('Exterior das ruínas', 'Ruins exterior') : t('Na estrada', 'On the road')
   const travelers = party.heroes.filter(({ dungeonDeathDawn }) => dungeonDeathDawn === undefined).map((hero) => {
-    const sheet = deriveCharacter(hero.choices)
+    const { sheet, difficulty, favor, hinder } = roadCheckData(hero, 'survival')
+    const edge = Number(favor) - Number(hinder || !!weather?.fog)
     const tracking = hero.choices.tracking
     const speed = sheet.travel ?? 0
     const able = speed > 0 && (currentResources(sheet, tracking).hp ?? 0) > 0
       && !sheetConditionEffects(sheet, tracking).active.has('incapacitated')
-    return { hero, able, speed, scout: sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
+    return { hero, able, speed, difficulty, edge, scout: sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
   })
   const navigators = travelers.filter(({ able }) => able)
   const navigator = navigators.find(({ hero }) => hero.id === navigatorId) ?? navigators[0]
@@ -60,6 +60,7 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
   const destination = navigator && direction ? Math.min(ruinsDistance, Math.max(0,
     here + direction * navigator.speed * paceMultiplier[pace] * (weather?.storm ? .5 : 1))) : here
   const distance = Math.abs(destination - here)
+  const remaining = direction === 1 ? ruinsDistance - destination : destination
   const end = leagueDate(party.elapsedShifts + 1)
   const date = leagueDate(party.elapsedShifts)
   const foragers = travelers.filter(({ hero }) => canForage(hero, direction ? pace : undefined))
@@ -143,8 +144,10 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
     </>}>
       <ChoiceField label={t('Navegador', 'Navigator')}>
         <Selection value={navigator ? String(navigator.hero.id) : ''} onChange={(value) => setNavigator(Number(value))}>
-          {navigators.map(({ hero, speed, name }) => <ChoiceOption key={hero.id} value={String(hero.id)}>
-            {name} · {formatTravelDistance(speed, english)} / {t('Jornada', 'Shift')}
+          {navigators.map(({ hero, speed, name, scout, difficulty, edge }) => <ChoiceOption key={hero.id} value={String(hero.id)}>
+            {name} · {formatTravelDistance(speed, english)} / {t('Jornada', 'Shift')} · {scout
+              ? t('Não se perde', 'Cannot get lost')
+              : t('Sobrevivência ', 'Survival ') + (difficulty ?? '—') + (edge > 0 ? t(' com Favor', ' Favored') : edge < 0 ? t(' com Desvantagem', ' Hindered') : '')}
           </ChoiceOption>)}
         </Selection>
       </ChoiceField>
@@ -155,9 +158,14 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
           <ChoiceOption value="fast">{t('Rápido · dobro da distância', 'Fast · double distance')}</ChoiceOption>
         </Selection>
       </ChoiceField>
+      <p className="quiet">{pace === 'normal' ? t('Complicações em d66. O ritmo lento permite coletar.', 'Roll d66 for complications. Slow travel allows foraging.')
+        : pace === 'fast' ? t('Mais risco de complicações. Descarte o maior de 3d6.', 'Higher risk of complications. Discard the highest of 3d6.')
+          : t('Menos risco de complicações. Descarte o menor de 3d6.', 'Lower risk of complications. Discard the lowest of 3d6.')}</p>
       {foragerChoices}
       <p>{t(`Percurso: ${formatTravelDistance(distance, english)}. Término no dia ${end.day}, Jornada ${end.shift}.`,
-        `Travel: ${formatTravelDistance(distance, english)}. Ends on Day ${end.day}, Shift ${end.shift}.`)}</p>
+        `Travel: ${formatTravelDistance(distance, english)}. Ends on Day ${end.day}, Shift ${end.shift}.`)}{' '}
+        {remaining ? t('Ainda faltam ', 'Remaining distance · ') + formatTravelDistance(remaining, english)
+          : direction === 1 ? t('Chegada ao exterior das ruínas.', 'Arrive outside the ruins.') : t('Chegada a Llerirell.', 'Arrive in Llerirell.')}</p>
       {!!fatigued.length && <p className="warning">{t(`1 Fadiga para ${fatigued.join(', ')}. Com Fadiga 5, os PV ficam em 0.`,
         `1 Fatigue for ${fatigued.join(', ')}. At Fatigue 5, HP drops to 0.`)}</p>}
       {travelers.some(({ hero }) => hero.sickness && !hero.fallen) && <p className="warning">

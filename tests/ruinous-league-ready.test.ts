@@ -16,7 +16,7 @@ test('all starter builds survive the creator codec with paid gear and no advance
   }
 })
 
-import { planPartyTransfer } from '../apps/web/src/ruinous-league/party-transfer'
+import { planPartyTransfer, wallet } from '../apps/web/src/ruinous-league/party-transfer'
 import type { PartySave } from '../apps/web/src/ruinous-league/party-save'
 
 function team(): PartySave {
@@ -47,4 +47,17 @@ test('partial stacks retain their counts and do not leave a fallen hero or overf
   expect(planPartyTransfer(party, 1, 2, 'bedroll', 1)?.error).toBe('capacity')
   party.heroes[0].fallen = true
   expect(planPartyTransfer(party, 1, 2, 'rations', 1)).toBeUndefined()
+})
+
+test('Bento can give Lia enough silver for a potion without creating currency or treasure credit', () => {
+  const party = team()
+  const plan = planPartyTransfer(party, 1, 4, 'coin:silver', 35)
+  expect(plan?.balances).toEqual([13000, 25000])
+  const after = plan!.party!
+  expect(wallet(after.heroes[0].choices)).toBe(13000)
+  expect(wallet(after.heroes[3].choices)).toBe(25000)
+  expect(wallet(party.heroes[0].choices)).toBe(16500)
+  expect(after.expedition).toBeUndefined()
+  expect(planPartyTransfer(after, 1, 4, 'coin:gold', 2)?.error).toBe('funds')
+  expect(planPartyTransfer(after, 4, 1, 'coin:copper', -1)).toBeUndefined()
 })

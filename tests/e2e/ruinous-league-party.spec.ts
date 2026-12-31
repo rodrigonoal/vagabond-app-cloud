@@ -69,6 +69,28 @@ function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
   return { version: 1, heroes: [hero], elapsedShifts: 2, distanceFromTown: 8, battle }
 }
 
+test('seleciona a face sobre a célula livre sem gastar movimento na Liga', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 720 })
+  const save = savedCombatFixture()
+  save.heroes.push({ id: 2, choices: { ...advancedPlayClass('barbarian', 1), name: 'Bento' } })
+  const encounter = save.battle.encounter
+  encounter.heroIds = [1, 2]
+  encounter.tokens.push({ id: 5, heroId: 2, x: 2, y: 3, name: 'Bento', kind: 'hero', color: 'green', symbol: 'initials' })
+  save.battle = beginLeagueBattle(encounter, save.heroes, 21)!
+  await page.addInitScript(raw => localStorage.setItem('vagabond-ruinous-league', raw), JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  const board = page.locator('.gm-grid')
+  await expect(board.locator('canvas[data-battlefield=ready]')).toBeVisible({ timeout: 30000 })
+  const actor = board.locator('.gm-marker[data-token="5"]')
+  const selected = page.getByRole('combobox', { name: 'Herói', exact: true })
+  await expect(selected).toHaveValue('1')
+  const box = (await actor.boundingBox())!
+  const before = await page.evaluate(() => localStorage.getItem('vagabond-ruinous-league'))
+  await page.mouse.click(box.x + box.width / 2, box.y - box.height * .22)
+  await expect(selected).toHaveValue('2')
+  expect(await page.evaluate(() => localStorage.getItem('vagabond-ruinous-league'))).toBe(before)
+})
+
 test('resolve a Resistência em uma confirmação e recupera a batalha antiga sem mapa salvo', async ({ page }) => {
   const save = savedCombatFixture()
   save.heroes[0].choices.tracking = { ...save.heroes[0].choices.tracking, luck: 0, hp: 1 }

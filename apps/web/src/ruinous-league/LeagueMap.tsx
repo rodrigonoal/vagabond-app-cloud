@@ -23,7 +23,7 @@ type Props = Pick<
   | 'highlights'
   | 'concealedCells'
   | 'onPreviewCell'
-> & { outdoors: boolean; merchants?: ExplorationMerchant[] }
+> & { outdoors: boolean; hunterMarks?: Record<number, number>; merchants?: ExplorationMerchant[] }
 const noop = () => {}
 const saveMap = () => false
 const key = 'vagabond-league-view'
@@ -43,7 +43,7 @@ function boardId({ outdoors, encounter }: Props) {
   return `league-${outdoors ? 'road' : 'room'}-${encounter.id}`
 }
 
-export default function LeagueRoom({ children, combat }: { children: ReactNode; combat: boolean }) {
+export default function LeagueRoom({ children, combat, live }: { children: ReactNode; combat: boolean; live: boolean }) {
   const t = useT()
   const [board, setBoard] = useState<Props>()
   const stage = useRef<HTMLElement>(null)
@@ -63,7 +63,7 @@ export default function LeagueRoom({ children, combat }: { children: ReactNode; 
   return <section ref={stage} className="league-combat league-room" data-waiting={loading || undefined} aria-labelledby={combat ? 'league-combat-heading' : 'league-exploration-heading'}>
     <div className="league-combat-layout">
       <PublishBoard.Provider value={setBoard}>{children}</PublishBoard.Provider>
-      {board && <RoomBoard {...board} />}
+      {board && <RoomBoard {...board} live={live} />}
       {loading && <span className="league-room-loading" role="status">{t('Entrando na área…', 'Entering the area…')}</span>}
     </div>
   </section>
@@ -75,10 +75,12 @@ export function LeagueMap(props: Props) {
   return null
 }
 
-function RoomBoard({ encounter, heroes, outdoors, merchants, ...play }: Props) {
+function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, ...play }: Props & { live: boolean }) {
   const t = useT(),
     en = useLanguage() === 'en'
   const [diorama, setDiorama] = useState(readView)
+  const [inspection, setInspection] = useState<{ board: Props['encounter']; text: string }>()
+  const hint = inspection?.board === encounter ? inspection.text : undefined
   const [ambient, setAmbient] = useState<GmConditionLight>()
   const [lamps, setLamps] = useState<LeagueLamps>({})
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
@@ -149,13 +151,27 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, ...play }: Props) {
   return (
     <GmMap
       {...play}
+      onPreviewCell={(point, item) => {
+        if (play.onPreviewCell?.(point, item)) {
+          setInspection(undefined)
+          return true
+        }
+        // Never open the GM discovery inspector or shrink the board when
+        // inspecting scenery in a player-controlled preview.
+        const text = item?.scenery === 'chest' ? t('Baú de cenário · sem saque. Bloqueia a passagem.', 'Scenery chest · no loot. Blocks passage.')
+          : item?.terrain === 'wall' ? t('Passagem bloqueada.', 'Passage blocked.')
+            : item?.terrain === 'difficult' ? t('Terreno difícil.', 'Difficult terrain.')
+              : t('Fora do movimento disponível.', 'Outside your available movement.')
+        setInspection({ board: encounter, text: `${point.x + 1}, ${point.y + 1} · ${text}` })
+        return true
+      }}
       sceneId={boardId({ outdoors, encounter, heroes })}
       encounter={board}
       heroes={heroes}
       npcPortraits={leagueMerchants(board, merchants)}
       enemyHealthBars
       previewOnly
-      previewProjection={encounter.underlay ? undefined : { diorama, change, controls }}
+      previewProjection={encounter.underlay ? undefined : { diorama, change, controls, hint, live, hunterMarks }}
       edit={noop}
       saveUnderlay={saveMap}
       onSelect={noop}
