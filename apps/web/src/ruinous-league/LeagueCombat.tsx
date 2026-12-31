@@ -703,14 +703,30 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const reserved = hero && battle.holds?.find(({ hero: owner }) => owner === hero.id)
   const exits = heroTurn ? leagueExits(battle.encounter) : []
   const hasExit = exits.length > 0
-  const readyToWithdraw = hasExit && leagueWithdrawal(battle)
+  const withdrawal = hasExit ? leagueWithdrawal(battle) : undefined
+  const blocker = withdrawal?.blocked ? withdrawal : undefined
+  const readyToWithdraw = !!withdrawal && !blocker
+  const withdrawalReason = blocker && {
+    berserk: battle.heroes.find(({ id }) => id === blocker.hero.id)?.choices.tracking?.conditions?.some(({ id, note }) =>
+      id === 'berserk' && note === 'rage')
+      ? t('Em Fúria, não pode recuar. Termine o turno sem ter atacado ou sofrido dano desde o último turno.',
+        'Cannot withdraw while Raging. End the turn without attacking or taking damage since the last turn.')
+      : t('Não pode recuar enquanto estiver em Fúria.', 'Cannot withdraw while Berserk.'),
+    action: t('Precisa de uma Ação disponível.', 'Needs an available Action.'),
+    move: t('Precisa de Movimento disponível.', 'Needs an available Move.'),
+    line: t('Aproxime-se da entrada ou de um aliado na fila.', 'Move Close to the entrance or an ally in line.'),
+    path: t('Precisa de um caminho livre até a entrada dentro do Movimento restante.',
+      'Needs a clear path to the entrance within the remaining Move.'),
+  }[blocker.blocked]
   const routeControls = hasExit && <div className="league-retreat">
       <div className="league-party-actions">{exits.map((exit) => <Button key={exit.id} variant="outlined"
         aria-pressed={door?.id === exit.id} onClick={() => { setDoor(exit.id); setSurface(undefined) }}>
         {t('Rota de retirada', 'Withdrawal route')} · {exit.x + 1}, {exit.y + 1}</Button>)}
-        {door && <Button variant="contained" disabled={!readyToWithdraw} onClick={() => submit({ kind: 'withdraw' })}>
-          {t('Recuar em grupo', 'Withdraw as a group')}</Button>}
+        <Button variant={readyToWithdraw ? 'contained' : 'outlined'} disabled={!readyToWithdraw}
+          aria-describedby={blocker ? 'league-retreat-block' : undefined} onClick={() => submit({ kind: 'withdraw' })}>
+          {t('Recuar em grupo', 'Withdraw as a group')}</Button>
       </div>
+      {blocker && <p id="league-retreat-block"><strong>{blocker.hero.name}</strong> · {withdrawalReason}</p>}
       <p className="quiet">{t('Reúna os heróis de pé na entrada indicada. Cada um gasta a Ação e o Movimento restante. A perseguição pode impedir a retirada.',
         'Gather standing Heroes at the indicated entrance. Each spends their Action and remaining Move. Pursuit can prevent withdrawal.')}</p>
     </div>
@@ -1044,6 +1060,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {barbarian && hero.conditions.includes('berserk') && <p role="status">{t('Em Fúria', 'Raging')}</p>}
           {canRage && !attackDoor && !attackSurface && <label className="check-field"><input type="checkbox" checked={rageOnAttack}
             onChange={(event) => setRageOnAttack(event.target.checked)} />{t('Entrar em Fúria ao atacar', 'Enter Rage with attack')}</label>}
+          {canRage && !attackDoor && !attackSurface && <small>{t(
+            'Fúria aumenta os dados de dano. Com armadura leve ou sem armadura, sofra −1 por dado. Só pode atacar, saltar ou correr. Impede a retirada.',
+            'Rage raises damage dice. In light or no armor, take −1 per damage die. Only Attack, Jump or Rush. Blocks withdrawal.')}</small>}
           {canRage && heroTurn && battle.rageDamage?.includes(hero.id) && <Button onClick={() => submit({ kind: 'rage', hero: hero.id })}>
             {t('Entrar em Fúria', 'Enter Rage')}</Button>}
           {imbue && <label className="check-field"><input type="checkbox" checked={activateImbue} onChange={(event) => setActivateImbue(event.target.checked)} />
@@ -1154,8 +1173,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {leagueCarriedHold(battle, hero.id, 'move') && <Button
                 disabled={!advanceLeagueBattle(battle, { kind: 'use-held-move', hero: hero.id })}
                 onClick={() => submit({ kind: 'use-held-move', hero: hero.id })}>{t('Usar movimento preparado', 'Use held Move')}</Button>}
-              {hasExit && !door && <Button variant="outlined" disabled={!readyToWithdraw} onClick={() => submit({ kind: 'withdraw' })}>
-                {t('Recuar em grupo', 'Withdraw as a group')}</Button>}
             </>}
           </div>
           {moveNotice && <small className="quiet" id="league-move-status">{moveNotice}</small>}

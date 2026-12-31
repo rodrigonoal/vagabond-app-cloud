@@ -508,8 +508,10 @@ export function leagueWithdrawal(state: LeagueBattle) {
   for (const hero of heroes) {
     const token = linkedToken(encounter, { type: 'hero', id: hero.id })
     const rules = token && leagueParticipantMovement(encounter, token, hero)
-    if (!token || !rules || rules.unable || !(rules.remaining && rules.remaining > 0) || hero.conditions.includes('berserk')
-      || state.skippedMoves.includes(hero.id) || currentHeldMove(state, hero.id) || encounter.acted?.heroIds.includes(hero.id)) return
+    if (hero.conditions.includes('berserk')) return { blocked: 'berserk', hero } as const
+    if (encounter.acted?.heroIds.includes(hero.id)) return { blocked: 'action', hero } as const
+    if (!token || !rules || rules.unable || !(rules.remaining && rules.remaining > 0)
+      || state.skippedMoves.includes(hero.id) || currentHeldMove(state, hero.id)) return { blocked: 'move', hero } as const
     const movement = token.movement ?? newGmMovement(token)
     party.set(token.id, { ...token, movement: { ...movement, spent: movement.spent + rules.remaining } })
   }
@@ -517,6 +519,7 @@ export function leagueWithdrawal(state: LeagueBattle) {
   // Heroes leave in succession, so the first Hero out can clear the doorway for the others.
   const terrain = leagueCombatTerrain(encounter)
   const path = { ...terrain, tokens: terrain.tokens.filter(({ id }) => !party.has(id)) }
+  let obstruction: { blocked: 'line' | 'path'; hero: typeof heroes[number] } | undefined
   const exit = leagueExits(encounter).find((marker) => {
     // At a narrow door the last Hero can queue behind a companion already at the exit.
     const line = [marker]
@@ -529,14 +532,22 @@ export function leagueWithdrawal(state: LeagueBattle) {
         waiting.delete(id)
       }
     }
-    return !waiting.size && heroes.every((hero) => {
+    for (const hero of heroes) {
       const token = linkedToken(encounter, { type: 'hero', id: hero.id })!
-      return gmFootprintsOverlap(token, marker)
-        || gmMovementCells(path, token, leagueParticipantMovement(encounter, token, hero), heroes)
-          .some((point) => gmFootprintsOverlap({ ...token, ...point }, marker))
-    })
+      if (waiting.has(token.id)) {
+        obstruction ??= { blocked: 'line', hero }
+        return false
+      }
+      if (!gmFootprintsOverlap(token, marker)
+        && !gmMovementCells(path, token, leagueParticipantMovement(encounter, token, hero), heroes)
+          .some((point) => gmFootprintsOverlap({ ...token, ...point }, marker))) {
+        obstruction ??= { blocked: 'path', hero }
+        return false
+      }
+    }
+    return true
   })
-  return exit && { exit, heroes: heroes.map(({ id }) => id), tokens: encounter.tokens.map((token) => party.get(token.id) ?? token) }
+  return exit ? { exit, heroes: heroes.map(({ id }) => id), tokens: encounter.tokens.map((token) => party.get(token.id) ?? token) } : obstruction
 }
 
 function syncLeagueSpells(state: LeagueBattle) {
@@ -1201,7 +1212,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   }
   if (command.kind === 'withdraw') {
     const ready = leagueWithdrawal(state)
-    if (!ready) return
+    if (!ready || 'blocked' in ready) return
     const { encounter } = state
     return beginEnemyTurn({ ...state,
       withdrawal: { exit: ready.exit.id, round: encounter.time.round, pursued: false },

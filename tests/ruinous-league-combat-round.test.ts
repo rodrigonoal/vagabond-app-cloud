@@ -8,7 +8,7 @@ import { coin } from '@vagabond/domain/choices'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { usePartyAntitoxin } from '../apps/web/src/ruinous-league/antitoxin'
 import { drinkLeagueRecovery, usePartyRecovery } from '../apps/web/src/ruinous-league/recovery-potions'
-import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves } from '../apps/web/src/ruinous-league/combat-round'
+import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueWithdrawal } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
 import { finishLeagueSicknessRound, recordLeagueBurn, recordLeagueRoundCondition, recordLeagueSpiderVenom, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
 import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
@@ -1632,8 +1632,14 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(advanceLeagueBattle(group, { kind: 'withdraw' })?.withdrawal?.exit).toBe(3)
     const spent = advanceLeagueBattle(group, { kind: 'skip-move', hero: 2 })!
     expect(advanceLeagueBattle(spent, { kind: 'withdraw' })).toBeUndefined()
+    expect(leagueWithdrawal(spent)).toMatchObject({ blocked: 'move', hero: { id: 2 } })
+    const raging = { ...group, heroes: group.heroes.map(hero => hero.id !== 2 ? hero : { ...hero, choices: { ...hero.choices,
+      tracking: { ...hero.choices.tracking, conditions: [{ id: 'berserk' as const, note: 'rage' }] } } }) }
+    expect(leagueWithdrawal(raging)).toMatchObject({ blocked: 'berserk', hero: { id: 2 } })
+    expect(advanceLeagueBattle(raging, { kind: 'withdraw' })).toBeUndefined()
     const separated = advanceLeagueBattle(group, { kind: 'move', hero: 2, point: { x: 4, y: 1 }, mode: 'walk' })!
     expect(advanceLeagueBattle(separated, { kind: 'withdraw' })).toBeUndefined()
+    expect(leagueWithdrawal(separated)).toMatchObject({ blocked: 'line', hero: { id: 2 } })
   })
 
   it('holds a group at the exit when opposition pursues and restores its choice after a pending Save', () => {

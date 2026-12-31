@@ -707,6 +707,30 @@ test('distingue a escada da entrada válida para retirada antes de mover', async
   await expect(leave).toBeEnabled()
 })
 
+test('explica por que a Fúria impede a retirada do trio junto à porta', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture()
+  const choices = { ...advancedPlayClass('barbarian', 1), name: 'Bento' }
+  const heroes = [{ id: 1, choices: { ...choices, tracking: { ...choices.tracking, conditions: [{ id: 'berserk' as const, note: 'rage' }] } } },
+    ...leagueReferenceParty().slice(1, 3).map((other, i) => ({ id: i + 2, choices: other }))]
+  const { encounter } = save.battle
+  encounter.heroIds = heroes.map(({ id }) => id)
+  encounter.tokens[0].name = 'Bento'
+  encounter.tokens[1].x = 7
+  encounter.tokens.push(
+    { id: 5, name: 'Entrada', x: 0, y: 1, kind: 'object', color: 'ink', symbol: 'door', door: 'open', mapRole: 'start' },
+    { ...encounter.tokens[0], id: 6, heroId: 2, name: 'Iara', y: 2 },
+    { ...encounter.tokens[0], id: 7, heroId: 3, name: 'Nilo', y: 0 })
+  const battle = beginLeagueBattle(encounter, heroes, 21)!
+  await page.addInitScript(raw => localStorage.setItem('vagabond-ruinous-league', raw), JSON.stringify({ ...save, heroes, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: /Rota de retirada/ }).click()
+  const withdraw = page.getByRole('button', { name: 'Recuar em grupo' })
+  await expect(withdraw).toBeDisabled()
+  await expect(withdraw).toHaveAccessibleDescription(/Bento · Em Fúria, não pode recuar/)
+  await expect(page.getByText(/Termine o turno sem ter atacado/)).toBeInViewport()
+})
+
 test('retoma uma perseguição offline e mantém o grupo em combate na rodada seguinte', async ({ page }) => {
   const save = savedCombatFixture()
   save.battle.encounter.tokens.push({ id: 5, name: 'Saída', x: 0, y: 0, kind: 'object', color: 'ink', symbol: 'flag', mapRole: 'start' })
