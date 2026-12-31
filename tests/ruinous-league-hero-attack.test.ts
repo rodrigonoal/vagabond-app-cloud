@@ -3,7 +3,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
-import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, rerollLeagueWeaponDamage,
+import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueThrowBand, leagueWeaponPreview, rerollLeagueWeaponDamage,
   rollLeagueWeaponCheck } from '../apps/web/src/ruinous-league/hero-attack'
 import type { LeagueWeaponAttack } from '../apps/web/src/ruinous-league/hero-attack'
 import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
@@ -25,6 +25,20 @@ const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash
 const bow = { weapon: 'longbow-1', skill: 'ranged', target: 8, source: 'pierce' } as const
 
 describe('ataques de herói da Liga Ruinosa', () => {
+  it('previews the throw band and the rolled result with the same modifiers as resolution', () => {
+    const { encounter, actor, marker, hero } = fixture('archer', 'dagger')
+    marker.x = 7
+    expect(leagueThrowBand(encounter, actor, marker, { notes: [] })).toBe('near')
+    marker.x = 8
+    expect(leagueThrowBand(encounter, actor, marker, { notes: [] })).toBe('hindered')
+    expect(leagueThrowBand(encounter, actor, marker, { notes: [{ id: 'knife-juggler' }] })).toBe('far')
+    const request = { ...sword, weapon: 'dagger-1', thrown: true, source: 'pierce' } as const
+    const attack = beginLeagueWeaponAttack(encounter, hero, request, 13000)!
+    expect(leagueWeaponPreview(attack)?.passed).toBeUndefined()
+    const rolled = rollLeagueWeaponCheck(attack, 'roll')!
+    expect(leagueWeaponPreview(rolled)?.passed).toEqual(!!acceptLeagueWeaponCheck(rolled)?.damage)
+  })
+
   it('draws a carried dagger to throw and applies Sneak Attack only while Favor remains available', () => {
     const { encounter, foe, marker } = fixture()
     const hero = { id: 1, choices: { ...advancedPlayClass('rogue', 1), purchases: [{ id: 'dagger', quantity: 2 }], weapons: [] } }

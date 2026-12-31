@@ -106,6 +106,11 @@ export function leagueShotBlock(terrain: GmEncounter, actor: GmToken, target: Gm
 }
 
 
+export function leagueThrowBand(terrain: GmEncounter, actor: GmToken, target: GmToken, attack: { notes: readonly { id: string }[] }, ice = false) {
+  if (!leagueShotBlock(terrain, actor, target, rangeLimits.near, ice)) return 'near'
+  return attack.notes.some(({ id }) => id === 'knife-juggler') ? 'far' : 'hindered'
+}
+
 function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true, flanked?: true) {
   const { choices } = hero
   const sheet = deriveCharacter(choices)
@@ -136,7 +141,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (leagueShotBlock(sight, actor, target, thrown ? null : attack.rangeFeet, !!request.ice)) return
   const close = gmActionDistance(actor, target) <= rangeLimits.close
   const ranged = !!thrown || skill.id === 'ranged' || !!attack.mechanics.ammunition
-  const beyondNear = !!thrown && !!leagueShotBlock(sight, actor, target, rangeLimits.near, !!request.ice)
+  const throwBand = thrown && leagueThrowBand(sight, actor, target, attack, !!request.ice)
   const conditions: readonly GmCondition[] = foe.conditions
   const favor = Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
@@ -145,7 +150,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     && gmFlankers(encounter, subject, []).length > 0
   const hinder = Number(exposed || active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
-    + Number(beyondNear && !attack.notes.some(({ id }) => id === 'knife-juggler'))
+    + Number(throwBand === 'hindered')
 
   const ammo = attack.mechanics.ammunition
   const ammunition = ammo && (request.ammunition
@@ -190,9 +195,19 @@ export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero,
     ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
 }
 
-export const leagueWeaponDifficulty = (state: LeagueWeaponAttack) =>
-  state.request.ice || state.request.door || state.request.web ? undefined
-    : attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)?.skill.difficulty
+function weaponCheckPassed(roll: NonNullable<LeagueWeaponAttack['check']>['groups'][number], difficulty: number) {
+  return edgedTotal(roll.dice[0], roll.edge, 0) >= difficulty
+}
+
+export function leagueWeaponPreview(state: LeagueWeaponAttack) {
+  if (state.request.ice || state.request.door || state.request.web) return
+  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
+  const difficulty = profile?.skill.difficulty
+  if (!profile || difficulty == null) return
+  const roll = state.check?.groups[0]
+  return { difficulty, edge: profile.edgeBalance + Number(!!state.valor),
+    passed: roll && (profile.autoCritical || weaponCheckPassed(roll, difficulty)) }
+}
 
 const sneakAttack = (state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>) =>
   !state.sneakUnavailable && state.damage !== undefined && state.check?.groups[0].edge?.kind === 'favor' ? profile.sneak : undefined
@@ -223,7 +238,7 @@ export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: Att
   const rolled = state.check?.groups[0]
   if (!profile || !rolled || state.outcome || state.receipt) return
   const { skill, defense, autoCritical } = profile
-  const passed = edgedTotal(rolled.dice[0], rolled.edge, 0) >= skill.difficulty!
+  const passed = weaponCheckPassed(rolled, skill.difficulty!)
   const critical = leagueWeaponCheckCritical(state)
   if (critical !== !!benefit) return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero

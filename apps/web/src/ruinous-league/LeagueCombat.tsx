@@ -14,7 +14,7 @@ import { currentResources, virtuosoBenefits } from '@vagabond/domain/sheet-track
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
 import { itemById, preferredAttackSkill } from '@vagabond/domain/gear'
 import { handChoices, handLoadout } from '@vagabond/domain/gear-actions'
-import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
+import { gmActionDistance, gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
@@ -44,7 +44,7 @@ import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leag
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
-import { leagueShotBlock, leagueThrowableWeapons, leagueWeaponCheckCritical, leagueWeaponDifficulty } from './hero-attack'
+import { leagueShotBlock, leagueThrowableWeapons, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueSpellResolution, LeagueSpellSetup } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
@@ -443,10 +443,17 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   const luck = attack.hero.choices.tracking?.luck ?? deriveCharacter(attack.hero.choices).luck ?? 0
   const crit = leagueWeaponCheckCritical(attack)
   const object = attack.request.ice || attack.request.door || attack.request.web
-  const difficulty = leagueWeaponDifficulty(attack)
+  const preview = leagueWeaponPreview(attack)
+  const enemy = !object && battle.encounter.enemies.find(({ id }) => id === attack.request.target)
   return <section className="league-combat-controls" aria-label={t('Ataque pendente', 'Pending attack')}>
     <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
-    {difficulty != null && <p>{t('Dificuldade', 'Difficulty')} <strong>{difficulty}</strong></p>}
+    {enemy && <p>#{enemy.id} · {enemy.name}</p>}
+    {preview && <p>{t('Dificuldade', 'Difficulty')} <strong>{preview.difficulty}</strong>
+      {!attack.check && preview.edge !== 0 && <> · {preview.edge > 0 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</>}
+      {preview.passed !== undefined && <> · <strong>{preview.passed
+        ? crit ? t('Crítico', 'Critical') : t('Acerto', 'Hit')
+        : t('Erro', 'Miss')}</strong></>}
+    </p>}
     {attack.check && <DiceResults result={attack.check} />}
     {attack.damage && <DiceResults result={attack.damage} />}
     <div className="league-party-actions">
@@ -612,15 +619,18 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
   const carriedAction = hero && battle.encounter.acted?.heroIds.includes(hero.id) && leagueCarriedHold(battle, hero.id, 'action')
   const actionWindow = reaction !== undefined && held !== 'move'
   const reserved = hero && battle.holds?.find(({ hero: owner }) => owner === hero.id)
-  const hasExit = heroTurn && leagueExits(battle.encounter).length > 0
+  const exits = heroTurn ? leagueExits(battle.encounter) : []
+  const hasExit = exits.length > 0
   const readyToWithdraw = hasExit && leagueWithdrawal(battle)
   const attackTarget = attackDoor || attackSurface || target
   const destination = attackDoor || attackSurface || (target && linkedToken(map, { type: 'creature', id: target.id }))
   const allies = marker && destination && !attackSurface && !attackDoor ? gmAttackFlank(map, heroes, marker, destination) : []
   const exposed = marker && gmFlankers(map, marker, heroes)
+  const sight = attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain
   const shotBlock = marker && weapon && destination
-    ? leagueShotBlock(attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain,
-      marker, destination, selectedWeapon?.thrown ? null : weapon.rangeFeet, !!attackSurface?.spellIce) : undefined
+    ? leagueShotBlock(sight, marker, destination, selectedWeapon?.thrown ? null : weapon.rangeFeet, !!attackSurface?.spellIce) : undefined
+  const throwBand = selectedWeapon?.thrown && !shotBlock && marker && destination
+    ? leagueThrowBand(sight, marker, destination, selectedWeapon.attack, !!attackSurface?.spellIce) : undefined
   const loadout = heroTurn && !ammo && hands
   const drawHand = loadout && (!loadout.right ? 'right' as const : !loadout.left ? 'left' as const : undefined)
   const drawable = sheet && loadout && drawHand ? handChoices(sheet.gear, loadout, drawHand).filter((option) =>
@@ -735,7 +745,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
     {battle.surprisedEnemies && battle.phase === 'heroes' && <p role="status">
       {t('Os inimigos estão surpresos e perdem o primeiro turno.', 'The enemies are surprised and miss their first Turn.')}
     </p>}
-    <LeaguePartyRoster members={battle.heroes} heroes={heroes} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
+    <LeaguePartyRoster members={battle.heroes} heroes={heroes} pendingHero={battle.pending?.kind === 'weapon' ? battle.pending.attack.hero : undefined} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
       select={chooseHero} turn={(entry) => {
         const token = linkedToken(battle.encounter, { type: 'hero', id: entry.id })
         const movement = token && leagueParticipantMovement(battle.encounter, token, entry)
@@ -757,7 +767,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
 
       <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={mapHeroes} outdoors={!inRoom}
         selected={marker?.id}
-        movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
+        movementCells={aiming ? undefined : moves} rangeTargets={!area && (door || mark) ? new Set([(door ?? mark)!.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
@@ -772,6 +782,9 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           return true
         }} />
       <div className="league-combat-side">
+        {door && hasExit && !exits.some(({ id }) => id === door.id) && <p role="status" className="quiet">
+          {t('Esta passagem não serve para recuar neste combate.', 'This passage cannot be used to withdraw from this fight.')}
+        </p>}
         <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
           canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit}
           openHeroSheet={heroTurn && member ? () => setHeroSheetOpen(true) : undefined} />
@@ -895,8 +908,11 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
             </Button>)}
           </div>}
           {held !== 'move' && selectedWeapon?.thrown && <p className="quiet">
-            {t('Próximo (12 m) ou Distante com Desvantagem. A arma cai junto ao alvo.',
-              'Near (30 ft) or Far with Hinder. The weapon lands by the target.')}
+            {marker && destination && <strong>{gmFormatMovement(gmActionDistance(marker, destination), english)} · </strong>}
+            {throwBand && <>{throwBand === 'near' ? t('Próximo', 'Near')
+              : throwBand === 'hindered' ? t('Distante com Desvantagem', 'Far with Hinder')
+              : t('Distante sem penalidade de alcance', 'Far without range penalty')}. </>}
+            {t('A arma cai junto ao alvo.', 'The weapon lands by the target.')}
           </p>}
           {held !== 'move' && needsFreeHand && <Button variant="outlined" onClick={()=>setHeroSheetOpen(true)}>
             {t('Liberar mão para arremessar', 'Free a hand to throw')}
@@ -977,8 +993,13 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           {moveNotice && <small className="quiet" id="league-move-status">{moveNotice}</small>}
           {reaction === undefined && <Button className="league-end-turn" variant="outlined"
             onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>}
-          {hasExit && <p className="quiet">{t('Reúna os heróis de pé na mesma saída, com Ação disponível e Movimento restante.',
-            'Gather the standing Heroes at the same exit with an Action and movement remaining.')}</p>}
+          {hasExit && <div className="league-retreat">
+            <div className="league-party-actions">{exits.map((exit) => <Button key={exit.id} variant="outlined"
+              aria-pressed={door?.id === exit.id} onClick={() => { setDoor(exit.id); setSurface(undefined) }}>
+              {t('Rota de retirada', 'Withdrawal route')} · {exit.x + 1}, {exit.y + 1}</Button>)}</div>
+            <p className="quiet">{t('Reúna os heróis de pé na entrada indicada. Cada um gasta a Ação e o Movimento restante. A perseguição pode impedir a retirada.',
+              'Gather standing Heroes at the indicated entrance. Each spends their Action and remaining Move. Pursuit can prevent withdrawal.')}</p>
+          </div>}
         </section>}
         {partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow) && <LeagueSpellSetup key={`spell-${partyHero.id}`}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}

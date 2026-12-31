@@ -1,5 +1,5 @@
 import { Toast } from '../sheet/Toast'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { leagueDoorCanReach } from './doors'
 import Button from '@mui/material/Button'
 import { Trash2 } from 'lucide-react'
@@ -43,6 +43,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
 }) {
   const t = useT()
   const language = useLanguage()
+  const actions = useRef<HTMLDivElement>(null)
   const [navigator, setNavigator] = useState<number>()
   const [selected, setSelected] = useState<number>()
   const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
@@ -79,6 +80,10 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
     ({ x: cell % encounter.columns, y: Math.floor(cell / encounter.columns) })).filter((point) => !isRevealed(point))
   const heroes = party.heroes.map((hero) => leagueCombatHero(hero))
   const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero ?? exploration.pickpocket?.hero ?? exploration.knock?.hero
+  // A fresh decision begins at the top of the action pane, leaving the camera untouched.
+  useLayoutEffect(() => {
+    if (actions.current) actions.current.scrollTop = 0
+  }, [selected, pendingHero, search, exploration.current])
   const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
   const member = party.heroes.find(({ id }) => id === active?.id)
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
@@ -102,7 +107,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const merchant = object && explorationMerchant(party, object.id)
   const finds = encounter.tokens.filter(({ id }) => {
     const stored = explorationContainer(party, id)
-    return !!explorationMerchant(party, id) || !!stored && (!stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
+    return !!explorationMerchant(party, id) || !!stored && (selected === id || !stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
   })
   const disarming = exploration.check?.disarm
   const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
@@ -135,22 +140,26 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const breather = breatherHeroes && explorationBreatherOptions(party)
   const takingBreather = breather?.participants.filter(({ id }) => breatherHeroes?.includes(id)).map(({ id }) => id) ?? []
   const breatherTitle = t('Pausa', 'Breather')
-  return <section className="league-combat" aria-labelledby="league-exploration-heading">
-    <h2 id="league-exploration-heading">{encounter.name || t(`Área ${encounter.id}`, `Area ${encounter.id}`)}</h2>
-    <p className="league-combat-phase" role="status">{t(`Cenas de exploração · ${exploration.scenes}`, `Exploration Scenes · ${exploration.scenes}`)}</p>
-    <Button variant="outlined" aria-haspopup="dialog" disabled={pendingHero !== undefined || !active} onClick={() => {
-      setWater(false)
-      const { participants } = explorationBreatherOptions(party)
-      const recovering = participants.filter(({ hp, mana, luck }) => hp || mana || luck).map(({ id }) => id)
-      setBreatherHeroes(recovering.length ? recovering : participants.filter(({ id }) => id === active?.id).map(({ id }) => id))
-    }}>{breatherTitle}</Button>
-    <LeagueExplorationClocks progress={exploration.progress} stabilized={!!exploration.conclusion} />
-    <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
-      select={(id) => chooseNavigator(id, !!(container || merchant))} />
+  return <section className="league-combat league-exploring" aria-labelledby="league-exploration-heading">
+    <header className="league-expedition-bar">
+      <div className="league-room-line">
+        <h2 id="league-exploration-heading">{encounter.name || t(`Área ${encounter.id}`, `Area ${encounter.id}`)}</h2>
+        <p className="league-combat-phase" role="status">{t(`Cenas de exploração · ${exploration.scenes}`, `Exploration Scenes · ${exploration.scenes}`)}</p>
+        <Button className="league-breather" variant="outlined" aria-haspopup="dialog" disabled={pendingHero !== undefined || !active} onClick={() => {
+          setWater(false)
+          const { participants } = explorationBreatherOptions(party)
+          const recovering = participants.filter(({ hp, mana, luck }) => hp || mana || luck).map(({ id }) => id)
+          setBreatherHeroes(recovering.length ? recovering : participants.filter(({ id }) => id === active?.id).map(({ id }) => id))
+        }}>{breatherTitle}</Button>
+        <LeagueExplorationClocks progress={exploration.progress} stabilized={!!exploration.conclusion} />
+      </div>
+      <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
+        select={(id) => chooseNavigator(id, !!(container || merchant))} />
+    </header>
     <div className="league-combat-layout">
       <LeagueMap merchants={exploration.merchants} encounter={encounter} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
-         movementCells={search || exploration.tracking ? undefined : moves}
+        movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
         highlights={searchAnchor ? searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))
           : clue && searchArea(clue).filter(isRevealed).map((point) => ({ ...point, tone: 'trap-clue' }))}
@@ -170,55 +179,9 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
           if (token && exploration.floorTraps?.some(({ room, token: id }) => room === exploration.current && id === token.id)) return false
           return !!active && submit({ kind: 'explore-move', hero: active.id, point })
         }} />
-      <div className="league-combat-side">
-        {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
-        {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />}
-        {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
-          <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
-            aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => setSelected(id)}>{name}</Button>)}</div>
-        </section>}
-        {clue && !search && !exploration.trap && <section className="league-combat-controls" aria-label={t('Pista no piso', 'Clue on the floor')}>
-          <p>{t('Algo parece fora do lugar no piso marcado.', 'Something looks out of place on the marked floor.')}</p>
-          {clueReachable ? <Button variant="outlined" disabled={pendingHero !== undefined}
-            onClick={() => setSearch(clue)}>{t('Investigar pista', 'Investigate clue')}</Button>
-            : <p>{t('Aproxime o herói para investigar.', 'Move the Hero closer to investigate.')}</p>}
-        </section>}
-        {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
-        <label className="field">{t('Herói', 'Hero')}
-          <select value={active?.id ?? ''} disabled={pendingHero !== undefined}
-            onChange={(event) => chooseNavigator(Number(event.target.value), !!(container || merchant))}>
-            {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>
-        {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
-          turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
-        {member && pendingHero === undefined && <LeagueImbue key={`imbue-${member.id}`} hero={member}
-          valid={(weapon, spell, steps) => !!advanceExploration(party, { kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })}
-          prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })} />}
-        {member && pendingHero === undefined && <LeagueExplorationCure key={`cure-${member.id}`} caster={member} heroes={party.heroes}
-          valid={(command) => !!advanceExploration(party, command)} submit={submit} />}
-        {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
-          {t('Ficha do herói', 'Hero sheet')}
-        </Button>}
-        {heroSheetOpen && active && member && <LeagueHeroSheet key={`hero-sheet-${active.id}`} member={member} hero={active}
-          close={() => setHeroSheetOpen(false)} change={pendingHero === undefined && !member.choices.tracking?.wildShape
-            ? (hand, item) => submit({ kind: 'hand-change', hero: active.id, hand, item }) : undefined} />}
-        <LeagueTracking party={party} hero={active?.id} submit={submit} />
-        {active?.conditions.includes('prone') && <Button variant="outlined" disabled={pendingHero !== undefined
-          || !advanceExploration(party, { kind: 'explore-stand', hero: active.id })}
-          onClick={() => submit({ kind: 'explore-stand', hero: active.id })}>{t('Levantar-se', 'Stand up')}</Button>}
-        {treated && <Button variant="outlined" onClick={() => save(treated)}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
-        {member && pendingHero === undefined && <LeagueRecovery hero={member} drink={(key) => {
-          const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
-          return !!next && save(next)
-        }} />}
-        {party.lastRecovery && <LeagueRecoveryResult receipt={party.lastRecovery}
-          name={heroes.find(({ id }) => id === party.lastRecovery?.hero)?.name ?? ''} />}
-        {!!party.lastSickness?.hits.length && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {
-          party.lastSickness.hits.map(({ name, damage }) => `${name} −${damage} ${t('PV', 'HP')}`).join(' · ')
-        }</p>}
-        {!exploration.tracking && <>
-          {search ? <section className="league-combat-controls" aria-label={t('Área de busca', 'Search area')}>
+      <div className="league-combat-side" ref={actions}>
+        {exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
+          {search && <section className="league-combat-controls" aria-label={t('Área de busca', 'Search area')}>
             <label className="field">{t('Canto superior esquerdo', 'Upper-left corner')}
               <select value={searchAnchor ? `${searchAnchor.x},${searchAnchor.y}` : ''} onChange={(event) => {
                 const anchor = anchors.find(({ x, y }) => `${x},${y}` === event.target.value)
@@ -231,47 +194,14 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
               if (active && searchAnchor) submit({ kind: 'search-area', hero: active.id, point: searchAnchor })
             }}>{t('Confirmar busca · 1 Cena', 'Confirm search · 1 Scene')}</Button>
             <Button onClick={() => setSearch(undefined)}>{t('Cancelar', 'Cancel')}</Button>
-          </section> : <Button variant="outlined" disabled={!anchors.length || !!exploration.pickpocket || !!exploration.knock} onClick={() =>
-            setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
-            {t('Procurar na área', 'Search area')}</Button>}
-          {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
-            ? [
-              !!exploration.lastSearch.discoveries && t(`Elementos descobertos · ${exploration.lastSearch.discoveries}`,
-                `Features discovered · ${exploration.lastSearch.discoveries}`),
-              !!exploration.lastSearch.traps && t(`Armadilhas encontradas · ${exploration.lastSearch.traps}`,
-                `Traps found · ${exploration.lastSearch.traps}`),
-            ].filter(Boolean).join(' · ')
-            : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
-          {breatherHeroes && breather && <PlayDialog title={breatherTitle} open onClose={() => setBreatherHeroes(undefined)} footer={<>
-            <Button onClick={() => setBreatherHeroes(undefined)}>{t('Cancelar', 'Cancel')}</Button>
-            <Button variant="contained" disabled={!water || !takingBreather.length} onClick={() => {
-              if (water && submit({ kind: 'breather', heroes: takingBreather })) setBreatherHeroes(undefined)
-            }}>{t('Confirmar Pausa', 'Confirm Breather')}</Button>
-          </>}>
-            <p>{breather.respite ? t('Nesta sala, a primeira Pausa recupera toda a Mana e custa uma Cena sem avançar o relógio.',
-              'In this room, the first Breather restores all Mana and takes a Scene without advancing the clock.')
-              : t('A Pausa leva uma Cena e avança o relógio em um segmento.', 'A Breather takes a Scene and advances the clock by one segment.')}</p>
-            {breather.participants.length > 0 ? <>
-              <p>{t('Cada participante consome uma ração. Cada herói pode fazer uma Pausa por Jornada.',
-                'Each participant eats one ration. Each Hero can take one Breather per Shift.')}</p>
-              <fieldset className="league-foragers">
-                <legend>{t('Quem faz a Pausa?', 'Who takes a Breather?')}</legend>
-                {breather.participants.map(({ id, name, hp, mana, luck }) => <label key={id} className="check-field">
-                  <input type="checkbox" checked={breatherHeroes.includes(id)} onChange={(event) => {
-                    const checked = event.target.checked
-                    setBreatherHeroes(checked ? [...breatherHeroes, id] : breatherHeroes.filter((hero) => hero !== id))
-                  }} />
-                  {[name, hp > 0 && `+${hp} ${t('PV', 'HP')}`, mana > 0 && `+${mana} Mana`, luck > 0 && `+${luck} ${t('Sorte', 'Luck')}`,
-                    !hp && !mana && !luck && t('Sem recuperação', 'No recovery')]
-                    .filter(Boolean).join(' · ')}
-                </label>)}
-              </fieldset>
-              <label className="check-field"><input type="checkbox" checked={water} onChange={(event) => setWater(event.target.checked)} />
-                {t('Os participantes têm água para beber.', 'The participants have water to drink.')}</label>
-            </> : <p>{t('Nenhum herói pode fazer uma Pausa agora. A Pausa exige uma ração na carga e está disponível uma vez por Jornada.',
-              'No Hero can take a Breather now. It requires a carried ration and is available once per Shift.')}</p>}
-            {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
-          </PlayDialog>}
+          </section>}
+        {pendingHero === undefined && !search && heroes.filter(({ hp }) => !!hp).length > 1 && <label className="field">{t('Herói', 'Hero')}
+          <select value={active?.id ?? ''} disabled={pendingHero !== undefined}
+            onChange={(event) => chooseNavigator(Number(event.target.value), !!(container || merchant))}>
+            {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>}
+        {!exploration.tracking && !search && <>
           {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={object.id} merchant={merchant} name={object.name}
             party={party} active={active.id} submit={submit} />}
           {container && !exploration.trap && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
@@ -328,6 +258,91 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
           {exploration.lastDoor?.result === 'broken' && <p className="quiet" role="status">
             {t('A porta quebrou e fez barulho.', 'The door broke and made noise.')}
           </p>}
+        </>}
+        {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
+        {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />}
+        {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
+          <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
+            aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => { setSearch(undefined); setSelected(id) }}>{name}</Button>)}</div>
+        </section>}
+        {clue && !search && !exploration.trap && <section className="league-combat-controls" aria-label={t('Pista no piso', 'Clue on the floor')}>
+          <p>{t('Algo parece fora do lugar no piso marcado.', 'Something looks out of place on the marked floor.')}</p>
+          {clueReachable ? <Button variant="outlined" disabled={pendingHero !== undefined}
+            onClick={() => setSearch(clue)}>{t('Investigar pista', 'Investigate clue')}</Button>
+            : <p>{t('Aproxime o herói para investigar.', 'Move the Hero closer to investigate.')}</p>}
+        </section>}
+        {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
+        <div className="league-actor-tools">
+          {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
+            {t('Ficha do herói', 'Hero sheet')}
+          </Button>}
+          {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
+            turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
+        </div>
+        {member && pendingHero === undefined && <LeagueImbue key={`imbue-${member.id}`} hero={member}
+          valid={(weapon, spell, steps) => !!advanceExploration(party, { kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })}
+          prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })} />}
+        {member && pendingHero === undefined && <LeagueExplorationCure key={`cure-${member.id}`} caster={member} heroes={party.heroes}
+          valid={(command) => !!advanceExploration(party, command)} submit={submit} />}
+        {heroSheetOpen && active && member && <LeagueHeroSheet key={`hero-sheet-${active.id}`} member={member} hero={active}
+          close={() => setHeroSheetOpen(false)} change={pendingHero === undefined && !member.choices.tracking?.wildShape
+            ? (hand, item) => submit({ kind: 'hand-change', hero: active.id, hand, item }) : undefined} />}
+        {!exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
+        {active?.conditions.includes('prone') && <Button variant="outlined" disabled={pendingHero !== undefined
+          || !advanceExploration(party, { kind: 'explore-stand', hero: active.id })}
+          onClick={() => submit({ kind: 'explore-stand', hero: active.id })}>{t('Levantar-se', 'Stand up')}</Button>}
+        {treated && <Button variant="outlined" onClick={() => save(treated)}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
+        {member && pendingHero === undefined && <LeagueRecovery hero={member} drink={(key) => {
+          const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
+          return !!next && save(next)
+        }} />}
+        {party.lastRecovery && <LeagueRecoveryResult receipt={party.lastRecovery}
+          name={heroes.find(({ id }) => id === party.lastRecovery?.hero)?.name ?? ''} />}
+        {!!party.lastSickness?.hits.length && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {
+          party.lastSickness.hits.map(({ name, damage }) => `${name} −${damage} ${t('PV', 'HP')}`).join(' · ')
+        }</p>}
+        {!exploration.tracking && <>
+          {!search && <Button variant="outlined" disabled={!anchors.length || pendingHero !== undefined} onClick={() =>
+            setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
+            {t('Procurar na área', 'Search area')}</Button>}
+          {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
+            ? [
+              !!exploration.lastSearch.discoveries && t(`Elementos descobertos · ${exploration.lastSearch.discoveries}`,
+                `Features discovered · ${exploration.lastSearch.discoveries}`),
+              !!exploration.lastSearch.traps && t(`Armadilhas encontradas · ${exploration.lastSearch.traps}`,
+                `Traps found · ${exploration.lastSearch.traps}`),
+            ].filter(Boolean).join(' · ')
+            : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
+          {breatherHeroes && breather && <PlayDialog title={breatherTitle} open onClose={() => setBreatherHeroes(undefined)} footer={<>
+            <Button onClick={() => setBreatherHeroes(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+            <Button variant="contained" disabled={!water || !takingBreather.length} onClick={() => {
+              if (water && submit({ kind: 'breather', heroes: takingBreather })) setBreatherHeroes(undefined)
+            }}>{t('Confirmar Pausa', 'Confirm Breather')}</Button>
+          </>}>
+            <p>{breather.respite ? t('Nesta sala, a primeira Pausa recupera toda a Mana e custa uma Cena sem avançar o relógio.',
+              'In this room, the first Breather restores all Mana and takes a Scene without advancing the clock.')
+              : t('A Pausa leva uma Cena e avança o relógio em um segmento.', 'A Breather takes a Scene and advances the clock by one segment.')}</p>
+            {breather.participants.length > 0 ? <>
+              <p>{t('Cada participante consome uma ração. Cada herói pode fazer uma Pausa por Jornada.',
+                'Each participant eats one ration. Each Hero can take one Breather per Shift.')}</p>
+              <fieldset className="league-foragers">
+                <legend>{t('Quem faz a Pausa?', 'Who takes a Breather?')}</legend>
+                {breather.participants.map(({ id, name, hp, mana, luck }) => <label key={id} className="check-field">
+                  <input type="checkbox" checked={breatherHeroes.includes(id)} onChange={(event) => {
+                    const checked = event.target.checked
+                    setBreatherHeroes(checked ? [...breatherHeroes, id] : breatherHeroes.filter((hero) => hero !== id))
+                  }} />
+                  {[name, hp > 0 && `+${hp} ${t('PV', 'HP')}`, mana > 0 && `+${mana} Mana`, luck > 0 && `+${luck} ${t('Sorte', 'Luck')}`,
+                    !hp && !mana && !luck && t('Sem recuperação', 'No recovery')]
+                    .filter(Boolean).join(' · ')}
+                </label>)}
+              </fieldset>
+              <label className="check-field"><input type="checkbox" checked={water} onChange={(event) => setWater(event.target.checked)} />
+                {t('Os participantes têm água para beber.', 'The participants have water to drink.')}</label>
+            </> : <p>{t('Nenhum herói pode fazer uma Pausa agora. A Pausa exige uma ração na carga e está disponível uma vez por Jornada.',
+              'No Hero can take a Breather now. It requires a carried ration and is available once per Shift.')}</p>}
+            {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
+          </PlayDialog>}
         </>}
       </div>
     </div>

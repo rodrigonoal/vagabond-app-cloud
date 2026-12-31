@@ -7,8 +7,9 @@ import { ancestryMarker } from '../sheet/RuleMarker'
 import { useLanguage, useT } from '../sheet/language'
 import type { PartyHero } from './party-save'
 
-export function LeaguePartyRoster({ members, heroes, selected, locked, select, turn }: {
+export function LeaguePartyRoster({ members, heroes, selected, locked, select, turn, pendingHero }: {
   members: readonly PartyHero[]
+  pendingHero?: PartyHero
   heroes: readonly GmHero[]
   selected?: number
   locked: boolean
@@ -40,7 +41,8 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       const spent = member?.choices.tracking?.castingHpSpent
       if (spent) details.push(t(`−${spent} PV máximos até o Descanso`, `−${spent} maximum HP until Rest`))
       if (combat?.fatigue) details.push(t(`Fadiga ${combat.fatigue}`, `Fatigue ${combat.fatigue}`))
-      if (combat?.luck != null) details.push(t(`Sorte ${combat.luck}`, `Luck ${combat.luck}`))
+      const luck = (pendingHero?.id === id ? pendingHero.choices.tracking?.luck : undefined) ?? combat?.luck
+      if (luck != null) details.push(t(`Sorte ${luck}`, `Luck ${luck}`))
       const regeneration = member?.choices.tracking?.regenerationPotion
       const conditions = hero.conditions.filter((condition) => condition !== 'fatigued' || !combat?.fatigue)
         .map((condition) => statusRules[condition][language].name)
