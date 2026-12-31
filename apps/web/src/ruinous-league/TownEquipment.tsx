@@ -5,6 +5,8 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { InventoryItemGroups, InventoryItemRow } from '../sheet/InventoryEquipControls'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { displayName, useLanguage, useT } from '../sheet/language'
+import { LeagueEnchantment } from './LeagueEnchantment'
+import { readLeagueScroll } from './enchantment'
 import { eligiblePartyHero } from './party-save'
 
 export function TownEquipment({ state, close, save }: {
@@ -35,6 +37,11 @@ export function TownEquipment({ state, close, save }: {
       {!valid && <p role="alert">{t('Confira a carga e libere as mãos antes de aplicar.', 'Check your load and free your hands before applying.')}</p>}
       {original !== state && <p role="alert">{t('A ficha mudou. Reabra para ver a versão atual.', 'Your sheet changed. Reopen to see the current version.')}</p>}
     </div>
+    <LeagueEnchantment state={draft} sheet={sheet} mode="town" read={weapon => {
+      const updated = readLeagueScroll(draft, weapon)
+      if (updated) setDraft(updated)
+      return !!updated
+    }} />
     <InventoryItemGroups gear={gear} hideEmpty>{line => <InventoryItemRow key={line.key} state={draft} sheet={sheet}
       change={patch => setDraft(previous => ({ ...previous, ...patch }))} line={line}>
       <span>{displayName(language, line.item)}{line.metal && ' · ' + displayName(language, line.metal)}

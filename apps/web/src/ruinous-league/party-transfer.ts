@@ -1,6 +1,6 @@
 import { deriveCharacter } from '@vagabond/domain/character'
 import { coin, type Decisions } from '@vagabond/domain/choices'
-import { outsideInventory } from '@vagabond/domain/gear'
+import { leagueScrollId, outsideInventory } from '@vagabond/domain/gear'
 import { planInventoryChange, planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { explorationActorAt } from './exploration-access'
@@ -16,7 +16,7 @@ export function shareableItems(state: Decisions) {
     ...Object.values(tracking?.localSpellEffects ?? {}).flatMap(effect => [effect?.target, ...effect?.additionalItems ?? []])]
   return sheet.gear.lines.flatMap(line => {
     const { key, item } = line
-    if (!line.carried || outsideInventory(item) || item.service || item.relic) return []
+    if (!line.carried || outsideInventory(item) || item.service || item.relic && item.id !== leagueScrollId) return []
     const used = new Set(reserved.flatMap(target => target && typeof target === 'object' && 'item' in target && target.item === key ? [target.copy] : []))
     const equipped = worn.filter(entry => entry === key).length
     const units = line.carriedMaterials === undefined ? line.carried : Math.floor(line.carriedMaterials / (line.materialValue ?? coin.gold))

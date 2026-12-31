@@ -54,6 +54,8 @@ import { placeLeagueRoomContainer, placeLeagueSalvage, validRoomContainerTable }
 import type { RoomContainerTable } from './exploration-room-containers'
 import { combineLeagueTreasure, restoreLeagueTreasure } from './exploration-room-treasure'
 import { placeLeagueEnemy } from './enemy-placement'
+import { readLeagueScroll, type ReadScroll } from './enchantment'
+import { leagueHeroInAntimagic } from './enemy-antimagic'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
 import { applyLeagueWeaponAttack, beginLeagueWeaponAttack, rollLeagueWeaponCheck } from './hero-attack'
@@ -89,6 +91,7 @@ export type ExplorationCommand = DoorCommand | ContainerCommand | TrapCommand | 
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
   | { kind: 'explore-cure'; hero: number; target: number; delivery: 'touch' | 'remote'; steps: number }
+  | ReadScroll
   | ({ kind: 'hand-change' } & HandChange)
   | { kind: 'container-pick'; hero: number; token: number; disarm?: true }
   | { kind: 'travel-room'; hero: number; door: number }
@@ -670,6 +673,16 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     if (!actor?.hp || gmImmobile(actor.conditions)) return
     const turned = turnLeagueHero(explorationBoard(exploration, party.heroes).encounter, command.hero, command.direction)
     return turned && { ...party, exploration: updateExplorationEncounter(exploration, turned, party.heroes) }
+  }
+  if (command.kind === 'read-scroll') {
+    const hero = party.heroes.find(({ id, fallen }) => id === command.hero && !fallen)
+    const actor = hero && leagueCombatHero(hero)
+    if (!hero || !actor?.hp || exploration.check || actor.conditions.includes('berserk') || gmImmobile(actor.conditions)
+      || leagueHeroInAntimagic(explorationBoard(exploration, party.heroes).encounter, hero.id)) return
+    const choices = readLeagueScroll(hero.choices, command.weapon)
+    if (!choices) return
+    const heroes = party.heroes.map(entry => entry === hero ? { ...hero, choices } : entry)
+    return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1)
   }
   if (command.kind === 'hand-change') {
     const hero = party.heroes.find(({ id }) => id === command.hero)

@@ -20,6 +20,8 @@ import { damageDie, damageRollText, potencyBonus, rankByFour } from './attack-di
 import type { DamageRoll } from './attack-dice'
 
 const leagueLongsword = equipment.find(({ id }) => id === 'longsword')!
+export const leagueScrollId = 'league-enchantment-scroll-plus-one'
+export const leagueEnchantedId = (id: string) => 'league-enchanted-' + id
 const leagueScroll = namedRelicEquipment.find(({ id }) => id === 'enchantment-scroll')!
 const leaguePoleblade = equipment.find(({ id }) => id === 'poleblade')!
 const leagueLightCrossbow = equipment.find(({ id }) => id === 'light-crossbow')!
@@ -34,7 +36,7 @@ const leagueTreasure: GearItem[] = [
   { ...leagueLongsword, id: 'league-longsword-plus-one', name: 'Espada longa +1', original: '+1 Longsword', page: 188,
     price: 100 * coinValues.gold, slots: 1, metal: undefined, relic: true,
     relicProperties: [{ id: 'weapon-bonus', value: 1 }] },
-  { ...leagueScroll, id: 'league-enchantment-scroll-plus-one', name: 'Pergaminho de encantamento +1',
+  { ...leagueScroll, id: leagueScrollId, price: 100 * coinValues.gold, name: 'Pergaminho de encantamento +1',
     original: '+1 Enchantment Scroll', page: 188 },
   { id: 'league-jade-amulet', name: 'Amuleto de jade', original: 'Jade Amulet',
     page: 188, category: 'Gemas, joias e metalurgia', price: 50 * coinValues.gold, slots: 0 },
@@ -45,6 +47,14 @@ const leagueTreasure: GearItem[] = [
     page: 92, focus: true,
   }))),
 ]
+// A thrown weapon leaves its owner's tracking and may be collected by a different hero.
+// Give its permanent power a stable stock identity without selling it in the builder.
+for (const item of [...equipment, ...leagueTreasure]) {
+  if (item.weapon && !item.relic && !item.consumable) leagueTreasure.push({
+    ...item, id: leagueEnchantedId(item.id), name: item.name + ' +1', original: '+1 ' + item.original,
+    relic: true, relicProperties: [{ id: 'weapon-bonus', value: 1 }],
+  })
+}
 export const itemById = new Map<string, GearItem>([...equipment, ...alchemyItems, ...namedRelicEquipment, ...leagueTreasure].map((item) => [item.id, item]))
 export const itemCatalog = [...itemById.values()].filter((item) => !leagueTreasure.includes(item) && (item.slots !== null || !item.relic))
 export const unmeasuredRelics = namedRelicEquipment.filter(({ slots }) => slots === null)
@@ -137,7 +147,7 @@ export function purchasePrice(choice: Purchase, rulings: Decisions['rulings'] = 
     return isValuedSupply(choice.id) && Number.isSafeInteger(choice.materialValue) && choice.materialValue > 0 ? choice.materialValue : null
   }
   if (metal && item.metal === 'table' && rulings[`metal-${itemKey(choice)}`] !== 'confirmed') return null
-  return item.price * (metal?.multiplier ?? 1)
+  return item.price * (metal?.multiplier ?? 1) + (item.id.startsWith(leagueEnchantedId('')) ? 100 * coinValues.gold : 0)
 }
 
 export const outsideInventory = (item: GearItem) => item.service || item.stationary || item.transport !== undefined || (item.slots === null && item.category === 'Animais, montarias e transporte')

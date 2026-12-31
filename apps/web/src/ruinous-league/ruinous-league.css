@@ -381,6 +381,8 @@
 .league-transfer { display: grid; gap: .65rem; }
 .league-transfer :is(select,input) { width: 100%; font: inherit; color: inherit; background: var(--paper); min-height: 44px; }
 
+.league-scroll { display: grid; gap: .45rem; margin-block: .8rem; padding: .75rem; background: var(--recess); border-inline-start: .2rem solid var(--accent); }
+.league-scroll .MuiButton-root { min-height: 44px; }
 .league-equipment .inventory-equip-check { min-width: 44px; min-height: 44px; }
 .league-equipment-summary { position: sticky; inset-block-start: 0; z-index: 1; background: var(--paper); padding-block: .35rem; }
 .league-equipment-summary p { margin: 0; }

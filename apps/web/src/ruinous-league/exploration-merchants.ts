@@ -1,6 +1,6 @@
 import type { Character } from '@vagabond/domain/character'
 import type { Decisions, Purchase } from '@vagabond/domain/choices'
-import { itemById, stackSlots } from '@vagabond/domain/gear'
+import { itemById, leagueScrollId, stackSlots } from '@vagabond/domain/gear'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
@@ -115,7 +115,7 @@ export function advancePickpocket(party: PartySave, command: PickpocketCommand):
 export function merchantSaleOffers(choices: Decisions, sheet: Character) {
   const { tracking } = choices
   return expeditionSaleOffers(choices, sheet).filter(({ line }) => {
-    if (!itemById.has(line.item.id) || line.item.relic || tracking?.gearNotes?.[line.key]) return false
+    if (!itemById.has(line.item.id) || line.item.relic && line.item.id !== leagueScrollId || tracking?.gearNotes?.[line.key]) return false
     const sold = ({ item, copy }: { item: string; copy: number }) => item === line.key && copy === line.carried
     return !tracking?.equipmentState?.some(sold) && !tracking?.weaponOils?.some(sold)
       && !(tracking?.oilRitual && sold(tracking.oilRitual))

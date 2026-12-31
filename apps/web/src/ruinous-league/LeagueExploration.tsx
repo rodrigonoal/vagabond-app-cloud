@@ -319,6 +319,16 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
         {member && pendingHero === undefined && <LeagueExplorationCure key={`cure-${member.id}`} caster={member} heroes={party.heroes}
           valid={(command) => !!advanceExploration(party, command)} submit={submit} />}
         {heroSheetOpen && active && member && <LeagueHeroSheet key={`hero-sheet-${active.id}`} member={member} hero={active}
+          conclusion={!!exploration.conclusion}
+          read={pendingHero === undefined && !member.choices.tracking?.wildShape ? weapon => {
+            const command = { kind: 'read-scroll', hero: active.id, weapon } as const
+            if (collapseRisk(exploration, command) && advanceExploration(party, command)) {
+              setHeroSheetOpen(false)
+              setRisk(command)
+              return false
+            }
+            return submit(command)
+          } : undefined}
           close={() => setHeroSheetOpen(false)} change={pendingHero === undefined && !member.choices.tracking?.wildShape
             ? (hand, item) => submit({ kind: 'hand-change', hero: active.id, hand, item }) : undefined} />}
         {active?.conditions.includes('prone') && <Button variant="outlined" disabled={pendingHero !== undefined

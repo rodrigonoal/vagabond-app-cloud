@@ -1958,6 +1958,43 @@ test('preserva o rastreamento e surpreende uma patrulha por um turno offline', a
   expect(resolved.exploration.tracks).toBeUndefined()
 })
 
+test('lê o pergaminho +1 do baú e mantém a cópia equipada offline', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const party = savedContainerExploration()
+  const choices = party.heroes[0].choices
+  choices.tracking = { ...choices.tracking, inventory: [{ id: 'dagger', quantity: 2 }] }
+  choices.weapons = [{ item: 'dagger', hand: 'left', copy: 2, grip: '1h' }]
+  party.exploration!.containers![0].items = [{ id: 'league-enchantment-scroll-plus-one', quantity: 1 }]
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(party))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
+  await page.locator('.gm-grid').getByRole('button', { name: /Baú de cobre/ }).click()
+  await page.getByRole('button', { name: 'Abrir recipiente' }).click()
+  await expect(page.getByText(/Arma \+1 · Use/)).toBeVisible()
+  await page.getByRole('button', { name: 'Recolher item' }).click()
+  const sheet = page.getByRole('button', { name: 'Ficha do herói', exact: true })
+  await sheet.click()
+  const enchant = page.getByRole('button', { name: /Encantar Adaga #2 · 1 Cena/ })
+  await expect(enchant).toBeVisible()
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).exploration)
+  expect(before).toMatchObject({ scenes: 1, progress: 1 })
+  await page.keyboard.press('Escape')
+  await sheet.click()
+  await enchant.click()
+  await expect(page.getByText(/Pergaminho consumido/)).toBeVisible()
+  await page.reload()
+  await sheet.click()
+  await expect(enchant).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: 'Mão esquerda' }).locator('option:checked')).toContainText('Adaga +1')
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+  expect(saved.exploration).toMatchObject({ scenes: before.scenes + 1, progress: before.progress + 1 })
+  expect(saved.expedition.marks).toContain('treasure')
+  expect(deriveCharacter(saved.heroes[0].choices).gear.attacks[1].mechanics.damage.bonus).toBe(1)
+})
+
 test('recolhe moedas e parte dos itens de um recipiente sem duplicar o tesouro offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const legacy = savedContainerExploration()

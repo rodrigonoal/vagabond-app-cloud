@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { money } from '@vagabond/domain/choices'
-import { itemById, metalById } from '@vagabond/domain/gear'
+import { leagueScrollId, itemById, metalById } from '@vagabond/domain/gear'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
@@ -59,9 +59,11 @@ export function LeagueContainer({ party, container, marker, hero, submit, openHe
         ? <>+{format(received.coins)} · {t('Saldo', 'Balance')} {format(received.balance)}</>
         : <>+{received.quantity} {received.item}</>}
     </p>}
-    {!recipient && <p className="quiet">{t('O herói precisa estar ao alcance e ter uma mão livre.',
+    {item?.id === leagueScrollId && container.opened && <p>{t('Arma +1 · Use na Ficha do herói ou no equipamento em Llerirell.',
+      'Weapon +1 · Use on the Hero sheet or in Equipment in Llerirell.')}</p>}
+    {!recipient && (!container.opened || !empty) && <p className="quiet">{t('O herói precisa estar ao alcance e ter uma mão livre.',
       'The Hero needs to be within reach and have a free hand.')}</p>}
-    {handBlocked && openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
+    {(!container.opened || !empty) && handBlocked && openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
       {t('Liberar uma mão', 'Free a hand')}
     </Button>}
     {!container.opened ? <Button variant="contained" disabled={!recipient} onClick={() =>

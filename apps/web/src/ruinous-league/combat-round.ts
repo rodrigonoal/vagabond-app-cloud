@@ -42,6 +42,7 @@ import type { CorrosionRoll } from './combat-corrosion'
 import { leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch } from './enemy-procedures'
 import { aimLeagueAntimagic, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction, rollLeagueEnemySave, selectLeagueEnemySave } from './enemy-defense'
+import { readLeagueScroll, type ReadScroll } from './enchantment'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
 import type { EnemyExchange } from './enemy-defense'
@@ -124,6 +125,7 @@ export type LeagueBattleCommand = EscapeCommand
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
+  | ReadScroll
   | ({ kind: 'hand-change'; cost: 'action' | 'move' } & HandChange)
   | { kind: 'resume-enemy-turn' }
   | { kind: 'passage' }
@@ -1133,6 +1135,19 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     return encounter && syncLeagueRestraints({ ...state, encounter })
   }
   const pending = state.pending
+  if (command.kind === 'read-scroll') {
+    if (state.phase !== 'heroes' || pending || state.encounter.acted?.heroIds.includes(command.hero)
+      || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(command.hero)
+      || leagueHeroInAntimagic(state.encounter, command.hero)) return
+    const member = state.heroes.find(({ id, fallen }) => id === command.hero && !fallen)
+    const actor = leagueBattleHeroes(state).find(({ id }) => id === command.hero)
+    if (!member || !actor?.hp || gmImmobile(actor.conditions) || actor.conditions.includes('berserk')) return
+    const choices = readLeagueScroll(member.choices, command.weapon)
+    if (!choices) return
+    const equipped = { ...member, choices }
+    return { ...retainEquippedDefense(state, equipped), heroes: state.heroes.map(entry => entry === member ? equipped : entry),
+      encounter: markActed(state.encounter, 'heroIds', member.id) }
+  }
   if (command.kind === 'hand-change') {
     if (state.phase !== 'heroes' || pending) return
     const member = state.heroes.find(({ id }) => id === command.hero)

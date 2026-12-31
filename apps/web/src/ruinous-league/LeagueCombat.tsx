@@ -20,7 +20,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { currentResources, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
-import { itemById, preferredAttackSkill } from '@vagabond/domain/gear'
+import { itemById, leagueEnchantedId, preferredAttackSkill } from '@vagabond/domain/gear'
 import { handChoices, handLoadout } from '@vagabond/domain/gear-actions'
 import { gmActionDistance, gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
@@ -672,9 +672,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const ammo = weapon?.mechanics.ammunition
   const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
   const sourceKey = `${hero?.id}:${selectedWeapon?.id}`
+  const weaponType = weapon?.id.replace(leagueEnchantedId(''), '').replace(/(@[^@]+)?-\d+$/, '')
   const source = sourceChoice?.key === sourceKey ? sourceChoice.value
-    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weapon?.id.startsWith('dagger-') ? 'pierce' as const
-      : weapon?.id.startsWith('battleaxe-') ? 'slash' as const : 'blunt' as const
+    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
+      : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
   const targets = battle.encounter.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
@@ -1003,6 +1004,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             move: heroTurn && !!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })
               && !(hero.conditions.includes('dazed') && battle.encounter.acted?.heroIds.includes(hero.id)),
           }}
+          read={heroTurn && !battle.pending && !battle.encounter.acted?.heroIds.includes(hero.id)
+            && !member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions)
+            && !leagueHeroInAntimagic(battle.encounter, hero.id)
+            ? weapon => submit({ kind: 'read-scroll', hero: hero.id, weapon }) : undefined}
           change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
         {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`}
