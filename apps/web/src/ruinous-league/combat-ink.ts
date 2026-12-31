@@ -1,8 +1,11 @@
 import { gestureCue } from '../sheet/gm-gesture-cue'
+import { stageArea } from '../sheet/gm-effect-field'
+import { gmAreaBounds } from '@vagabond/domain/gm-area-geometry'
+import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { spellVisual, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
 import { linkedToken, type GmEncounter } from '@vagabond/domain/gm-table'
 import { gmSpellDamageType, heldKey, handMagic } from '@vagabond/domain/weapon-magic'
-import { isAreaDelivery, leagueSpellArea } from './spell-area'
+import { isAreaDelivery, leagueSpellArea, leagueAreaCells, leagueAreaPredicate, type FixedArea } from './spell-area'
 import { isLeagueMissile } from './hero-spell'
 import type { LeagueSpellCast } from './hero-spell'
 import { leagueThrowAppearance } from './hero-attack'
@@ -15,8 +18,10 @@ import { leagueHeroInAntimagic } from './enemy-antimagic'
 const playback = new WeakMap<object, CombatEffect[]>()
 export function takeLeagueInk(receipt?: object) {
   if (!receipt) return []
-  const events = playback.get(receipt)
-  playback.delete(receipt)
+  // Corrosion can append another result to a defense without changing the strike.
+  const key = 'receipt' in receipt && receipt.receipt && typeof receipt.receipt === 'object' ? receipt.receipt : receipt
+  const events = playback.get(key)
+  playback.delete(key)
   return events ?? []
 }
 export function recordLeagueInk(
@@ -50,6 +55,7 @@ export function recordLeagueInk(
         targets: [target.id],
         damageType: request.source,
         result: !receipt.strike.hit ? 'miss' : receipt.hpLost ? 'damage' : receipt.strike.immune ? 'immune' : 'contact',
+        ...(receipt.defeated && { cues: ['defeat'] }),
         ...(charge && {visual:charge,method:'imbue',mode:'damage'}),
         ...(receipt.strike.hit && action.outcome === 'critical' && {critical:true}),
         ...cue,
@@ -91,6 +97,8 @@ export function recordLeagueInk(
       attacker,
       targets: [target.id],
       damageType,
+      ...(entry.hpLost && entry.kind === 'hero' && updated.heroes.some(h => h.id === entry.target && h.fallen) && { cues: ['down'] }),
+      ...(entry.hpLost && entry.kind !== 'hero' && updated.encounter.enemies.some(e => e.id === entry.target && e.remains) && { cues: ['defeat'] }),
       ...(isLeagueMissile(request.spell, request.mode) && {
         bolts: request.bolts?.[request.targets.indexOf(entry.target)] ?? (request.targets.length === 1 ? request.damageSteps + 1 : 1),
       }),
@@ -106,7 +114,9 @@ export function recordLeagueInk(
   for (const hero of recipients) {
     const target = linkedToken(updated.encounter, { type: 'hero', id: hero })
     if (!target || target.publication?.visible === false) continue
+    const recovered = receipt.restored?.find(entry => entry.target === hero)?.hp
     events.push({ attacker, targets: [target.id], damageType, result: 'contact',
+      ...(recovered && { cues: ['heal'], recovered }),
       delivery: isAreaDelivery(delivery) ? 'wave' : delivery })
   }
   // A non-damaging spell still has a caster. Don't invent a target or an impact.
@@ -131,16 +141,41 @@ export function recordLeagueRevival({ encounter, lastRevival }: LeagueBattle) {
     if (hp > 0 && token && token.publication?.visible !== false) targets.push(token.id)
   }
   if (targets.length) playback.set(lastRevival, [{
-    attacker: 0, targets, visual: 'life', delivery: 'wave', damageType: 'magic', result: 'contact',
+    attacker: 0, targets, cues: ['heal'], visual: 'life', delivery: 'wave', damageType: 'magic', result: 'contact',
   }])
 }
 
-export function recordLeagueDefense(board: GmEncounter, enemy: number, last: NonNullable<LeagueBattle['lastDefense']>) {
+export function recordLeagueDefense(
+  board: GmEncounter, enemy: number, last: NonNullable<LeagueBattle['lastDefense']>,
+  action: GmTacticalAction, result: CombatEffect['result'], down: boolean, area?: { geometry: FixedArea; used?: true },
+) {
   const { receipt } = last
-  if (receipt.defense !== 'guard' || receipt.target?.type !== 'hero') return
+  if (receipt.target?.type !== 'hero') return
   const source = linkedToken(board, { type: 'creature', id: enemy })
   const target = linkedToken(board, { type: 'hero', id: receipt.target.id })
   if (!source || !target || source.publication?.visible === false || target.publication?.visible === false) return
-  playback.set(last, [{ attacker: source.id, targets: [target.id], damageType: receipt.damageType ?? 'untyped',
-    result: receipt.confirmedDamage ? 'damage' : 'resist', guard: true }])
+  const guarded = receipt.defense === 'guard'
+  const impact: CombatEffect = {
+    attacker: source.id, targets: [target.id], damageType: receipt.damageType ?? 'untyped',
+    result: guarded && !receipt.confirmedDamage ? 'resist' : result,
+    hurt: receipt.confirmedDamage ? [target.id] : [],
+    ...(guarded && { guard: true }),
+    ...(down ? { cues: ['down'] } : receipt.confirmedCondition ? { cues: ['condition'] }
+      : !receipt.confirmedDamage && receipt.confirmedOutcome !== 'fail' ? { cues: ['save'] } : {}),
+    ...(!area?.used && gestureCue(action)),
+  }
+  if (area && !area.used) {
+    const { delivery, aim, sizeFeet } = area.geometry
+    const origin = (delivery === 'sphere' || delivery === 'cube') && aim ? aim : { x: source.x, y: source.y }
+    const visible = { ...board, tokens: board.tokens.filter(t => t.publication?.visible !== false) }
+    const covers = leagueAreaPredicate(visible, source, area.geometry)
+    const cells = covers && leagueAreaCells(visible, covers)
+    const bounds = delivery === 'cone' && gmAreaBounds({ tool: delivery, origin, end: aim, sizeFeet, steps: 0, widthSteps: 0, heightSteps: 0 })
+    if (cells?.length) {
+      playback.set(receipt, stageArea([impact], { field: { shape: delivery, origin, cells,
+        ...(bounds && aim && { cone: { aim, length: bounds.width, width: bounds.height } }) } }))
+      return
+    }
+  }
+  playback.set(receipt, [area?.used ? { ...impact, delivery: 'wave' } : impact])
 }

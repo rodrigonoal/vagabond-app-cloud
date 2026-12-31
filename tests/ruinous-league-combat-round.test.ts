@@ -1,3 +1,4 @@
+import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { leagueTravel } from '../apps/web/src/ruinous-league/league-travel'
 import { describe, expect, it } from 'vitest'
 import { initialGmTable } from '@vagabond/domain/gm-table'
@@ -190,6 +191,9 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const accepted = advanceLeagueBattle(result, { kind: 'save-accept', key })!
     const applied = advanceLeagueBattle(accepted, { kind: 'save-apply', key })!
     expect(applied.lastDefense?.receipt).toMatchObject({ confirmedOutcome: 'fail', rawDamage: expect.any(Number) })
+    expect(takeLeagueInk(structuredClone(applied.lastDefense))).toEqual([])
+    expect(takeLeagueInk(applied.lastDefense)).toMatchObject([{ attacker: expect.any(Number), targets: [expect.any(Number)] }])
+    expect(takeLeagueInk(applied.lastDefense)).toEqual([])
     expect(applied.lastDefense?.corrosion).toEqual([{ item: 'medium-armor', face: 1, broken: true }])
     expect(applied.heroes[0].choices.armor).toBe('')
     expect(applied.heroes[0].choices.stored['medium-armor']).toBe(1)

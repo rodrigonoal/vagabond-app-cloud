@@ -1,3 +1,5 @@
+import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
+import { recordLeagueDefense } from './combat-ink'
 import type { CombatRollChoice } from './combat-dice'
 import { leagueSensesInvisible } from './enemy-perception'
 import { damageDie } from '@vagabond/domain/attack-dice'
@@ -343,12 +345,13 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   const encounter = queue.length ? board : { ...board, acted: {
     heroIds: board.acted?.heroIds ?? [], enemyIds: [...board.acted?.enemyIds ?? [], enemy.id],
   } }
+  const last: NonNullable<EnemyExchange['last']> = { receipt, ...incoming, ...(petrified && { petrified: true }),
+    ...(fatigueRoll && { fatigue, fatigueRoll }), ...(state.checkMarks && { checkMarks: state.checkMarks }) }
+  recordLeagueDefense(state.encounter, enemy.id, last, action, confirmedImpact(mitigated, rolledHit), hero?.hp === 0, activeArea)
   return { ...state, encounter, heroes, random: dice.state, queue, combo,
     area: activeArea && area ? { ...area, fatigueRoll: fatigueRoll ?? area.fatigueRoll, used: true } : area,
     earnedReaction: undefined, incoming: undefined, checkMarks: undefined,
-    reaction: defeated ? undefined : state.earnedReaction, last: { receipt, ...incoming, ...(petrified && { petrified: true }),
-      ...(fatigueRoll && { fatigue, fatigueRoll }),
-      ...(state.checkMarks && { checkMarks: state.checkMarks }) } }
+    reaction: defeated ? undefined : state.earnedReaction, last }
 }
 
 export function declineLeagueEnemyReaction(state: EnemyExchange, heroId: number): EnemyExchange {

@@ -34,7 +34,7 @@ import { isLeaguePetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leag
 import { advanceLeagueEscape, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
 import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
-import { recordLeagueDefense, recordLeagueInk, recordLeagueRevival } from './combat-ink'
+import { recordLeagueInk, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave } from './combat-restraints'
 import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
@@ -773,7 +773,6 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
     fallAfterTurn: recordLeagueFalls(state, state.heroes, heroes),
     lastDefense: exchange.last ?? state.lastDefense,
     pending: { kind: 'defense', exchange } })
-  if (hit && action && exchange.last) recordLeagueDefense(state.encounter, exchange.enemyId, exchange.last)
   if (updated.phase !== 'enemies' || exchange.reaction !== undefined) return updated
   if (exchange.queue.length) return exchange.movedDuringHold ? advanceEnemies({ ...updated, pending: undefined }, exchange.enemyId) : updated
   const enemy = exchange.encounter.enemies.find(({ id }) => id === exchange.enemyId)

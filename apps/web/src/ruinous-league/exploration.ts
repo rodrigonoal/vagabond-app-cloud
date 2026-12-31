@@ -848,12 +848,14 @@ export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): P
 
 export function returnFromDungeonDefeat(party: PartySave): PartySave | undefined {
   const { battle, exploration } = party
-  if (!exploration || exploration.outside || exploration.collapse || exploration.trap || exploration.check
+  // Legacy saves may contain a standalone ruins battle without a generated layout.
+  if ((!exploration && (!battle || party.distanceFromTown !== ruinsDistance))
+    || exploration?.outside || exploration?.collapse || exploration?.trap || exploration?.check
     || battle && (battle.phase !== 'defeat' || battle.pending) || !party.heroes.length
     || party.heroes.some(({ fallen }) => !fallen) || party.road?.pending) return
   const dawn = nextLeagueDawn(party.elapsedShifts)
   if (!battle) {
-    if (!party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined)) return
+    if (!exploration || !party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined)) return
     const elapsed = advanceTownTime(party, dawn - party.elapsedShifts)
     return elapsed && arriveFromExpedition({ ...elapsed, exploration: { ...exploration, outside: true, tracks: undefined, tracksRoom: undefined } }, 0)
   }
@@ -867,7 +869,8 @@ export function returnFromDungeonDefeat(party: PartySave): PartySave | undefined
   const elapsed = advanceTownTime(settled, dawn - party.elapsedShifts)
   if (!elapsed) return
   const credited = (battle.checkMarks ?? []).reduce(markExpedition, elapsed)
-  return arriveFromExpedition({ ...credited, exploration: { ...settled.exploration!, outside: true, tracks: undefined, tracksRoom: undefined } }, 0)
+  if (!settled.exploration) return arriveFromExpedition(credited, 0)
+  return arriveFromExpedition({ ...credited, exploration: { ...settled.exploration, outside: true, tracks: undefined, tracksRoom: undefined } }, 0)
 }
 
 export function settleExplorationBattle(party: PartySave, battle: LeagueBattle): PartySave | undefined {

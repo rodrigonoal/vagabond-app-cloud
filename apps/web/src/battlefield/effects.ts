@@ -1,4 +1,4 @@
-import { actionTiming, contactGrace, lateContact, poseKey, recoilDuration, recoilPixels, takesHit } from './contact'
+import { impactContact, actionTiming, contactGrace, lateContact, poseKey, recoilDuration, recoilPixels, takesHit } from './contact'
 import { ProjectedSprite, SpriteFrame } from './sprites'
 import { narrativeSpells, type CombatEffect, type SpellVisual } from '@vagabond/domain/gm-combat-effect'
 import { options } from './view-options'
@@ -413,6 +413,7 @@ export class Effects {
           shape === 'aura' ? 429 * (1 - Math.cbrt(1 - fraction)) : shape === 'line' && visual !== 'zap' ? 95 : undefined
         if (propagation !== undefined) delay = Math.max(0, (fieldCast.start - start) / scale + fieldCast.release + travel + propagation)
       }
+      if (!reduced) impactContact.set(event, Math.max(impactContact.get(event) ?? 0, start + delay * scale))
       if (!reduced && flight && event.gesture !== 'card' && id === targets[0]) {
         const angle = Math.atan2(chest.y - origin.cast.y, dx)
         const east = dx > 0
@@ -428,6 +429,7 @@ export class Effects {
           const spin = ['knife', 'spear'].includes(flight.prop) ? 0 : Math.PI * 2
           const windup = release || 126
           delay = windup + travel
+          impactContact.set(event, start + delay * scale)
           const end = delay + (flight.returning ? 88 + travel : 0)
           let unarmed: SpriteFrame | undefined
           let hidden = false

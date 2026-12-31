@@ -1,3 +1,4 @@
+import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -443,7 +444,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   })
   const board = icePlan ? { ...state.encounter, tokens: icePlan.tokens } : moved?.encounter ?? state.encounter
   let encounter = hits.reduce((current, { target, hpLost, kind }) => kind === 'hero' ? current
-    : patchGmEnemy(current, target, (enemy) => ({ ...enemy, hp: enemy.hp - hpLost })), board)
+    : patchGmEnemy(current, target, (enemy) => resolveEnemyDeath(enemy, { ...enemy, hp: enemy.hp - hpLost }, gmSpellDamageType(state.request.spell))), board)
   const splits: number[] = []
   if (state.outcome !== 'fail' && profile.damage && gmSpellDamageType(state.request.spell) === 'shock') {
     for (const { target, kind, reached } of impacts) {

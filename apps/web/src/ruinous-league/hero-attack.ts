@@ -1,3 +1,4 @@
+import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { leagueSensesInvisible } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { damageDie } from '@vagabond/domain/attack-dice'
@@ -330,7 +331,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       : state.request.web ? { ...state.encounter, tokens: state.encounter.tokens.flatMap((token) => token.id !== foe.id || !token.spiderWeb
         ? [token] : hp > 0 ? [{ ...token, spiderWeb: { ...token.spiderWeb, hp } }] : []) }
       : patchGmEnemy(state.encounter, foe.id, (enemy) => {
-        const updated = { ...enemy, hp }
+        const updated = resolveEnemyDeath(enemy, { ...enemy, hp }, state.request.source)
         return dazed && !gmRecipientImmune({ type: 'creature', id: enemy.id, name: enemy.name, participant: enemy }, 'dazed')
           ? recordLeagueRoundCondition(updated, 'dazed', 'haymaker') : updated
       })

@@ -16,6 +16,7 @@ type Props = Pick<
   | 'encounter'
   | 'heroes'
   | 'compactEnemyLabels'
+  | 'publicTurn'
   | 'selected'
   | 'movementCells'
   | 'rangeTargets'

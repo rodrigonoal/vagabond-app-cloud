@@ -1,3 +1,4 @@
+import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
 import { protectionUpkeepCost } from './spell-focus'
@@ -5,7 +6,7 @@ import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
 import { takeLeagueInk } from './combat-ink'
 import { spellVisual } from '@vagabond/domain/gm-combat-effect'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LeagueExplorationClocks } from './LeagueExplorationClocks'
 import { LeagueExplorationEncounter } from './LeagueExplorationEncounter'
 import { LeagueTrapResult } from './LeagueTrap'
@@ -510,7 +511,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   save: (battle: LeagueBattle) => boolean
   leave: () => void
   room?: Exploration
-  returnAtDawn?: () => void
+  returnAtDawn: () => void
 }) {
   const t = useT()
   const language = useLanguage()
@@ -563,10 +564,26 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       return { ...hero, mapMagic: { focus, warded } }
     })
   }, [battle, heroes, activeWards])
-  useEffect(()=>{
-    for(const outcome of [battle.lastAttack,battle.lastCast,battle.lastDefense,battle.lastRevival])
-      for(const effect of takeLeagueInk(outcome))showImpact(effect,'.gm-grid:not(.gm-public-map)')
-  },[battle.lastAttack,battle.lastCast,battle.lastDefense,battle.lastRevival])
+  const [landing, setLanding] = useState(false)
+  const terminal = battle.phase === 'victory' || battle.phase === 'defeat'
+  useLayoutEffect(() => {
+    const effects = [battle.lastAttack, battle.lastCast, battle.lastDefense, battle.lastRevival].flatMap(takeLeagueInk)
+    if (!effects.length) return
+    // Wait for the room controller to commit the new poses to the shared board.
+    if (terminal) setLanding(true)
+    let timer: number | undefined
+    const frame = requestAnimationFrame(() => {
+      let contact = 0
+      for (const effect of effects) {
+        showImpact(effect, '.league-room .gm-grid:not(.gm-public-map)')
+        contact = Math.max(contact, impactContact.get(effect) ?? 0)
+      }
+      const remaining = contact - performance.now()
+      if (terminal && remaining > 0) timer = window.setTimeout(() => setLanding(false), remaining + 60)
+      else setLanding(false)
+    })
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer) }
+  }, [battle.lastAttack, battle.lastCast, battle.lastDefense, battle.lastRevival, terminal])
   const mustDouse = heroes.some(({ effects }) => leagueBurns(effects).length)
   let leaveLabel = mustDouse ? t('Abafar chamas e voltar ao exterior', 'Douse flames and return to the exterior')
     : t('Voltar ao exterior', 'Return to the exterior')
@@ -702,7 +719,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       return moved && advanceLeagueBattle(moved, { kind: 'weapon', hero: hero.id, request })
     })
   const submit: Submit = (command) => {
-    const next = advanceLeagueBattle(battle, command)
+    let next = advanceLeagueBattle(battle, command)
+    // Keep Guard dice, secondary Saves and reactions visible. A normal acceptance
+    // can resolve the strike in the same local transaction as the player's choice.
+    if (command.kind === 'save-accept' && next?.pending?.kind === 'defense' && !next.pending.exchange.incoming?.guard) {
+      next = advanceLeagueBattle(next, { kind: 'save-apply', key: command.key }) ?? next
+    }
     if (!next || !save(next)) return false
     if (command.kind === 'cast') {
       setSpellOpen(false)
@@ -764,7 +786,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       <div className="league-room-line">
         <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
         ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
-        <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {phase}</p>
+        <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion} />}
       </div>
       <LeaguePartyRoster members={battle.heroes} heroes={heroes} pendingHero={battle.pending?.kind === 'weapon' ? battle.pending.attack.hero : undefined} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
@@ -788,7 +810,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     </header>
 
       <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={mapHeroes} outdoors={!inRoom}
-        selected={marker?.id}
+        selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
         movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
@@ -804,7 +826,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           submit({ kind: 'move', hero: hero.id, point, mode })
           return true
         }} />
-      <div className="league-combat-side" ref={actionPane}>
+      {landing && <div className="league-combat-side">
+        <Button onClick={() => setLanding(false)}>{t('Mostrar resultado', 'Show result')}</Button>
+      </div>}
+      <div className="league-combat-side" ref={actionPane} style={landing ? { display: 'none' } : undefined}>
         <DefenseControls battle={battle} submit={submit} />
         <WardUpkeep battle={battle} submit={submit} />
         <FreezeUpkeep battle={battle} submit={submit} />
@@ -1157,7 +1182,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           name={heroes.find(({ id }) => id === receipt.hero)?.name ?? `#${receipt.hero}`} />)}
         {(battle.phase === 'victory' || battle.phase === 'withdrawn') && <Button variant="contained" onClick={leave}>
           {leaveLabel}</Button>}
-        {battle.phase === 'defeat' && returnAtDawn && <>
+        {battle.phase === 'defeat' && <>
           <p>{t('O grupo ressuscita em Llerirell no próximo amanhecer.', 'The party will rise in Llerirell at the next dawn.')}</p>
           <Button variant="contained" onClick={returnAtDawn}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
         </>}

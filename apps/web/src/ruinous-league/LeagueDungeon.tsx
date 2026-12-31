@@ -15,10 +15,10 @@ export default function LeagueDungeon({ party, commit, writeIssue }: {
   return <LeagueRoom combat={!!battle}>
     {battle ? <LeagueCombat key={room?.current ?? 'road'} room={room} merchants={room?.merchants} battle={battle}
       save={(updated) => commit(saveExplorationBattle(party, updated))}
-      returnAtDawn={room ? () => {
+      returnAtDawn={() => {
         const restored = returnFromDungeonDefeat(party)
         if (restored) commit(restored)
-      } : undefined}
+      }}
       leave={() => {
         const next = leaveEncounter(party)
         const settled = next && settleExplorationBattle(next, battle)
