@@ -2,7 +2,7 @@ import { routePath } from '../navigation'
 import { perkTitles, titleCase, traitTitles } from '@vagabond/rulebook/editorial-names'
 import { alchemyRules, castingLimitReference, castingRules, deliveries, trinketRules, trinketSuggestions } from '@vagabond/rulebook/magic'
 import { englishAlchemyRules, englishCastingRules, englishDeliveries, englishTrinketRules, englishTrinketSuggestions } from '@vagabond/rulebook/magic-en'
-import { spellById } from '@vagabond/domain/abilities'
+import { secretSkills, spellById } from '@vagabond/domain/abilities'
 import type { Character } from '@vagabond/domain/character'
 import { money } from '@vagabond/domain/choices'
 import type { Skill } from '@vagabond/domain/choices'
@@ -24,7 +24,7 @@ const overlapOptions = [
 const secretOverlapOption = { id: 'class-replacement', pt: `Preservar ${perkTitles['magical-secret']} no feitiço obrigatório e substituir a concessão da classe.`, en: 'Keep Magical Secret on the mandatory spell and replace the class grant.' }
 const multipleOverlapOption = { id: 'class-and-elf-replacement', pt: `Preservar ${perkTitles['magical-secret']} e substituir as concessões da classe e do elfo.`, en: 'Keep Magical Secret and replace the class and elven grants.' }
 
-export function Magic({ state, sheet, knownSheet, change }: SheetProps & { knownSheet: Character }) {
+export function Magic({ state, sheet, knownSheet, change, repair }: SheetProps & { knownSheet: Character; repair?: string[] }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
@@ -50,6 +50,8 @@ export function Magic({ state, sheet, knownSheet, change }: SheetProps & { known
   // An empty selection uses the class skill without saving a manual override.
   const castingSkillChoices = classSkill ? [''] : bestDifficulty == null ? []
     : sheet.skillList.filter(({ difficulty }) => difficulty === bestDifficulty).map(({ id }) => id)
+  const elfSkills = skillOptions(english).filter(({ id }) => secretSkills.includes(id))
+  const elfDefault = classSkill && elfSkills.some(({ id }) => id === classSkill)
   const randomizeSkill = t('Sortear perícia', 'Randomize skill')
   const useClassSkill = classSkill ? t('Usar perícia da classe', 'Use class skill') : undefined
   const setSpell = (slot: string, id: string) => {
@@ -58,21 +60,21 @@ export function Magic({ state, sheet, knownSheet, change }: SheetProps & { known
     else delete spells[slot]
     change({ spells })
   }
-  return <EditorSection id="magia" issues={knownSheet.issues} blocked={!sheet.ancestry || !sheet.heroClass}
-    title={t('Feitiços', 'Spells')} lead={slotsLeft ? `${slotsLeft} ${t('escolhas restantes', 'choices remaining')}` : undefined}>
+  const prefix = repair ? 'repair-' : ''
+  const fields = <>
     {damagePending && <p id="damage-base" className="quiet spell-requirement"><MechanicalText text={t('Pelo menos um feitiço de classe precisa ter base de dano.', 'At least one class spell must have a damage base.')} /></p>}
-    {state.ancestry === 'elf' && <RandomSelectField id="elfSkill" label={t('Perícia de Conjuração', 'Casting skill')}
-      value={sheet.elfSkill ?? ''} options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat iconOnly
-      blank={useClassSkill}
+    {state.ancestry === 'elf' && (!repair || repair.includes('elfSkill')) && <RandomSelectField id={prefix + 'elfSkill'} label={t('Perícia de Conjuração', 'Casting skill')}
+      value={sheet.elfSkill ?? ''} options={elfSkills} randomLabel={randomizeSkill} randomChoices={elfDefault ? [''] : secretSkills} allowRepeat iconOnly
+      blank={elfDefault ? useClassSkill : undefined}
       onChange={(id) => change({ elfSkill: id as Skill | '' })} />}
-    {sheet.ancestry?.innateCasting?.chooseSkill && <RandomSelectField id="ancestryCastSkill"
+    {!repair && sheet.ancestry?.innateCasting?.chooseSkill && <RandomSelectField id="ancestryCastSkill"
       label={t('Perícia de Conjuração ancestral', 'Ancestry casting skill')} value={sheet.ancestryCastSkill ?? ''}
       options={skillOptions(english)} randomLabel={randomizeSkill} randomChoices={castingSkillChoices} allowRepeat iconOnly
       blank={useClassSkill}
       onChange={(id) => change({ ancestryCastSkill: id ? id as Skill : undefined })} />}
-    <div className="choice-list">{sheet.spellSlots.map(({ id, label, allowed, source }) => {
+    <div className="choice-list">{sheet.spellSlots.filter(({ id }) => !repair || repair.includes(id)).map(({ id, label, allowed, source }) => {
       const requireDamage = needsDamage(id)
-      return <SpellPicker key={id} id={`spell-${id}`}
+      return <SpellPicker key={id} id={`${prefix}spell-${id}`}
         label={english ? ({ ancestry: 'Ancestry spell', elf: 'Naturally Attuned spell', 'elf-replacement': 'Elven replacement spell', 'class-replacement': 'Class replacement spell' }[id] ?? `Class spell ${id.split('-').at(-1)}`) : label}
         value={state.spells[id] ?? ''}
         summary={knownSheet.spells.find(({ choiceSlot }) => choiceSlot === id)}
@@ -82,9 +84,14 @@ export function Magic({ state, sheet, knownSheet, change }: SheetProps & { known
         canRoll={(entry) => Boolean(allowed?.includes(entry.id)) || !assigned.has(entry.id)}
         onChange={(value) => setSpell(id, value)} />
     })}</div>
-    {sheet.overlap && <SelectField id="spell-overlap" label={t('Substituição de feitiço · decisão da mesa', 'Redundant spell · GM ruling')}
+    {sheet.overlap && <SelectField id={prefix + 'spell-overlap'} label={t('Substituição de feitiço · decisão da mesa', 'Redundant spell · GM ruling')}
       value={sheet.overlapRuling ?? ''} options={replacements.map((option) => ({ id: option.id, name: t(option.pt, option.en) }))}
       onChange={(id) => change({ rulings: { ...state.rulings, 'spell-overlap': id } })} />}
+  </>
+  if (repair) return fields
+  return <EditorSection id="magia" issues={knownSheet.issues} blocked={!sheet.ancestry || !sheet.heroClass}
+    title={t('Feitiços', 'Spells')} lead={slotsLeft ? `${slotsLeft} ${t('escolhas restantes', 'choices remaining')}` : undefined}>
+    {fields}
     {fixedSpells.length > 0 && <>
       <h3 className="known-spells-heading">{t('Feitiços Aprendidos', 'Known Spells')}</h3>
       <div className="text-blocks known-spells">

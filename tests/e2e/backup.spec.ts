@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { advancedPlayClass } from '../fixtures/class-play'
+import { chooseCatalog } from './catalog'
 import { downloadCharacter, openSheetFiles } from './export'
 
 const draftKey = 'vagabond-character-draft'
@@ -77,7 +78,17 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
     await expect(exportButton).toHaveText('Exportar ficha')
     await importButton.tap()
     const dialog = restored.getByRole('dialog', { name: 'Importar Ficha' })
-    await dialog.getByLabel('Arquivo JSON da ficha').setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: exported })
+    const input = dialog.getByLabel('Arquivo JSON da ficha')
+    const prior = JSON.parse(exported.toString('utf8'))
+    expect(prior.rulesetVersion).toBe('Vagabond Core Rulebook v3 Alpha 6')
+    prior.rulesetVersion = 'Vagabond Core Rulebook v3 Alpha 5'
+    prior.estado.perks.initial = { id: 'patience' }
+    await input.setInputFiles({ name: 'alpha5.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(prior)) })
+    await expect(dialog.getByText('Esta cópia foi ajustada para retirar escolhas que saíram do catálogo.')).toBeVisible()
+    await expect(dialog.getByText(/escolher as substituições/)).toBeVisible()
+    expect(await stored(restored)).toBeNull()
+    await input.setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: exported })
+    await expect(dialog.getByText(/escolher as substituições/)).toHaveCount(0)
     await expect(dialog.locator('.backup-preview')).toContainText('Érica')
     await expect(dialog.locator('.backup-preview')).toContainText('Maga')
     await expect(dialog.locator('.backup-preview')).toContainText('10')
@@ -97,6 +108,48 @@ test('baixa uma cópia em jogo e restaura a mesma ficha em outro contexto no cel
     expect(JSON.parse(await readFile(await again.path(), 'utf8'))).toEqual(JSON.parse(exported.toString('utf8')))
     expect(await restored.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   } finally { await context.close() }
+})
+
+test('substitui escolhas removidas do Alpha 5 sem perder a ficha ao cancelar', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 })
+  await page.goto('/')
+  await page.getByLabel('Nome do personagem').fill('Rascunho existente')
+  await expect.poll(() => stored(page)).toContain('Rascunho existente')
+  const before = await stored(page)
+  const estado = { ...advancedPlayClass('wizard', 3), name: 'Siena' }
+  estado.perks.initial = { id: 'patience' }
+  estado.spells['class-1'] = 'control'
+  estado.progress!.advances![1].choices.spell = 'exalt'
+  const buffer = Buffer.from(JSON.stringify({ schemaVersion: 2, rulesetVersion: 'Vagabond Core Rulebook v3 Alpha 5', estado }))
+  const repair = page.getByRole('dialog', { name: /Substituir escolhas removidas/i })
+  const load = async () => {
+    await page.getByRole('button', { name: 'Importar ficha', exact: true }).click()
+    await page.getByLabel('Arquivo JSON da ficha').setInputFiles({ name: 'siena.json', mimeType: 'application/json', buffer })
+    await page.getByRole('button', { name: 'Substituir ficha' }).click()
+    await expect(repair).toContainText('Patience')
+    await expect(repair).toContainText('Control')
+    await expect(repair).toContainText('Exalt')
+  }
+  await openSheetFiles(page)
+  await load()
+  await repair.getByRole('button', { name: 'Cancelar' }).click()
+  expect(await stored(page)).toBe(before)
+  await load()
+  const submit = repair.getByRole('button', { name: 'Aplicar e importar' })
+  await expect(submit).toBeDisabled()
+  await page.screenshot({ path: test.info().outputPath('substituicoes.png'), animations: 'disabled' })
+  await chooseCatalog(page, 'repair-spell-class-1', 'burn')
+  await chooseCatalog(page, 'repair-perk-initial', 'pack-mule')
+  await chooseCatalog(page, 'repair-level-3-spell', 'aqua')
+  await submit.click()
+  await expect(repair).toBeHidden()
+  await expect.poll(() => stored(page)).toContain('Siena')
+  await page.reload()
+  const saved = await stored(page)
+  expect(saved).toContain('pack-mule')
+  expect(saved).toContain('aqua')
+  expect(saved).toContain('burn')
+  expect(saved).not.toMatch(/patience|control|exalt/)
 })
 
 test('valida o arquivo e preserva o rascunho ao cancelar ou quando não consegue salvar', async ({ page }) => {

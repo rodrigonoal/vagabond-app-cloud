@@ -25,6 +25,7 @@ import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmTacticalConditions } from '@vagabond/domain/gm-tactical-events'
 import { maxBackupBytes, readCharacterBackup } from '@vagabond/domain/backup'
+import { ImportChoices } from './ImportChoices'
 import type { ImportedCharacter } from '@vagabond/domain/backup'
 import { fold } from './controls'
 import { loadDraft } from './draft'
@@ -249,6 +250,7 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
   const kitHero = heroes.find(hero => hero.id === kitId)
   const [xpOpen, setXpOpen] = useState<number>()
   const xpTrigger = useRef<HTMLButtonElement>(null)
+  const [repair, setRepair] = useState<ImportedCharacter>()
   const [dialog, setDialog] = useState<{ draft: HeroDraft; id?: number; revision: number }>()
   const [confirm, setConfirm] = useState<GmHero>()
   const [sources, setSources] = useState<{ library: HeroSummary[]; shared: CampaignPartyHero[] }>()
@@ -357,8 +359,9 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
       if (file.size > maxBackupBytes) { setError(true); return }
       const result = readCharacterBackup(await file.text())
       if (request !== readId.current) return
-      if ('backup' in result) fromCharacter(result.backup)
-      else setError(true)
+      if ('error' in result) setError(true)
+      else if (result.backup.retiredChoices?.length) setRepair(result.backup)
+      else fromCharacter(result.backup)
     } catch { if (request === readId.current) setError(true) }
   }
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -606,6 +609,11 @@ export function GmHeroes({ heroes, encounter, sessionXp, selected, select, place
       }}>{t('Excluir cadastro', 'Delete record')}</button>
     }><p>{t(`Excluir ${confirm.name}, retirar seu marcador de todos os encontros e preparações e apagar suas respostas de XP?`,
       `Delete ${confirm.name}, remove their marker from all encounters and preparations, and erase their XP answers?`)}</p></PlayDialog>}
+    {repair && <ImportChoices backup={repair} cancel={() => setRepair(undefined)} save={updated => {
+      fromCharacter(updated)
+      setRepair(undefined)
+      return true
+    }} />}
     {draft && <PlayDialog title={dialog.id ? t('Editar protagonista', 'Edit hero') : t('Novo protagonista', 'New hero')} wide open className="gm-refined-dialog"
       onClose={close} footer={<button className="button" type="submit" form={formId} disabled={readingSheet}>{t('Salvar', 'Save')}</button>}>
       {adding && <div className="gm-import-hero">

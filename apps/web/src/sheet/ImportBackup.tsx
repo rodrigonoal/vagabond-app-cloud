@@ -1,3 +1,4 @@
+import { ImportChoices } from './ImportChoices'
 import { Toast } from './Toast'
 import { useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
@@ -18,6 +19,7 @@ export function ImportBackup({ replace, onImport, validate }: {
   const t = useT()
   const english = useLanguage() === 'en'
   const [open, setOpen] = useState(false)
+  const [repair, setRepair] = useState(false)
   const [loading, setLoading] = useState(false)
   const [filename, setFilename] = useState('')
   const [selected, setSelected] = useState<ImportedCharacter>()
@@ -28,14 +30,15 @@ export function ImportBackup({ replace, onImport, validate }: {
     size: t('O arquivo ultrapassa 1 MB. Escolha um JSON exportado pela ficha.', 'The file exceeds 1 MB. Choose a JSON file exported by the sheet.'),
     json: t('O JSON está incompleto ou ilegível. Baixe outra cópia da ficha.', 'The JSON is incomplete or unreadable. Download another copy of the sheet.'),
     format: t('Escolha um arquivo JSON exportado pelo Vagabond Codex.', 'Choose a JSON file exported by Vagabond Codex.'),
-    version: t('Esta versão da ficha ou das regras não é compatível. Use uma cópia do Alpha 4 ou do Alpha 5.', 'This character or rules version is unsupported. Use an Alpha 4 or Alpha 5 backup.'),
+    version: t('Esta versão da ficha ou das regras não é compatível. Use uma cópia do Alpha 4, 5 ou 6.', 'This character or rules version is unsupported. Use an Alpha 4, 5 or 6 backup.'),
     data: t('O arquivo tem dados incompletos ou inválidos. Exporte uma nova cópia da ficha de origem.', 'The file has incomplete or invalid data. Export a fresh copy from the original sheet.'),
     choices: t('A ficha do arquivo tem escolhas inválidas. Revise as pendências na ficha de origem e exporte novamente.', 'The backup has invalid choices. Review the original character’s outstanding choices and export it again.'),
     read: t('O navegador não conseguiu ler o arquivo. Escolha-o novamente.', 'The browser could not read the file. Select it again.'),
     storage: t('O navegador não conseguiu salvar a nova ficha. Libere o armazenamento local e tente de novo.', 'The browser could not save the new sheet. Enable local storage and try again.'),
   }
   const title = t('Importar ficha', 'Import sheet')
-  const validation = selected ? validate?.(selected) : undefined
+  const needsRepair = !!selected?.retiredChoices?.length
+  const validation = selected && !needsRepair ? validate?.(selected) : undefined
   const changeFile = async (file: File | undefined) => {
     const active = ++request.current
     setFilename(file?.name ?? '')
@@ -63,6 +66,7 @@ export function ImportBackup({ replace, onImport, validate }: {
   const close = () => {
     request.current += 1
     setOpen(false)
+    setRepair(false)
     setLoading(false)
     setFilename('')
     setSelected(undefined)
@@ -70,7 +74,8 @@ export function ImportBackup({ replace, onImport, validate }: {
   }
   const confirm = () => {
     if (!selected || validation) return
-    if (onImport(selected)) close()
+    if (needsRepair) setRepair(true)
+    else if (onImport(selected)) close()
     else setError('storage')
   }
   const gender = selected?.state.gender ?? 'masculine'
@@ -78,7 +83,11 @@ export function ImportBackup({ replace, onImport, validate }: {
   return <>
     <Button type="button" variant="outlined" aria-haspopup="dialog" onClick={() => setOpen(true)}
       startIcon={<Upload size={17} aria-hidden="true" />}>{title}</Button>
-    <PlayDialog title={title} open={open} onClose={close} className="sheet-import-dialog" footer={<>
+    {repair && selected ? <ImportChoices backup={selected} cancel={close} validate={validate} allowEditor={!validate} save={updated => {
+      if (!onImport(updated)) return false
+      close()
+      return true
+    }} /> : <PlayDialog title={title} open={open} onClose={close} className="sheet-import-dialog" footer={<>
       <Button onClick={close}>{t('Cancelar', 'Cancel')}</Button>
       <Button variant="contained" disabled={!selected || loading || !!validation} onClick={confirm}>
         {replace ? t('Substituir ficha', 'Replace sheet') : t('Confirmar importação', 'Confirm import')}
@@ -99,10 +108,11 @@ export function ImportBackup({ replace, onImport, validate }: {
         {error && <Toast severity="error" onDismiss={() => setError(undefined)}>{errors[error]}</Toast>}
         {validation && <Alert severity="warning">{validation}</Alert>}
         {selected?.retiredHomebrew && <Alert severity="info">
-          {t('As escolhas personalizadas retiradas do catálogo foram limpas nesta cópia.',
-            'Retired custom choices were cleared from this copy.')}
+          {t('Esta cópia foi ajustada para retirar escolhas que saíram do catálogo.',
+            'Choices removed from the catalog have been cleared from this copy.')}
         </Alert>}
-        {selected && !selected.character.ready && <Alert severity="warning">
+        {needsRepair && <p>{t('Ao confirmar, você poderá escolher as substituições antes de salvar.', 'After confirming, choose replacements before saving.')}</p>}
+        {selected && !needsRepair && !selected.character.ready && <Alert severity="warning">
           {t('Revise na criação as escolhas afetadas pela atualização das regras.', 'Review choices affected by the rules update in character creation.')}
         </Alert>}
         {selected && ancestry && heroClass && <>
@@ -117,6 +127,6 @@ export function ImportBackup({ replace, onImport, validate }: {
           {replace && <p>{t('Ao confirmar, você substitui a ficha atual neste navegador.', 'Confirming replaces the current character in this browser.')}</p>}
         </>}
       </div>
-    </PlayDialog>
+    </PlayDialog>}
   </>
 }
