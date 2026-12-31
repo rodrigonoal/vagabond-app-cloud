@@ -32,10 +32,15 @@ import { chooseCatalog } from './catalog'
 
 const testInstalledLeague = process.env.VAGABOND_TEST_OFFLINE_LEAGUE === '1' || process.env.npm_lifecycle_event === 'test:offline:league'
 
+// The installation toast expires while a longer expedition is still online.
+async function waitForLeagueWorker(page: Page, timeout = 15_000) {
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state), { timeout }).toBe('activated')
+}
+
 async function disconnectInstalledLeague(page: Page) {
   if (!testInstalledLeague) return
   await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  await waitForLeagueWorker(page)
   await page.context().setOffline(true)
 }
 
@@ -3841,8 +3846,7 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
   await attack.getByRole('button', { name: 'Confirmar ataque' }).click()
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
@@ -4117,8 +4121,7 @@ test('consulta a ficha e libera uma mão para abrir a porta da masmorra', async 
   expect((await saved()).heroes[0].choices.weapons).toEqual([{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }])
   await expect(open).toBeEnabled()
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
     await marker.click()
@@ -4199,8 +4202,7 @@ test('rastreia e surpreende um encontro da Liga mesmo sem 1 no dado de perigo', 
     lastEncounterRoll: { room: 2, faces: [2], result: 'encounter', tracked: true },
   })
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
@@ -4225,8 +4227,7 @@ test('enfrenta os goblins sorteados numa expedição da Liga', async ({ page, co
   await expect(defense).toContainText('Arremessar adaga')
   expect((await saved()).battle.pending.exchange).toMatchObject({ enemyId: foes[0].id, queue: [{ action: 'creature-1' }] })
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
@@ -4253,8 +4254,7 @@ test('chega ao Dungeonheart pelo sorteio da masmorra em uma partida nova', async
     { profileId: 'dungeonheart', hp: 45 }, { profileId: 'rust-monster' },
   ])
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     const battle = (await saved()).battle
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
@@ -4288,8 +4288,7 @@ test('rompe offline a teia da Aranha Gigante invocada pelo Dungeonheart', async 
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   await attack.getByRole('button', { name: 'Rolar dano' }).click()
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
@@ -4321,8 +4320,7 @@ test('retoma a Fortitude da mordida da Aranha Gigante e mantém a paralisia offl
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
   const pending = await saved()
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   } else await page.reload()
@@ -4410,8 +4408,7 @@ test('ressuscita em Llerirell após o desabamento de uma partida nova', async ({
   await expect(collapse).toBeVisible()
   expect((await saved()).exploration).toMatchObject({ progress: 36, collapse: { dawn: 4 } })
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
@@ -4440,8 +4437,7 @@ test('mantém a conjuradora e seus recursos entre duas expedições da Liga', as
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
   await cast.getByRole('button', { name: 'Confirmar teste' }).click()
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page)
     await context.setOffline(true)
     expect((await page.reload())?.fromServiceWorker()).toBe(true)
   }
@@ -4529,8 +4525,7 @@ for (const { nextLevel, cost } of [{ nextLevel: 3, cost: 15 }, { nextLevel: 4, c
     const found = (await saved()).exploration.containers[0]
     expect(found.items).toEqual([{ id: 'league-diamond', quantity: 1 }])
     if (testInstalledLeague) {
-      await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 15_000 })
-      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+      await waitForLeagueWorker(page)
       await context.setOffline(true)
       expect((await page.reload())?.fromServiceWorker()).toBe(true)
       await marker.click()
@@ -5092,8 +5087,7 @@ test('League diorama keeps the party, hides private markers and works offline in
   await page.addInitScript((data) => localStorage.setItem('vagabond-ruinous-league', data), JSON.stringify(save))
   await page.goto('/liga-ruinosa/index.html')
   if (testInstalledLeague) {
-    await expect(page.getByText('Disponível offline.')).toBeVisible({ timeout: 30000 })
-    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+    await waitForLeagueWorker(page, 30_000)
     await context.setOffline(true)
     await page.reload()
   }
