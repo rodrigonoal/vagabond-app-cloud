@@ -137,10 +137,11 @@ type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'sp
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
   turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, publicTurn, castPreview, onCastPoint, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetingTools, targetMarker, targetMarkers,
-  highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
+  highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, previewHealthBefore, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
   previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: string; live?: boolean; hunterMarks?: Record<number, number> }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
   enemyHealthBars?: boolean
+  previewHealthBefore?: GmEncounter['enemies']
   previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
   onPreviewCell?: (point: Square, item?: GmToken) => boolean
   concealedCells?: readonly Square[]
@@ -1528,7 +1529,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const publicMarker = isPublic(token)
     const facing = !remains && !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
     const approximate = enemyHealthBars && token.enemyId !== undefined
-    const health = !civilian && !remains && (approximate || mapLabels.health) && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
+    // During a preview impact the shared renderer already needs the final
+    // pose. Only the estimate above the miniature waits for contact.
+    const prior = previewOnly && approximate ? previewHealthBefore?.find(enemy => enemy.id === token.enemyId) : undefined
+    const health = prior?.hp && prior.maxHp && !civilian ? { current: prior.hp, max: prior.maxHp, text: undefined }
+      : !civilian && !remains && (approximate || mapLabels.health) && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
       ? { current: entry.hp, max: entry.maxHp, text: approximate ? undefined : `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
     const conditions = showStates && states
       .map((condition) => statusRules[condition][locale].name).join(', ')
@@ -1652,7 +1657,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!publicMarker && active?.id === token.id && <EyeOff className="gm-hidden-marker" size={13} aria-hidden="true" />}
       </button>
   }), [encounter, heroesById, enemiesById, mapProfiles, npcPortraits, attachments, gripLabels, carries, mapLabels, previewOnly,
-    concealedCells, gripFacing, east, publicTurn, native, hex, light, heroSprites, piece, captions, active, activeStack, stacks, enemyHealthBars,
+    concealedCells, gripFacing, east, publicTurn, native, hex, light, heroSprites, piece, captions, active, activeStack, stacks, enemyHealthBars, previewHealthBefore,
     t, locale, english, previewById, targeting, inspectMode, inspected, rangeTargets, targetMarker, targetMarkers, selectedIds,
     helpId, pitch, ground, liveMap, selectable, tool, groupMode, compactEnemyLabels, previewProjection, hexed, sceneryLocked])
   const labelOptions = useMemo(() => <details className="gm-map-label-options">

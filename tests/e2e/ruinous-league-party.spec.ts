@@ -330,6 +330,9 @@ test('retoma uma Conjuração crítica offline e gasta Mana uma única vez', asy
   const applied = await stored()
   expect(applied.lastCast.mana).toBe(1)
   expect(applied.lastCast.damage[0].hpLost).toBeGreaterThan(0)
+  const impact = page.locator('.league-impact-result')
+  await expect(impact).toContainText('Dano rolado')
+  await expect(impact).toContainText('Armadura −1')
   const starting = save.heroes[0].choices
   expect(applied.heroes[0].choices.tracking.mana).toBe(currentResources(deriveCharacter(starting), starting.tracking).mana! - 1)
   await page.reload()

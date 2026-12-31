@@ -131,6 +131,9 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(recover.damage?.groups).toEqual(damage.damage?.groups)
     const hit = applyLeagueWeaponAttack(recover)!
     expect(hit.receipt?.hpLost).toBe(Math.max(0, contextualDamageTotal(damage.damage!)! - foe.armor!))
+    expect(hit.receipt?.damageSummary).toEqual({
+      rolled: contextualDamageTotal(damage.damage!), armor: foe.armor, dealt: hit.receipt?.hpLost,
+    })
     expect(hit.encounter.enemies[0].hp).toBe(foe.hp - hit.receipt!.hpLost)
     expect(hit.encounter.acted?.heroIds).toEqual([1])
     expect(applyLeagueWeaponAttack(hit)).toBeUndefined()

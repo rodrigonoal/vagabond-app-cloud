@@ -1,3 +1,4 @@
+import { damageSummary, type DamageSummary } from './damage-summary'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { leagueSensesInvisible } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -48,7 +49,7 @@ export type LeagueWeaponAttack = {
   flanked?: true
   valor?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
-  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { strike?: { hero: number; target: number; hit: boolean; immune: boolean }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
+  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }
@@ -358,7 +359,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
     encounter: state.reaction ? encounter : { ...encounter, acted: {
       heroIds: [...encounter.acted?.heroIds ?? [], hero.id], enemyIds: encounter.acted?.enemyIds ?? [],
     } },
-    receipt: { hpLost: foe.hp - hp, defeated: hp === 0, ...(mark && { mark }), ...(state.request.ice && { ice: true }),
+    receipt: { hpLost: foe.hp - hp, defeated: hp === 0,
+      ...(state.damage && { damageSummary: damageSummary(total, total - dealt, damage) }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(!state.request.door && !state.request.ice && !state.request.web && {
         strike: { hero: hero.id, target: foe.id, hit: passed, immune: !!defense.immune && !defense.weak },
       }),

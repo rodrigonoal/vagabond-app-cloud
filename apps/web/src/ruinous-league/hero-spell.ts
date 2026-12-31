@@ -1,3 +1,4 @@
+import { damageSummary, type DamageSummary } from './damage-summary'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -49,7 +50,7 @@ type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'dazed' | 'paralyzed' } | { condition: 'burning'; die: 4 | 6 })
-export type SpellReceipt = { mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; immune?: true }[];
+export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; immune?: true }[];
   faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
@@ -366,7 +367,8 @@ function spellImpacts(state: LeagueSpellCast, profile: Extract<CastProfile, { ki
     const reached = state.outcome !== 'fail' && (margin >= ward || automatic)
     const affected = reached && (!immune || weak)
     const damage = !state.damage || !affected ? 0 : Math.max(0, assigned + (weak ? weakness : -armor) - reduction)
-    return { target: id, kind, hp: effectiveHp, damage: half ? Math.floor(damage / 2) : damage, reached, affected, immune }
+    return { target: id, kind, hp: effectiveHp, damage: half ? Math.floor(damage / 2) : damage, reached, affected, immune,
+      rolled: assigned + (weak ? weakness : 0), armor: weak || !affected ? 0 : armor }
   })
 }
 
@@ -424,10 +426,13 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const moved = profile.push ? pushSpellTargets(state, impacts, profile.push) : undefined
   const iceDamage = impacts.flatMap(({ target, kind, hp, damage }) => kind === 'ice' && damage > 0
     ? [{ target, hpLost: Math.min(hp, damage), broken: damage >= hp }] : [])
-  const hits: SpellReceipt['damage'] = impacts.flatMap(({ target, kind, hp, damage, affected, immune, reached }) => {
+  const summaries: DamageSummary[] = []
+  const hits: SpellReceipt['damage'] = impacts.flatMap(({ target, kind, hp, damage, affected, immune, reached, rolled, armor }) => {
     if (kind === 'ice') return []
     const reduction = kind === 'hero' ? leagueWardReduction(successful.find((ward) => ward.target === target)?.reduction) : 0
-    const hpLost = Math.min(hp, Math.max(0, damage - reduction))
+    const dealt = Math.max(0, damage - reduction)
+    const hpLost = Math.min(hp, dealt)
+    if (state.damage) summaries.push(damageSummary(rolled, armor, dealt, !reached))
     if (affected && !immune && hp > hpLost && profile.mode !== 'damage' && state.request.spell === 'freeze' && !icePlan) slowed.push({ target, kind })
     if (affected && !immune && hp > hpLost && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(state.request.spell)) {
       const criticalEffect = state.benefit === 'effect'
@@ -466,7 +471,8 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   }
   return { ...state, hero: takeDamage(paid), allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(takeDamage),
     encounter: spendCastAction(state, damageLeagueIce(encounter, new Map(iceDamage.map(({ target, hpLost }) => [target, hpLost])))),
-    receipt: { mana: state.maintenance ? 1 + state.request.damageSteps : cost.mana, hp: cost.hp, refund, damage: hits, ...(iceDamage.length && { iceDamage }),
+    receipt: { mana: state.maintenance ? 1 + state.request.damageSteps : cost.mana, hp: cost.hp, refund, damage: hits,
+      ...(summaries.length && { damageSummary: summaries }), ...(iceDamage.length && { iceDamage }),
       ...(mark && { mark }), ...(profile.antimagic && { antimagic: true }), ...(successful.length && { wards: successful }), ...(icePlan && { water: icePlan.change }),
     ...(conditions.length && { conditions }), ...(slowed.length && { slowed }), ...(moved && { pushed: moved.pushed }),
     ...(splits.length && { splits }) } }

@@ -132,8 +132,12 @@ function exchangeLog(value: unknown) {
 const thrownWeapon = (value: unknown) => record(value) && integer(value.x, 0, gmLimits.maxGrid - 1)
   && integer(value.y, 0, gmLimits.maxGrid - 1) && validExpeditionStock([value.item]) && record(value.item) && value.item.quantity === 1
 
+const validDamageSummary = (value: unknown) => record(value) && integer(value.rolled, Number.MIN_SAFE_INTEGER)
+  && integer(value.armor, Number.MIN_SAFE_INTEGER) && integer(value.dealt, 0) && optional(value.blocked, flag => flag === true)
+
 function attackLog(value: unknown) {
   return record(value) && integer(value.hpLost, 0) && bool(value.defeated) && optional(value.mark, combatMark)
+    && optional(value.damageSummary, validDamageSummary)
     && optional(value.ice, (ice) => ice === true && integer(value.hpLost, 0, 4))
     && optional(value.door, (door) => door === true && value.ice === undefined && integer(value.hpLost, 0, 1000))
     && optional(value.web, (web) => web === true && value.ice === undefined && value.door === undefined && integer(value.hpLost, 0, 4))
@@ -156,6 +160,8 @@ function castLog(value: unknown) {
     && optional(value.focusMana, (mana) => integer(mana, 1, value.mana as number))
     && optional(value.mark, combatMark)
     && Array.isArray(value.damage) && value.damage.length <= 200
+    && optional(value.damageSummary, entries => Array.isArray(entries) && Array.isArray(value.damage)
+      && entries.length === value.damage.length && entries.every(validDamageSummary))
     && value.damage.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hpLost, 0)
       && optional(hit.immune, (flag) => flag === true && hit.hpLost === 0)
       && optional(hit.kind, (kind) => kind === 'hero'))

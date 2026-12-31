@@ -1,3 +1,5 @@
+import { edgedTotal } from '@vagabond/domain/quick-roll'
+import { LeagueDamageDice } from './LeagueDamage'
 import { StudyRoll } from './StudyRoll'
 import { useLayoutEffect, useState, type RefObject } from 'react'
 import Button from '@mui/material/Button'
@@ -269,7 +271,7 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
     {(!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
-        onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{name}</label>)}
+        onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{!selectAlly && <span aria-hidden="true">#{id} · </span>}{name}</label>)}
       {ice.map(({ id, x, y }) => <label key={`ice-${id}`} className="check-field"><input type="checkbox" checked={iceTargets.includes(id)}
         onChange={(event) => setChosenIce(event.target.checked ? [...iceTargets, id] : iceTargets.filter((target) => target !== id))} />
         {t('Gelo', 'Ice')} · {x + 1}, {y + 1}</label>)}
@@ -294,7 +296,9 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
       {profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
-    {!invalidAim && !profile?.available && <p className="quiet">{t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
+    {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet">{profile && profile.cost.mana > (profile.resources.mana ?? 0)
+      ? t(`Mana insuficiente · disponível ${profile.resources.mana ?? 0}`, `Not enough Mana · available ${profile.resources.mana ?? 0}`)
+      : t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
     <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
       onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
   </details>
@@ -318,7 +322,10 @@ export function LeagueSpellResolution({ battle, submit }: { battle: LeagueBattle
     {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.kind === 'hero'
       ? battle.heroes.find(hero => hero.id === target.id)?.choices.name : target.kind === 'ice' ? t('Gelo', 'Ice') : `#${target.id}`).join(', ')}</p>}
     {cast.check && <DiceResults result={cast.check} />}
-    {cast.damage && <DiceResults result={cast.damage} />}
+    {cast.check && profile.kind !== 'restoration' && <strong role="status">{profile.antimagic
+      || edgedTotal(cast.check.groups[0].dice[0], cast.check.groups[0].edge, 0) < profile.source.difficulty!
+      ? t('Falha', 'Failure') : crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success')}</strong>}
+    {cast.damage && <LeagueDamageDice roll={cast.damage} />}
     <div className="league-party-actions">
       {cast.outcome ? <>
         {cast.damage?.groups.flatMap((group, groupIndex) => group.dice.flatMap((chain, die) => chain.map((face, link) =>

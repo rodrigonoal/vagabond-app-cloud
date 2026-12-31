@@ -496,3 +496,7 @@
   .league-room-line { padding: .15rem .4rem; }
   .league-party-roster li { flex-basis: 13.5rem; min-height: 4.6rem; }
 }
+
+.league-impact-result { border-color: var(--league-brass); }
+.league-impact-result p { margin: 0; font-weight: 650; }
+.league-impact-result [role=status] > div + div { margin-block-start: .4rem; }

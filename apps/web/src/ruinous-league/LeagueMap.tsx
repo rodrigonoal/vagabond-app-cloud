@@ -16,6 +16,7 @@ type Props = Pick<
   | 'encounter'
   | 'heroes'
   | 'compactEnemyLabels'
+  | 'previewHealthBefore'
   | 'publicTurn'
   | 'selected'
   | 'movementCells'

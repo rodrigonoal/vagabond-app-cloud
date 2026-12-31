@@ -68,6 +68,16 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(applied.lastCast).toMatchObject({ mana: 3, damage: [
       { target: 4, hpLost: damage(group.dice.slice(0, 1)) }, { target: 5, hpLost: damage(group.dice.slice(1)) },
     ] })
+    const summaries = [group.dice.slice(0, 1), group.dice.slice(1)].map(dice => ({
+      rolled: dice.flat().reduce((sum, n) => sum + n, 0), armor: 1, dealt: damage(dice),
+    }))
+    expect(applied.lastCast?.damageSummary).toEqual(summaries)
+    const serialized = JSON.parse(JSON.stringify(applied))
+    expect(readLeagueBattle(serialized, applied.heroes, () => hero)?.lastCast?.damageSummary).toEqual(summaries)
+    serialized.lastCast.damageSummary.pop()
+    expect(readLeagueBattle(serialized, applied.heroes, () => hero)).toBeUndefined()
+    delete serialized.lastCast.damageSummary
+    expect(readLeagueBattle(serialized, applied.heroes, () => hero)?.lastCast?.damage).toEqual(applied.lastCast?.damage)
     expect(takeLeagueInk(applied.lastCast)).toMatchObject([{ bolts: 1 }, { bolts: 2 }])
     expect(advanceLeagueBattle(applied, { kind: 'cast-apply' })).toBeUndefined()
 
