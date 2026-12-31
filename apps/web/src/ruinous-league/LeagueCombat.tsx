@@ -153,12 +153,13 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
   </section>
 }
 
-export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet, breakDoor }: {
+export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet, breakDoor, preview }: {
   battle: LeagueBattle; selected?: GmToken; hero?: number; mode: GmMovementMode; canStep: boolean; submit: Submit
   travel?: { ready: boolean; cross: () => void; exterior?: boolean }
   exploring?: true
   container?: 'lock' | 'disarm'
   openHeroSheet?: () => void
+  preview?: ReactNode
   breakDoor?: ReactNode
 }) {
   const t = useT()
@@ -174,10 +175,16 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
     : container === 'lock' ? t('Fechadura do recipiente', 'Container lock') : t('Porta selecionada', 'Selected door')
   return <section className="league-combat-controls" aria-label={label}>
     <h3>{container === 'disarm' ? t('Armadilha', 'Trap') : marker.name || t('Porta', 'Door')}</h3>
+    {preview}
     {marker.doorDurability && <p>{marker.doorDurability.hp} {t('PV', 'HP')} · {t('Armadura', 'Armor')} {marker.doorDurability.armor}</p>}
     {pending && profile ? <>
-      <p>{t('Acuidade', 'Finesse')} · {profile.difficulty}</p>
-      {check && <DiceResults result={check} />}
+      <p>{t('Acuidade', 'Finesse')} · {profile.difficulty} · {t('Sorte', 'Luck')} {luck}</p>
+      {check && <>
+        <DiceResults result={check} />
+        <strong role="status">{edgedTotal(check.groups[0].dice[0], check.groups[0].edge, 0) >= (profile.difficulty ?? Infinity)
+          ? t('Sucesso', 'Success') : profile.sheet.countPerk('master-breaker') ? t('Falha', 'Failure')
+            : t('Falha · perde a gazua', 'Failure · lose the lockpick')}</strong>
+      </>}
       <div className="league-party-actions">
         {!check ? <>
           <Button variant="contained" onClick={() => submit({ kind: 'door-roll', choice: 'roll' })}>{t('Rolar Acuidade', 'Roll Finesse')}</Button>
@@ -604,14 +611,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const partyHero = member && leagueBattlePartyHero(battle, member)
   const map = useMemo(() => {
     const terrain = leagueCombatTerrain(battle.encounter)
-    return { ...terrain, tokens: terrain.tokens.filter((token) => token.publication?.visible !== false),
+    const loot = new Set(room?.containers?.filter(({ room: id }) => id === room.current).map(({ token }) => token))
+    return { ...terrain, tokens: terrain.tokens.filter((token) => token.publication?.visible !== false
+      && (token.door || token.terrain || !loot.has(token.id))),
       enemies: terrain.enemies.map((enemy) => {
         const shown = enemy.effects && leagueSuspendsCondition(enemy.effects, 'burning') && leagueEnemyInAntimagic(battle.encounter, enemy.id)
           ? { ...enemy, conditions: enemy.conditions.filter((condition) => condition !== 'burning') } : enemy
         return battle.surrendered?.includes(enemy.id) ? { ...shown, symbol: 'flag' as const, color: 'steel' as const } : shown
       }),
     }
-  }, [battle.encounter, battle.surrendered])
+  }, [battle.encounter, battle.surrendered, room?.current, room?.containers])
   const sheet = partyHero && deriveCharacter(partyHero.choices)
   const weapons = sheet?.gear.attacks.map((attack, index) => ({ id: attack.id, attack,
     label: english ? hero?.combat?.attacks[index]?.names[1] ?? attack.name : attack.name, thrown: false })) ?? []
@@ -663,6 +672,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const exits = heroTurn ? leagueExits(battle.encounter) : []
   const hasExit = exits.length > 0
   const readyToWithdraw = hasExit && leagueWithdrawal(battle)
+  const routeControls = hasExit && <div className="league-retreat">
+      <div className="league-party-actions">{exits.map((exit) => <Button key={exit.id} variant="outlined"
+        aria-pressed={door?.id === exit.id} onClick={() => { setDoor(exit.id); setSurface(undefined) }}>
+        {t('Rota de retirada', 'Withdrawal route')} · {exit.x + 1}, {exit.y + 1}</Button>)}
+        {door && <Button variant="contained" disabled={!readyToWithdraw} onClick={() => submit({ kind: 'withdraw' })}>
+          {t('Recuar em grupo', 'Withdraw as a group')}</Button>}
+      </div>
+      <p className="quiet">{t('Reúna os heróis de pé na entrada indicada. Cada um gasta a Ação e o Movimento restante. A perseguição pode impedir a retirada.',
+        'Gather standing Heroes at the indicated entrance. Each spends their Action and remaining Move. Pursuit can prevent withdrawal.')}</p>
+    </div>
   const attackTarget = attackDoor || attackSurface || target
   const destination = attackDoor || attackSurface || (target && linkedToken(map, { type: 'creature', id: target.id }))
   const allies = marker && destination && !attackSurface && !attackDoor ? gmAttackFlank(map, heroes, marker, destination) : []
@@ -849,9 +868,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {door && hasExit && !exits.some(({ id }) => id === door.id) && <p role="status" className="quiet">
           {t('Esta passagem não serve para recuar neste combate.', 'This passage cannot be used to withdraw from this fight.')}
         </p>}
-        <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
+        {door && routeControls}
+        {(heroTurn || battle.pending?.kind === 'door-check') && <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
           canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit}
-          openHeroSheet={heroTurn && member ? () => setHeroSheetOpen(true) : undefined} />
+          openHeroSheet={heroTurn && member ? () => setHeroSheetOpen(true) : undefined} />}
         {hero && <div className="league-actor-tools">
           {member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
           {t('Ficha do herói', 'Hero sheet')}
@@ -1044,20 +1064,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {leagueCarriedHold(battle, hero.id, 'move') && <Button
                 disabled={!advanceLeagueBattle(battle, { kind: 'use-held-move', hero: hero.id })}
                 onClick={() => submit({ kind: 'use-held-move', hero: hero.id })}>{t('Usar movimento preparado', 'Use held Move')}</Button>}
-              {hasExit && <Button variant="outlined" disabled={!readyToWithdraw} onClick={() => submit({ kind: 'withdraw' })}>
+              {hasExit && !door && <Button variant="outlined" disabled={!readyToWithdraw} onClick={() => submit({ kind: 'withdraw' })}>
                 {t('Recuar em grupo', 'Withdraw as a group')}</Button>}
             </>}
           </div>
           {moveNotice && <small className="quiet" id="league-move-status">{moveNotice}</small>}
           {reaction === undefined && <Button className="league-end-turn" variant="outlined"
             onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>}
-          {hasExit && <div className="league-retreat">
-            <div className="league-party-actions">{exits.map((exit) => <Button key={exit.id} variant="outlined"
-              aria-pressed={door?.id === exit.id} onClick={() => { setDoor(exit.id); setSurface(undefined) }}>
-              {t('Rota de retirada', 'Withdrawal route')} · {exit.x + 1}, {exit.y + 1}</Button>)}</div>
-            <p className="quiet">{t('Reúna os heróis de pé na entrada indicada. Cada um gasta a Ação e o Movimento restante. A perseguição pode impedir a retirada.',
-              'Gather standing Heroes at the indicated entrance. Each spends their Action and remaining Move. Pursuit can prevent withdrawal.')}</p>
-          </div>}
+          {!door && routeControls}
         </section>}
         {partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow) && <LeagueSpellSetup key={`spell-${partyHero.id}`}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}

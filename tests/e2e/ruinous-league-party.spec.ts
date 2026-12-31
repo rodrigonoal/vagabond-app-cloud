@@ -664,6 +664,24 @@ test('preserva a retirada pela saída e permite voltar ao exterior offline', asy
   expect(outside.heroes).toEqual(after.heroes)
 })
 
+test('distingue a escada da entrada válida para retirada antes de mover', async ({ page }) => {
+  const save = savedCombatFixture()
+  const { encounter } = save.battle
+  encounter.tokens[1].x = 7
+  encounter.tokens.push(
+    { id: 5, name: 'Entrada', x: 3, y: 0, kind: 'object', color: 'ink', symbol: 'door', door: 'open', mapRole: 'start' },
+    { id: 6, name: 'Escada para o exterior', x: 1, y: 2, kind: 'object', color: 'ink', symbol: 'door', door: 'open', mapRole: 'opening' })
+  await page.addInitScript((initial) => localStorage.setItem('vagabond-ruinous-league', initial), JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.locator('.gm-grid').getByRole('button', { name: /^Escada para o exterior ·/ }).click()
+  await expect(page.getByText('Esta passagem não serve para recuar neste combate.')).toBeVisible()
+  const leave = page.getByRole('button', { name: 'Recuar em grupo' })
+  await expect(leave).toBeDisabled()
+  await page.getByRole('button', { name: 'Rota de retirada · 4, 1' }).click()
+  await page.getByRole('button', { name: 'Mover até a porta' }).click()
+  await expect(leave).toBeEnabled()
+})
+
 test('retoma uma perseguição offline e mantém o grupo em combate na rodada seguinte', async ({ page }) => {
   const save = savedCombatFixture()
   save.battle.encounter.tokens.push({ id: 5, name: 'Saída', x: 0, y: 0, kind: 'object', color: 'ink', symbol: 'flag', mapRole: 'start' })
@@ -2644,6 +2662,11 @@ test('desaba no último segmento e ressuscita o grupo no próximo amanhecer offl
   await expect(clocks.getByRole('status')).toContainText('1 até o desabamento · Encontros 6d6')
   const grid = page.locator('.gm-grid')
   await clickLeagueCell(grid, 1.5, 2.5)
+  const warning = page.getByRole('dialog', { name: 'Último segmento' })
+  await warning.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(clocks).toContainText('35/36')
+  await clickLeagueCell(grid, 1.5, 2.5)
+  await warning.getByRole('button', { name: 'Prosseguir e desabar' }).click()
   await page.reload()
   const collapse = page.getByRole('region', { name: 'Desabamento' })
   await expect(collapse.getByRole('img', { name: 'Relógio 6 · 6/6' })).toBeVisible()
@@ -3498,6 +3521,35 @@ test('retoma Hidrocinese sobre espaço ocupado e seca a água temporária offlin
   expect(dry.random).toBe(wet.random)
 })
 
+test('revisa o grupo pronto no telefone sem tocar na ficha original', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true })
+  try {
+    await page.goto('/liga-ruinosa/index.html')
+    const partyKey = 'vagabond-ruinous-league'
+    const review = page.getByRole('button', { name: 'Revisar grupo pronto' })
+    await review.tap()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('checkbox')).toHaveCount(5)
+    await dialog.getByRole('button', { name: 'Cancelar' }).tap()
+    expect(await page.evaluate(key => localStorage.getItem(key), partyKey)).toBeNull()
+    await review.tap()
+    for (const name of ['Bento', 'Iara', 'Nilo', 'Lia']) await dialog.getByRole('checkbox', { name: new RegExp(name) }).tap()
+    await dialog.getByRole('button', { name: 'Preparar em Llerirell · 1' }).tap()
+    await page.reload()
+    const party = page.getByRole('list', { name: 'Heróis do grupo' })
+    await expect(party.getByRole('listitem')).toHaveCount(1)
+    await expect(party.getByRole('heading', { name: 'Cora' })).toBeVisible()
+    await expect(party).toContainText('0 / 10')
+    expect(await page.evaluate(() => localStorage.getItem('vagabond-character-draft'))).toBeNull()
+    await expect(review).toHaveCount(0)
+    await party.getByRole('button', { name: 'Remover Cora do grupo' }).tap()
+    await dialog.getByRole('button', { name: 'Cancelar' }).tap()
+    await expect(party.getByRole('listitem')).toHaveCount(1)
+  } finally {
+    await page.close()
+  }
+})
+
 test('preserva uma partida local ao detectar um estado de combate inválido', async ({ page }) => {
   const save = savedCombatFixture()
   await page.addInitScript((initial) => localStorage.setItem('vagabond-ruinous-league', initial),
@@ -3900,6 +3952,8 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   await clickLeagueCell(grid, 9.5, 5.5)
   await dropped.click()
   await page.getByRole('button', { name: 'Recolher item' }).click()
+  await expect(dropped).toHaveCount(0)
+  await expect(page.locator('.league-receipt')).toContainText('+1')
   const returned = await saved()
   expect(deriveCharacter(returned.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'dagger')?.carried).toBe(1)
   expect(returned.expedition.marks).not.toContain('treasure')
@@ -4279,7 +4333,12 @@ test('enfrenta os goblins sorteados numa expedição da Liga', async ({ page, co
 async function spendEntranceScenes(page: Page, count: number) {
   const grid = page.locator('.gm-grid')
   for (let scene = 0; scene < count; scene++) {
+    // The next square is the one the walking hero is leaving. Wait for its hit target to clear.
+    await grid.evaluate(node => Promise.all(node.getAnimations({ subtree: true })
+      .filter(animation => animation.id === 'gm-traversal').map(animation => animation.finished)))
     await clickLeagueCell(grid, (scene % 2 === 0 ? 2.5 : 3.5), 3.5)
+    if (scene < 34) await expect(page.getByText('Cenas de exploração · ' + (scene + 2), { exact: true })).toBeVisible()
+    else await expect(page.getByRole('dialog', { name: 'Último segmento' })).toBeVisible()
   }
 }
 
@@ -4443,6 +4502,7 @@ test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', 
 test('ressuscita em Llerirell após o desabamento de uma partida nova', async ({ page, context }) => {
   const { saved } = await enterLeagueDungeon(page, 5470)
   await spendEntranceScenes(page, 35)
+  await page.getByRole('button', { name: 'Prosseguir e desabar' }).click()
   const collapse = page.getByRole('region', { name: 'Desabamento' })
   await expect(collapse).toBeVisible()
   expect((await saved()).exploration).toMatchObject({ progress: 36, collapse: { dawn: 4 } })
@@ -4969,6 +5029,7 @@ for (const width of [1440, 390]) {
     expect(returned.heroes.map(({ choices }: { choices: { tracking: { fatigue: number } } }) => choices.tracking.fatigue)).toEqual([2, 2])
 
     await party.getByRole('button', { name: 'Remover Nilo do grupo' }).click()
+    await picker.getByRole('button', { name: 'Remover da Liga' }).click()
     await expect(party.getByRole('listitem')).toHaveCount(1)
     await league.getByRole('button', { name: 'Excluir partida local' }).click()
     await picker.getByRole('button', { name: 'Cancelar' }).click()

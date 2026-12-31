@@ -1,3 +1,4 @@
+import { ReadyParty } from './ReadyParty'
 import { Toast } from '../sheet/Toast'
 import { routePath } from '../navigation'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
@@ -47,6 +48,7 @@ export function RuinousLeague({ draft, title, offline }: {
   const language = useLanguage()
   const english = language === 'en'
   const [saved, setSaved] = useState(readPartySave)
+  const [removingId, setRemovingId] = useState<number>()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [writeIssue, setWriteIssue] = useState(false)
   const [equipmentId, setEquipmentId] = useState<number>()
@@ -63,6 +65,7 @@ export function RuinousLeague({ draft, title, offline }: {
   const date = party && leagueDate(party.elapsedShifts)
   const heroes = useMemo(() => party?.heroes.map((hero) => ({ ...hero, sheet: deriveCharacter(hero.choices) })), [party])
   const equippedHero = heroes?.find(({ id }) => id === equipmentId)
+  const removingHero = heroes?.find(({ id }) => id === removingId)
   const advancingHero = heroes?.find(({ id }) => id === advancingId)
   const advance = advancingHero && leagueAdvancement(advancingHero.choices)
   const lastExpedition = party?.lastExpedition
@@ -169,12 +172,25 @@ export function RuinousLeague({ draft, title, offline }: {
         `${name} −${damage} ${t('PV', 'HP')}${fallen ? t(' · morreu', ' · died') : ''}`).join(' · ')}</p>}
     </div>}
     {!party?.battle && !inside && <section aria-labelledby="league-party-heading">
-      <h2 id="league-party-heading">{atTown ? t('Preparar o grupo', 'Prepare the party') : t('Grupo', 'Party')}</h2>
-      {atTown && <p>{t('Prepare um herói ou um grupo de nível 1 a 4. A Liga salva suas próprias cópias neste navegador.',
+      <h2 id="league-party-heading" className={atTown && !heroes?.length ? 'sr-only' : undefined}>{atTown ? t('Preparar o grupo', 'Prepare the party') : t('Grupo', 'Party')}</h2>
+      {party && !heroes?.length && atTown && <div className="league-arrival">
+        <div><h3>{t('O que vocês vão trazer de volta?', 'What will you bring back?')}</h3>
+          <p>{t('Saia de Llerirell, explore as ruínas e volte com o tesouro antes do desabamento.',
+            'Leave Llerirell, explore the ruins and bring treasure home before the dungeon collapses.')}</p>
+          <p>{t('Ao criar sua ficha, compre as armas no criador. Em Llerirell você compra suprimentos e poções.',
+            'Buy weapons in the character builder. Llerirell sells supplies and potions.')}</p>
+        </div>
+        <ReadyParty accept={choices => commit({ ...party, heroes: choices.map((hero, index) => ({ id: index + 1, choices: hero })) })} />
+      </div>}
+      {atTown && <p className="league-copy-note">{t('Prepare um herói ou um grupo de nível 1 a 4. A Liga salva suas próprias cópias neste navegador.',
         'Prepare one Hero or a party at Levels 1–4. The League saves its own copies in this browser.')}</p>}
-      {saved.error === 'invalid' && <Toast severity="error">{t('A partida local está ilegível ou é de outra versão.',
-        'The local save is unreadable or uses a different version.')}</Toast>}
-      {saved.error === 'storage' && <Toast severity="error">{t('O armazenamento local está indisponível.', 'Local storage is unavailable.')}</Toast>}
+      {saved.error && <div className="league-save-error">
+        <p role="alert">{saved.error === 'invalid' ? t('A partida local está ilegível ou é de outra versão.',
+          'The local save is unreadable or uses a different version.') : t('O armazenamento local está indisponível.', 'Local storage is unavailable.')}</p>
+        <Button variant="outlined" onClick={() => setSaved(readPartySave())}>{t('Tentar ler novamente', 'Retry loading')}</Button>
+        {saved.raw && <Button component="a" download="liga-ruinosa.json"
+          href={'data:application/json;charset=utf-8,' + encodeURIComponent(saved.raw)}>{t('Baixar cópia original', 'Download original copy')}</Button>}
+      </div>}
       {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva. Confira o armazenamento e tente novamente.',
         'The change was not saved. Check local storage and try again.')}</Toast>}
       {heroes?.length === 0 && <p className="quiet">{t('O grupo está vazio.', 'The party is empty.')}</p>}
@@ -225,7 +241,7 @@ export function RuinousLeague({ draft, title, offline }: {
               }}>{t('Equipamento', 'Equipment')}</Button>}
               {atTown && sheet.level < leagueMaxLevel && <Button aria-haspopup="dialog" aria-label={t(`Avançar ${name}`, `Advance ${name}`)}
                 onClick={() => setAdvancingId(id)}>{t('Avançar', 'Advance')}</Button>}
-              {(atTown || hero.fallen && !pendingRoad) && <Button onClick={() => commit({ ...party, heroes: party.heroes.filter((hero) => hero.id !== id) })}>
+              {(atTown || hero.fallen && !pendingRoad) && <Button aria-haspopup="dialog" onClick={() => setRemovingId(id)}>
                 {t(`Remover ${name} do grupo`, `Remove ${name} from the party`)}
               </Button>}
             </div>
@@ -246,6 +262,17 @@ export function RuinousLeague({ draft, title, offline }: {
         {t('Excluir partida local', 'Delete local save')}
       </Button>}
     </section>}
+    {removingHero && party && !inside && !party.battle && (atTown || removingHero.fallen && !pendingRoad) && <PlayDialog
+      title={t('Remover herói?', 'Remove Hero?')} open onClose={() => setRemovingId(undefined)} footer={<>
+        <Button onClick={() => setRemovingId(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+        <Button variant="contained" color="error" onClick={() => {
+          if (commit({ ...party, heroes: party.heroes.filter(({ id }) => id !== removingId) })) setRemovingId(undefined)
+        }}>{t('Remover da Liga', 'Remove from League')}</Button>
+      </>}>
+      <p>{removingHero.choices.name} · {removingHero.choices.progress?.xp ?? 0} XP</p>
+      <p>{t('Você perde o progresso e o equipamento desta cópia. A ficha original fica intacta.',
+        'This copy loses its progress and equipment. Your original sheet stays intact.')}</p>
+    </PlayDialog>}
     {advancingHero && advance && advance.cost !== null && <AdvanceEditor key={advancingHero.id} state={advancingHero.choices}
       sheet={advancingHero.sheet} close={() => setAdvancingId(undefined)} gate={{
         allowed: advance.available, explanation: t(`Custo do avanço: ${advance.cost} XP. Disponível: ${advance.xp} XP.`,

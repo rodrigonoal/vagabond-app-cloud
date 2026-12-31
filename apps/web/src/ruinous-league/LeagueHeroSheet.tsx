@@ -1,6 +1,8 @@
 import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { money } from '@vagabond/domain/choices'
 import type { Hand } from '@vagabond/domain/choices'
 import { handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
 import type { GmHero } from '@vagabond/domain/gm-table'
@@ -29,6 +31,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat }: {
     ...(hero.maxMana != null ? [['Mana', `${hero.mana ?? 0}/${hero.maxMana}`]] : []),
     [t('Armadura', 'Armor'), hero.armor ?? '—'],
     [t('Sorte', 'Luck'), hero.combat?.luck ?? 0],
+    [t('Saldo', 'Balance'), money(currentResources(sheet, choices.tracking).currency, language === 'en')],
     [t('Fadiga', 'Fatigue'), hero.combat?.fatigue ?? 0],
   ]
   const saves = [

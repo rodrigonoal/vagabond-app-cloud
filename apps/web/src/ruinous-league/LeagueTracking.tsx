@@ -31,7 +31,8 @@ export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero
   const critical = check?.groups[0].dice[0][0] === 20
   return <section className="league-combat-controls" aria-label={t('Rastrear', 'Track')}>
     <h3>{t('Rastrear', 'Track')}</h3>
-    <p>{t(`Sobrevivência ${profile.difficulty} · 1 Cena`, `Survival ${profile.difficulty} · 1 Scene`)}</p>
+    <p>{t(`Sobrevivência ${profile.difficulty} · 1 Cena`, `Survival ${profile.difficulty} · 1 Scene`)}
+      {!exploration.conclusion && t(' · +1 segmento', ' · +1 segment')}</p>
     {pending.markedRoom !== undefined && <p>{t('Marca do Caçador · 2d20, use o maior', 'Hunter’s Mark · 2d20, keep the higher')}
       {pending.markedDice && ` (${pending.markedDice.join(', ')})`}</p>}
     {check && <DiceResults result={check} />}

@@ -1,5 +1,5 @@
 import { Toast } from '../sheet/Toast'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { leagueDoorCanReach } from './doors'
 import Button from '@mui/material/Button'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
@@ -34,6 +34,7 @@ import { advanceExploration, explorationBoard, explorationDoorAttacks, isLeagueE
 import type { Exploration, ExplorationCommand } from './exploration'
 import type { PartySave } from './party-save'
 import { LeaguePartyRoster } from './LeaguePartyRoster'
+import { collapseRisk, PassageList, PassagePreview } from './LeaguePassage'
 import { LeagueKnock } from './LeagueKnock'
 
 
@@ -43,6 +44,13 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
   const t = useT()
   const language = useLanguage()
   const actions = useRef<HTMLDivElement>(null)
+  const [risk, setRisk] = useState<ExplorationCommand>()
+  // A double tap on Cross must not immediately take the party back through the same door.
+  const [arriving, setArriving] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setArriving(false), 350)
+    return () => clearTimeout(timer)
+  }, [])
   const [navigator, setNavigator] = useState<number>()
   const [selected, setSelected] = useState<number>()
   const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
@@ -75,6 +83,10 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
     const { id, x, y, width, height, footprint } = token
     return [{ id, x, y, width, height, footprint, name: t('Parede', 'Wall'), kind: 'object', symbol: 'wall', color: 'ink', terrain: 'wall' }]
   }) }
+  // Keep the pickup receipt mounted after taking the last weapon, but remove its map target.
+  const depleted = (id: number) => exploration.containers?.some((item) =>
+    item.room === exploration.current && item.token === id && item.recovery && !item.items.length)
+  const map = { ...encounter, tokens: encounter.tokens.filter(({ id }) => !depleted(id)) }
   const concealedCells = revealed && Array.from({ length: encounter.rows * encounter.columns }, (_, cell) =>
     ({ x: cell % encounter.columns, y: Math.floor(cell / encounter.columns) })).filter((point) => !isRevealed(point))
   const heroes = party.heroes.map((hero) => leagueCombatHero(hero))
@@ -106,7 +118,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
   const merchant = object && explorationMerchant(party, object.id)
   const finds = encounter.tokens.filter(({ id }) => {
     const stored = explorationContainer(party, id)
-    return !!explorationMerchant(party, id) || !!stored && (selected === id || !stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
+    return !!explorationMerchant(party, id) || !!stored && !depleted(id) && (selected === id || !stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
   })
   const disarming = exploration.check?.disarm
   const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
@@ -117,10 +129,15 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
   const doorAttacks = active && gate && pendingHero === undefined ? explorationDoorAttacks(board, active.id, gate.id) : []
   const doorAttack = doorAttacks.find(({ id }) => id === doorWeapon)
     ?? doorAttacks.find(({ id }) => id !== 'unarmed') ?? doorAttacks[0]
-  const submit = (command: ExplorationCommand) => {
+  const submit = (command: ExplorationCommand, confirmed = false) => {
+    if (!confirmed && collapseRisk(exploration, command)) {
+      if (!advanceExploration(party, command)) return false
+      setRisk(command)
+      return false
+    }
     const updated = advanceExploration(party, command)
     if (!updated || !save(updated)) return false
-    if (command.kind === 'travel-room') setSelected(undefined)
+    if (command.kind === 'travel-room' || selected && depleted(selected)) setSelected(undefined)
     if (search) setSearch(undefined)
     if (pendingContainer !== undefined) {
       setSelected(pendingContainer)
@@ -155,7 +172,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
       <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
         select={(id) => chooseNavigator(id, !!(container || merchant))} />
     </header>
-      <LeagueMap merchants={exploration.merchants} encounter={encounter} heroes={heroes} outdoors={!!exploration.outside}
+      <LeagueMap merchants={exploration.merchants} encounter={map} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
         movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
@@ -188,6 +205,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
                 {anchors.map(({ x, y }) => <option key={`${x},${y}`} value={`${x},${y}`}>{x + 1}, {y + 1}</option>)}
               </select>
             </label>
+            {!exploration.conclusion && <small>{t('Busca · +1 segmento', 'Search · +1 segment')}</small>}
             <Button variant="contained" disabled={!active || !searchAnchor} onClick={() => {
               if (active && searchAnchor) submit({ kind: 'search-area', hero: active.id, point: searchAnchor })
             }}>{t('Confirmar busca · 1 Cena', 'Confirm search · 1 Scene')}</Button>
@@ -223,6 +241,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
           {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id} party={party} container={container} marker={object}
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
           {!exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
+            preview={gate && <PassagePreview room={exploration} door={gate} />}
             canStep={!!gate && moves.some(({ x, y }) => x === gate.x && y === gate.y)}
             breakDoor={active && gate && doorAttack && <>
               {doorAttacks.length > 1 && <label className="field">{t('Arma para arrombar', 'Weapon to break the door')}
@@ -236,7 +255,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
                 {t('Arrombar porta · 1 Cena', 'Break door · 1 Scene')}
               </Button>
             </>}
-            travel={crossing ? { exterior, ready: !!advanceExploration(party, crossing), cross: () => { submit(crossing) } } : undefined}
+            travel={crossing ? { exterior, ready: !arriving && !!advanceExploration(party, crossing), cross: () => { submit(crossing) } } : undefined}
             submit={(command) => {
               if (command.kind === 'move') return submit({ kind: 'explore-move', hero: command.hero, point: command.point })
               if (command.kind === 'door-open' || command.kind === 'door-pick' || command.kind === 'door-roll'
@@ -270,6 +289,8 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
             : <p>{t('Aproxime o herói para investigar.', 'Move the Hero closer to investigate.')}</p>}
         </section>}
         {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
+        {pendingHero === undefined && !search && <PassageList room={exploration}
+          doors={encounter.tokens.filter((token) => !!token.door)} selected={gate?.id} choose={setSelected} />}
         <div className="league-actor-tools">
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
             {t('Ficha do herói', 'Hero sheet')}
@@ -343,5 +364,16 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
           </PlayDialog>}
         </>}
       </div>
+      {risk && <PlayDialog title={t('Último segmento', 'Last segment')} open onClose={() => setRisk(undefined)} footer={<>
+        <Button onClick={() => setRisk(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+        <Button variant="contained" color="error" onClick={() => {
+          if (submit(risk, true)) setRisk(undefined)
+        }}>{t('Prosseguir e desabar', 'Proceed with collapse')}</Button>
+      </>}>
+        <p>{t('35/36 · A tentativa gasta 1 Cena e o último segmento. A masmorra desaba e todos os heróis morrem.',
+          '35/36 · This attempt costs 1 Scene and the last segment. The dungeon collapses and every Hero dies.')}</p>
+        <p>{t('Uma passagem conhecida não avança o relógio.', 'A known crossing does not advance the clock.')}</p>
+        {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
+      </PlayDialog>}
   </>
 }

@@ -44,6 +44,11 @@ export function SiteHeader({ compact, open, onOpenChange, links, library, librar
   const [discovered, setDiscovered] = useState(() => leaguePage || discoveredLeague())
   const [justDiscovered, setJustDiscovered] = useState(false)
   useLayoutEffect(() => {
+    if (!leaguePage) return
+    // A visitor who opened the public adventure must be able to return from the builder.
+    try { localStorage.setItem(discoveryKey, discoveryVersion) } catch { /* Storage is optional. */ }
+  }, [leaguePage])
+  useLayoutEffect(() => {
     if (!libraryOpen) return
     const dismiss = (event: Event) => {
       if (!(event.target instanceof Node && group.current?.contains(event.target))) setLibraryOpen(false)
