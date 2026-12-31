@@ -215,14 +215,14 @@ test('confirma um ataque de herói uma única vez após retomar o combate', asyn
   await actions.getByRole('button', { name: 'Atacar', exact: true }).click()
   await attack.getByRole('button', { name: 'Rolar ataque' }).click()
   await expect(attack.locator('.quick-dice-result-die')).toHaveText('20')
-  await attack.getByRole('button', { name: 'Somar atributo ao dano' }).click()
   await page.reload()
   await expect(attack.locator('.quick-dice-result-die')).toHaveText('20')
   // On offline reload the result can hydrate before the actors have been drawn.
   await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toHaveAttribute('data-actor-ids', /\d+/)
   await page.evaluate(() => document.documentElement.style.setProperty('--gm-tempo','5'))
   await expect(page.locator('.gm-marker[data-gesture]')).toHaveCount(0)
-  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await attack.getByRole('button', { name: 'Somar atributo ao dano' }).click()
+  await expect(attack.getByRole('button', { name: 'Aplicar resultado' })).toHaveCount(0)
   await expect(page.locator('.gm-marker[data-kind=hero][data-gesture]')).toHaveCount(1)
   await expect(page.locator('.gm-marker[data-kind=enemy][data-gesture]')).toHaveCount(0)
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
@@ -823,7 +823,7 @@ test('interrompe o ataque inimigo com uma Ação preparada após recarregar offl
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   await attack.getByRole('button', { name: 'Rolar ataque' }).click()
   await attack.getByRole('button', { name: 'Somar atributo ao dano' }).click()
-  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await expect(attack.getByRole('button', { name: 'Aplicar resultado' })).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'Rodada 1 · Vitória' })).toBeVisible()
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect(stored.holds).toEqual([])
@@ -3867,7 +3867,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   const attack = page.getByRole('region', { name: 'Ataque pendente' })
   const accept = attack.getByRole('button', { name: /Confirmar ataque|Ganhar 1 Sorte/ })
   await accept.click()
-  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await expect(attack.getByRole('button', { name: 'Aplicar resultado' })).toHaveCount(0)
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect(after.encounter.acted.heroIds).toEqual([1])
   expect(after.lastAttack).toMatchObject({ mark: 'failed', strike: { hero: 1, hit: false } })
@@ -4047,7 +4047,7 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
   await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
   await accept.click()
-  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await expect(attack.getByRole('button', { name: 'Aplicar resultado' })).toHaveCount(0)
   expect((await storedBattle()).lastAttack).toMatchObject({ hpLost: 0, mark: 'failed', thrown: { x: 10, y: 4 } })
   await expect(page.getByText('Iara → #1 · Errou')).toBeVisible()
 })
@@ -4113,6 +4113,7 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   await attack.getByRole('button', { name: 'Usar Sorte · 1' }).click()
   await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Sorte 3')
   await expect(attack.getByText(/Dificuldade.*Acerto/)).toBeInViewport()
+  await expect(attack.getByText(/Ataque Furtivo · \+1d4/)).toBeInViewport()
   await attack.getByRole('button', { name: 'Confirmar ataque' }).click()
   if (testInstalledLeague) {
     await waitForLeagueWorker(page)
@@ -5297,6 +5298,55 @@ for (const width of [1440, 390]) {
   })
 }
 
+for (const immune of [true, false]) {
+  test(immune ? 'Hunter sees immunity before choosing critical Luck' : 'Hunter keeps the arrow on the defeated target until contact', async ({ page }) => {
+    const { battle: { encounter } } = savedCombatFixture()
+    const heroes = [{ id: 1, choices: leagueReferenceParty()[2] }]
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    encounter.tokens[0].name = 'Nilo'
+    encounter.tokens[1].x = 7
+    encounter.enemies.push({ ...encounter.enemies[0], id: 5 })
+    encounter.tokens.push({ ...encounter.tokens[1], id: 8, enemyId: 5, y: 3 })
+    if (immune) encounter.enemies[0].profileId = 'skeleton'
+    else encounter.enemies[0].hp = 1
+    const battle = beginLeagueBattle(encounter, heroes, 15500)!
+    await page.addInitScript((save) => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+    }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    const board = page.locator('.gm-grid canvas[data-battlefield=ready]')
+    await expect(board).toHaveAttribute('data-actor-ids', /8/)
+    const targets = () => board.evaluate(element =>
+      (element as HTMLCanvasElement & { battlefieldGuides: Guides }).battlefieldGuides.targets
+        ?.filter(target => target.state === 'range').map(target => target.id))
+    await page.getByRole('button', { name: 'Atacar', exact: true }).click()
+    const attack = page.getByRole('region', { name: 'Ataque pendente' })
+    await expect(attack).not.toContainText('Imune')
+    await attack.getByRole('button', { name: 'Rolar ataque', exact: true }).click()
+    if (immune) {
+      await expect(attack).toContainText('Imune a Perfuração')
+      await expect(attack).toContainText('Somar atributo ao dano · +0')
+      await attack.getByRole('button', { name: 'Ganhar 1 Sorte' }).click()
+      await expect(page.getByText('Nilo → #4 · Imune a Perfuração')).toBeVisible()
+      await page.reload()
+      await expect(page.getByText('Nilo → #4 · Imune a Perfuração')).toBeVisible()
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+      expect(saved.heroes[0].choices.tracking.luck).toBe(5)
+      expect(saved.encounter.acted.heroIds).toEqual([1])
+      expect(saved.encounter.enemies[0].hp).toBe(12)
+    } else {
+      await attack.getByRole('button', { name: 'Somar atributo ao dano · +6' }).click()
+      await page.evaluate(() => document.documentElement.style.setProperty('--gm-tempo', '3'))
+      await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+      await expect(page.getByText(/Resolvendo ataque/)).toBeVisible()
+      await expect.poll(targets).toEqual([2])
+      await marks(page.locator('.gm-grid'), 'movement').toHaveLength(0)
+      await expect(page.getByText(/Nilo → #4 · −1 PV/)).toBeVisible()
+      await expect.poll(targets).toEqual([8])
+    }
+  })
+}
+
 test('Hunter fires a shortbow across the room with a quiver', async ({ page }) => {
   const { battle: { encounter } } = savedCombatFixture()
   const heroes = [{ id: 1, choices: leagueReferenceParty()[2] }]
@@ -5418,8 +5468,16 @@ for (const thrown of [true, false]) {
         await page.reload()
         expect(await stored()).toEqual(rolled)
       }
+      await expect(attack.getByText(/Dificuldade.*(Acerto|Erro|Crítico)/)).toBeVisible()
+      const miss = await attack.getByText('Erro', { exact: true }).isVisible()
       await attack.getByRole('button', { name: /Confirmar ataque|Ganhar 1 Sorte/ }).click()
-      await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+      if (miss) {
+        expect((await stored()).lastAttack.strike.hit).toBe(false)
+        await expect(attack.getByRole('button', { name: 'Aplicar resultado' })).toHaveCount(0)
+      } else {
+        await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+        expect((await stored()).lastAttack.strike.hit).toBe(true)
+      }
       if (copy === 1) await expect(actions).toContainText('Segunda arma')
     }
     const result = await stored()

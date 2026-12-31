@@ -471,6 +471,14 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   </section>
 }
 
+function WeaponImmunity({ source }: { source?: AttackRequest['source'] }) {
+  const t = useT()
+  if (source === 'pierce') return t('Imune a Perfuração', 'Immune to Pierce')
+  if (source === 'blunt') return t('Imune a Contusão', 'Immune to Blunt')
+  if (source === 'slash') return t('Imune a Corte', 'Immune to Slash')
+  return t('Imune', 'Immune')
+}
+
 function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
   const t = useT()
   const english = useLanguage() === 'en'
@@ -490,6 +498,8 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
         ? crit ? t('Crítico', 'Critical') : t('Acerto', 'Hit')
         : t('Erro', 'Miss')}</strong></>}
     </p>}
+    {preview?.immune && <strong><WeaponImmunity source={attack.request.source} /> · {t('A arma não causa dano.', 'The weapon deals no damage.')}</strong>}
+    {preview?.sneak && <small>{t('Ataque Furtivo', 'Sneak Attack')} · +{preview.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {preview.sneak}</small>}
     {attack.check && <DiceResults result={attack.check} />}
     {attack.damage && <LeagueDamageDice roll={attack.damage} />}
     <div className="league-party-actions">
@@ -505,7 +515,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
           {object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
         {!object && preview && <StudyRoll hero={attack.hero} edge={preview.edge} roll={() => submit({ kind: 'weapon-roll', choice: 'study' })} />}
         {!object && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
-          onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>{t('Usar Sorte · 1', 'Spend Luck · 1')}</Button>}
+          onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>{t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}</Button>}
         <Button onClick={() => submit({ kind: 'weapon-cancel' })}>{t('Cancelar ataque', 'Cancel attack')}</Button>
       </> : <>
         <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
@@ -513,8 +523,10 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
           {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
         </Button>}
         {crit ? <>
-          <Button onClick={() => submit({ kind: 'weapon-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
-          <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept', benefit: 'damage' })}>{t('Somar atributo ao dano', 'Add Stat to damage')}</Button>
+          <Button variant={preview?.stat ? 'text' : 'contained'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
+          <Button variant={preview?.stat ? 'contained' : 'text'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'damage' })}>
+            {t('Somar atributo ao dano', 'Add Stat to damage')} · +{preview?.stat ?? 0}
+          </Button>
         </> : <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept' })}>{t('Confirmar ataque', 'Confirm attack')}</Button>}
       </>}
     </div>
@@ -792,6 +804,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (command.kind === 'save-accept' && next?.pending?.kind === 'defense' && !next.pending.exchange.incoming?.guard) {
       next = advanceLeagueBattle(next, { kind: 'save-apply', key: command.key }) ?? next
     }
+    // A miss, immunity or fixed damage leaves no die to inspect or reroll.
+    if (command.kind === 'weapon-accept' && next?.pending?.kind === 'weapon'
+      && !next.pending.attack.damage?.groups.some(group => group.dice.length)) {
+      next = advanceLeagueBattle(next, { kind: 'weapon-apply' }) ?? next
+    }
     if (!next || !save(next)) return false
     if (command.kind === 'cast') {
       setSpellOpen(false)
@@ -859,8 +876,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const attackResult = strike && battle.lastAttack && <div role="status">
     <p>{heroes.find(({ id }) => id === strike.hero)?.name} → #{strike.target} · {!strike.hit ? t('Errou', 'Miss')
       : battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP')
-        : strike.immune ? t('Imune', 'Immune') : t('Acertou sem causar dano', 'Hit for no damage')}
+        : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
       {battle.lastAttack.defeated && t(' · Derrotado', ' · Defeated')}</p>
+    {battle.lastAttack.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
   const spellResult = !!battle.lastCast?.damage.length && <div role="status">
@@ -878,6 +896,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const inFlight = landing?.pending?.kind === 'weapon' ? landing.pending.attack
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
   const shownBattle = landing ?? battle
+  const shot = landing?.pending?.kind === 'weapon' ? landing.pending.attack.request : undefined
+  const impactTarget = shot && (shot.ice || shot.door || shot.web ? shot.target
+    : linkedToken(map, { type: 'creature', id: shot.target })?.id)
   return <>
     <header className="league-expedition-bar">
       <div className="league-room-line">
@@ -910,7 +931,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
 
       <LeagueMap hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
         selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
-        movementCells={pickingSpell ? undefined : moves} rangeTargets={spellMarkers ?? (!area && !cast && mark ? new Set([mark.id]) : undefined)}
+        movementCells={pickingSpell || landing ? undefined : moves}
+        rangeTargets={landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
+          : spellMarkers ?? (!area && !cast && mark ? new Set([mark.id]) : undefined)}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
@@ -1231,7 +1254,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {battle.lastAttack?.web && <p className="quiet" role="status">{battle.lastAttack.defeated ? t('Teia rompida', 'Web broken')
           : t(`Teia · −${battle.lastAttack.hpLost} PV`, `Web · −${battle.lastAttack.hpLost} HP`)}</p>}
         {recent !== battle.lastAttack && attackResult}
-        {battle.lastAttack?.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
         {battle.lastAttack?.haymaker && <p className="quiet" role="status">{t('Golpe demolidor · Atordoado', 'Haymaker · Dazed')}</p>}
         {battle.lastAttack?.imbue && <p className="quiet" role="status">{t('Imbuimento', 'Imbue')} · {battle.lastAttack.imbue.mana} Mana ·
           {battle.lastAttack.imbue.passed ? t(' Sucesso', ' Success') : t(' Falha na Conjuração', ' Cast failed')}</p>}

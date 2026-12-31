@@ -49,7 +49,7 @@ export type LeagueWeaponAttack = {
   flanked?: true
   valor?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
-  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
+  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }
@@ -208,14 +208,22 @@ function weaponCheckPassed(roll: NonNullable<LeagueWeaponAttack['check']>['group
   return edgedTotal(roll.dice[0], roll.edge, 0) >= difficulty
 }
 
+function criticalStat({ sheet, skill }: NonNullable<ReturnType<typeof attackProfile>>) {
+  return sheet.stats.find(({ id }) => id === skills[skill.id].stat)?.value ?? 0
+}
+
 export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   if (state.request.ice || state.request.door || state.request.web) return
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
   const difficulty = profile?.skill.difficulty
   if (!profile || difficulty == null) return
   const roll = state.check?.groups[0]
-  return { difficulty, edge: profile.edgeBalance + Number(!!state.valor),
-    passed: roll && (profile.autoCritical || weaponCheckPassed(roll, difficulty)) }
+  const passed = roll && (profile.autoCritical || weaponCheckPassed(roll, difficulty))
+  // Only a connecting blow reveals this defense, even when choosing a critical benefit.
+  const immune = !!passed && profile.defense.immune && !profile.defense.weak
+  return { difficulty, edge: profile.edgeBalance + Number(!!state.valor), passed, immune,
+    stat: passed && !immune ? criticalStat(profile) : 0,
+    sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
 }
 
 const sneakAttack = (state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>) =>
@@ -278,13 +286,13 @@ function triggeredImbue(state: LeagueWeaponAttack, profile: NonNullable<ReturnTy
 }
 
 function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>): LeagueWeaponAttack {
-  const { attack, sheet, skill, active, defense } = profile
+  const { attack, sheet, active, defense } = profile
   const critical = state.outcome === 'critical'
   const base = (critical && attack.criticalDamage) || profile.damage
   const willRoll = damageDie(base).sides > 1 && (base.die || !!base.steps)
   const vicious = critical && !attack.criticalDamage && attack.properties.some(({ id, active }) => active && (id === 'vicious' || state.marked && id === 'keen'))
   const extra = Number(vicious) + Number(defense.weak)
-  const stat = sheet.stats.find(({ id }) => id === skills[skill.id].stat)?.value ?? 0
+  const stat = criticalStat(profile)
   const bonus = (base.bonus ?? 0) + (state.flanked ? 2 : 0) + (state.benefit === 'damage' ? stat : 0) + (willRoll ? 0 : extra)
   const weaponPool = defense.immune && !defense.weak ? [] : structuredAttackPool({ ...base, bonus,
     ...(willRoll && { count: (base.count ?? 1) + extra, bonusPerDie: (base.bonusPerDie ?? 0) - (active.has('frightened') ? 2 : 0) }),
@@ -362,7 +370,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
     receipt: { hpLost: foe.hp - hp, defeated: hp === 0,
       ...(state.damage && { damageSummary: damageSummary(total, total - dealt, damage) }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(!state.request.door && !state.request.ice && !state.request.web && {
-        strike: { hero: hero.id, target: foe.id, hit: passed, immune: !!defense.immune && !defense.weak },
+        strike: { hero: hero.id, target: foe.id, hit: passed, immune: !!defense.immune && !defense.weak,
+          ...(passed && defense.immune && !defense.weak && { source: state.request.source }) },
       }),
       ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
       ...(sneak && { sneak }), ...(thrown && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),

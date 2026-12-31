@@ -142,6 +142,7 @@ function attackLog(value: unknown) {
     && optional(value.door, (door) => door === true && value.ice === undefined && integer(value.hpLost, 0, 1000))
     && optional(value.web, (web) => web === true && value.ice === undefined && value.door === undefined && integer(value.hpLost, 0, 4))
     && optional(value.strike, (strike) => record(strike) && integer(strike.hero, 1) && integer(strike.target, 1)
+      && optional(strike.source, source => source === 'blunt' || source === 'pierce' || source === 'slash')
       && bool(strike.hit) && bool(strike.immune) && !value.ice && !value.door && !value.web)
     && optional(value.sneak, (dice) => integer(dice, 1, 4) && !value.ice && !value.door && !value.web)
     && optional(value.thrown, thrownWeapon)

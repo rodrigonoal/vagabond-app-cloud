@@ -39,6 +39,22 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(leagueWeaponPreview(rolled)?.passed).toEqual(!!acceptLeagueWeaponCheck(rolled)?.damage)
   })
 
+  it('reveals piercing immunity on a hit before spending a critical and preserves its source', () => {
+    const { encounter, marker, hero } = fixture('skeleton', 'longbow', true)
+    marker.x = 5
+    const attack = beginLeagueWeaponAttack(encounter, hero, bow, 15500)!
+    expect(leagueWeaponPreview(attack)?.immune).toBe(false)
+    const miss = rollLeagueWeaponCheck({ ...attack, random: 1 }, 'roll')!
+    expect(leagueWeaponPreview(miss)).toMatchObject({ passed: false, immune: false })
+    const hit = rollLeagueWeaponCheck(attack, 'roll')!
+    expect(leagueWeaponPreview(hit)).toMatchObject({ passed: true, immune: true, stat: 0 })
+    for (const benefit of ['damage', 'luck'] as const) {
+      const confirmed = acceptLeagueWeaponCheck(hit, benefit)!
+      expect(confirmed.damage).toBeUndefined()
+      expect(applyLeagueWeaponAttack(confirmed)?.receipt).toMatchObject({ hpLost: 0, strike: { immune: true, source: 'pierce' } })
+    }
+  })
+
   it('draws a carried dagger to throw and applies Sneak Attack only while Favor remains available', () => {
     const { encounter, foe, marker } = fixture()
     const hero = { id: 1, choices: { ...advancedPlayClass('rogue', 1), purchases: [{ id: 'dagger', quantity: 2 }], weapons: [] } }
