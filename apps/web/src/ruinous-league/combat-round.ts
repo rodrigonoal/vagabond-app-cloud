@@ -20,6 +20,7 @@ import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, modifierTotal, sheetConditionEffects, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
+import { spendLeagueStudy } from './study'
 import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import { leagueLeylineFavor, restoreLeagueLeylineMana } from './combat-leyline'
 import { rollLeagueReinforcement } from './enemy-reinforcements'
@@ -1276,6 +1277,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     } else if (command.kind === 'ward-roll') {
       const option = wards.find(({ hero }) => hero.id === command.caster)
       const rolled = option && rollLeagueWardCheck(exchange.ward, exchange.random, option, command.mana, command.choice)
+      if (rolled) state = { ...state, heroes: state.heroes.map(hero => hero.id === rolled.hero.id ? rolled.hero : hero) }
       wardResponse = rolled && { ...exchange, random: rolled.random, ward: rolled.ward, heroes: updateExchangeWardHero(exchange, rolled.hero) }
     } else if (command.kind === 'ward-confirm' && exchange.ward !== true) {
       const caster = exchange.ward.caster
@@ -1295,6 +1297,12 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
       state.actedBeforeRound, state.missedFirstTurn)
     : command.kind === 'decline-reaction' && exchange.reaction === command.hero ? declineLeagueEnemyReaction(exchange, command.hero) : wardResponse
   if (!next) return
+  // Exchange actors carry HP, Mana and Luck. Study batches live only on the party copy.
+  if (command.kind === 'save-roll' && command.choice === 'study') {
+    const paid = defender && spendLeagueStudy(defender)
+    if (!paid) return
+    state = { ...state, heroes: state.heroes.map(hero => hero.id === paid.id ? paid : hero) }
+  }
   const source = state.encounter.enemies.find(({ id }) => id === exchange.enemyId)
   const group = source?.group ?? ''
   const damagedGroups = source && next.last !== exchange.last && (next.last?.receipt.confirmedDamage ?? 0) > 0

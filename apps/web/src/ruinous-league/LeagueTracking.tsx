@@ -1,3 +1,4 @@
+import { StudyRoll } from './StudyRoll'
 import Button from '@mui/material/Button'
 import { Footprints } from 'lucide-react'
 import { DiceResults } from '../sheet/DiceResults'
@@ -45,6 +46,7 @@ export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero
       </> : <>
         <Button variant="contained" onClick={() => submit({ kind: 'track-roll', choice: 'roll' })}>
           {t('Rolar Sobrevivência', 'Roll Survival')}</Button>
+        <StudyRoll hero={member} edge={profile.edge} roll={() => submit({ kind: 'track-roll', choice: 'study' })} />
         {profile.edge <= 0 && <Button disabled={!profile.luck} onClick={() => submit({ kind: 'track-roll', choice: 'favor' })}>
           {profile.edge < 0 ? t('Reduzir Desvantagem · 1 Sorte', 'Reduce Hinder · 1 Luck')
             : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>}

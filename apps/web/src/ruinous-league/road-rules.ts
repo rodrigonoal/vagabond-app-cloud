@@ -1,3 +1,4 @@
+import { spendLeagueStudy } from './study'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { coin } from '@vagabond/domain/choices'
 import { gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
@@ -118,7 +119,7 @@ export function startRoadComplication(before: PartySave, advanced: PartySave, na
   return pending ? traveled : arriveFromExpedition(traveled, destination)
 }
 
-export function rollRoadCheck(party: PartySave, spend: 'favor' | 'reroll' | 'edge' | 'none'): PartySave | undefined {
+export function rollRoadCheck(party: PartySave, spend: 'study' | 'favor' | 'reroll' | 'edge' | 'none'): PartySave | undefined {
   const road = party.road
   const pending = road?.pending
   const check = pending?.checks[0]
@@ -128,14 +129,16 @@ export function rollRoadCheck(party: PartySave, spend: 'favor' | 'reroll' | 'edg
     : spend !== 'reroll' && !(spend === 'edge' && check.edgeFace !== undefined)) return
   const { sheet } = roadCheckData(hero, check.kind)
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
-  if (spend !== 'none' && (luck < 1 || spend === 'favor' && check.edge === 1)) return
+  const favor = spend === 'favor' || spend === 'study'
+  if (favor && check.edge === 1) return
+  const paid = spend === 'none' ? hero : spend === 'study' ? spendLeagueStudy(hero) : luck < 1 ? undefined
+    : { ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, luck: luck - 1 } } }
+  if (!paid) return
   const dice = roadDice(road.random)
-  const edge = spend === 'favor' ? check.edge === -1 ? 0 : 1 : check.edge
+  const edge = favor ? check.edge === -1 ? 0 : 1 : check.edge
   const face = spend === 'edge' ? check.face : dice.roll(20)[0]
   const edgeFace = edge ? spend === 'reroll' ? check.edgeFace : dice.roll(6)[0] : undefined
-  const heroes = spend === 'none' ? party.heroes : party.heroes.map((entry) => entry.id === hero.id ? {
-    ...entry, choices: { ...entry.choices, tracking: { ...entry.choices.tracking, luck: luck - 1 } },
-  } : entry)
+  const heroes = party.heroes.map((entry) => entry === hero ? paid : entry)
   return { ...party, heroes, road: { ...road, random: dice.state, pending: { ...pending, checks: [
     { ...check, face, edge, edgeFace }, ...pending.checks.slice(1),
   ] } } }

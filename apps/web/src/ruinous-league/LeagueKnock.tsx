@@ -1,3 +1,4 @@
+import { StudyRoll } from './StudyRoll'
 import Button from '@mui/material/Button'
 import { Sparkles } from 'lucide-react'
 import { DiceResults } from '../sheet/DiceResults'
@@ -48,6 +49,7 @@ export function LeagueKnock({ party, hero, door, submit }: {
           {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar Conjuração', 'Confirm Cast')}</Button>
       </> : <>
         <Button variant="contained" onClick={() => submit({ kind: 'knock-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
+        {!profile.blocked && <StudyRoll hero={profile.hero} edge={profile.edge} roll={() => submit({ kind: 'knock-roll', choice: 'study' })} />}
         {profile.edge <= 0 && <Button disabled={!profile.luck || profile.blocked} onClick={() => submit({ kind: 'knock-roll', choice: 'favor' })}>
           {profile.edge < 0 ? t('Reduzir Desvantagem · 1 Sorte', 'Reduce Hinder · 1 Luck') : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>}
         <Button onClick={() => submit({ kind: 'knock-cancel' })}>{t('Cancelar', 'Cancel')}</Button>

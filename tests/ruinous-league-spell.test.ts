@@ -510,6 +510,14 @@ describe('conjuração direta da Liga Ruinosa', () => {
     const reaction = advanceLeagueBattle(fail, { kind: 'save-apply', key })!
     expect(reaction.pending).toMatchObject({ kind: 'defense', exchange: { ward: true, queue: [{ rawDamage: 4 }] } })
     expect(advanceLeagueBattle(reaction, { kind: 'save-apply', key })).toBeUndefined()
+    if (choice === 'reduce') {
+      const studied = { ...reaction, heroes: reaction.heroes.map(member => ({ ...member, studied: [{ count: 1, expiresAt: 4 }],
+        choices: { ...member.choices, tracking: { ...member.choices.tracking, counters: { study: 1 } } } })) }
+      const paid = advanceLeagueBattle(studied, { kind: 'ward-roll', key, caster: 1, mana: 1, choice: 'study' })!
+      expect(paid.heroes[0]).toMatchObject({ studied: [], choices: { tracking: { mana: original.mana! - 1, counters: { study: 0 } } } })
+      const done = advanceLeagueBattle(JSON.parse(JSON.stringify(paid)), { kind: 'ward-confirm', key })!
+      expect(done.heroes[0].studied).toEqual([])
+    }
     const rolled = choice === 'decline' ? undefined
       : advanceLeagueBattle(reaction, { kind: 'ward-roll', key, caster: 1, mana: 1, choice: 'roll' })!
     if (rolled) {

@@ -1,3 +1,4 @@
+import type { CombatRollChoice } from './combat-dice'
 import { leagueSensesInvisible } from './enemy-perception'
 import { damageDie } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -159,21 +160,21 @@ export function leagueEnemySave(state: EnemyExchange, key: string, hero?: PartyH
   return state.guardWeapon ? guardOption(state, key, hero, state.guardWeapon, held)?.check : strike && pendingSave(strike)
 }
 
-type RollChoice = 'roll' | 'favor' | 'reroll-d20' | 'reroll-d6'
-
-export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: RollChoice, hero?: PartyHero, weapon?: string, held?: string[]): EnemyExchange | undefined {
+export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: CombatRollChoice, hero?: PartyHero, weapon?: string, held?: string[]): EnemyExchange | undefined {
   const strike = currentStrike(state, key)
   if (weapon !== undefined && state.roll) return
   const guard = guardOption(state, key, hero, weapon, held)
   const save = weapon === undefined && !state.guardWeapon ? strike && pendingSave(strike) : guard?.check
   if (!strike || !save || save.unable) return
+  if (choice === 'study' && (!hero || hero.id !== strike.hero?.id || !hero.choices.tracking?.counters?.study)) return
+  const favor = choice === 'favor' || choice === 'study'
   const prior = state.roll?.groups[0]
   const reroll = choice === 'reroll-d20' || choice === 'reroll-d6'
-  if (!!prior !== reroll || choice === 'reroll-d6' && !prior?.edge || choice === 'favor' && save.edge === 'favor') return
-  const heroes = choice === 'roll' ? state.heroes : changeLuck(state, strike.hero, -1)
+  if (!!prior !== reroll || choice === 'reroll-d6' && !prior?.edge || favor && save.edge === 'favor') return
+  const heroes = choice === 'roll' || choice === 'study' ? state.heroes : changeLuck(state, strike.hero, -1)
   if (!heroes) return
   const dice = leagueDice(state.random)
-  const edge: QuickDiceEdge | undefined = choice === 'favor' ? save.edge === 'hinder' ? undefined : 'favor' : save.edge
+  const edge: QuickDiceEdge | undefined = favor ? save.edge === 'hinder' ? undefined : 'favor' : save.edge
   const roll = prior ? { capped: false, groups: [choice === 'reroll-d20' ? {
     ...prior, dice: dice.roll([{ sides: 20, count: 1 }]).groups[0].dice,
   } : { ...prior, edge: { ...prior.edge!, faces: dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0] } }] }

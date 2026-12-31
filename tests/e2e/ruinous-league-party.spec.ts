@@ -1813,6 +1813,28 @@ test('enfrenta uma patrulha sorteada na passagem e retoma a exploração offline
   expect(saved.exploration.rooms[1].enemies).toEqual([expect.objectContaining({ name: 'Vigia', hp: 0 })])
 })
 
+test('usa o Dado de Estudo ao rastrear e restaura o teste sem outro pagamento', async ({ page }) => {
+  const party = savedPatrolExploration(13860)
+  const hero = party.heroes[0]
+  hero.studied = [{ count: 1, expiresAt: party.elapsedShifts + 4 }]
+  hero.choices.tracking = { ...hero.choices.tracking, luck: 0, counters: { study: 1 } }
+  await page.addInitScript((initial) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify(party))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: 'Rastrear', exact: true }).click()
+  const study = page.getByRole('button', { name: /1 Dado de Estudo/ })
+  await study.click()
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+  const paid = await stored()
+  expect(paid.heroes[0]).toMatchObject({ studied: [], choices: { tracking: { luck: 0, counters: { study: 0 } } } })
+  expect(paid.exploration.tracking.check.groups[0].edge.kind).toBe('favor')
+  await page.reload()
+  await expect(study).toHaveCount(0)
+  await page.getByRole('button', { name: 'Confirmar rastreamento' }).click()
+  expect((await stored()).exploration).toMatchObject({ scenes: 1, progress: 1 })
+})
+
 test('preserva o rastreamento e surpreende uma patrulha por um turno offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {

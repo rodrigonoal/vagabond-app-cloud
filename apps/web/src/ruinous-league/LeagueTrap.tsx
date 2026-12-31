@@ -1,3 +1,4 @@
+import { StudyRoll } from './StudyRoll'
 import Button from '@mui/material/Button'
 import { useState } from 'react'
 import { feetPerSquare, formatDistance } from '@vagabond/domain/distance'
@@ -43,6 +44,7 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
       </> : <>
         <Button variant="contained" onClick={() => submit({ kind: 'trap-roll', choice: 'roll' })}>
           {detect ? t('Rolar Detecção', 'Roll Detect') : t('Rolar Resistência', 'Roll Save')}</Button>
+        <StudyRoll hero={profile.hero} edge={profile.edge} roll={() => submit({ kind: 'trap-roll', choice: 'study' })} />
         <Button disabled={!luck || profile.edge > 0} onClick={() => submit({ kind: 'trap-roll', choice: 'favor' })}>
           {profile.edge < 0 ? t('Reduzir Desvantagem · 1 Sorte', 'Reduce Hinder · 1 Luck')
             : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>

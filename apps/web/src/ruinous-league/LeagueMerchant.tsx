@@ -1,3 +1,4 @@
+import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { money } from '@vagabond/domain/choices'
@@ -53,6 +54,7 @@ export function LeagueMerchant({ merchant, name, party, active, submit }: {
         </> : <>
           <Button variant="contained" onClick={() => submit({ kind: 'pickpocket-roll', choice: 'roll' })}>
             {t('Rolar Acuidade', 'Roll Finesse')}</Button>
+          <StudyRoll hero={theft.hero} edge={theft.edge} roll={() => submit({ kind: 'pickpocket-roll', choice: 'study' })} />
           <Button disabled={!theft.luck} onClick={() => submit({ kind: 'pickpocket-roll', choice: 'favor' })}>
             {theft.edge < 0 ? t('Reduzir Desvantagem · 1 Sorte', 'Reduce Hinder · 1 Luck')
               : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>

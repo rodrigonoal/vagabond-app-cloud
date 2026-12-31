@@ -1,3 +1,5 @@
+import type { CombatRollChoice } from './combat-dice'
+import { StudyRoll } from './StudyRoll'
 import { protectionUpkeepCost } from './spell-focus'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
@@ -98,6 +100,7 @@ function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; acto
           <Button variant="contained" onClick={() => submit({ kind: 'parley-accept', hero: id })}>{t('Confirmar Influência', 'Confirm Influence')}</Button>
         </> : <>
           <Button onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'roll' })}>{t('Negociar · 1 Ação', 'Parley · 1 Action')}</Button>
+          <StudyRoll hero={profile.hero} edge={profile.edgeBalance} cost={t('1 Ação', '1 Action')} roll={() => submit({ kind: 'parley-roll', hero: id, choice: 'study' })} />
           <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'favor' })}>{t('Negociar · 1 Ação + 1 Sorte', 'Parley · 1 Action + 1 Luck')}</Button>
         </>}
       </div>
@@ -139,6 +142,7 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
         <Button variant="contained" onClick={() => submit({ kind: 'surprise-roll', hero: id, choice: 'roll' })}>
           {t('Rolar Detecção', 'Roll Detect')}
         </Button>
+        <StudyRoll hero={hero} edge={profile.edgeBalance} roll={() => submit({ kind: 'surprise-roll', hero: id, choice: 'study' })} />
         <Button disabled={!profile.luck || profile.edgeBalance > 0} onClick={() => submit({ kind: 'surprise-roll', hero: id, choice: 'favor' })}>
           {profile.edgeBalance < 0 ? t('Cancelar Desvantagem · 1 Sorte', 'Cancel Hinder · 1 Luck')
             : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}
@@ -176,6 +180,7 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
       <div className="league-party-actions">
         {!check ? <>
           <Button variant="contained" onClick={() => submit({ kind: 'door-roll', choice: 'roll' })}>{t('Rolar Acuidade', 'Roll Finesse')}</Button>
+          <StudyRoll hero={profile.hero} edge={profile.edge} roll={() => submit({ kind: 'door-roll', choice: 'study' })} />
           <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'favor' })}>{t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>
           <Button onClick={() => submit({ kind: 'door-cancel' })}>{t('Cancelar', 'Cancel')}</Button>
         </> : <>
@@ -253,8 +258,8 @@ function FreezeUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit
   const mana = 1 + damageSteps
   const antimagic = leagueHeroInAntimagic(battle.encounter, caster.id)
   const critical = !antimagic && check?.groups[0].dice[0][0] === 20
-  const leyline = leagueLeylineFavor(battle.encounter, caster.id) && !caster.conditions.includes('confused') && !caster.conditions.includes('blinded')
-  const roll = (choice: 'roll' | 'favor' | 'reroll-d20' | 'reroll-d6') => {
+  const edge = leagueLeylineFavor(battle.encounter, caster.id) - Number(caster.conditions.includes('confused')) - Number(caster.conditions.includes('blinded'))
+  const roll = (choice: CombatRollChoice) => {
     if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
   }
   return <section className="league-combat-controls" aria-label={t('Manutenção de Congelar', 'Freeze upkeep')}>
@@ -280,7 +285,8 @@ function FreezeUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit
       </> : <>
         <Button variant="contained" disabled={(caster.mana ?? 0) < mana} onClick={() => roll('roll')}>
           {t(`Manter · ${mana} Mana`, `Maintain · ${mana} Mana`)}</Button>
-        <Button disabled={!luck || !caster.mana || !!leyline || antimagic} onClick={() => roll('favor')}>
+        {!antimagic && (caster.mana ?? 0) >= mana && <StudyRoll hero={hero} edge={edge} cost={`${mana} Mana`} roll={() => roll('study')} />}
+        <Button disabled={!luck || (caster.mana ?? 0) < mana || edge > 0 || antimagic} onClick={() => roll('favor')}>
           {t(`Manter com Vantagem · ${mana} Mana e 1 Sorte`, `Maintain with Favor · ${mana} Mana and 1 Luck`)}
         </Button>
         <Button onClick={() => {
@@ -303,7 +309,7 @@ function WardReaction({ ward, options, name, incoming, friendlyCast, submit, str
     .filter(({ hero, mana }) => ward === true ? mana > 0 : hero.id === ward.caster)
   const caster = casters.find(({ hero }) => hero.id === pickedCaster) ?? casters[0]
   const mana = ward === true ? Math.min(pickedMana, caster?.mana ?? 1) : ward.mana
-  const roll = (choice: 'roll' | 'favor' | 'reroll-d20' | 'reroll-d6') => caster && submit({
+  const roll = (choice: CombatRollChoice) => caster && submit({
     kind: 'ward-roll', key: strike, caster: caster.hero.id, mana, choice,
   })
   return <section className="league-combat-controls" aria-label={t('Reação de Escudo Arcano', 'Ward reaction')}>
@@ -332,7 +338,8 @@ function WardReaction({ ward, options, name, incoming, friendlyCast, submit, str
         <Button variant="contained" onClick={() => submit({ kind: 'ward-confirm', key: strike })}>{t('Confirmar reação', 'Confirm reaction')}</Button>
       </> : <>
         <Button variant="contained" disabled={!caster} onClick={() => roll('roll')}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
-        <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('favor')}>{t('Usar Sorte · 1', 'Spend Luck · 1')}</Button>
+        {caster && !caster.antimagic && <StudyRoll hero={caster.hero} edge={caster.edge} cost={`${mana} Mana`} roll={() => roll('study')} />}
+        <Button disabled={!caster?.luck || caster.antimagic || caster.edge > 0} onClick={() => roll('favor')}>{t('Usar Sorte · 1', 'Spend Luck · 1')}</Button>
         <Button onClick={() => submit({ kind: 'ward-decline', key: strike })}>{friendlyCast
           ? t('Continuar sem reação', 'Continue without reacting') : t('Aplicar ataque sem reação', 'Apply attack without reacting')}</Button>
       </>}
@@ -428,6 +435,8 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
         <Button variant="contained" onClick={() => submit({ kind: 'save-roll', key, choice: 'roll', weapon: guard?.weapon })}>
           {guard ? t('Rolar Defesa', 'Roll Guard') : t('Rolar Resistência', 'Roll Save')}
         </Button>
+        <StudyRoll hero={defender} edge={check.edge === 'hinder' ? -1 : Number(check.edge === 'favor')}
+          roll={() => submit({ kind: 'save-roll', key, choice: 'study', weapon: guard?.weapon })} />
         <Button disabled={!luck || check.edge === 'favor'} onClick={() => submit({ kind: 'save-roll', key, choice: 'favor', weapon: guard?.weapon })}>
           {check.edge === 'hinder' ? t('Cancelar Desvantagem · 1 Sorte', 'Cancel Hinder · 1 Luck') : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}
         </Button>
@@ -477,6 +486,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
       </> : !attack.check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
           {object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
+        {!object && preview && <StudyRoll hero={attack.hero} edge={preview.edge} roll={() => submit({ kind: 'weapon-roll', choice: 'study' })} />}
         {!object && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
           onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>{t('Usar Sorte · 1', 'Spend Luck · 1')}</Button>}
         <Button onClick={() => submit({ kind: 'weapon-cancel' })}>{t('Cancelar ataque', 'Cancel attack')}</Button>

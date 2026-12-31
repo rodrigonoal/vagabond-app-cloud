@@ -1,3 +1,4 @@
+import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { DiceResults } from '../sheet/DiceResults'
@@ -50,6 +51,7 @@ export function LeagueEscape({ battle, hero, submit }: {
         <Button variant="contained" onClick={() => roll({ kind: 'escape-roll', hero: id, save, choice: 'roll' })}>
           {t('Rolar Resistência', 'Roll Save')}
         </Button>
+        <StudyRoll hero={profile.hero} edge={profile.edgeBalance} roll={() => roll({ kind: 'escape-roll', hero: id, save, choice: 'study' })} />
         <Button disabled={!profile.luck} onClick={() => roll({ kind: 'escape-roll', hero: id, save, choice: 'favor' })}>
           {profile.edgeBalance < 0 ? t('Cancelar Desvantagem · 1 Sorte', 'Cancel Hinder · 1 Luck')
             : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}

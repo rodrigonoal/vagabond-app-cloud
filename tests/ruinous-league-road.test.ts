@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canForage, claimRoadFind, resolveRoadCheck, rollRoadCheck, roadWeatherAfterShift, startRoadComplication,
   startRoadForaging } from '../apps/web/src/ruinous-league/road-rules'
-import { advanceTownTime, gainStudiedDie } from '../apps/web/src/ruinous-league/town-time'
+import { addStudiedDie, advanceTownTime, gainStudiedDie } from '../apps/web/src/ruinous-league/town-time'
 import { usePartyRecovery } from '../apps/web/src/ruinous-league/recovery-potions'
 import { isRoadState } from '../apps/web/src/ruinous-league/road-state'
 import { leagueAdvancement, withLeagueProgress } from '../apps/web/src/ruinous-league/advancement'
@@ -86,6 +86,19 @@ describe('complicações na estrada da Liga Ruinosa', () => {
     const resolved = resolveRoadCheck(rolled, undefined)!
     expect(resolved).toMatchObject({ distanceFromTown: 0, elapsedShifts: 1 })
     expect(resolved.road?.pending).toBeUndefined()
+  })
+
+  it('spends the oldest Studied die on a road check without spending Luck or paying on reload', () => {
+    const start = travel(21)
+    expect(rollRoadCheck(start, 'study')).toBeUndefined()
+    const studied = addStudiedDie({ ...start, elapsedShifts: 2, heroes: addStudiedDie(start, 1)!.heroes }, 1)!
+    const paid = rollRoadCheck(studied, 'study')!
+    expect(paid.heroes[0].studied).toEqual([{ count: 1, expiresAt: 6 }])
+    expect(paid.heroes[0].choices.tracking?.counters?.study).toBe(1)
+    expect(paid.heroes[0].choices.tracking?.luck).toBe(studied.heroes[0].choices.tracking?.luck)
+    expect(paid.road?.pending?.checks[0]).toMatchObject({ edge: 1, edgeFace: expect.any(Number) })
+    expect(rollRoadCheck(JSON.parse(JSON.stringify(paid)), 'study')).toBeUndefined()
+    expect(advanceTownTime(resolveRoadCheck(paid)!, 4)!.heroes[0].choices.tracking?.counters?.study).toBe(0)
   })
 
   it('rerolls only the chosen die and spends Luck before committing the new result', () => {

@@ -166,6 +166,19 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(bite.pending).toMatchObject({ kind: 'defense', exchange: { queue: [{ action: 'creature-1' }] } })
   })
 
+  it('charges only the defender for Study and preserves a pending Favored Save', () => {
+    const { encounter, heroes } = fixture('grey-ooze')
+    const choices = { ...heroes[0].choices, tracking: { ...heroes[0].choices.tracking, luck: 0, counters: { study: 1 } } }
+    const battle = beginLeagueBattle(encounter, [{ id: 1, choices, studied: [{ count: 1, expiresAt: 4 }] }], 141)!
+    const attack = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+    const key = defenseKey(attack)
+    const result = advanceLeagueBattle(attack, { kind: 'save-roll', key, choice: 'study' })!
+    expect(result.heroes[0]).toMatchObject({ studied: [], choices: { tracking: { luck: 0, counters: { study: 0 } } } })
+    expect(result.pending).toMatchObject({ exchange: { roll: { groups: [{ edge: { kind: 'favor' } }] } } })
+    expect(advanceLeagueBattle(JSON.parse(JSON.stringify(result)), { kind: 'save-roll', key, choice: 'study' })).toBeUndefined()
+    expect(attack.heroes[0].studied).toHaveLength(1)
+  })
+
   it('applies Corroding after a Grey Ooze hits worn metal armor and leaves stowed copies intact', () => {
     const { encounter, heroes } = fixture('grey-ooze')
     const choices = { ...heroes[0].choices, armor: 'medium-armor',

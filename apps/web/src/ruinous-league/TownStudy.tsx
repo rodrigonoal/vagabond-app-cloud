@@ -4,11 +4,12 @@ import Button from '@mui/material/Button'
 import { BookOpen } from 'lucide-react'
 import { spellById } from '@vagabond/domain/abilities'
 import type { Character } from '@vagabond/domain/character'
-import { currentResources, sheetConditionEffects, spendStudiedDie } from '@vagabond/domain/sheet-tracking'
+import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { SpellPicker } from '../sheet/SpellPicker'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import type { PartyHero, PartySave } from './party-save'
+import { spendLeagueStudy } from './study'
 import { gainStudiedDie, heldStudy, leagueDate } from './town-time'
 
 export function TownStudy({ party, hero, sheet, save }: {
@@ -41,13 +42,10 @@ export function TownStudy({ party, hero, sheet, save }: {
   }
   const learn = () => {
     if (!available || !pageMaster || !spellById.has(spell) || !canLearn({ id: spell })) return
-    const paid = spendStudiedDie(tracking)
+    const paid = spendLeagueStudy(hero)
     if (!paid) return
-    const [first, ...later] = batches
-    if (!first) return
-    const studied = first.count === 1 ? later : [{ ...first, count: first.count - 1 }, ...later]
-    const choices = { ...hero.choices, tracking: { ...paid, temporarySpells: [...paid.temporarySpells ?? [], spell] } }
-    commit({ ...party, heroes: party.heroes.map((entry) => entry.id === hero.id ? { ...entry, choices, studied } : entry) })
+    const choices = { ...paid.choices, tracking: { ...paid.choices.tracking, temporarySpells: [...tracking?.temporarySpells ?? [], spell] } }
+    commit({ ...party, heroes: party.heroes.map((entry) => entry.id === hero.id ? { ...paid, choices } : entry) })
   }
 
   return <>

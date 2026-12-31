@@ -1,3 +1,4 @@
+import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
@@ -67,7 +68,7 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
   const name = hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero')
   const label = check.kind === 'survival' || check.kind === 'forage' ? t('Sobrevivência', 'Survival')
     : check.kind === 'reflex' ? t('Reflexo', 'Reflex') : t('Fortitude', 'Endure')
-  const roll = (spend: 'none' | 'favor' | 'reroll' | 'edge') => {
+  const roll = (spend: Parameters<typeof rollRoadCheck>[1]) => {
     const next = rollRoadCheck(party, spend)
     if (next) save(next)
   }
@@ -88,6 +89,7 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
     {face === undefined && check.edge !== 0 && <small className="quiet">{check.edge === 1 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</small>}
     {face === undefined ? <div className="league-party-actions">
       <Button variant="contained" onClick={() => roll('none')}>{t('Rolar teste', 'Roll Check')}</Button>
+      <StudyRoll hero={hero} edge={check.edge} roll={() => roll('study')} />
       <Button disabled={!luck || check.edge === 1} onClick={() => roll('favor')}>
         {check.edge === -1 ? t('Gastar 1 Sorte para cancelar Desvantagem', 'Spend 1 Luck to cancel Hinder')
           : t('Gastar 1 Sorte para obter Vantagem', 'Spend 1 Luck for Favor')}

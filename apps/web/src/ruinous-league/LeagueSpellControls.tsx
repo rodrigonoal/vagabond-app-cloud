@@ -1,3 +1,4 @@
+import { StudyRoll } from './StudyRoll'
 import { useEffect, useState } from 'react'
 import Button from '@mui/material/Button'
 import { Sparkles } from 'lucide-react'
@@ -286,6 +287,7 @@ export function LeagueSpellResolution({ battle, submit }: { battle: LeagueBattle
         <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{t('Aplicar Conjuração', 'Apply Cast')}</Button>
       </> : !cast.check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
+        {profile.kind !== 'restoration' && !profile.antimagic && <StudyRoll hero={cast.hero} edge={profile.edgeBalance + Number(!!cast.valor)} roll={() => submit({ kind: 'cast-roll', choice: 'study' })} />}
         <Button disabled={!rollLeagueSpellCheck(cast, 'favor')} onClick={() => submit({ kind: 'cast-roll', choice: 'favor' })}>
           {t('Usar Sorte · 1', 'Spend Luck · 1')}
         </Button>
