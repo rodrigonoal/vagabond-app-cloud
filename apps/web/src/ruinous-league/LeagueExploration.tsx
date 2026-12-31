@@ -29,7 +29,7 @@ import { LeagueMerchant } from './LeagueMerchant'
 import { leagueCombatHero } from './combat-hero'
 import { explorationBreatherOptions } from './exploration-breather'
 import { explorationCellIndex, revealedExplorationCells } from './exploration-visibility'
-import { searchArea, searchAreaAnchors } from './exploration-search'
+import { clueSearch, searchArea, searchAreaAnchors } from './exploration-search'
 import { containerLockBoard, explorationContainer } from './exploration-containers'
 import { explorationMerchant } from './exploration-merchants'
 import { advanceExploration, explorationBoard, explorationDoorAttacks, isLeagueExteriorDoor, leagueExploreMoves, leaguePassage, returnFromDungeonDefeat } from './exploration'
@@ -112,7 +112,9 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
     x: Math.min(suspicious.x - suspicious.x % 2, encounter.columns - 2),
     y: Math.min(suspicious.y - suspicious.y % 2, encounter.rows - 2),
   }
-  const clueReachable = clue && anchors.some(({ x, y }) => x === clue.x && y === clue.y)
+  const marked = clue && searchArea(clue).filter(isRevealed)
+  const investigation = marked && clueSearch(anchors, marked)
+  const coverage = searchAnchor && marked && clueSearch([searchAnchor], marked)
   const pendingContainer = (exploration.trap?.floor ? undefined : exploration.trap?.token)
     ?? (exploration.check?.container ? exploration.check.door : undefined) ?? exploration.pickpocket?.token
   const object = encounter.tokens.find(({ id }) => id === (pendingContainer ?? exploration.knock?.door ?? selected))
@@ -179,7 +181,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
         movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
         highlights={searchAnchor ? searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))
-          : clue && searchArea(clue).filter(isRevealed).map((point) => ({ ...point, tone: 'trap-clue' }))}
+          : marked?.map((point) => ({ ...point, tone: 'trap-clue' }))}
         concealedCells={concealedCells}
         onPreviewCell={(point, token) => {
           if (pendingHero !== undefined || !isRevealed(point)) return true
@@ -207,6 +209,8 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
                 {anchors.map(({ x, y }) => <option key={`${x},${y}`} value={`${x},${y}`}>{x + 1}, {y + 1}</option>)}
               </select>
             </label>
+            {marked && <p>{t(`Piso marcado na busca: ${coverage?.count ?? 0}/${marked.length} quadrados.`,
+              `Marked floor in search: ${coverage?.count ?? 0}/${marked.length} squares.`)}</p>}
             {!exploration.conclusion && <small>{t('Busca · +1 segmento', 'Search · +1 segment')}</small>}
             <Button variant="contained" disabled={!active || !searchAnchor} onClick={() => {
               if (active && searchAnchor) submit({ kind: 'search-area', hero: active.id, point: searchAnchor })
@@ -285,9 +289,14 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
         </section>}
         {clue && !search && !exploration.trap && <section className="league-combat-controls" aria-label={t('Pista no piso', 'Clue on the floor')}>
           <p>{t('Algo parece fora do lugar no piso marcado.', 'Something looks out of place on the marked floor.')}</p>
-          {clueReachable ? <Button variant="outlined" disabled={pendingHero !== undefined}
-            onClick={() => setSearch(clue)}>{t('Investigar pista', 'Investigate clue')}</Button>
-            : <p>{t('Aproxime o herói para investigar.', 'Move the Hero closer to investigate.')}</p>}
+          {investigation && marked ? <>
+            <Button variant="outlined" disabled={pendingHero !== undefined}
+              onClick={() => setSearch(investigation.point)}>{t('Investigar pista', 'Investigate clue')}</Button>
+            {investigation.count < marked.length && <small>{t(
+              `Daqui, a busca cobre ${investigation.count} de ${marked.length} quadrados marcados. Confira a área antes de confirmar.`,
+              `From here, search covers ${investigation.count} of ${marked.length} marked squares. Check the area before confirming.`)}</small>}
+          </> : <p>{t('Aproxime-se pela borda. Pisar na marca pode ativar uma armadilha.',
+            'Approach from the edge. Stepping on the mark can trigger a trap.')}</p>}
         </section>}
         {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
         {pendingHero === undefined && !search && <PassageList room={exploration}

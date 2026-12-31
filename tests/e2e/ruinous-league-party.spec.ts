@@ -1635,9 +1635,13 @@ test('retoma Escudo Arcano contra fogo amigo e preserva as duas cobranças offli
 for (const width of [1440, 390]) {
   test(`abre a passagem, atravessa e volta à sala anterior offline a ${width} px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 })
+    const party = savedExploration(true)
+    delete party.exploration!.outside
+    party.exploration!.visited = [1]
+    party.exploration!.fog = {}
     await page.addInitScript((initial) => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
-    }, JSON.stringify(savedExploration()))
+    }, JSON.stringify(party))
     await page.goto('/liga-ruinosa/index.html')
     await disconnectInstalledLeague(page)
     const grid = page.locator('.gm-grid')
@@ -1653,6 +1657,7 @@ for (const width of [1440, 390]) {
     await door.getByRole('button', { name: 'Atravessar porta' }).click()
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Câmara do pátio' })).toBeVisible()
+    await expect(page.getByText('Volta à escada · 1')).toBeVisible()
     await expect(grid.getByRole('button', { name: /Fonte/ })).toBeVisible()
     await expect(grid.getByRole('button', { name: /Lia · 2, 3/ })).toBeVisible()
     await page.screenshot({ path: info.outputPath('passagem-sala.png'), animations: 'disabled', fullPage: true })
@@ -4334,6 +4339,39 @@ test('retoma uma masmorra anterior às tabelas e encontra inimigos ao rastrear',
   const resumed = await saved()
   expect(resumed.battle.encounter.enemies).toMatchObject([{ profileId: 'potead-small' }])
   expect(resumed.exploration.cycle.layouts[0].generatedEncounters).toHaveLength(11)
+})
+
+test('mostra o aumento do risco antes de cruzar e não cobra pela inspeção', async ({ page }) => {
+  const save = savedProceduralEncounterExploration()
+  save.exploration!.progress = 5
+  await page.addInitScript(raw => localStorage.setItem('vagabond-ruinous-league', raw), JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: /Inexplorada · 3, 2/ }).click()
+  await expect(page.getByText(/1d6 → 2d6/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Porta selecionada' })).toContainText('1 em qualquer dado')
+  await expect(page.getByRole('region', { name: 'Relógios de progresso' })).toContainText('5/36')
+  await page.getByRole('button', { name: 'Atravessar porta' }).click()
+  await expect(page.getByRole('region', { name: 'Relógios de progresso' })).toContainText('6/36')
+})
+
+test('permite investigar a borda sem revelar a casa exata antes da busca', async ({ page }) => {
+  const save = savedFloorTrapExploration()
+  const room = save.exploration!
+  room.outside = undefined
+  room.visited = [1]
+  const { tokens } = room.rooms[0]
+  Object.assign(tokens[0], { x: 3, y: 4 })
+  Object.assign(tokens.find(t => t.id === 11)!, { x: 4, y: 4 })
+  await page.addInitScript(raw => localStorage.setItem('vagabond-ruinous-league', raw), JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await expect(page.getByText(/cobre 2 de 4/)).toBeVisible()
+  await page.getByRole('button', { name: 'Investigar pista' }).click()
+  await expect(page.getByText(/Piso marcado na busca/)).toContainText('2/4')
+  const trap = page.locator('.gm-grid').getByRole('button', { name: /Armadilha no piso/ })
+  await expect(trap).toHaveCount(0)
+  await page.getByRole('button', { name: 'Confirmar busca · 1 Cena' }).click()
+  await expect(page.getByText('Armadilhas encontradas · 1')).toBeVisible()
+  await expect(trap).toBeVisible()
 })
 
 test('investiga uma pista de armadilha e recolhe um esconderijo na primeira sala', async ({ page, context }) => {

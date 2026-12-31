@@ -19,6 +19,14 @@ export function searchArea({ x, y }: GmPoint) {
   return [{ x, y }, { x: x + 1, y }, { x, y: y + 1 }, { x: x + 1, y: y + 1 }]
 }
 
+// Rank only the visible clue squares. The hidden trigger must never decide where the search points.
+export function clueSearch(anchors: GmPoint[], marked: GmPoint[]) {
+  const count = (anchor: GmPoint) => searchArea(anchor).filter(cell =>
+    marked.some(({ x, y }) => cell.x === x && cell.y === y)).length
+  const best = anchors.map(point => ({ point, count: count(point) })).sort((a, b) => b.count - a.count)[0]
+  return best?.count ? best : undefined
+}
+
 export function searchAreaAnchors(party: PartySave, hero: number): GmPoint[] {
   const { exploration } = party
   if (!exploration || exploration.outside || exploration.collapse || exploration.check || exploration.trap
