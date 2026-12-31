@@ -16,7 +16,7 @@ import { deckItem } from './card-draw'
 import { potionAttackDamage } from './item-use'
 import { effectiveRelicPowers, namedRelicById, namedRelicEquipment, namedRelicMaterial, relicPowerNeedsBond, relicWearSlots, validEnchantPowers } from './relic-equipment'
 import type { OwnedImbueTarget } from './sheet-tracking'
-import { damageDie, damageRollText, potencyBonus, rankByFour, shieldmasterDefenseBonus } from './attack-dice'
+import { damageDie, damageRollText, potencyBonus, rankByFour } from './attack-dice'
 import type { DamageRoll } from './attack-dice'
 
 const leagueLongsword = equipment.find(({ id }) => id === 'longsword')!
@@ -443,7 +443,6 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
       ? [[`${record.item}-${record.copy}`, { ...record, oil }] as const] : []
   }))
   if (coating?.coated) weaponCoatings.set(`${coating.item}-${coating.copy}`, { ...coating, oil: coating.oil })
-  const ritualAttack = (line: Line, copy: number) => coating?.item === line.key && coating.copy === copy
 
   const relicBoost = Number(abilities.heroClass?.id === 'merchant' && abilities.level >= 10)
   const wornArmorCopy = (state.tracking?.equipmentState ?? []).find((row) =>
@@ -478,14 +477,13 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     const power = propertiesFor(line, copy).find((power) => power.id === id)
     return power ? power.manual ? power.base : power.effective : 0
   }
-  // Resolve Loyalty per copy, including a bound Athame or temporary
-  // enchantment. Named relics allow voluntary recall.
+  // Loyalty lets the bound wielder recall a relic without an Action.
   const returningWeapons = boundRelics.flatMap(({item,copy})=>{
     const line=lines.get(item)
-    return line?.item.weapon && powerValue(line,'loyalty',copy,true)>0
-      ? [{weapon:instanceKey(line,copy),recall:namedRelicById.has(line.item.id)?'willed' as const:'automatic' as const}] : []
+    return line?.item.weapon && (powerValue(line,'loyalty',copy,true)>0 || abilities.heroClass?.id === 'magus' && abilities.level >= 2)
+      ? [{weapon:instanceKey(line,copy),recall:'willed' as const}] : []
   })
-  if(ritualDagger?.bound) returningWeapons.push({weapon:instanceKey(ritualDagger.line,ritualDagger.copy),recall:'automatic'})
+  if(ritualDagger?.bound) returningWeapons.push({weapon:instanceKey(ritualDagger.line,ritualDagger.copy),recall:'willed'})
   const equippedInstances = [...equippedRelics].flatMap((key) => {
     const copy = Number(key.slice(key.lastIndexOf('-') + 1))
     const line = lines.get(key.slice(0, key.lastIndexOf('-')))
@@ -550,12 +548,12 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     ...(organicMaul ? [describeAttack(organicMaulId, 'Marreta Orgânica', organicMaulProfile, '2h', abilities, lines,
       Boolean(restrained), undefined, false, indestructible, rageBonus)] : []),
     ...equipped.map(({ line, grip, copy }) => describeAttack(`${line.key}-${copy}`, line.item.name, line.item.weapon!, grip, abilities, lines,
-      Boolean(restrained), line.metal, akimbo, indestructible, rageBonus, ritualAttack(line, copy),
+      Boolean(restrained), line.metal, akimbo, indestructible, rageBonus,
       isRitualDagger(line, copy) ? ritualDagger : undefined, powerValue(line, 'weapon-bonus', copy))),
     // Cardistry: the deck held as Trinket also attacks.
     ...(cardistrySkill && heldFocus?.line.item.weapon && !used.has(`${heldFocus.line.key}-1`)
       ? [describeAttack(`${heldFocus.line.key}-1`, heldFocus.line.item.name, heldFocus.line.item.weapon, '1h', abilities, lines,
-        Boolean(restrained), heldFocus.line.metal, false, 0, rageBonus, undefined, undefined,
+        Boolean(restrained), heldFocus.line.metal, false, 0, rageBonus, undefined,
         powerValue(heldFocus.line, 'weapon-bonus'))] : []),
   ]
 
@@ -566,7 +564,7 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     while (used.has(line.key + '-' + unheld)) unheld++
     const grip = weaponGrips(line.item).find(grip => hands + (grip === '2h' ? 2 : 1) <= 2)
     return unheld > line.carried || !grip ? [] : [describeAttack(line.key + '-' + unheld, line.item.name, weapon, grip, abilities,
-      lines, Boolean(restrained), line.metal, false, 0, rageBonus, ritualAttack(line, unheld),
+      lines, Boolean(restrained), line.metal, false, 0, rageBonus,
       isRitualDagger(line, unheld) ? ritualDagger : undefined, powerValue(line, 'weapon-bonus', unheld, true))]
   })
 
@@ -610,8 +608,8 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     return { ...attack, damage: damageRollText(damage), mechanics: { ...attack.mechanics, damage }, notes, criticalParts,
       goldDie: initial.countdown ? gold ?? damageDie(initial).sides : undefined, piercing, critic: crit, criticalDamage, badMedicineMargin: ranged ? badMedicineMargin : undefined }
   }
-  const defenseBonus = abilities.countPerk('shieldmaster') && attacks.some(({ properties }) =>
-    properties.some(({ id, active }) => id === 'defense' && active)) ? shieldmasterDefenseBonus(abilities.level) : 0
+  const hasShieldmaster = abilities.countPerk('shieldmaster') > 0 && attacks.some(({ properties }) =>
+    properties.some(({ id, active }) => id === 'defense' && active))
 
   const metalConfirmations = [...lines.values()].flatMap(({ item, metal, key }) => metal && item.metal === 'table' && state.rulings[`metal-${key}`] === 'confirmed' ? [{
     id: key, pt: `A mesa confirmou a variante de ${item.name} em ${metal.name.toLocaleLowerCase('pt-BR')}.`,
@@ -622,16 +620,18 @@ export function deriveGear(state: Decisions, abilities: Abilities, issue: IssueR
     capacity, capacityBase, slotBonus, capacityParts: { packMuleSlots, classSlots, ancestrySlots, backpackSlots, carryingBonus }, armorParts,
     occupied: unknownOccupancy ? null : total, wornArmor, wornArmorCopy, wornBackpack, wornClothing,
     rushBlockedByLoad: capacity !== null && !unknownOccupancy && total >= capacity,
-    returningWeapons, relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, bootsInFlight, flyingHarpy, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, defenseBonus,
+    returningWeapons, relicEffects, enchantments, storageCapacity, goldArmor, relicProtection, relicSpeed, relicMinSpeed, relicClimb, relicFly, bootsInFlight, flyingHarpy, relicDarksight, relicMinHp, relicSpellDamage, armorRating, armorPenalty, rageDamageReduction, restrained, hands, weaponSlots, equipped, organicMaul, deadeye, hasShieldmaster,
     attacks: attacks.map(updateAttack), throwableAttacks: throwableAttacks.map(updateAttack),
     heldFocus, heldInstrument, instrumentOptions, heldLights,lightOptions, ritualDagger, boundRelics, relicBondCount, coating, weaponCoatings, castingEquipment, metalConfirmations,
   }
 }
 
 function describeAttack(id: string, name: string, profile: WeaponProfile, grip: '1h' | '2h', abilities: Abilities, lines: Map<string, Line>,
-  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0, rageBonus?: number, ritualCraft = false,
+  restrained: boolean, metal?: Metal, akimbo = false, indestructible = 0, rageBonus?: number,
   ritualDagger?: { item: GearItem; bound: boolean }, relicDamage = 0) {
-  const trained = profile.skills.some((id) => abilities.trainings.has(id))
+  const craft = abilities.countPerk('deft-hands') > 0 && profile.skills.includes('finesse')
+  const attackSkills: readonly Skill[] = craft ? [...profile.skills, 'craft'] : profile.skills
+  const trained = attackSkills.some((id) => abilities.trainings.has(id))
   const brawl = profile.skills.includes('brawl')
   const properties = new Set<WeaponProperty>(profile.properties)
   if (brawl && abilities.heroClass?.id === 'pugilist') properties.add('vicious')
@@ -673,7 +673,6 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
     en: 'Bless · the weapon counts as Silvered.' })
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
-  const attackSkills: readonly Skill[] = ritualCraft ? [...profile.skills, 'craft'] : profile.skills
   const criticalParts = { keen: Number(active.includes('keen')),
     valor: abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0 }
   return {

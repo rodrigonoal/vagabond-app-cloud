@@ -145,6 +145,12 @@ export function endLocalSpell(tracking: SheetTracking | undefined, id: LocalSpel
   return { ...tracking, localSpellEffects: Object.keys(effects).length ? effects : undefined }
 }
 
+// An attack or Cast ends only the actor’s own Fade. Other sources of
+// invisibility (and Fade maintained on someone else) remain independent.
+export function endSelfFade(tracking: SheetTracking | undefined) {
+  return tracking?.localSpellEffects?.fade?.target === 'self' ? endLocalSpell(tracking, 'fade') : tracking
+}
+
 const nonnegativeFields = ['hp', 'mana', 'luck', 'fatigue', 'currency'] as const
 
 function activeDeliveries(active: readonly string[], value: unknown): SheetTracking['concentrationDeliveries'] {

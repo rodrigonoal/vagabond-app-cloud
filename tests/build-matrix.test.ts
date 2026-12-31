@@ -239,7 +239,7 @@ it.each(previewPairs)('$label mantém os traços, escolhas e ficha exportável e
 			expect(estimate?.cast.discount).toBe(ancestry.discount ?? 0);
 			expect(estimateSpell(sheet, { ...draft, delivery: 'touch' })?.cast.discount).toBe(0);
 			const other = sheet.spells.find(({ entry }) => entry.id !== spellId);
-			if (other) expect(estimateSpell(sheet, { ...draft, spellId: other.entry.id })?.cast.discount).toBe(0);
+			if (other) expect(estimateSpell(sheet, { ...draft, spellId: other.entry.id, mode: other.entry.id === 'missile' ? 'both' : 'effect' })?.cast.discount).toBe(0);
 		}
 		const stored = readCharacterBackup(serializeSheet(state, level % 2 === 0));
 		expect(stored).toMatchObject({ backup: { character: { level } } });
@@ -277,7 +277,7 @@ it('valida as escolhas obrigatórias e define a afinidade infernal pelo tipo do 
 		expect(sheet.damageReduction).toEqual({ damage, amount: 1 });
 		expect(sheet.spells.find(({ entry }) => entry.id === spell)?.casts[0]?.id).toBe('medicine');
 		expect(estimateSpell(sheet, { spellId: spell, delivery: 'glyph', mode: 'effect' })).toMatchObject({ prep: { discount: 1 }, cast: { discount: 0 } });
-		expect(estimateSpell(sheet, { spellId: spell, delivery: 'imbue', mode: 'effect' })).toMatchObject({ prep: { discount: 0 }, cast: { discount: 1 } });
+		expect(estimateSpell(sheet, { spellId: spell, delivery: 'imbue', mode: 'effect' })).toMatchObject({ prep: { discount: 0 }, cast: { discount: 0, mana: 1 } });
 		expect(estimateSpell(sheet, { spellId: 'erupt', delivery: 'cube', mode: 'effect' })?.cast.discount).toBe(0);
 	}
 	const duplicateTraining = deriveCharacter({ ...initialDecisions, ancestry: 'changeling', heroClass: 'sorcerer' });
@@ -889,6 +889,8 @@ it.each(printedSpellIds)(
 				id,
 				conjuracoes: [
 					expect.objectContaining({ id: 'mysticism', discount: 1 }),
+					expect.objectContaining({ id: 'arcana', discount: 1 }),
+					expect.objectContaining({ id: 'influence', discount: 1 }),
 				],
 			}),
 		]);
@@ -996,7 +998,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 	const druid = reference.classes.find(({ id }) => id === 'druid')!;
 	const state = complete(elf, druid, 4, false);
 	state.spells.elf = 'polymorph';
-	state.elfSkill = 'finesse';
+	state.elfSkill = 'influence';
 	expect(deriveCharacter(state).issues).toContainEqual(
 		expect.objectContaining({ field: 'spell-overlap' }),
 	);
@@ -1018,9 +1020,11 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 	).toEqual([
 		expect.objectContaining({ id: 'survival', difficulty: 12 }),
 		expect.objectContaining({
-			id: 'finesse',
+			id: 'influence',
 			discount: 1,
 		}),
+		expect.objectContaining({ id: 'arcana', discount: 1 }),
+		expect.objectContaining({ id: 'mysticism', discount: 1 }),
 	]);
 
 	const elfReplacement = {
@@ -1030,7 +1034,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 	};
 	const backup = serializeSheet(elfReplacement);
 	const reimported = readCharacterBackup(backup);
-	expect(reimported).toMatchObject({ backup: { state: { elfSkill: 'finesse' } } });
+	expect(reimported).toMatchObject({ backup: { state: { elfSkill: 'influence' } } });
 	const elfSheet = JSON.parse(backup);
 	expect(
 		elfSheet.magia.feiticos.map(({ id }: { id: string }) => id).sort(),
@@ -1040,7 +1044,7 @@ it('p. 27 resolve a sobreposição de Metamorfose entre Elfo e Druida com decis�
 			.conjuracoes,
 	).toContainEqual(
 		expect.objectContaining({
-			id: 'finesse',
+			id: 'influence',
 			discount: 1,
 		}),
 	);

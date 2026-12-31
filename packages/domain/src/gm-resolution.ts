@@ -37,7 +37,7 @@ statusNames.set('fatigue','fatigued')
 const saveId = (name?: string): GmSave | undefined =>
   name === 'endure' ? 'fortitude' : name === 'reflex' ? 'reflex' : name === 'will' ? 'will' : undefined
 
-export function gmActionConsequences(action?: GmTacticalAction) {
+export function gmActionConsequences(action?: GmTacticalAction, packHunter = false) {
   const procedure = action?.procedure ?? ''
   const damage = /^(\d+)\s*\((\d*)d(\d+)(!)?(?:\s*([+-])\s*(\d+))?\)\s*/i.exec(procedure)
   const damageSuffix = damage ? procedure.slice(damage[0].length) : ''
@@ -45,9 +45,12 @@ export function gmActionConsequences(action?: GmTacticalAction) {
   const dealsHp = !!damage && !/^(?:Fatigue|(?:extra )?Luck|Mana)\b/i.test(damageSuffix)
   const damageType: GmDruidDamageType | undefined = action?.names[1]==='Choque' ? 'shock' : action?.names[1]==='Bola de gelo' ? 'cold' : printedType ?? (dealsHp && action
     ? gmAttackDamageType(action.names) ?? (action.kind === 'cast' ? 'magic' : undefined) : undefined)
-  const sides = quickDiceFaces.find((sides) => sides !== 20 && sides !== 66 && sides === Number(damage?.[3]))
+  const printedSides = Number(damage?.[3])
+  const raised = packHunter && printedSides >= 4 && printedSides < 12
+  const sides = quickDiceFaces.find(face => face !== 20 && face !== 66 && face === printedSides + (raised ? 2 : 0))
   const count = Number(damage?.[2] || 1)
-  const fixed = Number(damage?.[6] ?? 0) * (damage?.[5] === '-' ? -1 : 1)
+  const overflow = Number(packHunter && printedSides === 12)
+  const fixed = overflow + Number(damage?.[6] ?? 0) * (damage?.[5] === '-' ? -1 : 1)
   const pool: QuickDieConfig[] | undefined = dealsHp && sides && count <= quickDiceCountLimit
     ? [{ count, sides, ...(fixed && { damage: { fixed, perDie: 0 } }), ...(damage?.[4] && { explosion: { from: sides, to: sides } }) }] : undefined
   const secondSave = /\b(?:pass|make)\s+(?:an?\s+)?\[?(Endure|Reflex|Will)\b/i.exec(procedure)
@@ -61,7 +64,7 @@ export function gmActionConsequences(action?: GmTacticalAction) {
   const recharge = /\bCd(\d+)\b/i.exec(action?.recharge ?? '')
   const timing = /\bCd\d+\s*(days?|hours?|minutes?|shifts?|scenes?)\b/i.exec(explicit)?.[1]?.toLowerCase().replace(/s$/, '')
   const durationUnit: GmEffectTiming = timing === 'day' || timing === 'hour' || timing === 'minute' || timing === 'shift' || timing === 'scene' ? timing : 'round'
-  return { dealsHp, average: dealsHp ? Number(damage![1]) + (action?.attackBonus ?? 0) : undefined, pool, damageDice: dealsHp ? count : 0, damageType, half, avoidOnCrit,
+  return { dealsHp, average: dealsHp ? Number(damage![1]) + (raised ? count : overflow) + (action?.attackBonus ?? 0) : undefined, pool, damageDice: dealsHp ? count : 0, damageType, half, avoidOnCrit,
     secondary: saveId(secondSave?.[1].toLowerCase()), condition, duration: gmCountdownFace(explosion ? 'Cd4' : conditionClause?.[2]),
     timing: durationUnit,
     recharge: action?.recharge ? gmCountdownFace(recharge?.[0]) ?? null : undefined }
@@ -118,12 +121,13 @@ export function gmHeroDamageDefense(hero: GmHero, form: GmDruidForm | undefined,
   const ancestry = form ? undefined : hero.combat
   const immune = !!damageType && !!ancestry?.damageImmunities?.includes(damageType)
   const half = !!damageType && ancestry?.halfDamageType === damageType
+  const poisonReduction = damageType === 'poison' && hero.combat?.perks.includes('mithridatism') ? 2 : 0
   const inherited = ancestry?.damageReduction
   const inheritedType = inherited?.type ?? gmSpellDamageType(inherited?.spellId)
   const ancestryReduction = inherited && damageType && inheritedType === damageType ? inherited.amount : 0
   return {
-    defense: { ...druid, immune: druid.immune || immune, reduction: druid.reduction + ancestryReduction },
-    druidReduction: druid.reduction, ancestryReduction, half,
+    defense: { ...druid, immune: druid.immune || immune, reduction: druid.reduction + ancestryReduction + poisonReduction },
+    druidReduction: druid.reduction, ancestryReduction, poisonReduction, half,
   }
 }
 
@@ -132,7 +136,9 @@ export function gmDamageAfterProtection(raw: number, armor: number, reduction: n
 }
 
 export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTacticalAction | undefined, actor: GmEnemy, target: GmResolutionRecipient) {
-  const rules = gmActionConsequences(action)
+  const packHunter = !!draft.flankingBonus && gmIsAttack(action)
+    && !!gmReferenceProfileById.get(actor.profileId ?? '')?.actions.some(line => line.startsWith('Pack Hunter:'))
+  const rules = gmActionConsequences(action, packHunter)
   const save = draft.defense === 'save' ? action?.save : undefined
   const hints = gmResistanceHints(actor, target, action, save)
   const hero = target.type === 'hero' ? target.participant as GmHero : undefined
@@ -164,6 +170,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const secondClaw = consecutive && combo?.index === 1
   const extra = secondClaw && actor.profileId === 'owl-bear' ? 9 : 0
   if (consecutive && combo?.index === 2 && actor.profileId === 'hag-grove' ||
+      secondClaw && ['werewolf', 'werewolf-dire', 'yeti'].includes(actor.profileId ?? '') ||
       secondClaw && actor.profileId === 'mantis-giant' && hero && (hero.combat?.size ?? 1) < gmSizes.indexOf(gmProfileSize(actor) ?? 'medium'))
     rules.condition = 'restrained'
   const half = !guard && rules.half && (outcome === 'pass' || outcome === 'critical' && !rules.avoidOnCrit)
@@ -178,7 +185,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   } : undefined)
   const ancestryHalf = protection?.half ?? false
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
-    ? shieldmasterDefenseBonus(hero.level ?? 1) : 0
+    ? shieldmasterDefenseBonus(draft.modifier) : 0
   const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
   const damage = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined
@@ -191,7 +198,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, autoHit, extra, damageDue: due, halfDamage: half, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
     immunity, hints, rules, damageType, damageDefense, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak),
-    druidReduction: protection?.druidReduction, ancestryReduction: protection?.ancestryReduction ?? 0, ancestryHalf,
+    druidReduction: protection?.druidReduction, ancestryReduction: protection?.ancestryReduction ?? 0, poisonReduction: protection?.poisonReduction ?? 0, ancestryHalf,
     needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }
 }
@@ -303,8 +310,8 @@ export function gmResolveEncounterStrike(encounter: GmEncounter, heroes: readonl
 }
 
 // Roll only on a GM action. Preview, persistence and confirmation reuse the stored values.
-export function rollGmEnemyDamage(action: GmTacticalAction, extra = false, readFace?: (sides: number) => number) {
-  const die = gmActionConsequences(action).pool?.[0]
+export function rollGmEnemyDamage(action: GmTacticalAction, extra = false, readFace?: (sides: number) => number, rules = gmActionConsequences(action)) {
+  const die = rules.pool?.[0]
   if (!die) return
   const pool = extra ? { ...die, count: 1, damage: undefined } : die
   const { groups } = rollQuickDice([pool], readFace)
@@ -320,7 +327,7 @@ export function prepareGmEnemyDamage(draft: GmResolutionDraft, action: GmTactica
   const before = previous && gmResolutionPreview(previous, action, actor, target)
   const rawDamage = draft.rawDamage ?? (!before?.requiresDamageRoll ? review.rules.average : undefined)
   const weakRoll = draft.weakRoll ?? (review.damageDefense?.weak && !(before?.requiresDamageRoll && before.damageDefense?.weak)
-    ? rollGmEnemyDamage(action, true) : undefined)
+    ? rollGmEnemyDamage(action, true, undefined, review.rules) : undefined)
   return { ...draft, rawDamage, weakRoll }
 }
 

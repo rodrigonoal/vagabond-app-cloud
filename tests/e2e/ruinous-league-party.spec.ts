@@ -661,6 +661,51 @@ test('retoma uma perseguição offline e mantém o grupo em combate na rodada se
   await expect(leave).toHaveCount(0)
 })
 
+test('substitui feitiço removido antes de validar o grupo offline', async ({ page }) => {
+  const estado = { ...advancedPlayClass('wizard', 1), name: 'Siena' }
+  estado.spells['class-1'] = 'control'
+  const buffer = Buffer.from(JSON.stringify({ schemaVersion: 2, rulesetVersion: 'Vagabond Core Rulebook v3 Alpha 5', estado }))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  await page.getByRole('button', { name: 'Importar ficha', exact: true }).click()
+  await page.getByLabel('Arquivo JSON da ficha').setInputFiles({ name: 'siena.json', mimeType: 'application/json', buffer })
+  await page.getByRole('button', { name: 'Confirmar importação' }).click()
+  const repair = page.getByRole('dialog', { name: /Substituir escolhas removidas/i })
+  await expect(repair).toContainText('Control')
+  await chooseCatalog(page, 'repair-spell-class-1', 'burn')
+  await repair.getByRole('button', { name: 'Aplicar e importar' }).click()
+  const name = page.getByRole('list', { name: 'Heróis do grupo' }).getByRole('heading', { name: 'Siena' })
+  await expect(name).toBeVisible()
+  await page.reload()
+  await expect(name).toBeVisible()
+})
+
+test('troca preparo por Defesa e retoma a arma offline', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const save = savedCombatFixture()
+  const hero = save.heroes[0]
+  hero.choices.purchases = [{ id: 'longsword', quantity: 1 }]
+  hero.choices.weapons = [{ item: 'longsword', copy: 1, grip: '1h', hand: 'left' }]
+  const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
+  await page.addInitScript((initial) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify({ ...save, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  await page.getByRole('button', { name: 'Preparar Movimento', exact: true }).click()
+  await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  await page.getByRole('button', { name: 'Trocar preparo por Defesa' }).click()
+  await page.reload()
+  const pending = page.getByRole('region', { name: 'Resistência pendente' })
+  await pending.getByRole('combobox', { name: 'Como se defender' }).selectOption('longsword-1')
+  await pending.screenshot({ path: info.outputPath('preparo.png'), animations: 'disabled' })
+  await pending.getByRole('button', { name: 'Rolar Defesa' }).click()
+  await page.reload()
+  await pending.getByRole('button', { name: 'Somar atributo à redução' }).click()
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+  expect(stored.heldDefense).toBeUndefined()
+})
+
 test('interrompe o ataque inimigo com uma Ação preparada após recarregar offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()
@@ -880,7 +925,7 @@ test('retoma offline um combo inimigo e ativa o cone após o golpe direto', asyn
   first.choices.tracking = { ...first.choices.tracking, hp: 1 }
   const other = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara' } }
   const heroes = [first, other]
-  Object.assign(encounter.enemies[0], { profileId: 'zombie-dragon', name: 'Dragão Zumbi' })
+  Object.assign(encounter.enemies[0], { profileId: 'dragon-turtle', name: 'Tartaruga-dragão' })
   encounter.heroIds.push(other.id)
   encounter.tokens.push({ id: 5, heroId: other.id, name: 'Iara', x: 0, y: 1, kind: 'hero', color: 'blue', symbol: 'initials' })
   const battle = beginLeagueBattle(encounter, heroes, 1)!
@@ -893,12 +938,13 @@ test('retoma offline um combo inimigo e ativa o cone após o golpe direto', asyn
   const defense = page.getByRole('region', { name: 'Resistência pendente' })
   const area = () => marks(page.getByRole('region', { name: 'Mapa', exact: true }),'enemy-area')
   await page.reload()
-  await expect(defense).toContainText('Garra +1')
+  await expect(defense).toContainText('Garra')
   await area().toHaveLength(0)
   await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
   await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
   await defense.getByRole('button', { name: 'Aplicar ataque' }).click()
-  await expect(defense).toContainText('Jato de Vísceras')
+  await expect(defense).toContainText('Sopro de Vapor')
+  await defense.getByRole('combobox', { name: 'Escolha a Resistência' }).selectOption('reflex')
   await page.reload()
   await expect(defense).toContainText('Iara · Reflexo')
   await area().not.toHaveLength(0)
@@ -1191,7 +1237,7 @@ test('mantém Restauração em uma aliada disposta e encerra a Concentração of
   await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('cure')
   await setup.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('touch')
   await setup.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption('2')
-  await setup.getByRole('combobox', { name: 'Dados de cura', exact: true }).selectOption('1')
+  await expect(setup.getByRole('combobox', { name: 'Dados de cura', exact: true })).toHaveCount(0)
   await setup.getByRole('checkbox', { name: 'Manter Concentração' }).check()
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   await page.reload()
@@ -1201,10 +1247,10 @@ test('mantém Restauração em uma aliada disposta e encerra a Concentração of
   await expect(pending.getByRole('button', { name: 'Rolar Conjuração' })).toHaveCount(0)
   await pending.getByRole('button', { name: 'Aplicar Conjuração' }).click()
   await page.reload()
-  await expect(page.getByText('Cura · Iara +1 PV')).toBeVisible()
+  await expect(page.getByText('Cura · Iara +1 PV')).toHaveCount(0)
   const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
-  expect(restored.heroes[1].choices.tracking).toMatchObject({ hp: 2, conditions: [] })
-  expect(restored.heroes[0].choices.tracking.mana).toBe(3)
+  expect(restored.heroes[1].choices.tracking).toMatchObject({ hp: 1, conditions: [] })
+  expect(restored.heroes[0].choices.tracking.mana).toBe(4)
   expect(restored.encounter.acted.heroIds).toEqual([1])
   expect(restored.focus).toEqual({ 1: [{ spell: 'cure', targets: [2] }] })
   await page.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
@@ -1216,7 +1262,7 @@ test('mantém Restauração em uma aliada disposta e encerra a Concentração of
   await expect(active).toHaveCount(0)
   const ended = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect(ended.focus).toBeUndefined()
-  expect(ended.heroes[0].choices.tracking.mana).toBe(3)
+  expect(ended.heroes[0].choices.tracking.mana).toBe(4)
   expect(ended.encounter.acted.heroIds).toEqual([])
 })
 
@@ -2660,6 +2706,36 @@ for (const approach of ['gazua', 'arma'] as const) {
       noise: approach === 'arma', brokenPick: false })
   })
 }
+
+test('retoma os projéteis de Míssil sem teste offline', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const save = savedCombatFixture('wizard')
+  const caster = save.heroes[0]
+  caster.choices.spells = { ...caster.choices.spells, 'class-1': 'missile' }
+  const battle = beginLeagueBattle(save.battle.encounter, [caster], 10492)!
+  await page.addInitScript((initial) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify({ ...save, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const setup = page.locator('.league-cast-setup')
+  const cast = page.getByRole('region', { name: 'Conjuração pendente' })
+  await setup.getByText('Conjurar', { exact: true }).click()
+  await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('missile')
+  await setup.getByRole('combobox', { name: 'Modo de Conjuração', exact: true }).selectOption('both')
+  await setup.getByRole('combobox', { name: 'Dados adicionais' }).selectOption('1')
+  await expect(setup).toContainText('2d4 · 2 Mana · Sem teste')
+  await setup.screenshot({ path: info.outputPath('missil.png'), animations: 'disabled' })
+  await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
+  await expect(cast.getByRole('button', { name: 'Rolar Conjuração' })).toHaveCount(0)
+  const dice = cast.locator('.quick-dice-result-die')
+  await expect(dice.first()).toBeVisible()
+  const faces = await dice.allTextContents()
+  await page.reload()
+  await expect(dice).toHaveText(faces)
+  await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle.lastCast?.mana)).toBe(2)
+})
 
 test('amplifica o dano de Congelar na manutenção após recarregar offline', async ({ page }, info) => {
   const save = savedCombatFixture('wizard')

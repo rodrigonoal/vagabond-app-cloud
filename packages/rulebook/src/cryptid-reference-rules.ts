@@ -395,16 +395,16 @@ export const cryptidRules: Readonly<Record<string, CreatureRules>> = {
   },
   werewolf: {
     actions: [
-      clawsAndBite,
-      rule('Mordida', 'Ataque corpo a corpo contra alvo Contido · 3 (d6). Vontade evita a maldição de lobisomem.',
-        'Bite', 'Melee Attack against a Restrained Target · 3 (d6). Will avoids the werewolf lycanthropy curse.'),
+      combo('Duas garras e uma mordida. Se ambas as garras acertarem, o alvo fica Contido.', 'Two claws and one bite. If both claws hit, the Target is Restrained.'),
+      rule('Mordida', 'Ataque corpo a corpo · 3 (d6). Vontade evita a maldição de lobisomem.',
+        'Bite', 'Melee Attack · 3 (d6). Will avoids the werewolf lycanthropy curse.'),
       claw('2 (d4)'),
     ],
     abilities: [bloodthirst, effectivelyImmune, lycanthropy],
   },
   'werewolf-dire': {
     actions: [
-      clawsAndBite,
+      combo('Duas garras e uma mordida. Se ambas as garras acertarem, o alvo fica Contido.', 'Two claws and one bite. If both claws hit, the Target is Restrained.'),
       rule('Mordida', 'Ataque corpo a corpo · 7 (2d6). Vontade evita a maldição de lobisomem.',
         'Bite', 'Melee Attack · 7 (2d6). Will avoids the werewolf lycanthropy curse.'),
       claw('5 (2d4)'),
@@ -413,7 +413,7 @@ export const cryptidRules: Readonly<Record<string, CreatureRules>> = {
   },
   yeti: {
     actions: [
-      combo('Duas garras.', 'Two claws.'),
+      combo('Duas garras. Se ambas acertarem, o alvo fica Contido.', 'Two claws. If both hit, the Target is Restrained.'),
       rule('Garra', 'Ataque corpo a corpo · 3 (d6) e mais 9 (2d8) se a Resistência falhar por 5 ou mais.',
         'Claw', 'Melee Attack · 3 (d6) plus 9 (2d8) if the Save fails by 5 or more.'),
       rule('Olhar terrível', 'Conjuração contra Vontade, por visão, uma vez por dia. Deixa Amedrontado (Cd4, Paralisado).',

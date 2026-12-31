@@ -1,3 +1,4 @@
+import { extraTargetFocus, focusCost, paragonDiscount } from './spell-calculator'
 import { winterTargetAllowed } from './gm-resolution'
 import { winterArms, winterProtection, severArm } from './gm-winter'
 import { bullyWeapon, wieldedBeing, reconcileGrapples } from './gm-grapple'
@@ -43,7 +44,7 @@ import type {
   GmTable,
   GmTimedEffect,
 } from './gm-table'
-import { gmTacticalConditions } from './gm-tactical-events'
+import { gmFinishEffect, gmTacticalConditions } from './gm-tactical-events'
 import { estimateSpell, type DeliveryId, type SpellMode, type TableCaster } from './spell-calculator'
 
 export type DamageKind = CombatEffect['damageType']
@@ -167,7 +168,7 @@ export function gmCastCost(hero: GmHero, request: Strike) {
   }
   const { delivery, damageSteps, effectSteps, tap } = request
   const deliverySteps =
-    delivery === 'remote' && !(spellId === 'missile' && request.mode !== 'damage')
+    delivery === 'remote'
       ? Math.max(0, request.targets.length - 1)
       : request.deliverySteps
   return estimateSpell(
@@ -341,13 +342,18 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     (encounter.tokens.find(token=>token.enemyId===target.id)?.side??'opposition')==='opposition')
   const paid = aura?.paidRound===encounter.time.round
   const previous = paid ? aura?.wardTargets??[] : []
-  const wardTargets = strike.delivery==='aura' && spell==='ward' ? [...new Set([...previous,...targets.flatMap(target=>{
+  const wardTargets = strike.delivery==='aura' && effect && extraTargetFocus(spell) ? [...new Set([...previous,...targets.flatMap(target=>{
     const token=linkedToken(encounter,target)
     return token ? [token.id] : []
   })])] : undefined
-  const upkeep = wardTargets ? wardTargets.length-previous.length : !paid && (contested || spell==='polymorph') ? 1 : 0
+  const discount = strike.delivery === 'aura' ? paragonDiscount(combat?.classId, hero?.level ?? 1) : 0
+  const initialFocus = spell && maintaining && !preparing && effect && extraTargetFocus(spell)
+    ? focusCost(spell, targets.length, false, discount) : 0
+  const upkeep = spell && aura ? Math.max(0,
+    focusCost(spell, wardTargets?.length ?? 0, contested || !!(paid && aura.contested), discount)
+      - (paid ? focusCost(spell, previous.length, !!aura.contested, discount) : 0)) : 0
   const mana = strike.mana ?? (aura ? upkeep + (strike.damageSteps??0) :
-    (preparing ? 0 : cast?.cast.mana ?? 0) + (imbued || releasing ? 0 : cast?.prep?.mana ?? 0))
+    initialFocus + (preparing ? 0 : cast?.cast.mana ?? 0) + (imbued || releasing ? 0 : cast?.prep?.mana ?? 0))
   const tap = strike.tap ?? 0
   const difficulty =
     strike.difficulty ??
@@ -367,7 +373,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     (!!cast &&
       (!preparing && (aura ? mana > (combat?.castMax??0) : cast.cast.exceedsLimit) || !imbued && !releasing && !!cast.prep?.exceedsLimit || !cast.handsReady || !!cast.prohibitingConditions.length))
   const deals = restore
-    ? !spell || !!strike.effectSteps
+    ? false
     : spell
       ? !!cast?.damageDice
       : player || rules.dealsHp || action.id === 'manual' || parts[0].raw !== undefined
@@ -516,7 +522,10 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
         false,
       )
     const before = total(damaging)
-    const damage = hit && deals ? Math.max(0, before - (target.reduction ?? 0)) : 0
+    const dealt = hit && deals ? Math.max(0, before - (target.reduction ?? 0)) : 0
+    const precision = dealt > 0 && !restore && target.type === 'creature' && combat?.classId === 'hunter'
+      && (source?.markedEnemy === target.id || strike.mark && target !== collateral) ? Math.floor((hero?.level ?? 1) / 4) : 0
+    const damage = dealt + precision
     const zombie = monster?.profileId === 'zombie-boomer' || /\bZombie: It can't be reduced below 1 HP/i.test(text)
     const winterFloor = winterProtection(encounter,monster) || (monster?.profileId==='titio-quebra-nozes' && !weak && !target.sunlight && !monster.winter?.sunlight && !(player&&outcome==='critical'))
     const floor =
@@ -548,6 +557,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
       ? specialStatus[1] === 'Burning'
         ? 'burning'
         : 'dazed'
+      : effect && spell === 'fade' ? 'invisible'
       : effect && (spell === 'burn' || spell === 'frostburn')
         ? 'burning'
         : effect && spell === 'zap'
@@ -569,7 +579,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
     const chosen = infection ? 'sickened' : target.condition === 'none' ? undefined : (target.condition ?? standard)
     const immune = chosen && gmRecipientImmune(recipient, chosen)
     const applied = hit && (!blocked || target.final !== undefined) && !details[0].absorbed &&
-      (!['zap','frostburn'].includes(spell ?? '') || !details[0].immune)
+      (!['burn','zap','frostburn'].includes(spell ?? '') || !details[0].immune)
     const condition =
       applied && !immune && (!defense?.halfDamage || outcome === 'fail' || target.condition) ? chosen : undefined
     const cleanup: GmCondition[] =
@@ -595,18 +605,23 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
             : defense?.rules.duration ?? rules.duration
         : undefined)
     if (condition && (countdown || target.duration || effect)) {
+      const continualCharm = spell === 'charm' && condition === 'charmed' && critical
+      const sustained = effect && (continualCharm || (maintaining || aura) && (
+        spell === 'fade' && condition === 'invisible' || spell === 'charm' && condition === 'charmed'))
       timed.push({
         id: 1,
         name: '',
         condition,
         ...(enemy?.profileId==='zombie-boomer' && condition==='sickened' && countdown &&
           { name:'Enjoado · dano', sicknessDamage:{interval:1 as const,untilRoll:1} }),
+        ...(source && effect && spell === 'fade' && condition === 'invisible' && { fadeCaster: source.id }),
+        ...(source && effect && spell === 'charm' && condition === 'charmed' && { charmCaster: source.id, ...(continualCharm && { continualCharm: true as const }) }),
         ...(spell==='frostburn' && condition==='burning' && {frostburn:true as const}),
         endsCondition:
           !entity.conditions.includes(condition) ||
           !!entity.effects?.some((e) => e.condition === condition && e.endsCondition),
-        timing: countdown && condition === 'burning' ? 'turn-start' : rules.timing,
-        ...(countdown ? { die: countdown } : { remaining: target.duration ?? 1 }),
+        timing: sustained ? 'manual' : countdown && condition === 'burning' ? 'turn-start' : rules.timing,
+        ...(!sustained && (countdown ? { die: countdown } : { remaining: target.duration ?? 1 })),
       })
     }
     if (applied && effect && spell === 'leech' && hp!=null && next!=null && hp>next)
@@ -631,6 +646,11 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
             current.conditions.filter((id) => !cleanup.includes(id)),
           )
         : current
+      if (source && hp != null && next != null && hp > next) {
+        for (const fx of result.effects ?? []) {
+          if (fx.charmCaster === source.id) result = gmFinishEffect(result, fx, undefined, true)
+        }
+      }
       if (condition && !result.conditions.includes(condition))
         result = { ...result, conditions: [...result.conditions, condition] }
       for (const fx of timed) {
@@ -736,7 +756,7 @@ export function reviewStrike(encounter: GmEncounter, heroes: readonly GmHero[], 
   return {
     collateral: collateral && results.find(row => row.target === collateral),
     bodies: check && check !== 'fail' ? bodies : undefined, ready: !!ready, ground: check && check !== 'fail' ? ground : undefined,
-    recovered, allocations, preparationValid, holder, weaponKey, focusFull, maintaining, glyph, aura, upkeep, wardTargets,
+    recovered, allocations, preparationValid, holder, weaponKey, focusFull, maintaining, glyph, aura, upkeep, wardTargets, contested: contested || !!(paid && aura?.contested),
     caster,
     check,
     difficulty,
@@ -791,10 +811,16 @@ export function endSpellFocus(table:GmTable, sessionId:number, board:GmEncounter
   const source=board.tokens.find(token=>token.heroId===actor)
   const focus=source?.spellFocus?.find(item=>item.spell===spell)
   if (!source || !focus || !table.sessions.some(session=>session.id===sessionId && session.encounters.includes(board))) return table
-  const releaseBlink=<Participant extends GmHero|GmEncounter['enemies'][number]>(participant:Participant):Participant=>
-    spell==='blink' && participant.effects?.some(effect=>effect.blinkCaster===source.id && effect.timing==='manual')
-      ? {...participant,effects:participant.effects.filter(effect=>effect.blinkCaster!==source.id || effect.timing!=='manual')} : participant
-  const heroes=table.heroes.map(releaseBlink).map(hero=>{
+  const releaseEffect = <T extends GmHero | GmEnemy>(participant: T): T => {
+    for (const effect of participant.effects ?? []) {
+      if (effect.timing === 'manual' && (spell === 'blink' && effect.blinkCaster === source.id
+        || spell === 'fade' && effect.fadeCaster === source.id || spell === 'charm' && !effect.continualCharm && effect.charmCaster === source.id)) {
+        participant = gmFinishEffect(participant, effect, undefined, true)
+      }
+    }
+    return participant
+  }
+  const heroes=table.heroes.map(releaseEffect).map(hero=>{
     if (hero.id!==focus.holder || !hero.combat?.weaponMagic) return hero
     const weaponMagic=hero.combat.weaponMagic.flatMap(entry=>{
       if (entry.weapon!==focus.weapon || entry.spell!==spell) return [entry]
@@ -805,7 +831,7 @@ export function endSpellFocus(table:GmTable, sessionId:number, board:GmEncounter
   })
   return syncSpellZones(patchGmEncounter({...table,heroes},sessionId,board.id,current=>({...current,
     overlays:current.overlays?.filter(item=>item.tool!=='glyph' || item.id!==focus.glyph),
-    enemies:current.enemies.map(releaseBlink),
+    enemies:current.enemies.map(releaseEffect),
     spellZones:current.spellZones?.filter(zone=>zone.kind!==spell || zone.duration!=='focus' || zone.caster!==actor),
     tokens:current.tokens.map(token=>token===source?{...token,spellFocus:token.spellFocus?.filter(item=>item!==focus)}:token),
   })))
@@ -815,6 +841,14 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
   const review = reviewStrike(board, table.heroes, strike)
   if (!review?.ready || !table.sessions.find((s) => s.id === sessionId)?.encounters.includes(board)) return
   const { actor, action } = strike
+  const reveal = <T extends GmHero | GmEnemy>(participant: T): T => {
+    if (!strike.preparation && (review.spell || review.weapon || gmIsAttack(action))) {
+      for (const effect of participant.effects ?? []) {
+        if (effect.fadeCaster) participant = gmFinishEffect(participant, effect, undefined, true)
+      }
+    }
+    return participant
+  }
   const effects: CombatEffect[] = []
   const visual = spellVisual(review.spell)
   const silent = visual && narrativeSpells.has(visual)
@@ -872,7 +906,8 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
   if(release&&effects.length)effects[0].flight={prop:release.prop,hand:release.hand,element:release.element,returning}
   const heroes = table.heroes.map((hero) => {
     const row = review.results.find((r) => r.target.type === 'hero' && r.target.id === hero.id)
-    let next = row ? row.update(hero) : hero
+    const current = actor.type === 'hero' && actor.id === hero.id ? reveal(hero) : hero
+    let next = row ? row.update(current) : current
     if (strike.delivery==='imbue' && strike.preparation && hero.id===review.holder && hero.combat && review.weaponKey) {
       const magic = hero.combat.weaponMagic ?? []
       const weapon = review.weaponKey
@@ -915,7 +950,7 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
       const daily = /(\d+)\/Day/i.exec(action.header ?? '')
       const spent = enemy.dailyUses?.find((u) => u.action === action.id)?.spent ?? 0
       return {
-        ...enemy,
+        ...reveal(enemy),
         pendingResolution: undefined,
         ...(recharge !== undefined &&
           !enemy.recharges?.some((r) => r.action === action.id) && {
@@ -941,7 +976,7 @@ export function planStrike(table: GmTable, sessionId: number, board: GmEncounter
     patchGmEncounter(released,sessionId,board.id,current=>({...current,tokens:current.tokens.map(token=>token.id!==review.source!.id?token:{...token,
       spellFocus:[...(token.spellFocus??[]).filter(item=>item.spell!==spell),{spell,mode:strike.mode??'effect',
         ...(strike.delivery==='aura' && {aura:{deliverySteps:strike.deliverySteps??0,damageSteps:strike.damageSteps??0,
-          effectSteps:strike.effectSteps??0,paidRound:review.upkeep ? board.time.round : review.aura?.paidRound,wardTargets:review.wardTargets}}),
+          effectSteps:strike.effectSteps??0,paidRound:board.time.round,wardTargets:review.wardTargets,contested:review.contested}}),
         ...(strike.preparation && strike.delivery==='glyph' && {glyph:nextGmId(board.overlays??[])}),
         ...(strike.preparation && strike.delivery==='imbue' && {holder:review.holder,weapon:review.weaponKey}),
       }],

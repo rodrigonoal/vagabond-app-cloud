@@ -145,14 +145,14 @@
         "levels": [
           1
         ],
-        "en": "You can become Berserk when you attack an Enemy or take damage.\n\nWhile Berserk, increase your weapon damage dice by one size. With light armor or no armor, reduce damage taken by 1 per damage die.\n\nRage ends if you finish your turn without attacking an Enemy or taking damage since your last turn."
+        "en": "You can become Berserk when you attack an Enemy or take damage.\n\nWhile Berserk, increase your attack damage dice by one size. With light armor or no armor, reduce damage taken by 1 per damage die.\n\nRage ends if you finish your turn without attacking an Enemy or taking damage since your last turn."
       },
       {
         "name": "Wrath",
         "levels": [
           1
         ],
-        "en": "You gain the Limit Break Perk (p. 66) and can use it at any point while you are Berserk. Further, Fatigue doesn't prevent you from taking the Rush Action or using Limit Break.",
+        "en": "You gain the Limit Break Perk (p. 69) and can use it at any point while you are Berserk. Further, Fatigue doesn't prevent you from taking the Rush Action or using Limit Break.",
         "pt": "Você ganha a habilidade Superar limites e pode usá-la a qualquer momento enquanto estiver Em Fúria. A Fadiga não impede que você use Correr ou Superar limites."
       },
       {
@@ -702,9 +702,9 @@
           6,
           10
         ],
-        "en": "When you pass a Ranged Attack Check by 10 or more, the Target is Vulnerable and the attack also hits any Beings in a line behind them within the Weapon's Range. The number needed on the Check decreases by 1 every 4 Levels later.",
+        "en": "When you pass a Ranged Attack Check by 10 or more, the Target is Vulnerable until your next Turn and the attack also hits any Beings in a line behind them within the Weapon's Range. The number needed on the Check decreases by 1 every 4 Levels later.",
         "title": "Remédio Amargo",
-        "pt": "Ao superar a dificuldade de um ataque à distância por 10 ou mais, o alvo fica Vulnerável e o ataque também atinge os Seres em linha atrás dele que estiverem no alcance da arma. A margem necessária cai para 9 no nível 6 e 8 no nível 10."
+        "pt": "Ao superar a dificuldade de um ataque à distância por 10 ou mais, o alvo fica Vulnerável até o seu próximo turno e o ataque também atinge os Seres em linha atrás dele que estiverem no alcance da arma. A margem necessária cai para 9 no nível 6 e 8 no nível 10."
       },
       {
         "name": "Grit",
@@ -806,9 +806,9 @@
           4,
           8
         ],
-        "en": "When damage is dealt to your Mark by you or an Ally on your Turn, the Mark takes 1 extra damage. This extra damage increases by 1 every 4 Levels hereafter.",
+        "en": "When damage is dealt to your Mark by you or an Ally on your Turn, the Mark takes 1 extra damage that ignores Armor. This extra damage increases by 1 every 4 Levels hereafter.",
         "title": "Precisão letal",
-        "pt": "Durante seu turno, quando você ou um aliado causa dano ao alvo da sua Marca, some 1 de dano. O bônus sobe em 1 a cada 4 níveis."
+        "pt": "Durante seu turno, quando você ou um aliado causa dano ao alvo da sua Marca, some 1 de dano que ignora Armadura. O bônus sobe em 1 a cada 4 níveis."
       },
       {
         "name": "Killer Instinct",
@@ -1026,15 +1026,15 @@
         "en": "You can have one Imbue Casting as continual duration on your Weapon, and can skip your Move to change the Spell."
       },
       {
-        "name": "Spell Parry",
+        "name": "Magi’s Rite",
         "levels": [
           2,
           6,
           10
         ],
-        "en": "If you do not take damage from an Enemy’s Cast Action whiled you have an Imbued Weapon Equipped and exceed your Difficulty on the Save by 10 or more, you can choose a new Target for it, rerolling the damage which now ignores Immune. The roll required to do so is reduced by 1 every 4 Levels hereafter.",
-        "title": "Aparar feitiço",
-        "pt": "Com uma arma imbuída equipada, se não sofrer dano de uma Conjuração inimiga e superar a dificuldade da Resistência por 10 ou mais, redirecione o feitiço. Role o dano novamente e ignore Imunidade. A margem cai em 1 a cada 4 níveis."
+        "en": "Relics you Bond to gain Loyalty. Once per Day perform a Ritual to Bond to a Weapon and turn it into a Relic with 100g of Powers of your choice until you repeat the Ritual. The budget rises to 200g at level 6 and 300g at level 10.",
+        "title": "Rito do mago",
+        "pt": "As relíquias às quais você se vincula recebem Lealdade. Uma vez por dia, faça um ritual com uma arma. Você se vincula a ela e a torna uma relíquia com poderes à sua escolha no valor de 100 ouros até repetir o ritual. O valor sobe para 200 no nível 6 e 300 no nível 10."
       },
       {
         "name": "Arcane Surge",
@@ -1042,18 +1042,18 @@
           4,
           8
         ],
-        "en": "Once per Round when you deliver a Spell with an Imbued Weapon, you can do so against one Target with a 1 Mana discount. This discount increases every 4 Levels hereafter.",
+        "en": "Once per Round, discount a casting through an attack with your equipped Imbued Weapon by 1 Mana, or 2 Mana from level 8.",
         "title": "Surto arcano",
-        "pt": "Uma vez por rodada, ao entregar um feitiço com uma arma imbuída, pague 1 Mana a menos para afetar um alvo. O desconto sobe em 1 a cada 4 níveis."
+        "pt": "Uma vez por rodada, reduza em 1 Mana o custo de uma Conjuração pelo ataque da sua arma imbuída equipada. O desconto sobe para 2 no nível 8."
       },
       {
         "name": "Esoteric Flow",
         "levels": [
           6
         ],
-        "en": "You can cause the damage of your attack to use the damage base of your Imbued Spell. Further, you are permanently under the effects of the Blink Spell.",
+        "en": "Your attack can use the damage base of your Imbued Spell. You have continual Blink without paying Mana for upkeep.",
         "title": "Fluxo esotérico",
-        "pt": "Seu ataque pode usar o tipo de dano do feitiço imbuído. Você fica permanentemente sob o efeito do feitiço Teletransporte."
+        "pt": "Seu ataque pode usar o tipo de dano do feitiço imbuído. Teletransporte afeta você continuamente sem custo de manutenção."
       },
       {
         "name": "Sword & Sorcery",
@@ -1187,9 +1187,9 @@
           4,
           8
         ],
-        "en": "You can take the Use Action to change the Power of a Relic you are holding to another Power of equal or lesser value. The Powers must be valued at 250g or lower. This value is multiplied by 5 every 4 Levels hereafter.",
+        "en": "You can take the Use Action to change the Power of a non-Fabled Relic you are holding to another Power of equal or lesser value. The Powers must be valued at 250g or lower. This value is multiplied by 5 every 4 Levels hereafter.",
         "title": "Mãos de diamante",
-        "pt": "Com a Ação Usar, troque o poder de uma Relíquia que estiver segurando por outro de valor igual ou menor. Cada poder pode valer até 250 ouros no nível 4 ou 1.250 ouros a partir do nível 8."
+        "pt": "Com a Ação Usar, troque o poder de uma Relíquia não lendária que estiver segurando por outro de valor igual ou menor. Cada poder pode valer até 250 ouros no nível 4 ou 1.250 ouros a partir do nível 8."
       },
       {
         "name": "Opportunist",
@@ -1371,27 +1371,28 @@
           4,
           8
         ],
-        "en": "Your discount on the Aura Delivery increases by 1 now and every 4 Levels hereafter. Further, the first time each Round you deal damage to an Enemy within your Aura with an Imbued Weapon, they take an extra die of damage.",
+        "en": "Discount casting and Focus costs for Aura Spells by 1 Mana, or 2 at level 8. You are immune to Blinded, Paralyzed and Sickened. Remove those Statuses from anyone healed with Lay on Hands.",
         "title": "Aura exemplar",
-        "pt": "Aumente em 1 o desconto de Mana da entrega Aura, com mais 1 a cada 4 níveis. Uma vez por rodada, cause um dado de dano extra na primeira vez que acertar um inimigo em sua Aura com arma imbuída."
+        "pt": "Reduza em 1 Mana os custos de Conjuração e Concentração de feitiços em Aura, ou em 2 no nível 8. Você é imune a Cego, Paralisado e Enjoado. Remova essas condições de quem curar com Imposição de mãos."
       },
       {
-        "name": "Divine Resolve",
+        "name": "Smite",
         "levels": [
-          6
+          6,
+          10
         ],
-        "en": "You can’t be Blinded, Paralyzed, or Sickened. Targets of your Lay on Hands Ability are cured of these Statuses.",
-        "title": "Determinação divina",
-        "pt": "Você fica imune a Cego, Paralisado e Enjoado. Imposição de mãos remove esses estados do alvo."
+        "en": "Once per Round when you damage an Enemy in your Aura with an Imbued Weapon, deal one extra damage die. At level 10 deal two extra dice.",
+        "title": "Golpe sagrado",
+        "pt": "Uma vez por rodada, ao causar dano com uma arma imbuída a um inimigo na sua Aura, cause um dado extra de dano. No nível 10, cause dois dados extras."
       },
       {
         "name": "Holy Diver",
         "levels": [
           10
         ],
-        "en": "You and Weapons you wield are under the effects of the Bless Spell.",
+        "en": "You and the Weapons you wield have continual Bless without paying Mana for upkeep.",
         "title": "Graça divina",
-        "pt": "Você e as armas que empunhar ficam sob os efeitos de Bênção."
+        "pt": "Você e as armas que empunhar recebem Bênção continuamente, sem gasto de Mana para mantê-la."
       }
     ],
     "progression": [
@@ -1986,7 +1987,7 @@
         "levels": [
           1
         ],
-        "en": "You gain the Bookworm Perk (p. 67), and you can spend a Studied Die to learn a Spell for the Shift."
+        "en": "You gain the Bookworm Perk (p. 64), and you can spend a Studied Die to learn a Spell for the Shift."
       },
       {
         "name": "Manifold Mind",

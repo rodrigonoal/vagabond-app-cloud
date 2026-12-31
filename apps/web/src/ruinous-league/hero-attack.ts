@@ -52,8 +52,8 @@ export type LeagueWeaponAttack = {
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }
 
-export function leagueEquippedWeapons(hero: PartyHero) {
-  return deriveCharacter(hero.choices).gear.equipped.filter(({ grip }) => grip === '1h')
+export function leagueEquippedWeapons(hero: PartyHero, includeTwoHanded = false) {
+  return deriveCharacter(hero.choices).gear.equipped.filter(({ grip }) => includeTwoHanded || grip === '1h')
     .map(({ line, copy }) => `${line.key}-${copy}`)
 }
 
@@ -293,7 +293,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const total = state.damage ? contextualDamageTotal(state.damage) ?? 0 : 0
   const unarmoredSpell = imbue?.weak && imbue.dice.length && state.damage
     ? contextualDamageTotal({ ...state.damage, groups: state.damage.groups.slice(-imbue.dice.length) }) ?? 0 : 0
-  const damage = Math.max(0, total - unarmoredSpell - armor) + unarmoredSpell
+  const dealt = Math.max(0, total - unarmoredSpell - armor) + unarmoredSpell
+  const damage = dealt + (dealt && state.marked && !state.reaction && sheet.heroClass?.id === 'hunter' ? Math.floor(sheet.level / 4) : 0)
   const hp = Math.max(0, foe.hp - damage)
   const check = state.check?.groups[0]
   const margin = check && edgedTotal(check.dice[0], check.edge, 0) - profile.skill.difficulty!

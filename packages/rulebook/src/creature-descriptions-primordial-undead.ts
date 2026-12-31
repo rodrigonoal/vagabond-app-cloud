@@ -220,8 +220,8 @@ export const primordialUndeadDescriptions = {
     en: 'The mummy lord can hold someone rigid with a look. The curse it leaves by touch prevents recovery and slowly wastes its victim away.',
   },
   'zombie-dragon': {
-    pt: 'O corpo putrefato de um dragão voltou a se mover. Ele morde, rasga com as garras e esguicha uma golfada de sangue e vísceras que provoca enjoo.',
-    en: 'A rotting dragon corpse has begun to move again. It bites, tears with its claws, and spews a sickening spray of gore.',
+    pt: 'Um dragão reanimado ainda combate com garras, dentes e cauda. Seu ataque especial depende do tipo de morto-vivo que se tornou.',
+    en: 'An animated dragon fights with claws, teeth and tail. Its special attack depends on the kind of undead it has become.',
   },
   'grim-reaper': {
     pt: 'O Ceifador empunha uma foice. Quando a lâmina desce, o golpe não erra.',

@@ -15,7 +15,7 @@ function distance(board: GmEncounterState, a: GmToken, b: GmToken) {
   return board.grid?.mode === 'hex' ? 5 * gmFootprintDistance(a, b, true, levels) : gmActionDistance(a, b, levels)
 }
 
-// Alpha 5 pp. 13, 67. These are reported results, never rolls made on the player's behalf.
+// Alpha 6 pp. 13, 67. These are reported results, never rolls made on the player's behalf.
 export function grapplePair(board: GmEncounterState, heroes: readonly GmHero[], by: number, target: number) {
   const carrier = board.tokens.find(t => t.id === by)
   const held = board.tokens.find(t => t.id === target)

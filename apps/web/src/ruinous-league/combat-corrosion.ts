@@ -75,7 +75,7 @@ export function corrodeLeagueDefense(hero: PartyHero, receipt: GmResolutionRecei
       if (guards.has(`${line.key}-${copy}`)) contacts.push({ key: line.key, copy })
     }
   }
-  const shieldmaster = guarded && receipt.reduction > 0 && sheet.countPerk('shieldmaster') > 0 ? shieldmasterDefenseBonus(sheet.level) : 0
+  const shieldmaster = guarded && receipt.reduction > 0 && sheet.countPerk('shieldmaster') > 0 ? shieldmasterDefenseBonus(receipt.modifier) : 0
   const armorTouched = receipt.confirmedDamage > 0 || receipt.damage === undefined && (receipt.confirmedOutcome === 'fail'
     || guarded && (receipt.rawDamage ?? 0) > receipt.reduction + shieldmaster)
   if (gear.wornArmor && armorTouched) {

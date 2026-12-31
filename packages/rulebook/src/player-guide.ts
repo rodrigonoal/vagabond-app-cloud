@@ -42,7 +42,7 @@ const topic = (
 
 const rule = guideRule;
 
-// Player-facing summaries of the v3 Alpha 5 PDF, with printed page numbers.
+// Player-facing summaries of the v3 Alpha 6 PDF, with printed page numbers.
 export const playerGuide: Category[] = [
 	{
 		id: 'testes',
@@ -182,9 +182,9 @@ export const playerGuide: Category[] = [
 						`${terms.actions.attack}. Teste com uma arma equipada. Se passar, cause o dano da arma. Algumas Ações permitem mais de um ataque.`,
 						`${terms.actions.cast}. Lance um feitiço.`,
 						`${terms.actions.use}. Utilize um objeto.`,
-						`${terms.actions.hold}. Use uma Ação ou Movimento em outro Turno da Rodada.`,
+						`${terms.actions.hold}. Use uma Ação ou Movimento em outro Turno da Rodada. Você pode desistir a qualquer momento para dar Defesa às armas equipadas até rolar o dado de dano delas.`,
 						`${terms.actions.jump}. Gaste metade da Velocidade e salte até essa distância na horizontal.`,
-						`${terms.actions.rush}. Ganhe um Movimento extra igual à Velocidade no mesmo turno.`,
+						`${terms.actions.rush}. Ganhe Velocidade extra igual à sua Velocidade base neste turno.`,
 					]),
 				],
 				'Atacar Conjurar Usar Preparar Aguardar Saltar Correr iniciativa',
@@ -254,7 +254,7 @@ export const playerGuide: Category[] = [
 				'Improvisar e usar munição',
 				[74, 76],
 				[
-					'Para atacar com um item que não é uma arma convencional, use o perfil de uma arma comparável, como uma clava para um pé de cadeira. Pode usar Ofício para o teste. A arma improvisada quebra se você rolar 1 no dado de dano.',
+					'Para atacar com um item que não é uma arma convencional, use o perfil de uma arma comparável, como uma clava para um pé de cadeira. A arma improvisada quebra se você rolar 1 no dado de dano.',
 					'Se tiver um recipiente apropriado, como aljava ou caixa, já tem munição comum e não precisa controlar projéteis individuais. Uma unidade comum custa 5 cobres e ocupa 0 espaços. O recipiente custa 10 pratas e ocupa 1 espaço.',
 				],
 			),

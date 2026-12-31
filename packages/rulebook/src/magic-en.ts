@@ -35,7 +35,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Duration is continual.",
   },
   aqua: {
-    description: "Create or destroy water in one of the following ways: • Empties or fills the space (requires a Cast Check if occupied by a Being). Created water remains permanently unless you choose to dry it up when the effect ends. • Pushes a Small Target or an unsecured Item of 2 or fewer Slots up to 5'.",
+    description: "Create or destroy water in one of the following ways: • Empties or fills the space (requires a Cast Check if occupied by a Being). Created or destroyed water stays that way. The text also allows the caster to dry up the water at the end. • Pushes a Small Target or an unsecured Item of 2 or fewer Slots up to 5'.",
     damageBase: null,
     duration: ordinaryDuration,
     upcast: "Either the Targetable size increases by one or the distance pushed increases by 5' per Mana spent to upcast.",
@@ -47,7 +47,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Duration is continual.",
   },
   beast: {
-    description: "Conjures Beasts that can fit in the delivery or nearest open space to the Target for the duration, under your control (see Controlling Spell Beings (p. 93)). The Casting ends early if you or your Allies willingly harm them or if they don't see you as an Ally. The total HD of the conjured Beasts can be no higher than your Level.",
+    description: "Conjures Beasts that can fit in the delivery or nearest open space to the Target for the duration, under your control (see Controlling Spell Beings (p. 93)). The Casting ends early if you or your Allies willingly harm them or if they fail a Morale Check. The total HD of the conjured Beasts can be no higher than your Level.",
     damageBase: null,
     duration: ordinaryDuration,
     upcast: "Your effective Level for the Cast increases by 1 per Mana spent to upcast.",
@@ -55,24 +55,24 @@ export const englishSpells: Record<string, EnglishSpell> = {
   bless: {
     description: "For the duration, Targeted Objects count as Silvered (p. 82), and Targeted Beings have a d4 bonus to Saves. Targeted freestanding water permanently becomes holy water.",
     damageBase: null,
-    duration: ordinaryDuration,
+    duration: ordinaryDuration + " Focus costs 1 Mana per Target after the first, even for willing Targets.",
   },
   blink: {
-    description: "The Target can skip their Move to teleport to an empty space they can see within Near. They can pass through spaces occupied by other Beings. The rest of the path must be passable using their normal Move. To skip a Move, the Target must be able to Move and must not have used their Move this Turn. Skipping a Move does not spend Speed.",
+    description: "Targets can skip their Move to teleport to an open space within Near. They can pass through Beings but not other occupied spaces.",
     damageBase: null,
     duration: ordinaryDuration,
   },
   burn: {
-    description: "The Target is Burning (Cd4, or until doused). This Burning does not require Focus.",
+    description: "Targets without Fire Immunity are Burning (Cd4 or until extinguished). This requires no Focus.",
     damageBase: "Fire",
     duration: "Cd4 or until doused. No Focus is required.",
     critical: "The Cd4 instead starts at a Cd6.",
   },
   charm: {
-    description: "The Target is Charmed for the duration, ending early if it takes damage.",
+    description: "You Charm the Target for the duration or until you damage it.",
     damageBase: null,
     duration: ordinaryDuration,
-    critical: "Duration is continual.",
+    critical: "Duration is continual until you damage the Target.",
   },
   color: {
     description: "For the duration, Targeted Beings are Blinded and Objects are changed in color.",
@@ -89,8 +89,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
   cure: {
     description: "Targets are cured of Blinded and Sickened, and are Immune to them for the duration.",
     damageBase: null,
-    duration: ordinaryDuration,
-    upcast: "The Target(s) regain d6 HP per Mana spent to upcast.",
+    duration: ordinaryDuration + " Focus costs 1 Mana per Target after the first, even for willing Targets.",
   },
   disintegrate: {
     description: "Destroys non-metal, non-Relic Items of 1 or fewer Slots. Any Target reduced to 0 HP or destroyed by this Spell is reduced to ash.",
@@ -99,10 +98,11 @@ export const englishSpells: Record<string, EnglishSpell> = {
     upcast: "The Slots increase by one per Mana spent to upcast.",
   },
   dispel: {
-    description: "For the duration, magic effects are suspended in the delivery, treating them as unwilling Targets for Checks (p. 91).",
+    description: "Suspend or dispel magic in the Delivery, treating effects as unwilling Targets for Checks. This fails against Relic Powers or Cast Actions of Targets with HD above your Level.",
     damageBase: null,
     duration: ordinaryDuration,
-    critical: "The duration is permanent if the Target isn't a Relic Power.",
+    critical: "Duration is continual.",
+    upcast: "Raise your effective Level by 1 per Mana spent to upcast.",
   },
   enchant: {
     description: "For the duration, a Targeted Item in the delivery or an Item equipped by the Target is considered a Relic.",
@@ -123,9 +123,9 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "Instead inflicts Burning (d8, while standing on it).",
   },
   fade: {
-    description: "Targets are Invisible for the duration. This ends early in (Cd4 Rounds), or for one Target if they make an attack or Cast. You can spend 1 Mana per Target to reroll this Countdown Die.",
+    description: "Targets are Invisible for the duration. Attacking or Casting ends the effect for that Target.",
     damageBase: null,
-    duration: ordinaryDuration,
+    duration: ordinaryDuration + " Focus costs 1 Mana per Target after the first, even for willing Targets.",
   },
   fear: {
     description: "Targets are Frightened of a Target you choose for the duration, ending early if Frightened Targets can't sense the Target you choose at the end of its Turn.",
@@ -180,7 +180,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     upcast: "Each Mana spent to upcast increases the Targetable size and Slots by one, and the distance pushed by 5'.",
   },
   hold: {
-    description: "For the duration, Targeted Beings with HD no higher than your Level are Paralyzed and Targeted Objects that fit within the delivery are held in place. The first time something attempts to manipulate an Object held this way each Round, you must pass a Cast Check or the Spell ends.",
+    description: "Paralyze targeted Beings and hold Objects that fit the Delivery in place. The total limit is 1 + your Level in HD or Slots. The first time each Round someone tries to manipulate a held Object, pass a Cast Check or the Spell ends.",
     damageBase: null,
     duration: ordinaryDuration,
     upcast: "Your Level for the Cast increases by 1 per Mana spent to upcast.",
@@ -188,8 +188,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
   hymn: {
     description: "Targets are calmed of Berserk and Frightened, and are Immune to them for the duration.",
     damageBase: null,
-    duration: ordinaryDuration,
-    upcast: "Target(s) heal d6 HP per Mana spent to upcast.",
+    duration: ordinaryDuration + " Focus costs 1 Mana per Target after the first, even for willing Targets.",
   },
   junk: {
     description: "Scraps a 1 Slot or less non-Relic Item either in the delivery or Targeted directly, turning it into 1s of Materials.",
@@ -312,9 +311,8 @@ export const englishSpells: Record<string, EnglishSpell> = {
   tempo: {
     description: "For the duration, the Targets' Speed increases or decreases by 5'.",
     damageBase: null,
-    duration: ordinaryDuration,
     upcast: "Increase or decrease the Speed by 5' per Mana spent to upcast.",
-    critical: "Duration is 1 Minute (no Focus required).",
+    duration: ordinaryDuration + " Focus costs 1 Mana per Target after the first, even for willing Targets.",
   },
   terraform: {
     description: "Shapes loose earth and stone within the Delivery or the space the Target is in contact with in one of the following ways: • Create or clear Difficult Terrain within Close. • Excavate and move 5' cubes of it to open spaces within Near.\n\nYou can do so again each time you Focus on this Spell.",
@@ -327,9 +325,9 @@ export const englishSpells: Record<string, EnglishSpell> = {
     duration: ordinaryDuration,
   },
   ward: {
-    description: "For the duration, Targets have +1 Armor and, when a Target takes damage from an attack or Cast, you can spend Mana to make a Cast Check to reduce the damage taken by 1d6 per Mana spent. You must spend 1 Mana per Target to Focus on this Spell, even for willing Targets.",
+    description: "Targets gain +1 Armor. When a Target takes damage from an attack or Cast, spend Mana and make a Cast Check. On a pass reduce that damage by 1d6 per Mana spent.",
     damageBase: null,
-    duration: ordinaryDuration + " Pay 1 Mana per Target to Focus, even for willing Targets.",
+    duration: ordinaryDuration + " Focus costs 1 Mana per Target after the first, even for willing Targets.",
   },
   zap: {
     description: "The Target is Dazed for the duration if it can be damaged by shocks.",
@@ -338,7 +336,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     critical: "The Target is Paralyzed, rather than Dazed, for the duration.",
   },
   doom: {
-    description: "The Targets can't regain HP.",
+    description: "The Targets can't regain HP for the duration.",
     damageBase: null,
     duration: ordinaryDuration,
     critical: "The Targets are also Vulnerable.",
@@ -350,7 +348,7 @@ export const englishSpells: Record<string, EnglishSpell> = {
     upcast: "You Conjure one more appendage per Mana spent to upcast. 2 4 5 9 11",
   },
   missile: {
-    description: "Shoots a magic bolt per damage die, which are one size smaller, choosing a Target for each. This Spell does not require a Cast Check.",
+    description: "This effect requires casting for damage too and does not require a Cast Check. Fire one bolt per damage die, shrinking each die one size. Choose a Target within the Delivery for each bolt. Several bolts can hit the same Target.",
     damageBase: "Magic",
     duration: ordinaryDuration,
   },
@@ -460,7 +458,7 @@ export const englishDeliveries = [
   { id: 'aura', name: 'Aura', cost: 2, description: 'Affects Targets of your choice within a 10-foot radius of you.', upcast: '+1 Mana per additional 5 feet of radius.' },
   { id: 'cone', name: 'Cone', cost: 2, description: 'A 15-foot cone in front of you.', upcast: '+2 Mana per additional 5 feet of length.' },
   { id: 'cube', name: 'Cube', cost: 1, description: 'A visible 5-foot cube.', upcast: '+1 Mana per additional 5-foot cube.' },
-  { id: 'imbue', name: 'Imbue', cost: 0, description: 'Imbue a Weapon within Far. When it hits, spend 1 Mana to Cast against one target it hit. Use the Attack Check as the Cast Check. Apply Armor once to the combined damage.' },
+  { id: 'imbue', name: 'Imbue', cost: 0, description: 'Imbue a Weapon within Far. When it hits, spend 1 Mana to Cast against one target it hit. This is not a Delivery cost. Use the Attack Check as the Cast Check. Apply Armor once to the combined damage.' },
   { id: 'glyph', name: 'Glyph', cost: 2, description: 'Place a 5-foot glyph where no other glyph is Close. When you choose, the Spell is Cast from it as a 5-foot Cube, then the glyph disappears.' },
   { id: 'line', name: 'Line', cost: 2, description: 'A line 5 feet wide, 30 feet long, and 10 feet tall.', upcast: '+1 Mana per additional 10 feet of length. Expanding the width or height by 5 feet doubles the cost.' },
   { id: 'remote', name: 'Remote', cost: 0, description: 'An ambience on or a bolt at a Target.', upcast: '+1 Mana per additional Target.' },

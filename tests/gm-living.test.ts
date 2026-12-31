@@ -19,6 +19,7 @@ for (const mode of ['torch', 'dual', 'shield', 'return', 'bow'] as const)
     const strike = startStrike({ type: 'hero', id: hero.id }, action, 'remote', hero)
     strike.targets = [{ type: 'creature', id: 1, name: 'Goblin' }]
     strike.outcome = 'fail'
+  if (mode === 'return') strike.recall = true
     const plan = planStrike(table, session.id, encounter, strike)!
     const restored = readGmBackup(gmBackup(plan.next))!
     const cloud = restoreCloudDesk(JSON.parse(JSON.stringify(splitCloudDesk(plan.next))))!

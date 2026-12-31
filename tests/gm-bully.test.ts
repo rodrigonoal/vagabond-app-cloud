@@ -19,7 +19,7 @@ function setup() {
   return { table, heroes, encounter, get, strike }
 }
 
-describe('Bully · Alpha 5 p. 67', () => {
+describe('Bully · Alpha 6 p. 67', () => {
   it('distinguishes favor, dragging and deliberate wielding without moving either footprint', () => {
     const table = bullyTable(), encounter = board(table)
     const pair = () => grapplePair(encounter, table.heroes, 1, 2)

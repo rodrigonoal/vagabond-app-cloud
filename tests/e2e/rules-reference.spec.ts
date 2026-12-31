@@ -99,7 +99,7 @@ test('consulta todos os feitiços e talentos gerais sem alterar o rascunho', asy
   await main.getByRole('link', { name: 'Habilidades Gerais', exact: true }).click()
   await expect(main).toBeFocused()
   const perkList = main.getByRole('list', { name: 'Habilidades Gerais' })
-  expect(perks.filter(({ homebrew }) => !homebrew)).toHaveLength(106)
+  expect(perks.filter(({ homebrew }) => !homebrew)).toHaveLength(108)
   expect(await perkList.locator('.reference-card-title').allTextContents()).toEqual(
     perks.map((entry) => nameInLanguage(entry, false)).sort((a, b) => a.localeCompare(b, 'pt-BR')),
   )

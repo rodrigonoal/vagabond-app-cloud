@@ -460,7 +460,7 @@ describe('resolução de ataques inimigos da Liga Ruinosa', () => {
   })
 
   it('continues a mixed combo into the area after the target of the direct attacks falls', () => {
-    const { board, enemy, hero, target } = fixture('zombie-dragon', 0)
+    const { board, enemy, hero, target } = fixture('dragon-turtle', 0)
     const close = { ...hero, hp: 1 }
     const second = { ...hero, id: 2, name: 'Lia', hp: 40 }
     const third = { ...second, id: 3, name: 'Dora' }
@@ -471,24 +471,24 @@ describe('resolução de ataques inimigos da Liga Ruinosa', () => {
     const started = beginLeagueEnemyExchange(board, [close, second, third], enemy.id, 1)!
     expect(started.area).toMatchObject({ geometry: { aim: { x: 2, y: 1 } }, mixed: true })
     expect(started.queue.map(({ action }) => action)).toEqual([
-      'creature-3', 'creature-3', 'creature-2', 'creature-1', 'creature-1', 'creature-1',
+      'creature-2', 'creature-2', 'creature-1', 'creature-1', 'creature-1',
     ])
     expect(leaguePendingEnemyArea(started)).toBeUndefined()
     const claw = resolveNextStrike(started)
     const roll = claw.last?.damage?.groups[0]
-    expect(roll?.damage?.fixed).toBe(1)
-    expect(claw.last?.receipt.rawDamage).toBe(roll!.dice[0][0] + 1)
+    expect(roll?.dice).toHaveLength(2)
+    expect(claw.last?.receipt.rawDamage).toBe(roll!.dice[0][0] + roll!.dice[1][0])
     expect(claw.heroes[0].hp).toBe(0)
     expect(claw.queue.map(({ target }) => target?.id)).toEqual([2, 3])
     expect(leaguePendingEnemyArea(claw)?.geometry.delivery).toBe('cone')
     const [opening, following] = claw.queue
     const first = applyLeagueEnemyStrike({ ...claw, queue: [{ ...opening, outcome: 'fail' }, following] }, opening.key)!
-    expect(first.area?.damage?.groups[0]).toMatchObject({ sides: 6, dice: [expect.any(Array), expect.any(Array)] })
+    expect(first.area?.damage?.groups[0]).toMatchObject({ sides: 6, dice: Array.from({length: 8}, () => expect.any(Array)) })
     const resumed = JSON.parse(JSON.stringify(first)) as EnemyExchange
     const done = applyLeagueEnemyStrike({ ...resumed, queue: [{ ...following, outcome: 'fail' }] }, following.key)!
     expect(done.last?.damage).toEqual(first.area?.damage)
     expect(done.random).toBe(first.random)
-    expect(done.encounter.enemies[0].recharges).toEqual([{ action: 'creature-1', die: 4 }])
+    expect(done.encounter.enemies[0].recharges).toEqual([{ action: 'creature-1', die: 6 }])
     expect(done.encounter.acted?.enemyIds).toEqual([enemy.id])
   })
 

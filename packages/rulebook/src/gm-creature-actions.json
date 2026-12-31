@@ -249,7 +249,7 @@
   "watchman": [8, [["Halberd", "Melee Attack", "4 (d8)"], ["Light Crossbow", "Ranged Attack", "2 (d4)"]]],
   "weasel-giant": [9, [["Drain", "Action", ""], ["Bite", "Melee Attack", "2 (d4)"]]],
   "wererat": [7, [["Bite", "Melee Attack", "3 (d6)"], ["Weapon", "Melee Attack", "3 (d6)"]]],
-  "werewolf": [9, [["Bite", "Melee Attack", "3 (d6)"], ["pass", "Will", ""], ["Claws", "Melee Attack", "2 (d4)"]]],
+  "werewolf": [9, [["Bite", "Melee Attack", "3 (d6)"], ["Claws", "Melee Attack", "2 (d4)"]]],
   "werewolf-dire": [11, [["Bite", "Melee Attack", "7 (2d6)"], ["Claws", "Melee Attack", "5 (2d4)"], ["Stinger", "Melee Attack", "3 (d6)"], ["Claw", "Melee Attack", "3 (d6)"], ["Bite", "Melee Attack", "9 (2d8)"]]],
   "whale-blue": [7, [["Slam", "Melee Attack", "39 (6d12)"]]],
   "whale-killer": [7, [["Bite", "Melee Attack", "11 (2d10)"]]],
@@ -261,7 +261,7 @@
   "wolf-winter": [9, [["Frost Breath", "Cast", ""], ["Bite", "Melee Attack", "7 (2d6)"]]],
   "wraith": [12, [["Energy Drain", "Cast", "3 (d6)"]]],
   "yellow-mould": [12, [["(d6) and pass", "Endure", ""]]],
-  "yeti": [9, [["Claw", "Melee Attack", ""], ["Terror Glare", "Cast", ""]]],
+  "yeti": [9, [["Claw", "Melee Attack", "3 (d6)"], ["Terror Glare", "Cast", ""]]],
   "zombie": [12, [["Bite", "Melee Attack", "3 (d6)"]]],
   "zombie-boomer": [12, [["Boom", "Action", ""]]],
   "zombie-drowner": [12, [["Bite", "Melee Attack", "3 (d6)"], ["Grasp", "Melee Attack", ""], ["Gore Spray", "Attack", "7"], ["Bite", "Melee Attack", "9 (2d8)"], ["(+1) Claw", "Melee Attack", "4 (d6+1)"]]]

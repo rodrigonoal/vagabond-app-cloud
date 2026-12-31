@@ -4,7 +4,7 @@ A Mesa do Mestre usa **Orçamento máximo de ameaça (TL)** para composição au
 
 ## Fonte e persistência
 
-A implementação usa o valor impresso nos dados do Bestiário Alpha 5. Entre os 315 registros auditados, nenhum traz zero como TL numérico. O cão traz 0,2 e 0,5 conforme a variante. Nove perfis de Icemark e o Ceifador não trazem TL. O Ceifador também tem PV condicionados aos PV de quem o invoca. A ausência permanece distinta de zero. O número de criaturas e a largura da busca continuam limitados. Os registros de criaturas personalizadas na Mesa não trazem dano médio por rodada como dado estruturado, portanto o gerador não estima TL a partir da descrição livre dos ataques.
+A implementação usa o valor impresso nos dados do Bestiário Alpha 6. Entre os 315 registros auditados, nenhum traz zero como TL numérico. O cão traz 0,2 e 0,5 conforme a variante. Nove perfis de Icemark e o Ceifador não trazem TL. O Ceifador também tem PV condicionados aos PV de quem o invoca. A ausência permanece distinta de zero. O número de criaturas e a largura da busca continuam limitados. Os registros de criaturas personalizadas na Mesa não trazem dano médio por rodada como dado estruturado, portanto o gerador não estima TL a partir da descrição livre dos ataques.
 
 O novo campo da API é `composition.budgetTl`. Um pedido antigo com `composition.budget` recebe instrução para escolher um novo teto de TL. As configurações do modal vivem na sessão do gerador. A preparação persistida contém o encontro, seus participantes e seu mapa. A mudança dispensa reinterpretação dos mapas, posições, orientações, históricos e PV salvos. Na regeneração, os TL dos inimigos preservados entram no teto. O modo manual continua disponível para situações nas quais um TL não está registrado.
 

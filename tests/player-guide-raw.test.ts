@@ -5,7 +5,7 @@ import { englishPlayerGuide } from '@vagabond/rulebook/player-guide-en'
 const topics = playerGuide.flatMap(({ topics }) => topics)
 const guideText = (id: string) => topics.find((topic) => topic.id === id)?.text.join(' ') ?? ''
 
-describe('Referência do jogador no Alpha 5', () => {
+describe('Referência do jogador no Alpha 6', () => {
   it('oferece as mesmas categorias, tópicos e parágrafos de regras em inglês', () => {
     expect(englishPlayerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text?.length])])).toEqual(
       playerGuide.map(({ id, topics }) => [id, topics.map(({ id, text }) => [id, text.length])]),

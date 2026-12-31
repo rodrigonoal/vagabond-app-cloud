@@ -3,7 +3,7 @@ export type RelicTrait = 'bound' | 'fabled' | 'consumable' | 'cursed'
 
 type RelicRow = [id: string, name: string, original: string, pages: number[], traits: RelicTrait[], pt: string, en: string]
 
-// Named Relics. Printed pages refer to the v3 Alpha 5 Relic List.
+// Named Relics. Printed pages refer to the v3 Alpha 6 Relic List.
 const rows: RelicRow[] = [
   ['alchemists-beaker', 'Béquer do alquimista', "Alchemist's Beaker", [102], ['bound'],
     "No ritual de Vínculo, forneça até três itens alquímicos comuns. O béquer fornece um uso diário de cada item. Vale 3.000 ouros.",
@@ -39,8 +39,8 @@ const rows: RelicRow[] = [
     'Armadura leve. Quem fizer um ataque que depende de visão contra o portador é tratado como Vulnerável. Valor 1.000 ouros.',
     'Light Armor. A sight-dependent attacker is treated as Vulnerable when attacking the wearer. Value 1,000 gold.'],
   ['cloak-of-invisibility', 'Manto de invisibilidade', 'Cloak of Invisibility', [103], ['bound'],
-    'Armadura leve. Use uma Ação ou abra mão do Movimento para ficar Invisível até depois da próxima Ação. Valor 5.000 ouros.',
-    'Light Armor. Use an Action or skip your Move to become Invisible until after your next Action. Value 5,000 gold.'],
+    'Armadura leve. Use uma Ação ou abra mão do Movimento para ficar Invisível até atacar ou Conjurar. Valor 5.000 ouros.',
+    'Light Armor. Use an Action or skip your Move to become Invisible until you attack or Cast. Value 5,000 gold.'],
   ['cube-of-force', 'Cubo de força', 'Cube of Force', [103], [],
     'Possui 36 cargas renovadas por dia e cria uma barreira Imediata que acompanha seu portador. Na ativação e por Rodada, as faces custam 1 para gases e vento, 2 para matéria inanimada, 3 para seres, 4 para magia ou 6 para tudo. A sexta face desativa. Outros efeitos custam 1 carga por dado de dano. Valor 2.000 ouros.',
     'Has 36 charges renewed daily and makes a Close barrier that follows its holder. On activation and per Round, the sides cost 1 for gas and wind, 2 for nonliving matter, 3 for Beings, 4 for magic or 6 for everything. The sixth side deactivates it. Other effects cost 1 charge per damage die. Value 2,000 gold.'],
@@ -141,8 +141,8 @@ const rows: RelicRow[] = [
     "Nas Resistências contra Ações de Conjuração, role dois d20 e use o maior. Vale 50.000 ouros.",
     "On Saves against Cast Actions, roll two d20s and use the higher result. Worth 50,000 gold."],
   ['pearl-mox', "Pérola Mox", "Pearl Mox", [105], ['bound'],
-    "O ser vinculado pode Conjurar e gastar uma carga para recuperar 10 Mana. O poder volta ao amanhecer. Vale 500 ouros.",
-    "The Bound Being can Cast and spend one charge to recover 10 Mana. The power returns at dawn. Worth 500 gold."],
+    "Uma vez por dia, o ser vinculado pode usar sua Ação ou abrir mão do Movimento para recuperar 10 Mana. Vale 5.000 ouros.",
+    "Once per Day, the Bound Being can use an Action or skip their Move to recover 10 Mana. Worth 5,000 gold."],
   ['portable-hole', "Buraco portátil", "Portable Hole", [106], [],
     "Abra esta manta sobre uma superfície plana para acessar uma dimensão de bolso de 5 × 5 × 10 pés. Vale 5.000 ouros.",
     "Lay the blanket flat to open a 5 × 5 × 10-foot pocket dimension. Worth 5,000 gold."],

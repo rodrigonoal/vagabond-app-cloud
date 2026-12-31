@@ -225,7 +225,7 @@ export const equipmentRules = [
 	{
 		name: 'Armas improvisadas',
 		description:
-			'Use o perfil de uma arma convencional comparável. Você pode usar Ofício para o Teste de ataque. A arma improvisada quebra em uma rolagem de dano de 1.',
+			'Use o perfil de uma arma convencional comparável. A arma improvisada quebra em uma rolagem de dano de 1.',
 	},
 	{
 		name: 'Montarias',

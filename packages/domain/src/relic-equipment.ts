@@ -139,7 +139,7 @@ export const equipmentResources: Record<string, { id: string; label: [string, st
   'orb-of-many-energies': [{ id: 'orbDie', label: ['Dado de cargas', 'Charge die'], max: 6, initial: 6, recovery: ['ao amanhecer', 'at dawn'] }],
   magistaff: [{ id: 'available', label: ['Conjuração disponível', 'Casting available'], max: 1, recovery: ['por dia', 'daily'] }],
   'cube-of-force': [{ id: 'charges', label: ['Cargas', 'Charges'], max: 36, recovery: ['por dia', 'daily'] }],
-  'pearl-mox': [{ id: 'charges', label: ['Cargas', 'Charges'], max: 1, recovery: ['ao amanhecer', 'at dawn'] }],
+  'pearl-mox': [{ id: 'charges', label: ['Usos', 'Uses'], max: 1, recovery: ['por dia', 'per day'] }],
   'undertow': [{ id: 'charges', label: ['Cargas', 'Charges'], max: 3 },
     { id: 'barrier', label: ['PV da barreira', 'Barrier HP'], max: 36, recovery: ['por dia', 'daily'] }],
   'winged-boots': [{ id: 'charges', label: ['Cargas', 'Charges'], max: 4, recovery: ['ao amanhecer', 'at dawn'] }],

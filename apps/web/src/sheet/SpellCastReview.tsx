@@ -9,7 +9,8 @@ import type { LocalSpellEffect, LocalSpellId } from '@vagabond/domain/sheet-trac
 import type { ActiveHex } from '@vagabond/domain/hex'
 import { beastSpell, planRaisedGroup, raiseSpell } from '@vagabond/domain/play-creatures'
 import type { RaisedBody, RaisedGroup } from '@vagabond/domain/play-creatures'
-import type { DeliveryId, estimateSpell, SpellMode } from '@vagabond/domain/spell-calculator'
+import { CompactStepper } from './CompactStepper'
+import { extraTargetFocus, focusCost, paragonDiscount, type DeliveryId, type estimateSpell, type SpellMode } from '@vagabond/domain/spell-calculator'
 import type { Spell } from '@vagabond/rulebook/magic'
 import { displayName, englishSkills, useLanguage, useT } from './language'
 import type { Skill } from '@vagabond/domain/choices'
@@ -25,11 +26,12 @@ import { QuickDiceRoller } from './QuickDiceRoller'
 export type CastReviewView = 'review' | 'form' | 'creatures' | 'extra'
 
 type Cost = NonNullable<ReturnType<typeof estimateSpell>>['cast']
-export type CastRecord = { usedStored?: { item: string; copy: number; index: number }; itemCharges?: { item: string; copy: number; cost: number }; cost?: Pick<Cost, 'mana' | 'hp'>; focus?: { active: readonly string[]; spellId: string; delivery: DeliveryId }; hex?: ActiveHex; raised?: RaisedGroup; beasts?: RaisedGroup
+export type CastRecord = { cast?: true; focusMana?: number; usedStored?: { item: string; copy: number; index: number }; itemCharges?: { item: string; copy: number; cost: number }; cost?: Pick<Cost, 'mana' | 'hp'>; focus?: { active: readonly string[]; spellId: string; delivery: DeliveryId }; hex?: ActiveHex; raised?: RaisedGroup; beasts?: RaisedGroup
   snarerootGlyph?: true; triggeredGlyph?: { spellId: string; snareroot: boolean }; supplemental?: { primary: string; extra: string }; localTarget?: { id: LocalSpellId } & LocalSpellEffect; polymorph?: PolymorphEffect & { form: string } }
 
-export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, chargePayment, noCastingCheck, damageDice, delivery, active, focusBlocked, hex, account, heroId, raiseLevel, hasSustainedRaise, localTarget, targetLabel, polymorphUpcast, extracurricular, activation, skill, footer, onRecord, view, onView, tapPreview }: {
+export function SpellCastReview({ sheet, spell, mode, cost, availableMana, maxTargets, forcePayment, chargePayment, noCastingCheck, damageDice, delivery, active, focusBlocked, hex, account, heroId, raiseLevel, hasSustainedRaise, localTarget, targetLabel, polymorphUpcast, extracurricular, activation, skill, footer, onRecord, view, onView, tapPreview }: {
   sheet: Character; spell: Spell; mode: SpellMode; cost: Cost; delivery: DeliveryId; active: readonly string[]
+  availableMana: number; maxTargets?: number
   forcePayment?: boolean; chargePayment?: boolean; noCastingCheck?: boolean
   damageDice?: NonNullable<ReturnType<typeof estimateSpell>>['damageDice']
   focusBlocked?: boolean
@@ -57,6 +59,9 @@ export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, charge
   const [outcome, setOutcome] = useState<'success' | 'failure'>()
   const [pay, setPay] = useState(cost.mana + cost.hp > 0 && !cost.missingMana && !cost.missingHp)
   const [focus, setFocus] = useState(false)
+  const [targets, setTargets] = useState(maxTargets ?? 1)
+  const [unwilling, setUnwilling] = useState(false)
+  const [payFocus, setPayFocus] = useState(true)
   const [tempoCritical, setTempoCritical] = useState(false)
   const [form, setForm] = useState('')
   const [continual, setContinual] = useState(false)
@@ -74,10 +79,16 @@ export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, charge
   const canHex = outcome === 'success' && mode !== 'damage' && canAffectOthers && sheet.heroClass?.id === 'witch'
   const hexPlan = canHex && hexTarget !== undefined ? planHex(sheet, hex, hexTarget, { spellId: spell.id, delivery }) : undefined
   const focusRecord = !focusBlocked && !tempoCritical && !continual && focus && plan?.next ? { active: plan.next, spellId: spell.id, delivery: activation?.delivery === 'glyph' ? 'cube' as const : delivery } : undefined
+  const perTarget = !!focusRecord && extraTargetFocus(spell.id)
+  const upkeep = perTarget ? focusCost(spell.id, targets, unwilling,
+    delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0) : 0
+  const spending = !!(pay || activation || forcePayment) && canPay
+  // Charges and scrolls pay for the Cast only. Focus spends the hero's Mana.
+  const enoughMana = availableMana >= upkeep + (spending && !chargePayment ? cost.mana : 0)
   const beast = spell.id === beastSpell
   const raise = (spell.id === raiseSpell || beast) && outcome === 'success' && mode !== 'damage' && raiseLevel !== undefined
   const raised = raise && hexTarget === undefined ? planRaisedGroup(sheet, bodies, raiseLevel, !!focusRecord, beast ? 'beasts' : 'raised') : undefined
-  const canRecord = canResolve && !!outcome && (!hexPlan || !!hexPlan.hex)
+  const canRecord = canResolve && (!upkeep || !payFocus || enoughMana) && !!outcome && (!hexPlan || !!hexPlan.hex)
     && (!raise || hexTarget !== undefined || !bodies.length || !!raised)
     && (!polymorphSelf || forms.some(({ id }) => id === form))
   const extracurricularAvailable = extracurricular && outcome === 'success' && !!skill && sheet.spells.some(({ entry }) => entry.id !== spell.id)
@@ -91,9 +102,11 @@ export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, charge
       if (!canRecord || recorded.current) return
       recorded.current = true
       onRecord({
+        cast: true,
         supplemental: extraSpell ? { primary: spell.id, extra: extraSpell.id } : undefined,
         triggeredGlyph: activation?.delivery === 'glyph' ? { spellId: spell.id, snareroot: activation.snareroot } : undefined,
-        cost: (pay || activation || forcePayment) && canPay ? { mana: cost.mana, hp: cost.hp } : undefined,
+        ...(payFocus && upkeep > 0 && { focusMana: upkeep }),
+        cost: spending ? { mana: cost.mana, hp: cost.hp } : undefined,
         focus: focusRecord,
         hex: hexPlan?.hex,
         ...(beast ? { beasts: raised } : { raised }),
@@ -179,7 +192,26 @@ export function SpellCastReview({ sheet, spell, mode, cost, forcePayment, charge
             {focus && polymorphSelf && <p className="quiet">{shapechanger
               ? t('Metamorfo · sem custo de manutenção.', 'Shapechanger · no maintenance cost.')
               : t('Concentração · pague 1 Mana por turno na mesa.', 'Focus · pay 1 Mana each turn at the table.')}</p>}
-            {focus && localTarget?.id === 'ward' && <p className="quiet">{t('Concentração · pague 1 Mana por alvo na mesa.', 'Focus · pay 1 Mana per Target at the table.')}</p>}
+            {perTarget && <>
+              {maxTargets !== 1 && <div className="casting-stepper">
+                <span>{t('Alvos em Concentração', 'Focused Targets')}</span>
+                <div className="casting-stepper-controls">
+                  <CompactStepper label={t('Alvos em Concentração', 'Focused Targets')} value={targets}
+                    decreaseLabel={t('Diminuir alvos em Concentração', 'Decrease Focused Targets')}
+                    increaseLabel={t('Aumentar alvos em Concentração', 'Increase Focused Targets')}
+                    onDecrease={targets > 1 ? () => setTargets(targets - 1) : undefined}
+                    onIncrease={targets < (maxTargets ?? Number.MAX_SAFE_INTEGER) ? () => setTargets(targets + 1) : undefined} />
+                </div>
+              </div>}
+              <label className="check-field"><input type="checkbox" checked={unwilling} onChange={event => setUnwilling(event.target.checked)} />
+                {t('Há alvo involuntário', 'Includes an unwilling Target')}</label>
+              <p className="quiet">{t('Concentração por rodada', 'Focus per Round')} · {upkeep} Mana
+                {unwilling && t(' e Teste de Conjuração', ' and a Cast Check')}</p>
+              {upkeep > 0 && <label className="check-field"><input type="checkbox" checked={payFocus} onChange={event => setPayFocus(event.target.checked)} />
+                {t('Gastar agora pela primeira rodada', 'Spend now for the first Round')} · {upkeep} Mana</label>}
+              {upkeep > 0 && payFocus && !enoughMana && <p className="warning">{t('Mana insuficiente para manter os alvos selecionados.',
+                'Not enough Mana to maintain the selected Targets.')}</p>}
+            </>}
             {focus && plan.replaces && <p role="status">{t('Isso encerra a concentração anterior.', 'This ends your previous Focus.')}</p>}
           </>}
           {outcome === 'success' && (localTarget || polymorphSelf && !continual) && canAffectOthers && <p className="quiet">

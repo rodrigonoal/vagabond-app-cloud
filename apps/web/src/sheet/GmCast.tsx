@@ -164,7 +164,8 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
   const prompt=delivery==='sphere' ? t('Centro','Center') : delivery==='cone'||delivery==='line' ? t('Direção','Direction') :
     delivery==='cube'||delivery==='glyph' ? t('Quadrado','Square') : t('Alvo','Target')
   const single=names[0]??cast.anchor?.name
-  const title=cast.portal ? !cast.draft.aim ? t('Entrada','Entrance') : !aim.destination ? t('Saída · até 6 casas','Exit · within 6 squares') :
+  const title=cast.portal ? !cast.draft.aim ? t('Entrada','Entrance') : !aim.destination ?
+    hero.combat?.perks.includes('portalmancer') ? t('Saída · Distante','Exit · Far') : t('Saída · até 6 casas','Exit · within 6 squares') :
     [cast.draft.aim,aim.destination].map(cell=>`${cell.x+1},${cell.y+1}`).join(' ↔ ') :
     cast.push && !aim.destination ? t('Clique no destino','Click destination') :
     !cast.placed ? prompt : cast.delayed && delivery==='glyph' ? t('Glifo','Glyph') :
@@ -199,7 +200,7 @@ export function useMapCast({board,heroes,hero,caster,strike,change,deliver,share
       {!cast.portal && (delivery==='remote' || delivery==='cube') && <button type="button" className="gm-button gm-cast-icon" aria-pressed={multi}
         aria-label={t('Múltiplos alvos','Multiple targets')} title={t('Adicionar ou remover · Ctrl/Cmd','Add or remove · Ctrl/Cmd')} onClick={()=>setMulti(!multi)}><Users size={17}/></button>}
     {entry?.damageBase && gmSpellDamageType(spell) ? <div className="gm-cast-segments" role="group" aria-label={t('Modo','Mode')}>
-      {(['damage','both','effect'] as const).map((mode:SpellMode)=><button className="gm-button" key={mode} type="button" data-mode={mode} disabled={activeAura}
+      {(['damage','both','effect'] as const).filter(mode => spell !== 'missile' || mode !== 'effect').map((mode:SpellMode)=><button className="gm-button" key={mode} type="button" data-mode={mode} disabled={activeAura}
         aria-pressed={strike.mode===mode} onClick={()=>{if(mode!==strike.mode) adjust({mode,damageSteps:mode==='effect'?undefined:strike.damageSteps,effectSteps:mode==='damage'?undefined:strike.effectSteps})}}>
         {mode==='damage'?dealing:mode==='both'?t('Ambos','Both'):effect}</button>)}
     </div> : <strong>{review?.restore && damage ? healing : effect}</strong>}

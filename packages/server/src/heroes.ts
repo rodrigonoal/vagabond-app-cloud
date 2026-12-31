@@ -4,7 +4,7 @@ import { heroPortraitMaxBytes } from '@vagabond/contracts/heroes'
 import type { Decisions } from '@vagabond/domain/choices'
 import { advanceLevel, confirmAdvance } from '@vagabond/domain/advance'
 import { isLevelChoices, supportedLevel } from '@vagabond/domain/progress'
-import { canBackUpCharacter, legacyRulesetVersion, maxBackupBytes, readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
+import { alpha5RulesetVersion, canBackUpCharacter, legacyRulesetVersion, maxBackupBytes, readCharacterBackup, rulesetVersion, schemaVersion } from '@vagabond/domain/backup'
 import { materializeAlpha4Perks, removeRetiredHomebrew } from '@vagabond/domain/decisions-codec'
 import { ApiError, exactObject, integer, json, methodNotAllowed, queryInt, readJson, uuid } from './http'
 import { heroPortrait, parsePortrait, portraitPayload } from './hero-portrait'
@@ -32,7 +32,7 @@ function summary(row: HeroRow): HeroSummary {
 }
 
 function record(row: FullHeroRow): HeroRecord {
-  if ((row.ruleset_version !== rulesetVersion && row.ruleset_version !== legacyRulesetVersion) || row.schema_version !== schemaVersion) {
+  if ((row.ruleset_version !== rulesetVersion && row.ruleset_version !== alpha5RulesetVersion && row.ruleset_version !== legacyRulesetVersion) || row.schema_version !== schemaVersion) {
     throw new ApiError('CONFLICT', 'This hero belongs to a different ruleset or schema version.')
   }
   const estado = removeRetiredHomebrew(row.ruleset_version === legacyRulesetVersion ? materializeAlpha4Perks(row.state) : row.state)
@@ -50,7 +50,7 @@ export function validatedHero(raw: unknown) {
   }
   const { state, character } = validated.backup
   if (!canBackUpCharacter(character, state)) {
-    throw new ApiError('INVALID_DATA', 'Review the character’s choices under Alpha 5 before saving.', { reason: 'choices' })
+    throw new ApiError('INVALID_DATA', 'Review the character’s choices under Alpha 6 before saving.', { reason: 'choices' })
   }
   if (state.name.length > 200) throw new ApiError('INVALID_DATA', 'Character names must be at most 200 characters.')
   const name = state.name.trim()

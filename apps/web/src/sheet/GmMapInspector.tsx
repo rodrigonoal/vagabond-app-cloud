@@ -166,7 +166,7 @@ export function GmMapInspector<T extends GmMapItem>({ tokens, inspection, hex = 
       {state && state.wall && <span>{t('Visão bloqueada na avaliação tática. Cobertura depende da decisão do Mestre.',
         'Blocks line of sight in tactical evaluation. Cover is adjudicated by the GM.')}</span>}
       {['wall', 'barrier', 'obstacle', 'difficult', 'magical', 'water', 'climb'].includes(type) &&
-        <small>{t('Regras · Velocidade, terreno e ocupação (Alpha 5)', 'Rules · Speed, terrain and spaces (Alpha 5)')}</small>}
+        <small>{t('Regras · Velocidade, terreno e ocupação (Alpha 6)', 'Rules · Speed, terrain and spaces (Alpha 6)')}</small>}
     </div>
     {ground}
     {discovery}

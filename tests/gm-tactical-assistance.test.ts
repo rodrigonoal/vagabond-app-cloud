@@ -54,12 +54,12 @@ describe('assistência tática Vagabond', () => {
         ...(elven && { ancestryTraining: 'finesse' as const, trainings: { 0: 'brawl' as const, 1: 'craft' as const } }),
         spells: { ...(slot && { [slot]: spell }), ...(heroClass === 'druid' && { 'class-1': 'babble' }) } }
       const defaults = deriveCharacter(decisions)
-      expect(elven ? defaults.elfSkill : defaults.ancestryCastSkill).toBe(heroClass === 'druid' ? 'survival' : undefined)
-      const sheet = deriveCharacter({ ...decisions, ...(elven ? { elfSkill: 'craft' } : { ancestryCastSkill: 'brawl' }) })
+      expect(elven ? defaults.elfSkill : defaults.ancestryCastSkill).toBe(!elven && heroClass === 'druid' ? 'survival' : undefined)
+      const sheet = deriveCharacter({ ...decisions, ...(elven ? { elfSkill: 'arcana' } : { ancestryCastSkill: 'brawl' }) })
       table.heroes = [{ ...hero, combat: gmHeroCombat(sheet) }]
       const [copy] = readGmBackup(gmBackup(table))!.heroes
       const action = gmHeroActions(copy, 'touch').find(({ id }) => id === `spell-${spell}`)
-      expect(action?.notes?.[0][0]).toContain(ancestry === 'elf' ? 'Conjurar: Ofício · 14' : 'Conjurar: Briga · 12')
+      expect(action?.notes?.[0][0]).toContain(ancestry === 'elf' ? 'Conjurar: Arcanismo · ' : 'Conjurar: Briga · 12')
       if (heroClass === 'druid') expect(copy.combat?.castCheck?.names[1]).toBe('Survival')
       if (ancestry === 'fiend' || ancestry.endsWith('-kindled')) {
         expect(action?.notes?.some(([pt]) => pt.includes('entrega: −1 Mana'))).toBe(true)
@@ -82,13 +82,13 @@ describe('assistência tática Vagabond', () => {
 
   it('mantém duas opções de Conjuração no mesmo feitiço e o desconto de apenas uma delas', () => {
     const base = advancedPlayClass('druid', 1)
-    const sheet = deriveCharacter({ ...base, ancestry: 'elf', elfSkill: 'craft',
+    const sheet = deriveCharacter({ ...base, ancestry: 'elf', elfSkill: 'arcana',
       rulings: { 'spell-overlap': 'class-replacement' },
       spells: { ...base.spells, elf: 'polymorph', 'class-replacement': 'freeze' } })
     const action = gmHeroActions({ ...hero, combat: gmHeroCombat(sheet) }, 'touch').find(({ id }) => id === 'spell-polymorph')
     expect(action?.notes?.slice(0, 2).map(([, en]) => en)).toEqual([
       expect.stringMatching(/^Cast: Survival · \d+$/),
-      expect.stringMatching(/^Cast: Craft · \d+ · −1 Mana$/),
+      expect.stringMatching(/^Cast: Arcana · \d+ · −1 Mana$/),
     ])
   })
 

@@ -8,7 +8,7 @@ O botão **Conjurar** abre os feitiços do personagem. Escolher um feitiço inic
 
 Na versão anterior, reproduzi o problema de Riven Sorg com os dados de conjuração da ficha de nível 2, quatro morcegos, zoom de 129%, orientação oeste, cenário bloqueado, assistência ligada e modo livre desligado. Com Relâmpago, Aura, Sucesso, Choque e 5 de dano, o botão estava desativado. **Área +4** só contava candidatos. O vetor de alvos continuava vazio e a condição de prontidão de `reviewStrike` exigia pelo menos um alvo. Clicar somente em **Área +4** habilitou a confirmação com o d20 em branco.
 
-A ficha e o catálogo usam Vagabond Core Rulebook v3 Alpha 5. A Aura custa 2 de Mana e o desconto ancestral de Raijin para Relâmpago é 1. Os 4 pontos de Mana passam a 3. O custo de ambos inclui mais 1. O cálculo usa a ficha e a entrega selecionadas. Despertar os mortos verifica o tipo e a soma dos DV dos cadáveres contra o nível efetivo. Consulte as regras de conjuração na p. 91 e os verbetes Raise e Zap nas pp. 97 e 98.
+A ficha e o catálogo usam Vagabond Core Rulebook v3 Alpha 6. A Aura custa 2 de Mana e o desconto ancestral de Raijin para Relâmpago é 1. Os 4 pontos de Mana passam a 3. O custo de ambos inclui mais 1. O cálculo usa a ficha e a entrega selecionadas. Despertar os mortos verifica o tipo e a soma dos DV dos cadáveres contra o nível efetivo. Consulte as regras de conjuração na p. 91 e os verbetes Raise e Zap nas pp. 97 e 98.
 
 ## Interações após escolher o feitiço
 

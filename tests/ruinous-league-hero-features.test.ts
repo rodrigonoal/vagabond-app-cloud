@@ -194,9 +194,9 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     const party = savedExploration()
     const choices = caster('luminary')
     party.heroes[0].choices = { ...choices, tracking: { hp: 1, mana: 3, conditions: [{ id: 'sickened', note: '' }] } }
-    const cured = advanceExploration(party, { kind: 'explore-cure', hero: 1, target: 1, delivery: 'touch', steps: 1 })!
-    expect(cured.heroes[0].choices.tracking?.hp).toBeGreaterThan(1)
-    expect(cured.heroes[0].choices.tracking?.mana).toBe(2)
+    const cured = advanceExploration(party, { kind: 'explore-cure', hero: 1, target: 1, delivery: 'touch', steps: 0 })!
+    expect(cured.heroes[0].choices.tracking?.hp).toBe(1)
+    expect(cured.heroes[0].choices.tracking?.mana).toBe(3)
     expect(cured.heroes[0].choices.tracking?.conditions).toEqual([])
     expect(deriveCharacter(cured.heroes[0].choices).spells.some(({ entry }) => entry.id === 'cure')).toBe(true)
   })

@@ -36,7 +36,7 @@ const normalized = (text: string) => text.normalize('NFC').replace(/[’‘]/gu,
 
 describe('cláusulas mecânicas conferidas em ambos os idiomas', () => {
   it('cobre cada ocorrência de traço, habilidade de nível 1 e talento, além das 17 condições', () => {
-    expect(mechanicalText).toHaveLength(179)
+    expect(mechanicalText).toHaveLength(181)
     expect([...new Set(mechanicalText.map(({ key }) => key))].sort()).toEqual(Object.keys(clauses).sort())
   })
 
@@ -83,7 +83,7 @@ it('rejeita uma escolha ancestral do orc fora das duas concessões', () => {
   expect(sheet.issues).toContainEqual(expect.objectContaining({ field: 'perk-ancestry-beefy', severity: 'error' }))
 })
 
-describe('identidades e metadados levantados diretamente do Alpha 5', () => {
+describe('identidades e metadados levantados diretamente do Alpha 6', () => {
   it('cobre os IDs do glossário e mantém a mesma tradução para cada traço compartilhado', () => {
     for (const [entries, titles] of [
       [spells, spellTitles], [perks, perkTitles],
@@ -132,14 +132,14 @@ describe('identidades e metadados levantados diretamente do Alpha 5', () => {
     }
   })
 
-  it('reconcilia os 106 talentos individuais com página, identidade e número de ocorrências', () => {
+  it('reconcilia os 108 talentos individuais com página, identidade e número de ocorrências', () => {
     expect(printedPerks.map(identity).sort()).toEqual(reference.perks.map(({ page, id, original }) => `${page}:${id}:${original}`).sort())
-    expect(new Set(printedPerks.map(({ id }) => id)).size).toBe(106)
+    expect(new Set(printedPerks.map(({ id }) => id)).size).toBe(108)
   })
 
   it('cobre os mesmos textos mecânicos em inglês, incluindo as condições da p. 11', () => {
     const keys = new Set(featureOccurrences.map(({ page, original }) => `${page}:${original}`))
-    expect(keys.size).toBe(161) // Darksight is shared by Goblin and Orc on p. 26.
+    expect(keys.size).toBe(163) // Darksight is shared by Goblin and Orc on p. 26.
     expect([...keys].every((key) => englishPeopleText[key] || featureOccurrences.some(({ page, original, englishText }) => `${page}:${original}` === key && englishText))).toBe(true)
     for (const text of Object.values(englishPeopleText)) {
       expect(text.length).toBeGreaterThan(7)
@@ -364,7 +364,7 @@ const choicesByGrant = sourceGrants.flatMap((grant) => reference.perks.flatMap((
 
 describe('concessões de escolha de Aptidão, estilo de combate, Sobrevivencialista, Ocultista e Versado', () => {
   it('reconcilia o conjunto de talentos disponível em cada fonte de escolha', () => {
-    expect(sourceGrants.map((grant) => choicesByGrant.filter((choice) => choice.grant === grant).length)).toEqual([106, 29, 7, 12, 106])
+    expect(sourceGrants.map((grant) => choicesByGrant.filter((choice) => choice.grant === grant).length)).toEqual([108, 28, 6, 13, 108])
     const facts = allFacts()
     for (const grant of sourceGrants) {
       const mode = grant === 'ancestry' || grant === 'bard' ? 'normal' : grant

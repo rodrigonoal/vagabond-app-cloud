@@ -19,6 +19,10 @@ it('links two Portal surfaces, charges the caster per being and lets objects pas
   strike.aim=first
   strike.portalExit={x:8,y:1}
   expect(planStrike(table,session.id,encounter,strike)).toBeUndefined()
+  hero.combat!.perks.push('portalmancer')
+  expect(planStrike(table,session.id,encounter,strike)?.next.sessions[0].encounters[0].spellZones?.[0].cells)
+    .toEqual([first, {x:8,y:1}])
+  hero.combat!.perks.pop()
   strike.portalExit=second
   const cast=planStrike(table,session.id,encounter,strike)!.next
   const saved=readGmBackup(gmBackup(cast))!
@@ -72,8 +76,8 @@ it('grants Blink without moving the target or using its movement on cast',()=>{
   expect(gmBlink(board,spent,saved.heroes,end)).toBe(spent)
   const walked=gmRecordManualMove({...board,trackTurns:false},actor,{x:2,y:1},saved.heroes)
   expect(gmBlink(board,walked,saved.heroes,end)).toBe(walked)
-  for(const condition of ['blinded','restrained'] as const)
-    expect(gmBlink(board,actor,saved.heroes.map(item=>({...item,conditions:[condition]})),end)).toBe(actor)
+  expect(gmBlink(board,actor,saved.heroes.map(item=>({...item,conditions:['blinded']})),end)).toMatchObject(end)
+  expect(gmBlink(board,actor,saved.heroes.map(item=>({...item,conditions:['restrained']})),end)).toBe(actor)
   board.tokens=[actor,{...other,kind:'object',terrain:'wall',symbol:'wall',enemyId:undefined}]
   expect(gmBlink(board,actor,saved.heroes,end)).toBe(actor)
 })

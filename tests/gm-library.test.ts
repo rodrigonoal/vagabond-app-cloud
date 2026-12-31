@@ -132,7 +132,7 @@ describe('Cobertura da biblioteca da edição Alpha 4', () => {
     expect(new Set(gmReferenceProfiles.map(({ id }) => id)).size).toBe(306)
     expect(gmReferenceProfiles.filter((profile) => profile.page >= 112)).toHaveLength(306)
     expect(gmReferenceProfiles.every((profile) => profile.translation.length && profile.actions.length)).toBe(true)
-    expect(gmReferenceProfiles.find(({ id }) => id === 'grim-reaper')).toMatchObject({ page: 161, hp: null, stats: { HP: 'Half the summoner’s HP' } })
+    expect(gmReferenceProfiles.find(({ id }) => id === 'grim-reaper')).toMatchObject({ page: 178, hp: null, stats: { HP: 'Half the summoner’s HP' } })
     for (const [id, page] of [['weasel-giant', 132], ['demon-ray', 159], ['floating-eye', 160]] as const) {
       expect(gmReferenceProfileById.get(id)?.page).toBe(page)
     }

@@ -29,7 +29,7 @@ import { isAreaDelivery } from './spell-area'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { leagueWarded } from './spell-ward'
 import type { LeagueWard } from './spell-ward'
-import { combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellProfile, supportsLeagueSpellMode } from './hero-spell'
+import { isLeagueMissile, combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellProfile, supportsLeagueSpellMode } from './hero-spell'
 import type { CastRequest } from './hero-spell'
 import { isLeagueWaterOperation } from './spell-water'
 import { leagueDoorProfile } from './doors'
@@ -111,6 +111,8 @@ function comboState(value: unknown) {
   if (!record(value) || !strikeKey(value.first) || !strikeKey(value.second) || value.first === value.second
     || !optional(value.firstHit, (hit) => hit === true) || !record(value.followUp)) return false
   const { followUp } = value
+  if (followUp.restrain !== undefined) return followUp.restrain === true && followUp.key === undefined
+    && followUp.triggered === undefined && followUp.dice === undefined
   if (followUp.key === undefined) return followUp.triggered === undefined && dicePool(followUp.dice)
   return strikeKey(followUp.key) && followUp.key !== value.first && followUp.key !== value.second && followUp.dice === undefined
     && optional(followUp.triggered, (triggered) => triggered === true && value.firstHit === true)
@@ -288,7 +290,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           && (entry.spell === 'freeze' || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
             && integer(entry.paidThrough, Math.max(1, encounter.time.round - Number(entry.spell === 'freeze' ? freezeDecision : wardDecision)), encounter.time.round)
             && entry.targets.every((target) => heroes.some(({ id, fallen }) => id === target && !fallen))
-            : entry.source === undefined && entry.paidThrough === undefined)
+            : entry.source === undefined && (entry.paidThrough === undefined || entry.spell !== 'life'
+              && integer(entry.paidThrough, entry.targets.length === 1 ? 1 : Math.max(1, encounter.time.round - Number(wardDecision)), encounter.time.round)))
+          && optional(entry.aura, value => value === true)
           && (entry.spell === 'freeze' ? Array.isArray(entry.ice) && Array.isArray(entry.enemies)
             && new Set(entry.ice).size === entry.ice.length && new Set(entry.enemies).size === entry.enemies.length
             && (entry.ice.length ? entry.targets.length === 0 && entry.enemies.length === 0 : entry.targets.length > 0 || entry.enemies.length > 0)
@@ -333,6 +337,13 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (holds !== undefined && (!Array.isArray(holds) || holds.length > ids.length || new Set(holds.map((hold) => record(hold) && hold.hero)).size !== holds.length
     || !holds.every((hold) => record(hold) && heroId(hold.hero) && holdKind(hold.kind)
       && integer(hold.round, 1, encounter.time.round) && integer(hold.expires, Math.max(hold.round, encounter.time.round), hold.round + 1)))) return
+  if (value.heldDefense !== undefined && (!record(value.heldDefense) ||
+    !Object.entries(value.heldDefense).every(([key, weapons]) => {
+      const member = heroes.find(({ id }) => String(id) === key)
+      if (!member || !Array.isArray(weapons) || !weapons.length || new Set(weapons).size !== weapons.length) return false
+      const equipped = leagueEquippedWeapons(member, true)
+      return weapons.every(weapon => equipped.includes(weapon))
+    }))) return
   const secondWeapons = value.secondWeapons
   if (secondWeapons !== undefined) {
     if (!record(secondWeapons) || !Object.entries(secondWeapons).every(([key, weapon]) => {
@@ -516,6 +527,21 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined,
             heroes, undefined, [], petrified)?.available) return
       } else if (attack.petrified !== undefined) return
+      const missile = pending.kind === 'cast' && isLeagueMissile(request.spell, request.mode)
+      if (missile) {
+        const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
+          attack.reaction === true ? true : undefined, attack.allies as PartyHero[] | undefined)
+        if (profile?.kind !== 'damage' || !profile.available || !profile.bolts || attack.check || attack.benefit
+          || attack.outcome !== (profile.antimagic ? 'fail' : 'pass')) return
+        const hits = !profile.antimagic && profile.targets.some(({ weak, immune }) => weak || !immune)
+        if (hits !== !!attack.damage) return
+        if (hits) {
+          if (!record(attack.damage) || !Array.isArray(attack.damage.groups)) return
+          const [group] = attack.damage.groups
+          if (!record(group) || !Array.isArray(group.dice) || group.dice.length !== profile.damage?.count
+            || group.sides !== profile.damage?.sides) return
+        }
+      } else if (request.bolts !== undefined) return
       const fireWithoutCheck = pending.kind === 'cast' && !attack.check && attack.outcome && leagueCastDamagesIce(request.spell, request.mode)
       if (fireWithoutCheck) {
         const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
@@ -526,7 +552,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(attack.outcome, outcome) || !optional(attack.benefit, (choice) => choice === 'luck' || choice === 'damage'
           || choice === 'effect' && pending.kind === 'cast' && (request.mode === 'both' || request.mode === 'effect'))
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
-          : attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
+          : !missile && attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
         || (attackIce || attackDoor || attackWeb) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return
       if (pending.kind === 'cast' && attack.check && leagueHeroInAntimagic(encounter, Number(attacker))
         && (attack.benefit !== undefined || attack.damage !== undefined || attack.outcome && attack.outcome !== 'fail')) return

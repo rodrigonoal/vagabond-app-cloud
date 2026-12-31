@@ -1,6 +1,6 @@
 # Vagabond Codex
 
-Ficha digital, referência independente e Mesa do Mestre para **Vagabond**, de Taron Pounds. A fonte mecânica do produto é o *Vagabond Core Rulebook v3 Alpha 5*, com o material suplementar identificado nos catálogos e as decisões de mesa documentadas. A aplicação abre em português e tema claro. **PT / EN** troca o idioma da ficha, das referências e das exportações.
+Ficha digital, referência independente e Mesa do Mestre para **Vagabond**, de Taron Pounds. A fonte mecânica do produto é o *Vagabond Core Rulebook v3 Alpha 6*, com o material suplementar identificado nos catálogos e as decisões de mesa documentadas. A aplicação abre em português e tema claro. **PT / EN** troca o idioma da ficha, das referências e das exportações.
 
 ## Por onde começar
 
@@ -14,6 +14,8 @@ Ficha digital, referência independente e Mesa do Mestre para **Vagabond**, de T
 [Escopo e decisões atuais](docs/stabilization/README.md) · [Autenticação, dados e implantação](docs/migration/architecture.md) · [Limpeza e verificação](docs/deep-cleanup.md) · [Desenvolvimento](CONTRIBUTING.md) · [Arte e recursos](docs/ASSETS.md) · [Publicação](docs/RELEASING.md)
 
 ## Desenvolvimento
+
+[Mudanças do Alpha 5 para o Alpha 6 e compatibilidade de fichas](docs/alpha6-review.md)
 
 Use Node.js 24 e npm. O servidor de desenvolvimento executa a interface e a API na mesma origem. Os fluxos locais funcionam sem uma conta.
 

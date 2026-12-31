@@ -25,7 +25,7 @@ const heroChoices = {
 }
 const hero = {
   id: heroId, name: heroChoices.name, level: 4, ancestry: heroChoices.ancestry, heroClass: heroChoices.heroClass,
-  estado: heroChoices, rulesetVersion: 'Vagabond Core Rulebook v3 Alpha 5', schemaVersion: 1,
+  estado: heroChoices, rulesetVersion: 'Vagabond Core Rulebook v3 Alpha 6', schemaVersion: 1,
   revision: 1, createdAt: date, updatedAt: date, deletedAt: null,
 }
 const routeGroups = {

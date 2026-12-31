@@ -30,6 +30,33 @@ function serializedLegacy(state: Decisions, english: boolean) {
 }
 
 describe('cópias JSON de personagens', () => {
+  it('imports Alpha 5 sheets and reopens only retired perk choices', () => {
+    const prior = JSON.parse(serializeSheet(wizard, false))
+    prior.rulesetVersion = 'Vagabond Core Rulebook v3 Alpha 5'
+    expect(readCharacterBackup(JSON.stringify(prior))).toMatchObject({ backup: { state: prior.estado } })
+    prior.estado.perks.initial = { id: 'patience' }
+    const result = readCharacterBackup(JSON.stringify(prior))
+    expect(result).toMatchObject({ backup: { state: { tracking: prior.estado.tracking, name: wizard.name } } })
+    if ('backup' in result) expect(result.backup.state.perks.initial).toBeUndefined()
+  })
+
+  it('identifies retired choices by source without converting temporary effects into permanent picks', () => {
+    const prior = JSON.parse(serializeSheet(wizard, false))
+    prior.estado.perks.initial = { id: 'magical-secret', variant: 'exalt' }
+    prior.estado.spells['class-2'] = 'control'
+    prior.estado.progress.advances[1].choices.perk = { id: 'patience' }
+    prior.estado.tracking.temporarySpells.push('exalt')
+    const result = readCharacterBackup(JSON.stringify(prior))
+    if ('error' in result) throw new Error(result.error)
+    expect(result.backup.retiredChoices).toEqual([
+      { level: 1, slot: 'class-2', kind: 'spell', id: 'control' },
+      { level: 1, slot: 'initial', kind: 'variant', id: 'exalt' },
+      { level: 3, slot: 'perk', kind: 'perk', id: 'patience' },
+    ])
+    expect(result.backup.state.perks.initial).toEqual({ id: 'magical-secret' })
+    expect(result.backup.state.tracking?.temporarySpells).toEqual(wizard.tracking?.temporarySpells)
+  })
+
   it.each([false, true])('restaura as escolhas, a progressão e o estado de jogo sem perda (EN=%s)', (english) => {
     const raw = serializeSheet(wizard, english)
     const result = readCharacterBackup(raw)

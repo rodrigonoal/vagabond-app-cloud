@@ -11,12 +11,14 @@ import { concentrationEntry } from './concentration'
 
 export const schemaVersion = 2
 export const rulesetVersion = rulebookVersion.rulesetVersion
+export const alpha5RulesetVersion = 'Vagabond Core Rulebook v3 Alpha 5'
 export const legacyRulesetVersion = 'Vagabond Core Rulebook v3 Alpha 4'
 export const maxBackupBytes = 1024 * 1024
 export class BackupSizeError extends Error {}
 
 export type BackupFailure = 'size' | 'json' | 'format' | 'version' | 'data' | 'choices'
-export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean; retiredHomebrew?: true }
+export type RetiredChoice = { id: string; slot: string; kind: 'spell' | 'perk' | 'variant' | 'fightingStyle'; level: number }
+export type ImportedCharacter = { state: Decisions; character: Character; legacy: boolean; retiredHomebrew?: true; retiredChoices?: RetiredChoice[] }
 type BackupResult = { backup: ImportedCharacter } | { error: BackupFailure }
 const optionalFields = ['heldFocus', 'focusHand', 'heldInstrument', 'instrumentHand', 'heldLights', 'ritualDagger', 'tracking', 'progress', 'classTrainings', 'jesterPath', 'ancestryCastSkill']
 
@@ -113,12 +115,35 @@ function hasUsableCatalogIds(state: Decisions, character: Character) {
     && character.ancestry && character.heroClass
 }
 
+// Compare the two copies before discarding the old IDs. Temporary effects and
+// study history never grant a new permanent choice.
+function retiredChoices(before: Decisions, after: Decisions) {
+  const removed: RetiredChoice[] = []
+  function compare(slot: string, level: number, old: Decisions['perks'][string] | undefined,
+    current: Decisions['perks'][string] | undefined, kind: 'perk' | 'fightingStyle' = 'perk') {
+    if (old && !current) removed.push({ slot, level, kind, id: old.id })
+    else if (old?.variant && !current?.variant) removed.push({ slot, level, kind: 'variant', id: old.variant })
+  }
+  for (const [slot, id] of Object.entries(before.spells)) {
+    if (!after.spells[slot]) removed.push({ slot, level: 1, kind: 'spell', id })
+  }
+  for (const [slot, value] of Object.entries(before.perks)) compare(slot, 1, value, after.perks[slot])
+  before.progress?.advances?.forEach(({ choices }, index) => {
+    const current = after.progress?.advances?.[index].choices
+    const level = index + 2
+    if (choices.spell && !current?.spell) removed.push({ slot: 'spell', level, kind: 'spell', id: choices.spell })
+    compare('perk', level, choices.perk, current?.perk)
+    compare('fightingStyle', level, choices.fightingStyle, current?.fightingStyle, 'fightingStyle')
+  })
+  return removed
+}
+
 export function readCharacterBackup(text: string): BackupResult {
   if (text.length > maxBackupBytes || new TextEncoder().encode(text).byteLength > maxBackupBytes) return { error: 'size' }
   let raw: unknown
   try { raw = JSON.parse(text.replace(/^\uFEFF/, '')) } catch { return { error: 'json' } }
   if (!backupObject(raw) || typeof raw.rulesetVersion !== 'string') return { error: 'format' }
-  if ((raw.rulesetVersion !== rulesetVersion && raw.rulesetVersion !== legacyRulesetVersion) || (raw.schemaVersion !== 1 && raw.schemaVersion !== schemaVersion)) {
+  if ((raw.rulesetVersion !== rulesetVersion && raw.rulesetVersion !== alpha5RulesetVersion && raw.rulesetVersion !== legacyRulesetVersion) || (raw.schemaVersion !== 1 && raw.schemaVersion !== schemaVersion)) {
     return { error: 'version' }
   }
   if (!isBoundedJson(raw)) return { error: 'data' }
@@ -131,10 +156,10 @@ export function readCharacterBackup(text: string): BackupResult {
     const state = removeRetiredHomebrew(migrated)
     const retiredHomebrew = state !== migrated
     const character = deriveCharacter(state)
-    if (!hasUsableCatalogIds(state, character) || (!oldRules && !retiredHomebrew && !canBackUpCharacter(character, state))) return { error: 'choices' }
+    if (!hasUsableCatalogIds(state, character) || (raw.rulesetVersion === rulesetVersion && !retiredHomebrew && !canBackUpCharacter(character, state))) return { error: 'choices' }
     if (legacy && (!backupObject(raw.identidade) || raw.identidade.nivel !== character.level
       || !matchesLegacyInventory(raw.inventario, deriveCharacter(state, undefined, true)))) return { error: 'choices' }
-    return { backup: { state, character, legacy, ...(retiredHomebrew && { retiredHomebrew: true }) } }
+    return { backup: { state, character, legacy, ...(retiredHomebrew && { retiredHomebrew: true, retiredChoices: retiredChoices(migrated, state) }) } }
   } catch {
     return { error: 'data' }
   }

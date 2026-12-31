@@ -8,7 +8,7 @@ const row = (id: string, ptName: string, enName: string, pt: string, en: string)
 })
 
 export const relicTables: Readonly<Record<string, RelicTable>> = {
-  // Alpha 5 p. 104. The arcana in parentheses are alternative physical cards.
+  // Alpha 6 p. 104. The arcana in parentheses are alternative physical cards.
   'deck-of-many-things': {
     title: ['Cartas do baralho', 'Cards in the deck'],
     columns: [['Carta e arcano', 'Card and arcana'], ['Efeito', 'Effect']],
@@ -78,7 +78,7 @@ export const relicTables: Readonly<Record<string, RelicTable>> = {
         'Your soul leaves your body and is trapped in a prison chosen by the GM. A quest may recover it. The deck vanishes and no more cards can be drawn.'),
     ],
   },
-  // Alpha 5 p. 105.
+  // Alpha 6 p. 105.
   'orb-of-many-energies': {
     title: ['Cores do orbe', 'Orb colors'],
     columns: [['Resultado do d8', 'Result on d8'], ['Feitiço', 'Spell']],
@@ -95,7 +95,7 @@ export const relicTables: Readonly<Record<string, RelicTable>> = {
         'Roll twice more, rerolling 8s. The orb takes both colors. Casting either Spell lets you Cast the other as part of the same Action.'),
     ],
   },
-  // Alpha 5 p. 106. The final row preserves the source's incremental value.
+  // Alpha 6 p. 106. The final row preserves the source's incremental value.
   'spell-scroll': {
     title: ['Valor de um pergaminho de feitiço', 'Spell scroll value'],
     columns: [['Mana da Conjuração', 'Cast Mana'], ['Valor', 'Value']],

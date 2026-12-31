@@ -1,3 +1,4 @@
+import { extraTargetFocus } from './spell-calculator'
 import {validCivilian,type Civilian} from './gm-civilian'
 import { winterProtection } from './gm-winter'
 import { validAtmosphere, type Atmosphere } from './gm-atmosphere'
@@ -121,7 +122,7 @@ export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'water' | 
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
-  immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number; blinkCaster?: number;
+  immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number; blinkCaster?: number; fadeCaster?: number; charmCaster?: number; continualCharm?: true;
   sourceFeature?: 'step-up' | 'resolve' | 'valor' | 'inspiration'; featureOwner?: number
   restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
@@ -176,7 +177,7 @@ export type GmToken = {
   markedEnemy?: number
   lastActivation?: {id:string;round:number;targets:number[]}
   spellFocus?: {spell:string; mode:'damage'|'effect'|'both'; glyph?:number; holder?:number; weapon?:string
-    aura?:{deliverySteps:number; damageSteps:number; effectSteps:number; paidRound?:number; wardTargets?:number[]}}[]
+    aura?:{deliverySteps:number; damageSteps:number; effectSteps:number; paidRound?:number; wardTargets?:number[]; contested?:boolean}}[]
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -440,6 +441,9 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
     && optional(schedule.countdownOnly, (flag) => flag === true && schedule.poison === true)
     && optional(schedule.paralysis, (flag) => bool(flag) && schedule.countdownOnly === true)) &&
   optional(value.sourceFeature, feature => typeof feature === 'string' && ['step-up','resolve','valor','inspiration'].includes(feature) && id(value.featureOwner) && value.timing === 'round') &&
+  optional(value.fadeCaster, source => id(source) && value.condition === 'invisible') &&
+  optional(value.continualCharm, flag => flag === true && value.charmCaster !== undefined && value.timing === 'manual') &&
+  optional(value.charmCaster, source => id(source) && value.condition === 'charmed') &&
   optional(value.blinkCaster,id) && optional(value.featureOwner,id) && optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
   optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
   optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
@@ -497,7 +501,7 @@ const combat = (value: unknown) => record(value) &&
   Array.isArray(value.modes) && value.modes.length <= gmMovementModes.length && value.modes.every((mode) => contains(gmMovementModes, mode)) &&
   nullable(value.luck) && integer(value.fatigue, 0, 5) && Array.isArray(value.modifiers) && value.modifiers.length <= 100 &&
   value.modifiers.every((item) => record(item) && text(item.kind) && integer(item.amount, -gmLimits.number) && text(item.note, gmLimits.description)) &&
-  optional(value.size, (size) => integer(size, 0, 5)) && optional(value.rushBlockedByLoad, bool) &&
+  optional(value.size, (size) => integer(size, 0, 5)) && optional(value.baseSpeed, (speed) => integer(speed, 0, gmLimits.number)) && optional(value.rushBlockedByLoad, bool) &&
   optional(value.immunities, conditions) && optional(value.ignoresReflexHinder, bool) && optional(value.reflexCrit, (item) => integer(item, 1, 20)) &&
   optional(value.damageImmunities, (items) => Array.isArray(items) && items.length <= gmDruidDamageTypes.length
     && items.every((item) => contains(gmDruidDamageTypes, item))) &&
@@ -611,7 +615,8 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.spellFocus, list=>Array.isArray(list) && list.length<=gmLimits.counters && list.every(item=>record(item) &&
     text(item.spell) && (item.mode==='damage' || item.mode==='effect' || item.mode==='both') && optional(item.glyph,id) &&
     optional(item.aura, aura=>record(aura) && item.glyph===undefined && item.holder===undefined && optional(aura.paidRound,integer) &&
-      optional(aura.wardTargets, targets=>item.spell==='ward' && Array.isArray(targets) && targets.length<=gmLimits.tokens && targets.every(id)) &&
+      optional(aura.contested, bool) &&
+      optional(aura.wardTargets, targets=>typeof item.spell === 'string' && extraTargetFocus(item.spell) && Array.isArray(targets) && targets.length<=gmLimits.tokens && targets.every(id)) &&
       [aura.deliverySteps,aura.damageSteps,aura.effectSteps].every(step=>integer(step) && step>=0 && step<=99)) &&
     (item.holder===undefined && item.weapon===undefined || item.glyph===undefined && id(item.holder) && text(item.weapon)))) &&
   optional(value.lastActivation, item => record(item) && text(item.id) && integer(item.round) &&

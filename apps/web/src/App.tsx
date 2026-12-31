@@ -30,7 +30,7 @@ import type { LevelChoices, SessionProgress } from '@vagabond/domain/progress'
 import { ancestryTrainingSkills, perkById, spellById } from '@vagabond/domain/abilities'
 import { arrays, statIds, stats } from '@vagabond/domain/choices'
 import { statusRules } from '@vagabond/rulebook/status'
-import { currentResources, fatiguePreventsRush, modifierTotal, planSheetRecovery, reconcileSheetConditions, sheetConditionEffects, spendStudiedDie, tapResourcePatch, trackConcentration } from '@vagabond/domain/sheet-tracking'
+import { currentResources, endSelfFade, fatiguePreventsRush, modifierTotal, planSheetRecovery, reconcileSheetConditions, sheetConditionEffects, spendStudiedDie, tapResourcePatch, trackConcentration } from '@vagabond/domain/sheet-tracking'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { hasActiveHarpyFlight } from '@vagabond/domain/concentration'
@@ -1336,7 +1336,7 @@ export default function App() {
               concentration={state.tracking?.concentration} hex={state.tracking?.hex}
               tracking={state.tracking}
               hasSustainedRaise={state.tracking?.creatures?.raised?.some((group) => group.sustained)}
-              onRecordCast={calculatorActive ? ({ cost, focus, hex, raised, beasts, localTarget, polymorph, supplemental, snarerootGlyph, triggeredGlyph, itemCharges, usedStored }) => {
+              onRecordCast={calculatorActive ? ({ cast, cost, focusMana = 0, focus, hex, raised, beasts, localTarget, polymorph, supplemental, snarerootGlyph, triggeredGlyph, itemCharges, usedStored }) => {
                 let previous = state.tracking
                 let equipmentPatch: Partial<Decisions> = {}
                 if (usedStored) {
@@ -1359,6 +1359,8 @@ export default function App() {
                   const record = previous?.equipmentState?.find(({ item, copy }) => item === itemCharges.item && copy === itemCharges.copy)
                   previous = updateEquipmentState(previous, itemCharges, { resources: { ...record?.resources, charges: fresh.charges - itemCharges.cost } })
                 }
+                const revealed = cast && previous?.localSpellEffects?.fade?.target === 'self'
+                if (revealed) previous = endSelfFade(previous)
                 const prior = triggeredGlyph?.snareroot ? { ...previous, snarerootGlyph: undefined }
                   : triggeredGlyph ? trackConcentration(previous, (previous?.concentration ?? []).filter((id) => id !== triggeredGlyph.spellId)) : previous
                 const tracking = focus ? trackConcentration(prior, focus.active, {
@@ -1366,7 +1368,7 @@ export default function App() {
                 }) : polymorph && prior?.concentration?.includes('polymorph')
                   ? trackConcentration(prior, prior.concentration.filter((id) => id !== 'polymorph')) : prior
                 const paidStudy = supplemental && spendStudiedDie(tracking)
-                if (usedStored || itemCharges || cost || focus || hex || raised || beasts || localTarget || polymorph || paidStudy || snarerootGlyph || triggeredGlyph) props.change({ ...equipmentPatch, tracking: { ...tracking,
+                if (revealed || usedStored || itemCharges || cost || focus || hex || raised || beasts || localTarget || polymorph || paidStudy || snarerootGlyph || triggeredGlyph) props.change({ ...equipmentPatch, tracking: { ...tracking,
                   ...(snarerootGlyph && { snarerootGlyph }),
                   ...(paidStudy && { counters: paidStudy.counters, lastSupplementalCast: supplemental }),
                   ...(polymorph && { wildShape: polymorph.form, polymorphEffect: {
@@ -1380,7 +1382,7 @@ export default function App() {
                   ...(hex && { hex }),
                   ...(raised && { creatures: recordRaisedGroup(tracking?.creatures, raised) }),
                   ...(beasts && { creatures: recordRaisedGroup(tracking?.creatures, beasts, 'beasts') }),
-                  ...(cost?.mana && current.mana != null && { mana: current.mana - cost.mana }),
+                  ...((cost?.mana || focusMana) && current.mana != null && { mana: current.mana - (cost?.mana ?? 0) - focusMana }),
                   ...(cost?.hp && current.hp != null && tapResourcePatch(current.hp, state.tracking, cost.hp)),
                 } })
                 setCalculatorOpen(false)

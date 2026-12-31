@@ -363,7 +363,7 @@ export function GmOffense({
               >
                 <option value="damage">{t('Dano', 'Damage')}</option>
                 <option value="both">{t('Ambos', 'Both')}</option>
-                <option value="effect">{t('Efeito', 'Effect')}</option>
+                {spell !== 'missile' && <option value="effect">{t('Efeito', 'Effect')}</option>}
               </select>
             </label>
           )}
@@ -386,7 +386,7 @@ export function GmOffense({
             <input type="checkbox" checked={!!s.explosive} onChange={e=>set({explosive:e.target.checked})}/>
             {t('Zumbi explosivo','Explosive Zombie')}
           </label>}
-          {spell==='ward' && <small>{t('+1 Armadura · Concentração 1 Mana por alvo','+1 Armor · Focus 1 Mana per target')}</small>}
+          {spell==='ward' && <small>{t('+1 Armadura · Concentração 1 Mana por alvo adicional','+1 Armor · Focus 1 Mana per additional target')}</small>}
           {!s.resourcesOnly && spell === 'aqua' && <label>{t('Água','Water')}
             <select value={s.water ?? 'fill'} onChange={e=>set({water:e.target.value as Strike['water'],objectId:undefined,targets:[],aim:undefined})}>
               <option value="fill">{t('Encher','Fill')}</option>
@@ -440,7 +440,7 @@ export function GmOffense({
               />
             </>
           )}
-          {deliveryIncrement[s.delivery] && (s.delivery !== 'remote' || missile) && (
+          {deliveryIncrement[s.delivery] && s.delivery !== 'remote' && (
             <Amount
               label={t('+ Entrega', '+ Delivery')}
               hint={0}

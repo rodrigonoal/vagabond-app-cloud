@@ -1,3 +1,4 @@
+import { protectionUpkeepCost } from './spell-focus'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
 import { takeLeagueInk } from './combat-ink'
@@ -215,16 +216,18 @@ function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }
   if (!ward || !caster) return null
   const recipients = heroes.filter(({ id }) => ward.targets.includes(id)).map(({ name }) => name).join(', ')
   const mana = caster.mana ?? 0
-  const cost = ward.targets.length
-  return <section className="league-combat-controls" aria-label={t('Manutenção de Escudo Arcano', 'Ward upkeep')}>
-    <h3>{t('Manter Escudo Arcano', 'Maintain Ward')}</h3>
+  const cost = protectionUpkeepCost(ward, battle.heroes.find(({ id }) => id === ward.caster)!)
+  const title = ward.spell === 'ward' ? t('Escudo Arcano', 'Ward') : ward.spell === 'fade' ? t('Invisibilidade', 'Fade')
+    : ward.spell === 'hymn' ? t('Hino', 'Hymn') : t('Cura', 'Cure')
+  return <section className="league-combat-controls" aria-label={t('Manutenção de ' + title, title + ' upkeep')}>
+    <h3>{t('Manter ' + title, 'Maintain ' + title)}</h3>
     <p>{caster.name} · {recipients}</p>
     <p>{t(`${mana} Mana disponível · ${cost} Mana para manter`, `${mana} Mana available · ${cost} Mana to maintain`)}</p>
     <div className="league-party-actions">
       <Button variant="contained" disabled={mana < cost} onClick={() => submit({ kind: 'ward-upkeep', caster: ward.caster, maintain: true })}>
         {t(`Manter · ${cost} Mana`, `Maintain · ${cost} Mana`)}</Button>
       <Button onClick={() => submit({ kind: 'ward-upkeep', caster: ward.caster, maintain: false })}>
-        {t('Encerrar Escudo Arcano', 'End Ward')}</Button>
+        {t('Encerrar ' + title, 'End ' + title)}</Button>
     </div>
   </section>
 }
@@ -359,14 +362,15 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   const enemy = exchange.encounter.enemies.find(({ id }) => id === exchange.enemyId)
   const action = gmCreatureActions(enemy).find(({ id }) => id === draft.action)
   const defender = battle.heroes.find(({ id }) => id === draft.target?.id)
-  const guards = leagueGuardOptions(exchange, key, defender)
+  const heldWeapons = defender && battle.heldDefense?.[defender.id]
+  const guards = leagueGuardOptions(exchange, key, defender, heldWeapons)
   const target = exchange.heroes.find(({ id }) => id === draft.target?.id)
   const recipient=target&&linkedToken(exchange.encounter,{type:'hero',id:target.id})
   const threats=recipient&&gmIsAttack(action)?gmFlankers(exchange.encounter,recipient,exchange.heroes):[]
   const luck = target?.combat?.luck ?? 0
   const result = exchange.roll?.groups[0]
   const guard = guards.find(({ weapon }) => weapon === (exchange.guardWeapon ?? (pickedGuard?.key === key ? pickedGuard.weapon : undefined)))
-  const check = guard?.check ?? leagueEnemySave(exchange, key, defender)
+  const check = guard?.check ?? leagueEnemySave(exchange, key, defender, heldWeapons)
   const choices = leagueEnemySaveChoices(exchange, key)
   const saveName = (save: GmSave) => save === 'fortitude' ? t('Fortitude', 'Endure') : save === 'will' ? t('Vontade', 'Will') : t('Reflexo', 'Reflex')
   const crit = !!check && (result?.dice[0][0] ?? 0) >= check.criticalAt
@@ -375,6 +379,10 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   return <section className="league-combat-controls" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
     <h3>{enemy?.name} · {action?.names[english ? 1 : 0]}</h3>
     <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}{rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    {defender && exchange.reaction === undefined && battle.holds?.some(hold => hold.hero === defender.id)
+      && advanceLeagueBattle(battle, { kind: 'hold-defense', hero: defender.id }) &&
+      <Button onClick={() => submit({ kind: 'hold-defense', hero: defender.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
+    {!!heldWeapons?.length && <p className="quiet">{t('Defesa até rolar o dado de dano da arma.', 'Defense until you roll the weapon’s damage die.')}</p>}
     <FlankNote names={threats.map(p=>exchange.encounter.enemies.find(e=>e.id===p.enemyId)?.name||p.name||'#'+p.id)} protected={!gmFlankVulnerable(target)}/>
     {leaguePendingEnemyArea(exchange) && <p className="quiet">{t('Área destacada no mapa.', 'Affected area highlighted on the map.')}</p>}
     {leagueAutomaticStrike(exchange, key) && <p>{t('Acerto automático após os golpes anteriores.', 'Automatic hit after the earlier strikes.')}</p>}
@@ -943,6 +951,8 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
             {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery key={`recovery-${partyHero.id}`} hero={partyHero}
               enabled={actionWindow || !!carriedAction || !battle.encounter.acted?.heroIds.includes(hero.id)}
               drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
+            {(held || reserved) && !second && partyHero && partyHero.choices.weapons.length > 0 &&
+              <Button onClick={() => submit({ kind: 'hold-defense', hero: hero.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
             {reaction !== undefined ? <Button onClick={() => submit({ kind: 'decline-reaction', hero: reaction })}>
               {second ? t('Dispensar segundo ataque', 'Skip second attack') : held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button> : <>
               <Button disabled={!canRush} aria-describedby={canRush ? undefined : actionStatus ?? moveStatus}

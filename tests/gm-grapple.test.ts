@@ -7,7 +7,7 @@ import { gmApplyResolution, newGmResolution } from '@vagabond/domain/gm-resoluti
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { board, bullyTable, grip } from './fixtures/gm-bully'
 
-describe('Ordinary grappling · Alpha 5 p. 13', () => {
+describe('Ordinary grappling · Alpha 6 p. 13', () => {
   it('distinguishes distant holds from adjacent contact, wielding and pulls', () => {
     const table = bullyTable(), actor = table.heroes[0].combat!
     actor.perks = []

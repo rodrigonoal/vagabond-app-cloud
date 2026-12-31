@@ -104,7 +104,7 @@ function EquipmentRitual({ state, sheet, change, close, title, kind }: RitualPro
     }}>{dagger ? t('Criar Adaga Ritual', 'Create Athame') : t('Confirmar ritual', 'Confirm Ritual')}</Button>}
   </>}>
     {dagger ? <p className="quiet">{t('10 min · Relíquia · Foco · Lealdade', '10 min · Relic · Trinket · Loyalty')}</p>
-      : <p>{t('Após 10 minutos, você pode usar Ofício para atacar com a arma escolhida. No seu turno, pode revesti-la sem gastar Ação nem consumir o óleo.', 'After 10 minutes, you can use Craft to attack with the chosen weapon. On your turn, you can coat it without spending an Action or consuming the oil.')}</p>}
+      : <p>{t('Após o ritual, no seu turno, pode revesti-la sem gastar Ação nem consumir o óleo.', 'After the Ritual, on your turn, you can coat it without spending an Action or consuming the oil.')}</p>}
     {missing && <p role="status" className="warning">{dagger ? t('Você precisa de uma adaga na carga.', 'You need a carried dagger.')
       : t('Você precisa de uma arma e um óleo na carga.', 'You need a carried weapon and oil.')}</p>}
     {currentOil && <p role="status">
@@ -153,7 +153,7 @@ function ArcaneScrapping({ state, sheet, change, close, title }: RitualProps & {
       close()
     }}>{t('Destruir 1 unidade', 'Destroy 1 item')}</Button>
   }>
-    <p>{t('Em 10 minutos, desmonte um item que não seja relíquia, ocupe até dois espaços e valha pelo menos 5 pratas. Você recebe 5 pratas em materiais por espaço.', 'In 10 minutes, scrap a non-Relic item worth at least 5 silver that takes up at most two slots. You recover 5 silver worth of materials per slot.')}</p>
+    <p>{t('Em 10 minutos, desmonte um item que não seja relíquia, ocupe até dois espaços e valha pelo menos 5 pratas. Você recebe 5 pratas em materiais.', 'In 10 minutes, scrap a non-Relic item worth at least 5 silver that takes up at most two slots. You recover 5 silver worth of materials.')}</p>
     <SelectField id={id} label={t('Objeto', 'Item')} value={selected} options={options} disabled={!options.length} onChange={setSelected} />
     {!options.length && <p role="status">{t('Não há objetos elegíveis na carga.', 'There are no eligible carried items.')}</p>}
     {option && <p>{t('Materiais recuperados', 'Materials recovered')} · <strong>{money(option.value, language === 'en')}</strong></p>}

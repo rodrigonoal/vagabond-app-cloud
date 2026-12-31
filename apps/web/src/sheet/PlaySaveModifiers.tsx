@@ -87,12 +87,15 @@ function ownSaveNotes(sheet: Character, tracking: SheetTracking | undefined, lan
     text: `${t('Metade do dano de', 'Half damage from')} ${elementName(sheet.draconicElement, language === 'en')}, ${t('arredondada para baixo', 'rounded down')}.`,
   })
   for (const { id, pt, en } of sheet.weaknesses) notes.set(id, { text: t(pt, en) })
+  if (sheet.gear.equipped.length) notes.set('hold-defense', { label: t('Preparar', 'Hold'),
+    text: t('Abra mão da Ação ou do Movimento preparado para dar Defesa às armas equipadas até rolar o dado de dano de cada uma.',
+      'Give up a held Action or Move to give equipped weapons Defense until you roll each weapon’s damage die.') })
   if (sheet.gear.attacks.some(({ properties }) => properties.some(({ id, active }) => id === 'defense' && active))) {
     notes.set('defense', { label: t('Defesa', 'Defense'),
       text: t('Pode fazer um Teste de ataque no lugar de Reflexo. Em êxito, reduza o dano pelo maior dado das armas equipadas com Defesa.',
         'You can make an attack Check instead of a Reflex Save. On a pass, reduce damage by the highest die roll among equipped Defense weapons.')
-        + (sheet.gear.defenseBonus ? t(` Mestre do Escudo: +${sheet.gear.defenseBonus} à redução.`,
-          `Shieldmaster: +${sheet.gear.defenseBonus} to the reduction.`) : '') })
+        + (sheet.gear.hasShieldmaster ? t(' Com Mestre do Escudo, some os bônus do teste à redução.',
+          ' With Shieldmaster, add your Check bonuses to the reduction.') : '') })
   }
   for (const { entry, text } of situationalSaveReminders(sheet)) {
     notes.set(entry.id, { label: displayName(language, entry), text: t(...text) })

@@ -11,7 +11,7 @@ import type { SpellMode } from '@vagabond/domain/spell-calculator'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueBattleWards } from './combat-round'
 import { leagueCastDamagesIce, leagueSpellCritical, leagueSpellHasCriticalEffect, leagueSpellProfile, leagueSpellResolutionProfile,
-  rollLeagueSpellCheck, supportsLeagueSpellModes } from './hero-spell'
+  isLeagueMissile, rollLeagueSpellCheck, supportsLeagueSpellModes } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell, leagueRestorationCandidates } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueCombatTerrain } from './enemy-antimagic'
@@ -37,6 +37,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
   const [chosen, setChosen] = useState<number[]>()
   const [chosenIce, setChosenIce] = useState<number[]>([])
   const [source, setSource] = useState(0)
+  const [allocations, setAllocations] = useState<Record<number, number>>({})
   const [damageSteps, setDamageSteps] = useState(0)
   const [mode, setMode] = useState<SpellMode>('damage')
   const [tap, setTap] = useState(0)
@@ -76,17 +77,20 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
     : candidates.find(({ id }) => id === selected) ?? candidates[0]
   const checked = chosen?.filter((id) => candidates.some((target) => target.id === id))
   const aim = area ? leagueSpellArea(battle.encounter, hero.id, geometry, fire) : undefined
-  const eligible = !selectAlly && delivery === 'aura' ? candidates.filter(({ id }) => aim?.tokens.some(({ enemyId }) => enemyId === id)) : candidates
+  const missile = isLeagueMissile(spell.entry.id, mode)
+  const selectiveArea = delivery === 'aura' || area && missile
+  const eligible = !selectAlly && selectiveArea ? candidates.filter(({ id }) => aim?.tokens.some(({ enemyId }) => enemyId === id)) : candidates
   const ice = fire ? (delivery === 'aura' ? aim?.tokens ?? [] : leagueCombatTerrain(battle.encounter).tokens)
     .filter(({ spellIce, publication }) => spellIce && publication?.visible !== false) : []
   const touchIce = delivery === 'touch' && ice.find(({ id }) => id === selectedIce)
   const iceTargets = touchIce ? [touchIce.id] : delivery === 'aura' || delivery === 'remote'
     ? chosenIce.filter((id) => ice.some((token) => token.id === id)) : []
-  const targetIds = water && !waterAndDamage || touchIce ? [] : delivery === 'aura' ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
+  const targetIds = water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
-  const request = { ...geometry, water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const bolts = missile ? targetIds.map(id => targetIds.length === 1 ? damageSteps + 1 : Math.min(allocations[id] ?? 1, damageSteps + 1)) : undefined
+  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(iceTargets.length > 0 && { iceTargets }),
-    ...(restorative && !fade && !ward && !enflesh && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
+    ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { pushSizeSteps, pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
     ...(water === 'fill' && temporaryWater && { temporaryWater: true as const }), tap }
   const wards = leagueBattleWards(battle)
@@ -147,13 +151,13 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
           if (value === 'damage' || value === 'effect' || value === 'both') setMode(value)
         }}>
           <option value="damage">{t('Dano', 'Damage')}</option>
-          <option value="effect">{spell.entry.id === 'enflesh' ? t('Remover petrificação', 'End petrification') : t('Efeito', 'Effect')}</option>
+          {spell.entry.id !== 'missile' && <option value="effect">{spell.entry.id === 'enflesh' ? t('Remover petrificação', 'End petrification') : t('Efeito', 'Effect')}</option>}
           {spell.entry.id !== 'enflesh' && <option value="both">{t('Dano e efeito · +1 Mana', 'Damage and effect · +1 Mana')}</option>}
           {freezing && <option value="freeze-water">{t('Congelar água', 'Freeze water')}</option>}
           {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
         </select>
       </label>}
-      {!fade && !ward && !aqua && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {(!restorative || spell.entry.id === 'life') && !aqua && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
@@ -190,16 +194,18 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
     {water === 'freeze' && <p className="quiet">{focus
       ? t('O gelo dura enquanto você mantiver a Concentração.', 'Ice lasts while you maintain Focus.')
       : t('Congela a água livre na área até o fim da rodada.', 'Freezes open water in the area until the end of the Round.')}</p>}
-    {selectMode && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
+    {selectMode && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
       ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
         : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
       : spell.entry.id === 'burn'
       ? t('Deixa o alvo Em Chamas (Cd4). No crítico, pode começar em Cd6.', 'Leaves the Target Burning (Cd4). On a Crit, it can start at Cd6.')
       : t('Atordoa até o fim da rodada. No crítico, pode paralisar.', 'Dazes through the end of the Round. On a Crit, you can paralyze instead.')}</p>}
-    {fade && <p className="quiet">{t('Invisível até o fim da rodada. Com Concentração, dura Cd4 rodadas. Atacar ou conjurar encerra o efeito para aquele alvo.',
-      'Invisible until the round ends. With Focus, lasts Cd4 rounds. Attacking or casting ends it for that target.')}</p>}
-    {ward && <p className="quiet">{t('+1 Armadura. Para manter a proteção além da rodada, pague 1 Mana por alvo ao conjurar com Concentração e a cada turno em que mantiver o efeito.',
-      '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per Target when Casting with Focus and each Turn you maintain it.')}</p>}
+    {fade && <p className="quiet">{t('Invisível até o fim da rodada. Concentração prolonga a duração. Atacar ou conjurar encerra o efeito para aquele alvo.',
+      'Invisible until the round ends. Focus extends the duration. Attacking or casting ends it for that target.')}</p>}
+    {ward && <p className="quiet">{t('+1 Armadura. Para manter a proteção além da rodada, pague 1 Mana por alvo adicional ao conjurar com Concentração e a cada turno em que mantiver o efeito.',
+      '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per additional Target when Casting with Focus and each Turn you maintain it.')}</p>}
+    {focus && canFocus && (fade || spell.entry.id === 'hymn' || spell.entry.id === 'cure') &&
+      <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
     {canFocus && <label className="check-field"><input type="checkbox" checked={focus} onChange={(event) => setFocus(event.target.checked)} />
       {t('Manter Concentração', 'Maintain Focus')}</label>}
     {focus && canFocus && freezing && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
@@ -220,7 +226,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
-    {(!water || waterAndDamage) && ((delivery === 'aura' || delivery === 'remote' && (candidates.length > 1 || ice.length > 0)) ? <fieldset className="league-foragers">
+    {(!water || waterAndDamage) && ((selectiveArea || delivery === 'remote' && (candidates.length > 1 || ice.length > 0)) ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
         onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{name}</label>)}
@@ -233,6 +239,16 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
         {candidates.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select>
     </label> : !area && <p>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</p>)}
+    {bolts && <>
+      <p className="quiet">{t('Sem teste. Cada dado diminui uma categoria e gera um projétil.', 'No Check. Each die steps down once and creates a bolt.')}</p>
+      <p role="status">{t('Projéteis distribuídos', 'Bolts assigned')} · {bolts.reduce((sum, n) => sum + n, 0)} / {damageSteps + 1}</p>
+      {targetIds.length > 1 && <div className="league-combat-fields">{targetIds.map((id, index) =>
+        <label key={id} className="field">{t('Projéteis', 'Bolts')} · {eligible.find(target => target.id === id)?.name}
+          <select value={bolts[index]} onChange={event => setAllocations({ ...allocations, [id]: Number(event.target.value) })}>
+            {Array.from({ length: damageSteps + 1 }, (_, step) => <option key={step} value={step + 1}>{step + 1}</option>)}
+          </select>
+        </label>)}</div>}
+    </>}
     {area && delivery !== 'aura' && profile?.kind === 'damage' && profile.targets.some(({ kind }) => kind === 'hero')
       && <p className="warning">{t('A área também atinge heróis do grupo.', 'The area also hits party Heroes.')}</p>}
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
@@ -297,7 +313,7 @@ function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellProfil
   const difficulty = `${t('Dificuldade', 'Difficulty')} ${profile.source.difficulty}`
   if (profile.kind !== 'restoration' && profile.antimagic) return t('Falha por antimagia', 'Fails in antimagic')
   if (profile.kind === 'water') return profile.water.occupied ? difficulty : t('Sem teste', 'No Check')
-  if (profile.kind === 'damage' && profile.targets.every(({ kind }) => kind === 'ice')) return t('Sem teste', 'No Check')
+  if (profile.kind === 'damage' && (profile.bolts || profile.targets.every(({ kind }) => kind === 'ice'))) return t('Sem teste', 'No Check')
   return profile.kind === 'damage' && (!profile.push || profile.targets.some(({ kind }) => kind === 'enemy'))
     ? difficulty : t('Alvos dispostos', 'Willing targets')
 }

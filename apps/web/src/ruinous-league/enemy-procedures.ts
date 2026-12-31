@@ -7,6 +7,11 @@ import type { GmEnemy } from '@vagabond/domain/gm-table'
 
 export function leagueEnemyActions(enemy?: GmEnemy) {
   const actions = gmCreatureActions(enemy)
+  if (enemy?.profileId === 'dragon-turtle') {
+    // Burning is part of the failed Save, as for other damage-with-condition strikes.
+    return actions.map((action) => action.names[1] === 'Steam Breath'
+      ? { ...action, procedure: action.procedure?.replace(', and Burning (Cd6) if failed', ' and Burning (Cd6)') } : action)
+  }
   if (enemy?.split && enemy.profileId === 'ochre-jelly') {
     return actions.map((action) => action.names[1] === 'Pseudopod' ? { ...action, procedure: '3 (d6)' } : action)
   }
@@ -19,7 +24,7 @@ export function leagueEnemyActions(enemy?: GmEnemy) {
 
 export type ComboFollowThrough = {
   first: string; second: string; firstHit?: true
-  followUp: { key: string; triggered?: true } | { dice: QuickDieConfig[] }
+  followUp: { key: string; triggered?: true } | { dice: QuickDieConfig[] } | { restrain: true }
 }
 
 const simpleDamage = /^\d+\s*\(\d*d\d+!?(?:\s*[+-]\s*\d+)?\)(?:\s+(?:Acid|Blunt|Cold|Fire|Magic|Pierce|Poison|Shock|Slash)(?: damage)?)?[.!]?$/i
@@ -137,12 +142,14 @@ export function leagueComboRule(gambit: GmTacticalAction, actions: readonly GmTa
   const suffix = procedure.slice(separator + 1).trim()
   const automatic = automaticFollowUp.exec(suffix)
   const extra = damageFollowUp.exec(suffix)
-  const label = automatic?.[1] ?? extra?.[1]
+  const restrain = /^If both (Claws) hit, the Target is Restrained[.!]?$/i.exec(suffix)
+  const label = automatic?.[1] ?? extra?.[1] ?? restrain?.[1]
   if (!label) return
   const trigger = actions.find(({ names }) => actionName(names[1]) === actionName(label))
   const hits = drafts.filter(({ action }) => action === trigger?.id)
   if (hits.length !== 2) return
   const [first, second] = hits
+  if (restrain) return { combo: { first: first.key, second: second.key, followUp: { restrain: true } } satisfies ComboFollowThrough }
   if (automatic) {
     const tailName = actionName(automatic[2])
     const tail = actions.find(({ names }) => actionName(names[1]) === tailName)

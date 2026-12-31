@@ -3,6 +3,7 @@ import { spellVisual, type CombatEffect } from '@vagabond/domain/gm-combat-effec
 import { linkedToken, type GmEncounter } from '@vagabond/domain/gm-table'
 import { gmSpellDamageType, heldKey, handMagic } from '@vagabond/domain/weapon-magic'
 import { isAreaDelivery, leagueSpellArea } from './spell-area'
+import { isLeagueMissile } from './hero-spell'
 import type { LeagueSpellCast } from './hero-spell'
 import type { LeagueWeaponAttack } from './hero-attack'
 import type { LeagueBattle } from './combat-round'
@@ -89,6 +90,9 @@ export function recordLeagueInk(
       attacker,
       targets: [target.id],
       damageType,
+      ...(isLeagueMissile(request.spell, request.mode) && {
+        bolts: request.bolts?.[request.targets.indexOf(entry.target)] ?? (request.targets.length === 1 ? request.damageSteps + 1 : 1),
+      }),
       result: entry.immune ? 'immune' : entry.hpLost ? 'damage' : 'contact',
       delivery: isAreaDelivery(delivery) ? 'wave' : delivery,
     })

@@ -16,11 +16,11 @@ const magicWard = ward(1)
 const sticky = rule('Pegajoso', 'Quem tocar a criatura deve passar em Fortitude ou ficar Contido. Tentativas de se soltar dela têm Desvantagem.',
   'Sticky', 'Physical contact requires an Endure Save to avoid being Restrained. Attempts to escape its restraint have Hinder.')
 const amphibious = rule('Anfíbio', 'A criatura respira ar e água.', 'Amphibious', 'The creature can breathe air and water.')
-const packHunter = rule('Caça em grupo', 'Alvos a até 5 pés de um aliado da criatura ficam Vulneráveis aos ataques dela.',
-  'Pack Hunter', 'Targets within 5 feet of its Ally are Vulnerable to its attacks.')
+const packHunter = rule('Caça em grupo', 'Aumente os dados de dano em uma categoria contra alvos Flanqueados.',
+  'Pack Hunter', 'Raise damage dice against Flanked Targets.')
 const dagger = melee('Adaga', 'Dagger', '2 (d4)')
 
-// Player summaries of the Alpha 5 profiles for character-driven creature abilities.
+// Player summaries of the Alpha 6 profiles for character-driven creature abilities.
 export const creatureActions: Readonly<Record<string, CreatureRules>> = {
   ...humanlikeRules,
   ...artificialRules,

@@ -44,13 +44,13 @@ export function planRelicBond(state: Decisions, sheet: Character, key: string, c
 }
 
 export function arcaneScrapYield(state: Decisions, line: Character['gear']['inventoryLines'][number]) {
-  const valuePerSlot = 5 * coin.silver
+  const scrapValue = 5 * coin.silver
   const { item, carried, metal } = line
   if (!carried || outsideInventory(item) || item.slots === null || item.slots > 2 || isValuedSupply(item.id)
     || item.relic) return
   const price = itemById.has(item.id) ? purchasePrice({ id: item.id, metal: metal?.id, quantity: 1 }, state.rulings) : item.price
-  if (price === null || price < valuePerSlot) return
-  return item.slots * valuePerSlot
+  if (price === null || price < scrapValue) return
+  return scrapValue
 }
 
 export function planArcaneScrapping(state: Decisions, sheet: Character, key: string) {

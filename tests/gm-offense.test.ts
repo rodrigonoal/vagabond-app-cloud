@@ -3,6 +3,7 @@ import { gmAttackDamageType, gmSpellDamageType } from '@vagabond/domain/gm-hero-
 import { spellById } from '@vagabond/domain/abilities'
 import {
   gmActionConsequences,
+  gmHeroDamageDefense,
   rollGmEnemyDamage,
   newGmResolution,
   prepareGmEnemyDamage,
@@ -14,6 +15,7 @@ import { gmBackup, readGmBackup } from '@vagabond/domain/gm-table'
 import { gmHistoryEntry } from '@vagabond/domain/gm-history'
 import { gmCreatureActions, gmHeroActions } from '@vagabond/domain/gm-action-range'
 import {
+  endSpellFocus,
   planStrike,
   reviewStrike,
   startStrike,
@@ -23,6 +25,17 @@ import {
 } from '@vagabond/domain/gm-offense'
 import { battleFixture } from './fixtures/gm-battle'
 import { planClassReport } from '@vagabond/domain/gm-class-action'
+
+it('reduces only poison damage for Mithridatism and raises Pack Hunter damage dice', () => {
+  const { hero } = battleFixture()
+  hero.combat!.perks.push('mithridatism')
+  expect(gmHeroDamageDefense(hero, undefined, 'poison').defense.reduction).toBe(2)
+  expect(gmHeroDamageDefense(hero, undefined, 'fire').defense.reduction).toBe(0)
+  const bite = { id: 'bite', names: ['Mordida', 'Bite'] as [string, string], kind: 'melee' as const, procedure: '5 (2d4)' }
+  expect(gmActionConsequences(bite, true)).toMatchObject({ average: 7, pool: [{ count: 2, sides: 6 }] })
+  expect(gmActionConsequences({ ...bite, procedure: '6 (d12)' }, true).pool)
+    .toMatchObject([{ sides: 12, damage: { fixed: 1 } }])
+})
 
 it('only grants a reported benefit with the feature and bounds healing by missing HP', () => {
   const {table,hero,encounter} = battleFixture()
@@ -36,6 +49,11 @@ it('only grants a reported benefit with the feature and bounds healing by missin
   expect(plan.next.heroes[0]).toMatchObject({hp:6,mana:0})
   expect(plan.effects[0].recovered).toBe(2)
   expect(planClassReport(plan.next,encounter,report)).toBeUndefined()
+  hero.combat!.features.push({id:'revelator-paragon-s-aura',names:['',''],text:['','']})
+  const ally = table.heroes[1]
+  ally.conditions = ['blinded', 'paralyzed', 'sickened', 'prone']
+  const cleansed = planClassReport(table,encounter,{ ...report, recipient: ally.id })!
+  expect(cleansed.next.heroes[1].conditions).toEqual(['prone'])
   hero.combat!.classId = 'bard'
   const performance = planClassReport(table,encounter,{...report,benefit:'resolve'})!
   expect(performance.next.heroes[0].effects?.[0]).toMatchObject({sourceFeature:'resolve',timing:'round'})
@@ -54,11 +72,47 @@ function combat(id = 'weapon-0', targets = [1]) {
   return { ...f, plan, preview, draft, enemy }
 }
 
+it('tracks the caster of Fade and reveals only the attacker, even on a miss', () => {
+  const { table, hero, session, encounter } = battleFixture()
+  hero.combat!.spells.push('fade')
+  const action = gmHeroActions(hero, 'remote').find(entry => entry.id === 'spell-fade')!
+  const cast = startStrike({ type: 'hero', id: hero.id }, action, 'remote', hero)
+  cast.targets = table.heroes.slice(0, 2).map(({ id, name }) => ({ type: 'hero', id, name }))
+  const hidden = planStrike(table, session.id, encounter, { ...cast, mode: 'effect', outcome: 'pass', concentrate: true })!.next
+  expect(hidden.heroes[0].conditions).toContain('invisible')
+  expect(hidden.heroes[1].conditions).toContain('invisible')
+  expect(readGmBackup(gmBackup(hidden))).toBeTruthy()
+  const board = hidden.sessions[0].encounters[0]
+  const attack = startStrike(cast.actor, gmHeroActions(hero, 'remote').find(entry => entry.id === 'weapon-0')!, 'remote', hero)
+  attack.targets = [{ type: 'creature', id: 1, name: 'Goblin' }]
+  const revealed = planStrike(hidden, session.id, board, { ...attack, outcome: 'fail' })!.next
+  expect(revealed.heroes[0].conditions).not.toContain('invisible')
+  expect(revealed.heroes[1].conditions).toContain('invisible')
+  const ended = endSpellFocus(revealed, session.id, revealed.sessions[0].encounters[0], hero.id, 'fade')
+  expect(ended.heroes[1].conditions).toEqual(['blinded', 'sickened'])
+})
+
+it('removes Charm only when its caster inflicts damage', () => {
+  const { table, hero, session, encounter, draft } = combat()
+  hero.combat!.spells.push('charm')
+  const action = gmHeroActions(hero, 'remote').find(entry => entry.id === 'spell-charm')!
+  const cast = startStrike(draft.actor, action, 'remote', hero)
+  const critical = planStrike(table, session.id, encounter, { ...cast, targets: draft.targets, mode: 'effect', outcome: 'critical' })!.next
+  expect(critical.sessions[0].encounters[0].enemies[0].effects).toMatchObject([{ timing: 'manual', continualCharm: true }])
+  const affected = planStrike(table, session.id, encounter, { ...cast, targets: draft.targets, mode: 'effect', outcome: 'pass' })!.next
+  const board = affected.sessions[0].encounters[0]
+  expect(board.enemies[0].conditions).toContain('charmed')
+  const strike = (damage: number) => planStrike(affected, session.id, board, { ...draft, outcome: 'pass',
+    targets: [{ ...draft.targets[0], damage }] })!.next.sessions[0].encounters[0].enemies[0]
+  expect(strike(0).conditions).toContain('charmed')
+  expect(strike(5).conditions).not.toContain('charmed')
+})
+
 it('keeps a surviving recipient separate even when the first hit of the same type is lethal', () => {
   const {encounter,draft,plan} = combat('spell-missile',[1,2])
   encounter.enemies[0].hp = 1
   encounter.enemies[1].profileId = encounter.enemies[0].profileId
-  draft.mode = 'effect'
+  draft.mode = 'both'
   draft.damageSteps = 1
   draft.targets.forEach(target => { target.damage = 4; target.bolts = 1 })
   const hit = plan()!
@@ -221,17 +275,17 @@ it('prices remote casts and refuses insufficient Mana and unknown spells', () =>
   hero.combat!.spells = []
   expect(plan()).toBeUndefined()
 })
-it('requires reported healing, removes only cured conditions, caps HP and records temporary immunity', () => {
+it('rejects healing upcasts for Cure, removes only cured conditions and records temporary immunity', () => {
   const { draft, plan, ally } = combat('spell-cure', [])
   draft.targets = [{ type: 'hero', id: ally.id, name: ally.name }]
   draft.effectSteps = 1
   expect(plan()).toBeUndefined()
-  draft.parts[0].raw = 6
+  draft.effectSteps = 0
   const next = plan()!.next
-  expect(next.heroes[0].mana).toBe(9)
+  expect(next.heroes[0].mana).toBe(10)
   expect(next.heroes[1]).toMatchObject({
     conditions: [],
-    hp: 8,
+    hp: 3,
     effects: [{ immunities: ['blinded', 'sickened'], remaining: 1 }],
   })
   expect(readGmBackup(gmBackup(next))).toBeTruthy()
@@ -278,7 +332,7 @@ it('includes the weapon bonus once, supports a GM adjustment and preserves hero 
 })
 it('requires a separate reported amount per missile and enough purchased dice', () => {
   const { draft, plan, preview } = combat('spell-missile', [1, 2])
-  draft.mode = 'effect'
+  draft.mode = 'both'
   draft.parts[0].raw = 6
   expect(plan()).toBeUndefined()
   draft.damageSteps = 1
@@ -286,7 +340,8 @@ it('requires a separate reported amount per missile and enough purchased dice', 
   draft.targets[0].damage = 3
   draft.targets[1].damage = 4
   expect(preview().results.map((r) => r.next)).toEqual([8, 7])
-  expect(plan()?.next.heroes[0].mana).toBe(9)
+  // Sculpt Spell covers the additional Remote target. The die and the effect each cost 1.
+  expect(plan()?.next.heroes[0].mana).toBe(8)
   expect(plan()?.effects).toMatchObject([{targets:[2,3],bolts:1}])
   draft.damageSteps = 2
   draft.targets[1].bolts = 2

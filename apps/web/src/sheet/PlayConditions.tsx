@@ -39,8 +39,8 @@ export function PlayConditions({ sheet, state, change, shape }: Omit<SheetProps,
     if (note.trim()) active.get(id)?.add(note.trim())
   }
   if (invisibleSpell) active.get('invisible')?.add(localSpells?.fade?.sustained
-    ? t('Invisibilidade · encerre ao atacar, conjurar ou quando o Cd4 acabar.',
-      'Fade · end this when you attack, cast, or the Cd4 runs out.')
+    ? t('Invisibilidade · encerre ao atacar, conjurar ou perder a Concentração.',
+      'Fade · end this when you attack, cast, or lose Focus.')
     : t('Invisibilidade · até o fim da rodada ou até atacar ou conjurar.',
       'Fade · until the end of the Round or until you attack or cast.'))
   if (!shape && sheet.gear.restrained) active.get('restrained')?.add(t('A armadura exige mais Força.', 'The armor requires more Might.'))

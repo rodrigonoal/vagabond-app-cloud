@@ -18,7 +18,7 @@ export function expireBlink<T extends GmHero|GmEnemy>(actor:T):T {
   return actor.effects?.some(expires) ? {...actor,effects:actor.effects.filter(effect=>!expires(effect))} : actor
 }
 
-function portalGround(board:GmEncounter,strike:Strike) {
+function portalGround(board:GmEncounter,heroes:readonly GmHero[],strike:Strike) {
   const first=strike.aim, second=strike.portalExit, side=strike.portalSide??1
   const caster=linkedToken(board,strike.actor)
   const zones=board.spellZones??[]
@@ -28,8 +28,9 @@ function portalGround(board:GmEncounter,strike:Strike) {
   const fits=(point:GmPoint)=>Number.isInteger(point.x) && Number.isInteger(point.y) && point.x>=0 && point.y>=0 &&
     point.x+side<=board.columns && point.y+side<=board.rows && gmFootprintCells({...clean(point),width:side,height:side}).every(cell=>
       levels?.(cell.x,cell.y)?.walkable!==false && !board.tokens.some(token=>token.kind==='object' && token.terrain==='wall' && gmFootprintsOverlap(token,cell)))
+  const portalmancer=heroes.find(hero=>hero.id===strike.actor.id)?.combat?.perks.includes('portalmancer')
   const distance=gmGridSteps(first,second,false,levels)
-  if(distance*feetPerSquare>rangeLimits.near || gmGridSteps(first,second,false)<side || !fits(first) || !fits(second))return
+  if((!portalmancer && distance*feetPerSquare>rangeLimits.near) || gmGridSteps(first,second,false)<side || !fits(first) || !fits(second))return
   if(strike.delivery==='touch' && gmFootprintDistance(caster,first,false,levels)*feetPerSquare>rangeLimits.close)return
   if(strike.area && !strike.area.some(cell=>cell.x===first.x && cell.y===first.y))return
   if(strike.delivery!=='glyph' && !gmFootprintCells(caster).some(from=>gmSquareVisibility(board)(from,first)))return
@@ -74,7 +75,7 @@ export function crossPortal(table:GmTable,sessionId:number,board:GmEncounter,zon
 }
 
 export function spellGround(board: GmEncounter, heroes: readonly GmHero[], strike: Strike) {
-  if(strike.action.id==='spell-portal')return portalGround(board,strike)
+  if(strike.action.id==='spell-portal')return portalGround(board,heroes,strike)
   const water = strike.action.id === 'spell-aqua'
   if (strike.mode === 'damage' || (!water && strike.action.id !== 'spell-gas')) return
   const tokens = strike.targets.flatMap(target => linkedToken(board,target) ?? [])

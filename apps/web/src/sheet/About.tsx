@@ -52,7 +52,7 @@ export function About({ title }: { title: string }) {
       <div className="about-footer">
         <GmOffline />
         <a href="https://landoftheblind.myshopify.com/">{t('Livro oficial na Land of the Blind', 'Official rulebook at Land of the Blind')}</a>
-        <p className="quiet">{t('Edição consultada pela ficha', 'Ruleset used by this sheet')} · Core Rulebook v3 Alpha 5</p>
+        <p className="quiet">{t('Edição consultada pela ficha', 'Ruleset used by this sheet')} · Core Rulebook v3 Alpha 6</p>
         <p className="quiet">v{__APP_VERSION__} · {__APP_RELEASE_NAME__} · {__APP_CHANNEL__}</p>
       </div>
     </div>

@@ -50,7 +50,6 @@ const reminders: Partial<Record<Surface, readonly Reminder[]>> = {
     ['hunter-rover', 'Confira seus modos de viagem e exceções de terreno.', 'Check your movement modes and terrain exceptions.'],
     ['barbarian-aggressor', 'Na primeira rodada, confira o bônus condicional de Velocidade.', 'In the first Round, check the conditional Speed bonus.'],
     ['skirmisher', 'Confira a passagem por espaços ocupados por outros seres.', 'Check the option to cross spaces occupied by another Being.'],
-    ['wander-the-wooded', 'Confira as exceções para terreno e perigos naturais.', 'Check the exceptions for natural terrain and hazards.'],
     ['cat-like-reflexes', 'Confira o custo menor para se levantar e a redução de dano de queda.', 'Check the reduced cost to stand and reduced falling damage.'],
   ],
   recovery: [

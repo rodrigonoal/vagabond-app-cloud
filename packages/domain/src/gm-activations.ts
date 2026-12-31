@@ -14,7 +14,7 @@ const profiles:Record<string,Profile> = {
   'druid-beast-mode':['self','guard','beast'], 'fighter-harrying':['one','strike','hand'],
   'shooting-irons':['one','aim','erupt'], 'gunslinger-high-noon':['one','aim','light'],
   'luminary-overheal':['heal','pulse','hymn'], 'luminary-ever-cure':['one','pulse','dispel'],
-  enspell:['self','craft','enchant'], 'magus-spell-parry':['one','guard','dispel'], 'magus-esoteric-flow':['one','strike','enchant'],
+  enspell:['self','craft','enchant'], 'magus-magi-s-rite':['self','craft','enchant'], 'revelator-smite':['one','strike','bless'], 'magus-esoteric-flow':['one','strike','enchant'],
   'magus-sword-sorcery':['one','strike','zap'], 'gold-sink':['self','craft','junk'],
   'merchant-diamond-hands':['self','craft','freeze'], 'merchant-opportunist':['self','rush','junk'],
   'rope-a-dope':['one','strike','gust'], 'rogue-evasive':['self','rush','fade'], 'rogue-agile-maneuver':['self','rush','blink'],
@@ -34,6 +34,8 @@ const profiles:Record<string,Profile> = {
   selfless:['one','guard','life'], sharpshooter:['self','aim','guide'], 'snareroot-trapper':['one','bind','sprout'],
   transvection:['one','rush','levitate'], vituperation:['one','bind','mute'], witchsight:['self','aim','shade'],
   'corpse-exploder':['many','pulse','doom'], 'covering-fire':['one','aim','burn'],
+  counterspell:['one','guard','dispel'], innervate:['one','pulse','guide'], portalmancer:['one','craft','portal'],
+  'reflective-barrier':['one','guard','ward'], 'rune-scribe':['self','craft','enchant'], 'vampiric-embrace':['one','pulse','leech'],
   athame:['self','craft','enchant'], conjurer:['self','pulse','portal'], salbenist:['self','craft','goop'],
   'breath-attack':['self','pulse','burn'], 'harpy-flight':['self','rush','levitate'], fearless:['self','guard','fear'],
   'filthy-bite':['one','strike','gas'],
@@ -46,7 +48,7 @@ const sources = [
   ...ancestries.flatMap(owner=>owner.features.map(rule=>({rule,group:'trait',owner:owner.id}))),
 ]
 const externalEffects = new Set([
-  'alchemist-mix','luminary-overheal','luminary-ever-cure','magus-spell-parry','magus-sword-sorcery',
+  'alchemist-mix','luminary-overheal','luminary-ever-cure','magus-magi-s-rite','magus-sword-sorcery',
   'sorcerer-overpowered','witch-soul-link','wizard-extracurricular','celestial-illuminator',
   'infesting-burst','necromancer','ricochet','snareroot-trapper','corpse-exploder','conjurer',
 ])

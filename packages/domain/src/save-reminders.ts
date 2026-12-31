@@ -13,12 +13,11 @@ const effects: Record<string, readonly [string, string]> = {
   'fallaway-reverse': ['Em um crítico na Resistência contra um ataque de Armas Brancas, o atacante fica Caído.', 'When you Crit on a Save against a Melee attack, the attacker falls Prone.'],
   'perfect-parry': ['Em um crítico na Resistência contra um ataque de Armas Brancas, você pode desviá-lo e rolar o dano novamente.', 'When you Crit on a Save against a Melee attack, you can redirect it and reroll the damage.'],
   'master-breaker': ['Vantagem contra armadilhas acionadas por uma falha em Acuidade ao abrir uma fechadura.', 'Favor on Saves against traps triggered by a failed Finesse Check to pick a lock.'],
-  mithridatism: ['Vantagem contra ficar Enjoado e −2 no dano de veneno recebido por dado.', 'Favor on Saves against becoming Sickened and 2 less poison damage per die.'],
+  mithridatism: ['Vantagem contra ficar Enjoado e −2 no dano de veneno recebido.', 'Favor on Saves against becoming Sickened and 2 less poison damage.'],
   panache: ['Ao acertar um ataque contra um inimigo ao seu alcance, ganhe Vantagem no próximo Teste de Resistência contra um ataque antes do seu próximo turno.', 'After hitting an Enemy in reach with an Attack, gain Favor on your next Save against an attack before your next Turn.'],
   provoker: ['Após provocar com sucesso, aliados têm Vantagem nas Resistências contra os ataques do alvo até o início do próximo turno do grupo.', 'After successfully taunting, allies have Favor on Saves against the target’s attacks until the start of the party’s next Turn.'],
   'sixth-sense': ['Ignore Cego nas Resistências que dependem da visão.', 'Ignore Blinded on Saves that rely on sight.'],
   'unfailing-guidance': [`Aliados ignoram Desvantagem nas Resistências provocadas pelo alvo de ${spellTitles.guide}.`, 'Allies ignore Hinder on Saves forced by the target of your Guide Spell.'],
-  'wander-the-wooded': ['Vantagem contra perigos naturais, como avalanches e calor extremo.', 'Favor on Saves against natural hazards such as avalanches and extreme heat.'],
 }
 
 export function situationalSaveReminders(sheet: Character) {

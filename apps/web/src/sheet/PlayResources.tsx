@@ -17,7 +17,6 @@ import type { SheetProps } from './PeopleSheet'
 import { PlayStudy } from './PlayStudy'
 import { ActivityModes,PlayActivity, type ActivityProps } from './PlayActivity'
 import type { ManualRecovery } from '@vagabond/domain/sheet-tracking'
-import { beingTypes } from '@vagabond/domain/choices'
 import { PlayCapabilityNotes } from './PlayCapabilityNotes'
 
 type ResourceId = 'hp' | 'mana' | 'fatigue' | 'luck' | 'study'
@@ -79,7 +78,6 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
   const beastArmor = Number.parseInt(shape?.stats.Armor ?? '', 10)
   const [picked, setPicked] = useState<ResourceId>()
   const [activity, setActivity] = useState<'study' | 'rest'>()
-  const crypto = tracking?.details?.cryptozoologist
   // Only restore the last activity while its exact result is still current.
   const [last, setLast] = useState<{ kind: typeof activity; before: typeof state; patch: Partial<typeof state> }>()
   const undo =
@@ -242,7 +240,6 @@ export function PlayResources({ sheet, state, change, confirmSteps, showLuckRest
       `Tap · −${tracking.castingHpSpent} max HP until you Rest.`,
     )}</p>}
     {change && recoveryActions && <>
-      {crypto && <p className="quiet">{t('Criptozoólogo','Cryptozoologist')} · {t(beingTypes[crypto as keyof typeof beingTypes] ?? crypto,crypto)} · {t('Fraqueza ao próximo dano nesta rodada. Remova em Estudar › Ajustar.','Weak to your next damage this Round. Clear in Study › Adjust.')}</p>}
       {!!tracking?.counters?.['candle-restful']&&<p>{t('Vela · Vantagem na próxima Resistência de Vontade desta Jornada.','Candle · Favor on the next Will Save this Shift.')} {t('Remova em Descansar.', 'Clear in Rest.')}</p>}
       {activity==='study'&&<PlayStudy sheet={sheet} state={state} undo={undo} change={apply} close={()=>setActivity(undefined)}/>}
       {activity==='rest'&&<PlayRecovery sheet={sheet} state={state} undo={undo} change={apply} close={()=>setActivity(undefined)}/>}

@@ -20,7 +20,8 @@ export function materializeAlpha4Perks(state: Decisions): Decisions {
   return { ...state, perks: { ...state.perks, 'ancestry-beefy': { id: 'bully' } } }
 }
 
-const retiredPerks = new Set(['check-hook', 'chicanery', 'guardian-angel', 'interceptor', 'mage-slayer'])
+const retiredPerks = new Set(['check-hook', 'chicanery', 'guardian-angel', 'interceptor', 'mage-slayer',
+  'briar-healer', 'favors-the-bold', 'patience', 'wander-the-wooded'])
 const retiredSpells = new Set(['control', 'exalt'])
 
 function keepSpell(id: string) {

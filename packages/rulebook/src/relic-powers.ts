@@ -2,7 +2,7 @@ import { spellTitles, titleCase } from './editorial-names'
 
 type PowerRow = [id: string, name: string, original: string, page: 100 | 101 | 102, gold: readonly number[] | null, pt: string, en: string]
 
-// The Alpha 5 power table groups graded powers so that their value and progression stay together.
+// The Alpha 6 power table groups graded powers so that their value and progression stay together.
 const rows: PowerRow[] = [
   ['ace-cleave', 'Maestria · Golpe Amplo', 'Ace · Cleave', 100, [2000],
     'Ao usar Golpe Amplo, o dado de dano é uma categoria maior.', 'The damage die is one size larger when using Cleave.'],
@@ -120,12 +120,12 @@ const rows: PowerRow[] = [
   ['infinite', 'Infinito', 'Infinite', 102, [1000],
     'Fornece quantidades ilimitadas de um item especificado. Cada item desaparece após uma Rodada.', 'Provides an endless supply of a specified item. Each item disappears after one Round.'],
   ['invisibility', 'Invisibilidade', 'Invisibility', 102, [5000, 50000],
-    'No primeiro grau, abra mão do Movimento para ficar Invisível até depois da próxima Ação. No segundo grau o portador fica Invisível.',
-    'At rank I, skip Move to become Invisible until after the next Action. At rank II, the wearer is Invisible.'],
+    'No primeiro grau, abra mão do Movimento para ficar Invisível até atacar ou Conjurar. No segundo grau o portador fica Invisível.',
+    'At rank I, skip Move to become Invisible until you attack or Cast. At rank II, the wearer is Invisible.'],
   ['lifesteal', 'Roubo de vida', 'Lifesteal', 102, [1000, 12500, 50000],
     'Abater um inimigo recupera d8, 2d8 ou 3d8 PV, conforme o grau.', 'Killing a foe restores d8, 2d8 or 3d8 HP, depending on rank.'],
   ['loyalty', 'Lealdade', 'Loyalty', 102, [1000],
-    'A relíquia volta à mão do ser vinculado quando arremessada para atacar.', 'The relic returns to the Bound Being’s hand when thrown to attack.'],
+    'O ser vinculado pode fazer a relíquia voltar a ele sem gastar Ação.', 'The Bound Being can recall the relic without spending an Action.'],
   ['manasteal', 'Roubo de Mana', 'Manasteal', 102, [5000, 20000, 50000],
     'Abater um inimigo recupera d4, 2d4 ou 3d4 Mana do ser vinculado conforme o grau.',
     'Killing a foe restores d4, 2d4 or 3d4 Mana to the Bound wielder, depending on rank.'],
