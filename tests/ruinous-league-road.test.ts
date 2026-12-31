@@ -184,7 +184,10 @@ describe('progressão por expedição da Liga Ruinosa', () => {
     const next = markExpedition(first, 'hindered')
     const returned = arriveFromExpedition(next, 0)
     expect(returned.heroes.map(({ choices }) => choices.progress?.xp)).toEqual([17, 17])
-    expect(returned.lastExpedition).toEqual({ startedAt: 0, returnedAt: 3, marks: ['failed', 'hindered'] })
+    expect(returned.lastExpedition).toEqual({ startedAt: 0, returnedAt: 3, marks: ['failed', 'hindered'],
+      awards: current.heroes.map(({ choices }) => ({ name: choices.name.trim(), before: 15, after: 17 })) })
+    expect(isExpeditionSummary({ ...returned.lastExpedition, awards: [{ name: 'Lia', before: 15, after: 18 }] }, 3)).toBe(false)
+    expect(isExpeditionSummary({ startedAt: 0, returnedAt: 3, marks: ['failed'] }, 3)).toBe(true)
     const reloaded = JSON.parse(JSON.stringify(returned)) as PartySave
     expect(isExpeditionSummary(reloaded.lastExpedition, 3)).toBe(true)
     expect(arriveFromExpedition(reloaded, 0)).toEqual(reloaded)

@@ -155,12 +155,22 @@ export function RuinousLeague({ draft, title, offline }: {
           if (restored) commit(restored)
         }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
         {restOpen && <TownRest party={party} close={() => setRestOpen(false)} save={commit} />}
-        {lastExpedition && <details className="league-expedition-summary">
-          <summary>{t(`Última expedição · +${lastExpedition.marks.length} XP por herói`, `Last expedition · +${lastExpedition.marks.length} XP per Hero`)}</summary>
-          {lastExpedition.marks.length ? <ul>{xpAccomplishments.filter((mark) => lastExpedition.marks.includes(mark))
-            .map((mark) => <li key={mark}>{accomplishments[mark]} · +1 XP</li>)}</ul>
-            : <p>{t('Nenhuma meta do Questionário de XP atingida.', 'No XP Questionnaire accomplishments this expedition.')}</p>}
-        </details>}
+        {lastExpedition && <div className="league-expedition-summary">
+          <details>
+            <summary>{t(`Última expedição · +${lastExpedition.marks.length} XP por herói`, `Last expedition · +${lastExpedition.marks.length} XP per Hero`)}</summary>
+            {lastExpedition.marks.length ? <ul>{xpAccomplishments.filter((mark) => lastExpedition.marks.includes(mark))
+              .map((mark) => <li key={mark}>{accomplishments[mark]} · +1 XP</li>)}</ul>
+              : <p>{t('Nenhuma meta do Questionário de XP atingida.', 'No XP Questionnaire accomplishments this expedition.')}</p>}
+          </details>
+          <p>{t('Tesouro coletado', 'Treasure collected')} · {lastExpedition.collectedValue === undefined && lastExpedition.marks.includes('treasure') && '≥ '}
+            {money(lastExpedition.collectedValue ?? lastExpedition.treasureValue ?? 0, english)}</p>
+          {lastExpedition.awards && <p>{lastExpedition.awards.map(({ name, before, after }) =>
+            `${name || t('Herói', 'Hero')} ${before} → ${after} XP`).join(' · ')}</p>}
+          {heroes?.filter(hero => !hero.fallen && leagueAdvancement(hero.choices).available).map(hero =>
+            <Button key={hero.id} onClick={() => setAdvancingId(hero.id)}>
+              {hero.choices.name} · {t('Subir para o nível', 'Advance to Level')} {leagueAdvancement(hero.choices).level}
+            </Button>)}
+        </div>}
       </section>}
       <LeagueRoad party={party} save={commit} />
       {party.lastRecovery && <LeagueRecoveryResult receipt={party.lastRecovery}

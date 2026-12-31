@@ -643,6 +643,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(readExploration(JSON.parse(JSON.stringify(collected.exploration)), collected.heroes)).toBeDefined()
     const next = advanceExploration(collected, potion)!
     expect(next.expedition?.marks).toEqual(['treasure'])
+    expect(next.expedition?.collectedValue).toBeGreaterThan(collected.expedition!.collectedValue!)
+    expect(next.expedition?.treasureValue).toBe(50 * coin.gold)
     const returned = arriveFromExpedition({ ...next, elapsedShifts: next.elapsedShifts + 1 }, 0)
     expect(returned.lastExpedition?.marks).toEqual(['treasure'])
     expect(returned.heroes[0].choices.progress?.xp).toBe((entered.heroes[0].choices.progress?.xp ?? 0) + 1)

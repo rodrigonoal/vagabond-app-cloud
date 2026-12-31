@@ -10,8 +10,11 @@ export const xpAccomplishments = ['quest', 'failed', 'boss', 'hindered', 'discov
 type Accomplishment = typeof xpAccomplishments[number]
 export type CombatAccomplishment = Extract<Accomplishment, 'failed' | 'hindered'>
 const treasureGoal = 50 * coin.gold
-export type Expedition = { startedAt: number; marks: Accomplishment[]; treasureValue?: number }
-export type ExpeditionSummary = Expedition & { returnedAt: number }
+export type Expedition = { startedAt: number; marks: Accomplishment[]; treasureValue?: number
+  // The questionnaire stops at 50 gold. Only newer saves know the full haul.
+  collectedValue?: number }
+export type ExpeditionSummary = Expedition & { returnedAt: number
+  awards?: { name: string; before: number; after: number }[] }
 
 export function isExpedition(value: unknown, elapsedShifts: number): value is Expedition {
   return !!value && typeof value === 'object' && 'startedAt' in value && typeof value.startedAt === 'number'
@@ -19,11 +22,16 @@ export function isExpedition(value: unknown, elapsedShifts: number): value is Ex
     && 'marks' in value && Array.isArray(value.marks) && new Set(value.marks).size === value.marks.length
     && value.marks.every((mark) => xpAccomplishments.includes(mark)) && (!('treasureValue' in value) || typeof value.treasureValue === 'number'
       && Number.isSafeInteger(value.treasureValue) && value.treasureValue >= 0 && value.treasureValue <= treasureGoal)
+    && (!('collectedValue' in value) || typeof value.collectedValue === 'number' && Number.isSafeInteger(value.collectedValue)
+      && value.collectedValue >= 0 && Math.min(treasureGoal, value.collectedValue) === ('treasureValue' in value ? value.treasureValue : 0))
 }
 
 export function isExpeditionSummary(value: unknown, elapsedShifts: number): value is ExpeditionSummary {
   return isExpedition(value, elapsedShifts) && 'returnedAt' in value && typeof value.returnedAt === 'number'
     && Number.isSafeInteger(value.returnedAt) && value.returnedAt > value.startedAt && value.returnedAt <= elapsedShifts
+    && (!('awards' in value) || Array.isArray(value.awards) && value.awards.every(award =>
+      award && typeof award.name === 'string' && Number.isSafeInteger(award.before) && award.before >= 0
+      && award.after === Math.min(Number.MAX_SAFE_INTEGER, award.before + value.marks.length)))
 }
 
 export function beginExpedition(party: PartySave, startedAt: number): PartySave {
@@ -38,9 +46,12 @@ export function markExpedition(party: PartySave, mark: Accomplishment): PartySav
 
 export function recordExpeditionTreasure(party: PartySave, value: number): PartySave {
   const { expedition } = party
-  if (!expedition || value <= 0 || expedition.marks.includes('treasure')) return party
-  const treasureValue = Math.min(treasureGoal, (expedition.treasureValue ?? 0) + Math.min(value, treasureGoal))
-  const updated = { ...party, expedition: { ...expedition, treasureValue } }
+  if (!expedition || value <= 0) return party
+  const known = expedition.collectedValue ?? expedition.treasureValue ?? 0
+  if (expedition.collectedValue === undefined && known === treasureGoal) return party
+  const collectedValue = Math.min(Number.MAX_SAFE_INTEGER, known + value)
+  const treasureValue = Math.min(treasureGoal, collectedValue)
+  const updated = { ...party, expedition: { ...expedition, treasureValue, collectedValue } }
   return treasureValue === treasureGoal ? markExpedition(updated, 'treasure') : updated
 }
 
@@ -69,5 +80,8 @@ export function arriveFromExpedition(party: PartySave, destination: number): Par
     const progress = choices.progress!
     return { ...hero, choices: { ...choices, progress: { ...progress, xp: Math.min(Number.MAX_SAFE_INTEGER, progress.xp + expedition.marks.length) } } }
   })
-  return { ...arrived, heroes, expedition: undefined, lastExpedition: { ...expedition, returnedAt: elapsedShifts } }
+  const awards = heroes.map(({ choices }, index) => ({
+    name: choices.name.trim(), before: withLeagueProgress(arrived.heroes[index].choices).progress!.xp, after: choices.progress.xp,
+  }))
+  return { ...arrived, heroes, expedition: undefined, lastExpedition: { ...expedition, returnedAt: elapsedShifts, awards } }
 }
