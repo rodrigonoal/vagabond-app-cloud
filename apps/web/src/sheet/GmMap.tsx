@@ -138,7 +138,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
   turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, publicTurn, castPreview, onCastPoint, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetingTools, targetMarker, targetMarkers,
   highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, previewHealthBefore, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
-  previewProjection?: { aimAtCell?: boolean; diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: string; live?: boolean; hunterMarks?: Record<number, number> }
+  previewProjection?: { aimAtCell?: boolean; diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: React.ReactNode; live?: boolean; hunterMarks?: Record<number, number> }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
   enemyHealthBars?: boolean
   previewHealthBefore?: GmEncounter['enemies']

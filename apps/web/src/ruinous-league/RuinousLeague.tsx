@@ -1,3 +1,4 @@
+import { LeagueResume } from './LeagueResume'
 import { PartyTransfer } from './PartyTransfer'
 import { ReadyParty } from './ReadyParty'
 import { Toast } from '../sheet/Toast'
@@ -67,6 +68,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
   const language = useLanguage()
   const english = language === 'en'
   const [saved, setSaved] = useState(readPartySave)
+  const [resuming, setResuming] = useState(!!saved.party?.heroes.length && !external)
   const [removingId, setRemovingId] = useState<number>()
   const [retry, setRetry] = useState<{ party?: PartySave; attempts: number }>()
   const [restore, setRestore] = useState(false)
@@ -119,6 +121,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
       reload(true)
       return false
     }
+    setResuming(false)
     setAdvanceIssue(false)
     setChangedElsewhere(false)
     setSaved(result)
@@ -143,9 +146,11 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
     return !!next && commit(next)
   }
 
+  const resume = resuming && party && <LeagueResume party={party} close={() => setResuming(false)} />
   const heroEligibility = t('Use uma ficha completa de nível 1 a 4.', 'Use a completed Level 1–4 character sheet.')
   return <main className="library-page ruinous-league" id="liga-ruinosa" tabIndex={-1}>
-    <h1>{title}</h1>
+    <h1 className={resume ? 'sr-only' : undefined}>{title}</h1>
+    {!party?.battle && (!inside || inside.collapse) && resume}
     {changedElsewhere && <Toast severity="info" onDismiss={() => setChangedElsewhere(false)}>{t(
       'Outra aba atualizou a partida. Confira a situação antes de continuar.',
       'Another tab changed the save. Review the current situation before continuing.')}</Toast>}
@@ -161,7 +166,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
       </li>)}</ul>
     </section>}
     {party && (party.battle || inside && !inside.collapse) && <Suspense fallback={<p role="status">{t('Carregando o mapa…', 'Loading the map…')}</p>}>
-      <LeagueDungeon party={party} commit={commit} />
+      <LeagueDungeon party={party} commit={commit} resume={resume} />
       <Button className="league-delete" onClick={() => setConfirmDelete(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
         {t('Excluir partida local', 'Delete local save')}
       </Button>

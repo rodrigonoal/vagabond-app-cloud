@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import LeagueCombat from './LeagueCombat'
 import LeagueExploration from './LeagueExploration'
 import LeagueRoom from './LeagueMap'
@@ -11,7 +12,8 @@ const decisions = new WeakSet<PartySave>()
 
 // Load both controllers together. The same GM scene stays mounted across a
 // door, an encounter and its aftermath. Only the local action selection resets.
-export default function LeagueDungeon({ party, commit }: {
+export default function LeagueDungeon({ party, commit, resume }: {
+  resume?: ReactNode
   party: PartySave; commit: (party: PartySave) => boolean
 }) {
   const room = party.exploration?.outside ? undefined : party.exploration
@@ -21,7 +23,7 @@ export default function LeagueDungeon({ party, commit }: {
     decisions.add(next)
     return true
   }
-  return <LeagueRoom compact={party.heroes.length <= 2} combat={!!battle} live={!!battle && decisions.has(party)}>
+  return <LeagueRoom resume={resume} compact={party.heroes.length <= 2} combat={!!battle} live={!!battle && decisions.has(party)}>
     {battle ? <LeagueCombat key={room?.current ?? 'road'} room={room} merchants={room?.merchants} battle={battle}
       save={(updated) => play(saveExplorationBattle(party, updated))}
       returnAtDawn={() => {

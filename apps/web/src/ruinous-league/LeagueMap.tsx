@@ -44,7 +44,7 @@ function boardId({ outdoors, encounter }: Props) {
   return `league-${outdoors ? 'road' : 'room'}-${encounter.id}`
 }
 
-export default function LeagueRoom({ children, combat, live, compact }: { compact: boolean; children: ReactNode; combat: boolean; live: boolean }) {
+export default function LeagueRoom({ children, combat, live, compact, resume }: { resume?: ReactNode; compact: boolean; children: ReactNode; combat: boolean; live: boolean }) {
   const t = useT()
   const [board, setBoard] = useState<Props>()
   const stage = useRef<HTMLElement>(null)
@@ -64,7 +64,7 @@ export default function LeagueRoom({ children, combat, live, compact }: { compac
   return <section ref={stage} className="league-combat league-room" data-compact={compact || undefined} data-waiting={loading || undefined} aria-labelledby={combat ? 'league-combat-heading' : 'league-exploration-heading'}>
     <div className="league-combat-layout">
       <PublishBoard.Provider value={setBoard}>{children}</PublishBoard.Provider>
-      {board && <RoomBoard {...board} live={live} />}
+      {board && <RoomBoard {...board} live={live} resume={resume} />}
       {loading && <span className="league-room-loading" role="status">{t('Entrando na área…', 'Entering the area…')}</span>}
     </div>
   </section>
@@ -76,12 +76,12 @@ export function LeagueMap(props: Props) {
   return null
 }
 
-function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, aimAtCell, ...play }: Props & { live: boolean }) {
+function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, aimAtCell, resume, ...play }: Props & { live: boolean; resume?: ReactNode }) {
   const t = useT(),
     en = useLanguage() === 'en'
   const [diorama, setDiorama] = useState(readView)
   const [inspection, setInspection] = useState<{ board: Props['encounter']; text: string }>()
-  const hint = inspection?.board === encounter ? inspection.text : undefined
+  const hint = inspection?.board === encounter ? inspection.text : resume
   const [ambient, setAmbient] = useState<GmConditionLight>()
   const [lamps, setLamps] = useState<LeagueLamps>({})
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
