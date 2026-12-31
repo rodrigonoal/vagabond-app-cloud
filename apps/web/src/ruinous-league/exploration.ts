@@ -1,3 +1,4 @@
+import { recordLeagueTravel } from './league-travel'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { preferredAttackSkill } from '@vagabond/domain/gear'
@@ -701,17 +702,20 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   if (command.kind === 'explore-move') {
     const floorTraps = exploration.floorTraps?.filter(({ room, spent }) => room === encounter.id && !spent) ?? []
     let route: GmPoint[] = []
-    const routeRequest = floorTraps.length ? { destination: command.point, report: (anchors: GmPoint[]) => { route = anchors } } : undefined
+    const routeRequest = { destination: command.point, report: (anchors: GmPoint[]) => { route = anchors } }
     if (!leagueExploreMoves(exploration, party.heroes, command.hero, routeRequest).some(({ x, y }) => x === command.point.x && y === command.point.y)) return
     const actor = linkedToken(encounter, { type: 'hero', id: command.hero })!
     const step: GmPoint[] = []
-    if (route.length) gmTraceMovement(actor, route.slice(0, -1), command.point, undefined, (point) => step.push(point))
+    if (floorTraps.length && route.length) gmTraceMovement(actor, route.slice(0, -1), command.point, undefined, (point) => step.push(point))
     const hit = firstFloorTrap(encounter, actor, step, floorTraps)
     const hero = party.heroes.find(({ id }) => id === command.hero)!
     const trigger = hit && trapCheckProfile(hero, hit.trap.hazard) ? hit : undefined
     const revealed = trigger && revealSearchable(exploration, trigger.marker, encounter.id)
     const arrived = { ...encounter, tokens: encounter.tokens.map((token) => {
-      if (token.id === actor.id) return { ...gmMoveTo(token, trigger?.point ?? command.point), movement: undefined }
+      if (token.id === actor.id) {
+        const moved = { ...gmMoveTo(token, trigger?.point ?? command.point), movement: undefined }
+        return recordLeagueTravel(token, moved, trigger ? step.slice(0, step.indexOf(trigger.point) + 1) : route)
+      }
       if (trigger && token.id === trigger.marker.id) return { ...token, publication: { ...token.publication, visible: true } }
       return token
     }) }

@@ -1,3 +1,4 @@
+import { leagueTravel } from '../apps/web/src/ruinous-league/league-travel'
 import { describe, expect, it } from 'vitest'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmToken } from '@vagabond/domain/gm-table'
@@ -100,6 +101,9 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const first = strike(state, 1, 8)
     expect(first.lastAttack?.sneak).toBe(1)
     const moved = advanceLeagueBattle(first, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 3 } })!
+    const walker = moved.encounter.tokens.find(token => token.heroId === 1)!
+    expect(leagueTravel(walker)?.at(-1)).toEqual({ x: 1, y: 3 })
+    expect(leagueTravel(structuredClone(walker))).toBeUndefined()
     expect(moved.secondWeapons).toEqual({ 1: 'dagger-2' })
     const second = strike(moved, 2, 9)
     expect(second.lastAttack?.sneak).toBeUndefined()
@@ -596,6 +600,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const opened = advanceExploration(entered, { kind: 'door-open', hero: 1, door: 2 })!
     expect(opened.exploration?.fog?.[1]).toContain(behindDoor)
     const moved = advanceExploration(opened, { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } })!
+    const walker = moved.exploration!.rooms[0].tokens.find(token => token.heroId === 1)!
+    expect(leagueTravel(walker)?.at(-1)).toEqual({ x: 1, y: 3 })
     expect(moved.exploration?.fog?.[1]).toContain(behindDoor)
     expect(moved.exploration?.fog?.[2]).toBeUndefined()
     expect(readExploration(JSON.parse(JSON.stringify(moved.exploration)), moved.heroes)).toBeDefined()

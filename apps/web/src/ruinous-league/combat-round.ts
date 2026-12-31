@@ -1,3 +1,4 @@
+import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { resolveLeagueFade } from './spell-fade'
@@ -7,6 +8,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { rangeLimits } from '@vagabond/domain/gear'
 import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
+import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmImmobile, gmMovementCells, newGmMovement } from '@vagabond/domain/gm-movement'
@@ -412,7 +414,7 @@ function heldMoveExchange(state: LeagueBattle, hero: number) {
   return exchange?.held === 'move' && exchange.reaction === hero ? exchange : undefined
 }
 
-export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovementMode) {
+export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovementMode, route?: GmRouteRequest) {
   const held = heldMoveExchange(state, id)
   if ((!held && (state.phase !== 'heroes' || state.pending || currentHeldMove(state, id))) || state.skippedMoves.includes(id)) return []
   const heroes = leagueBattleHeroes(state)
@@ -423,7 +425,7 @@ export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovem
   const movement = token.movement
   if (rules.movementMode !== mode || (movement?.spent || movement?.extra) && token.movementMode !== mode
     || rules.dazed && state.encounter.acted?.heroIds.includes(id) && !movement?.dazedAction) return []
-  return gmMovementCells(leagueCombatTerrain(state.encounter), token, rules, heroes)
+  return gmMovementCells(leagueCombatTerrain(state.encounter), token, rules, heroes, route)
     .map((point) => ({ ...point, cost: point.cost * (rules.prone ? 2 : 1) }))
 }
 
@@ -461,12 +463,15 @@ function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { k
       encounter: { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
       ? { ...token, movementMode: rules.movementMode, movement: { ...movement, extra: movement.extra + (rules.rushSpeed ?? speed) } } : entry) } }
   }
-  const choice = leagueBattleMoves(state, hero.id, command.mode).find(({ x, y }) => x === command.point.x && y === command.point.y)
+  let route: GmPoint[] = []
+  const choice = leagueBattleMoves(state, hero.id, command.mode, {
+    destination: command.point, report: (anchors) => { route = anchors },
+  }).find(({ x, y }) => x === command.point.x && y === command.point.y)
   if (!choice) return
   const board = rules.dazed ? markActed(state.encounter, 'heroIds', hero.id) : state.encounter
   const encounter = { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
-    ? { ...gmMoveTo(token, command.point), movementMode: command.mode, movement: { ...movement, dazedAction: rules.dazed || movement.dazedAction,
-      spent: movement.spent + choice.cost } } : entry) }
+    ? recordLeagueTravel(token, { ...gmMoveTo(token, command.point), movementMode: command.mode, movement: { ...movement, dazedAction: rules.dazed || movement.dazedAction,
+      spent: movement.spent + choice.cost } }, route) : entry) }
   let moved = { ...state, encounter }
   if (state.focus && hero.effects?.some(isLeagueRayEffect)) {
     const focus = retainLeagueFocus(state.focus, state.heroes.map((member) => leagueBattlePartyHero(moved, member)))

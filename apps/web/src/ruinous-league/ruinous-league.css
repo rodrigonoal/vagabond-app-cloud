@@ -296,7 +296,13 @@
 .league-cache-stack label { align-content: end; }
 .league-cache .league-receipt { padding-block: .2rem; }
 .league-receipt { border-inline-start: .22rem solid var(--success); padding: .4rem .65rem; background: var(--recess); }
-.league-room .league-combat-layout { min-height: 0; align-items: stretch; grid-template-rows: auto minmax(0, 1fr); }
+/* Keep the clock and roster rows reserved during a controller swap. Otherwise
+   the scrollport briefly grows and the browser clamps the zoomed camera. */
+.league-room .league-combat-layout {
+  min-height: 0;
+  align-items: stretch;
+  grid-template-rows: minmax(6.2rem, auto) minmax(0, 1fr);
+}
 .league-room .gm-map-panel {
   display: flex;
   flex-direction: column;
@@ -318,7 +324,7 @@
 }
 @media (max-width: 56rem) and (orientation: portrait) {
   .league-room { block-size: max(42rem, calc(100dvh - 4.5rem)); }
-  .league-room .league-combat-layout { grid-template-rows: auto minmax(16rem, 1fr) minmax(0, 1fr); }
+  .league-room .league-combat-layout { grid-template-rows: minmax(8rem, auto) minmax(16rem, 1fr) minmax(0, 1fr); }
   .league-room .league-combat-side {
     grid-column: 1; grid-row: 3;
     border-block-start: 2px solid var(--rule);

@@ -1,3 +1,4 @@
+import { recordLeagueTravel } from './league-travel'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { hasVerticalPoses } from '../art/monster-render'
 import { leaguePerceived } from './enemy-perception'
@@ -6,6 +7,7 @@ import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
+import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmImmobile, gmMovementCells, gmSquareVisibility, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmComboParts, gmEnemyActionAvailable, gmEnemyActionCanTarget, gmEnemyZone, gmOppositionTargets } from '@vagabond/domain/gm-opposition'
@@ -41,7 +43,8 @@ function opposition(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[
   return { token, targets, occupants }
 }
 
-function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[]) {
+function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[],
+  route?: GmRouteRequest & { mode: GmMovementMode }) {
   const movement = leagueParticipantMovement(board, token, undefined, enemy)
   const modes = token.movement?.spent || movement.prone ? [movement.movementMode] : movement.modes
   const occupyBeings = gmReferenceProfileById.get(enemy.profileId ?? '')?.actions.some((rule) => /^Amorphous:/i.test(rule))
@@ -50,7 +53,7 @@ function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, h
   return modes.flatMap((mode): Position[] => {
     if (!mode) return []
     const option = leagueParticipantMovement(board, { ...token, movementMode: mode }, undefined, enemy)
-    return gmMovementCells(terrain, token, { ...option, occupyBeings }, heroes)
+    return gmMovementCells(terrain, token, { ...option, occupyBeings }, heroes, mode === route?.mode ? route : undefined)
       .map(({ x, y, cost }) => ({ point: { x, y }, cost: option.prone ? cost * 2 : cost, mode }))
   })
 }
@@ -178,13 +181,18 @@ export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes:
   if (!state) return board
   const { token } = state
   if (enemy.conditions.includes('dazed') && (board.acted?.enemyIds.includes(enemy.id) || token.movement?.spent || token.movement?.dazedAction)) return board
-  const move = movementPositions(board, token, enemy, heroes).find(({ point, mode: option }) =>
+  let route: GmPoint[] = []
+  const move = movementPositions(board, token, enemy, heroes, {
+    mode, destination, report: (anchors) => { route = anchors },
+  }).find(({ point, mode: option }) =>
     point.x === destination.x && point.y === destination.y && option === mode)
   if (!move) return board
   const movement = token.movement?.enabled ? token.movement : newGmMovement(token)
   const moved = { ...gmMoveTo(token, move.point, hasVerticalPoses(enemy.profileId)), movementMode: mode,
     movement: { ...movement, spent: movement.spent + move.cost } }
-  return aimLeagueAntimagic({ ...board, tokens: board.tokens.map((entry) => entry.id === token.id ? moved : entry) }, heroes, enemy.id)
+  const result = aimLeagueAntimagic({ ...board, tokens: board.tokens.map((entry) => entry.id === token.id ? moved : entry) }, heroes, enemy.id)
+  recordLeagueTravel(token, result.tokens.find(entry => entry.id === token.id)!, route)
+  return result
 }
 
 export function prepareLeagueEnemyAction(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[], party?: readonly PartyHero[]) {

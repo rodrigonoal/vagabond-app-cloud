@@ -1,3 +1,4 @@
+import { leagueTravel } from '../apps/web/src/ruinous-league/league-travel'
 import { describe, expect, it } from 'vitest'
 import { gmHeroAppearance, initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
@@ -179,6 +180,8 @@ describe('oposição tática da Liga Ruinosa', () => {
     if (plan.kind !== 'act' || !plan.from.mode) throw new Error('Expected a move and bite')
     const moved = applyLeagueEnemyMove(board, enemy, [hero], plan.from.point, plan.from.mode)
     expect(moved.tokens[0]).toMatchObject({ x: 3, y: 1, movement: { spent: 10 } })
+    expect(leagueTravel(moved.tokens[0])).toEqual([{ x: 1, y: 1 }, { x: 3, y: 1 }])
+    expect(leagueTravel(structuredClone(moved.tokens[0]))).toBeUndefined()
     expect(board.tokens[0]).toMatchObject({ x: 1, y: 1 })
     expect(planLeagueMidlineRetreat(moved, enemy, [hero])).toMatchObject({ point: { x: 2, y: 1 }, cost: 5 })
     expect(planLeagueMidlineRetreat(JSON.parse(JSON.stringify(moved)), enemy, [hero])).toEqual(planLeagueMidlineRetreat(moved, enemy, [hero]))

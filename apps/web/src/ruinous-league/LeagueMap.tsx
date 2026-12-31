@@ -3,6 +3,9 @@ import { itemById } from '@vagabond/domain/gear'
 import type { GmConditionLight } from '@vagabond/domain/gm-relief'
 import type { BattlefieldHealth } from '../battlefield/scene'
 import { wantsBattlefield } from '../battlefield/Battlefield'
+import { options } from '../battlefield/view-options'
+import { rememberTravel } from '../sheet/gm-travel'
+import { leagueTravel } from './league-travel'
 import { GmMap } from '../sheet/GmMap'
 import { useLanguage, useT } from '../sheet/language'
 import type { ExplorationMerchant } from './exploration-merchants'
@@ -79,6 +82,15 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, ...play }: Props) {
   const [lamps, setLamps] = useState<LeagueLamps>({})
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
   const board = diorama ? leagueDiorama(encounter, heroes, outdoors, light, lamps) : encounter
+  // The diorama can clone torch bearers. Pass the original legal route to
+  // the final visible token that useTravel receives, including in tactical view.
+  if (options.motion && options.quality !== 'off') {
+    for (const token of encounter.tokens) {
+      const path = leagueTravel(token)
+      const visible = path && board.tokens.find(entry => entry.id === token.id)
+      if (visible) rememberTravel(visible, path)
+    }
+  }
   const change = (active: boolean) => {
     setDiorama(active)
     try {
