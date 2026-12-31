@@ -760,3 +760,41 @@
   .ruinous-league > .league-resume span { order: 2; flex-basis: 100%; }
   .gm-map-help .league-resume { gap: .12rem .45rem; }
 }
+
+.league-explorer.field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+}
+.league-explorer select {
+  color: var(--ink);
+  background: var(--input);
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+  padding-inline: .5rem;
+  min-height: 44px;
+}
+.league-door .league-passage { line-height: 1.32; }
+.league-door .league-party-actions > button:only-child { flex: 1; }
+@media (max-width: 42rem) and (orientation: portrait) {
+  .league-room .league-door { padding: .5rem; gap: .3rem; }
+  .league-door .league-passage { font-size: .85rem; gap: .2rem; }
+  .league-combat-layout .gm-map-panel { padding: .22rem; }
+  .league-combat-layout .gm-map-actions { gap: .1rem; }
+  .league-combat-layout .gm-panel-heading { padding-bottom: 0; }
+  .league-combat-layout .gm-map-help { margin: .1rem 0; }
+}
+.league-passages h3 small { font-weight: normal; color: var(--muted); font-size: .86rem; }
+.league-passages .league-party-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .3rem; }
+.league-passages .league-party-actions button {
+  display: block;
+  line-height: 1.25;
+  padding: .3rem;
+  min-height: 44px;
+  border-color: var(--league-edge);
+}
+.league-passages button strong { display: block; color: var(--ink); }
+.league-passages .league-party-actions button[aria-pressed=true] { border-color: var(--league-brass); }
+.league-passages > small { font-size: .8rem; color: var(--muted); }

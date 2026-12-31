@@ -162,13 +162,15 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
   </section>
 }
 
-export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet, breakDoor, preview }: {
+export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet, breakDoor, preview, approach, openWithSwap }: {
   battle: LeagueBattle; selected?: GmToken; hero?: number; mode: GmMovementMode; canStep: boolean; submit: Submit
   travel?: { ready: boolean; cross: () => void; exterior?: boolean }
   exploring?: true
   container?: 'lock' | 'disarm'
   openHeroSheet?: () => void
   preview?: ReactNode
+  approach?: ReactNode
+  openWithSwap?: ReactNode
   breakDoor?: ReactNode
 }) {
   const t = useT()
@@ -182,8 +184,10 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
   const crit = check?.groups[0].dice[0][0] === 20
   const label = container === 'disarm' ? t('Desarme de armadilha', 'Disarm trap')
     : container === 'lock' ? t('Fechadura do recipiente', 'Container lock') : t('Porta selecionada', 'Selected door')
-  return <section className="league-combat-controls" aria-label={label}>
+  return <section className={exploring ? 'league-combat-controls league-decision league-door' : 'league-combat-controls'} aria-label={label}>
     <h3>{container === 'disarm' ? t('Armadilha', 'Trap') : marker.name || t('Porta', 'Door')}</h3>
+    {approach}
+    {openWithSwap}
     {preview}
     {marker.doorDurability && <p>{marker.doorDurability.hp} {t('PV', 'HP')} · {t('Armadura', 'Armor')} {marker.doorDurability.armor}</p>}
     {pending && profile ? <>
@@ -212,24 +216,25 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
     </> : marker.door === 'open' ? <div className="league-party-actions">
       {travel && <Button variant="contained" disabled={!travel.ready} onClick={travel.cross}>{travel.exterior
         ? t('Sair para o exterior', 'Exit to the exterior') : t('Atravessar porta', 'Cross doorway')}</Button>}
-      {!travel?.ready && <Button disabled={!hero || !canStep} onClick={() => hero && submit({ kind: 'move', hero,
+      {!approach && !travel?.ready && <Button disabled={!hero || !canStep} onClick={() => hero && submit({ kind: 'move', hero,
         point: { x: marker.x, y: marker.y }, mode })}>{t('Mover até a porta', 'Move to the doorway')}</Button>}
     </div>
       : !battle.pending && (profile && owner ? <>
-        {marker.door === 'closed' ? <Button disabled={!profile.handFree} onClick={() => submit({ kind: 'door-open', hero: owner, door: marker.id })}>
+        {marker.door === 'closed' ? !openWithSwap && <Button variant={exploring && profile.handFree ? 'contained' : 'text'} disabled={!profile.handFree} onClick={() => submit({ kind: 'door-open', hero: owner, door: marker.id })}>
           {t('Abrir porta', 'Open door')}</Button> : <Button disabled={!profile.pick || !profile.handFree || !profile.actionReady || profile.difficulty == null}
           onClick={() => submit({ kind: 'door-pick', hero: owner, door: marker.id })}>
           {container === 'disarm' ? t('Desarmar · 1 Cena', 'Disarm · 1 Scene')
             : exploring ? t('Usar gazua · 1 Cena', 'Pick lock · 1 Scene') : t('Usar gazua · 1 Ação', 'Pick lock · 1 Action')}</Button>}
         {!profile.handFree && <>
-          <p>{t('É preciso ter uma mão livre.', 'You need a free hand.')}</p>
+          {openWithSwap ? <p>{t('Guarde a arma, abra a porta e empunhe de novo. Sem custo.', 'Stow the weapon, open the door and draw again. Free.')}</p>
+            : <p>{t('É preciso ter uma mão livre.', 'You need a free hand.')}</p>}
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
             {t('Liberar uma mão', 'Free a hand')}
           </Button>}
         </>}
         {marker.door === 'locked' && !profile.pick && <p>{t('O herói precisa carregar uma gazua.', 'The Hero needs to carry a lockpick.')}</p>}
         {breakDoor}
-      </> : <p>{t('Aproxime o herói para interagir.', 'Move the Hero closer to interact.')}</p>)}
+      </> : !approach && <p>{t('Aproxime o herói para interagir.', 'Move the Hero closer to interact.')}</p>)}
   </section>
 }
 

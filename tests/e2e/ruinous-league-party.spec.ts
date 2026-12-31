@@ -8,6 +8,9 @@ import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { serializeSheet } from '../../apps/web/src/export/sheet'
 import { advanceLeagueBattle, beginLeagueBattle } from '../../apps/web/src/ruinous-league/combat-round'
 import { advancedPlayClass } from '../fixtures/class-play'
+import { readyParty } from '../../apps/web/src/ruinous-league/ready-party'
+import { enterExploration, readDungeonLayouts } from '../../apps/web/src/ruinous-league/exploration'
+import layouts from '../../apps/web/src/ruinous-league/dungeon-layouts.json' with { type: 'json' }
 import { reinforcementBattle } from '../fixtures/league-reinforcements'
 import { leagueReferenceParty } from '../fixtures/league-reference-party'
 import { savedAcidTrapExploration, savedArrivalTrapExploration, savedContainerExploration, savedDailyExploration, savedExploration, savedFinaleExploration, savedFloorTrapExploration, savedFogExploration, savedFrontierExploration, savedGasTrapExploration, savedMerchantExploration, savedPatrolExploration, savedPitfallExploration, savedProceduralEncounterExploration, savedProceduralEventExploration, savedProceduralFinaleExploration, savedProceduralTrapExploration, savedSearchExploration, savedTrappedContainerExploration } from '../fixtures/league-exploration'
@@ -4615,6 +4618,49 @@ test('investiga uma pista de armadilha e recolhe um esconderijo na primeira sala
     await expect(grid.getByRole('button', { name: /Armadilha/ })).toBeVisible()
     await expect(finds.getByRole('button', { name: 'Esconderijo' })).toHaveCount(0)
   }
+})
+
+test('mantém a porta ao escolher Nilo, aproxima e reequipa o arco em um toque', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const heroes = readyParty().map((entry, i) => ({ id: i + 1, choices: entry.hero }))
+  const initial = enterExploration({ version: 1, heroes, elapsedShifts: 2, distanceFromTown: 8 }, readDungeonLayouts(layouts), 12800)!
+  await page.addInitScript(data => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', data)
+  }, JSON.stringify(initial))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+  const before = await saved()
+  const door = page.getByRole('region', { name: 'Porta selecionada' })
+  const east = page.getByRole('button', { name: /Leste.*Inexplorada · 6, 3/ })
+  await expect(east).toBeInViewport({ ratio: 1 })
+  await east.click()
+  await page.getByRole('button', { name: 'Selecionar Nilo' }).click()
+  await expect(door).toContainText('Inexplorada · 6, 3')
+  expect(await saved()).toEqual(before)
+  const approach = door.getByRole('button', { name: /Aproximar · 5, 4 · 1 Cena · \+1 segmento/ })
+  await expect(door).toContainText('2 → 3/36')
+  await expect(approach).toBeInViewport()
+  await approach.click()
+  const reached = await saved()
+  expect(reached.exploration.progress).toBe(2)
+  const open = door.getByRole('button', { name: /Abrir e reequipar · Arco Curto/i })
+  await expect(open).toBeInViewport()
+  await open.click()
+  await expect(door.getByRole('button', { name: 'Atravessar porta' })).toBeEnabled()
+  const opened = await saved()
+  expect(opened.heroes).toEqual(before.heroes)
+  expect(opened.exploration).toMatchObject({ scenes: 2, progress: 2, random: reached.exploration.random })
+  await page.reload()
+  await page.getByRole('button', { name: /Inexplorada · 6, 3/ }).click()
+  await page.getByRole('button', { name: 'Selecionar Nilo' }).click()
+  await expect(door.getByRole('button', { name: 'Atravessar porta' })).toBeEnabled()
+  expect(await saved()).toEqual(opened)
+  const cross = door.getByRole('button', { name: 'Atravessar porta' })
+  await expect(cross).toBeInViewport({ ratio: 1 })
+  await cross.click()
+  await expect(page.getByRole('region', { name: 'Pista no piso' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Esconderijo', exact: true })).toBeInViewport()
 })
 
 test('consulta a ficha e libera uma mão para abrir a porta da masmorra', async ({ page, context }) => {

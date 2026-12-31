@@ -32,6 +32,19 @@ export function collapseRisk(room: Exploration, command: ExplorationCommand) {
   }
 }
 
+function useDirection(room: Exploration) {
+  const t = useT()
+  const area = room.rooms.find(candidate => candidate.id === room.current)
+  return (door: GmToken) => {
+    if (!area) return ''
+    if (door.y === 0) return t('Norte', 'North')
+    if (door.x === area.columns - 1) return t('Leste', 'East')
+    if (door.y === area.rows - 1) return t('Sul', 'South')
+    if (door.x === 0) return t('Oeste', 'West')
+    return ''
+  }
+}
+
 function usePassageName() {
   const t = useT()
   return (room: Exploration, door: GmToken) => {
@@ -42,28 +55,34 @@ function usePassageName() {
   }
 }
 
-export function PassagePreview({ room, door }: { room: Exploration; door: GmToken }) {
+export function PassagePreview({ room, door, approaching }: { room: Exploration; door: GmToken; approaching?: boolean }) {
   const t = useT()
   const name = usePassageName()
+  const direction = useDirection(room)
   const { exterior, accessible, advances, known } = passageInfo(room, door.id)
   const now = room.progress ?? 0
-  const projected = now + Number(advances)
+  const atDoor = now + Number(approaching && !room.conclusion)
+  const projected = atDoor + Number(advances)
   const currentDice = encounterDangerDice(now)
   const dice = encounterDangerDice(projected)
   const tracked = room.tracks === 'found' && (room.tracksRoom === undefined ? !known : room.tracksRoom === known)
   return <div className="league-passage">
-    <strong>{name(room, door)} · {door.x + 1}, {door.y + 1}</strong>
-    {accessible && <p>{t('Travessia · 1 Cena', 'Crossing · 1 Scene')} · {advances
+    <strong>{direction(door) && direction(door) + ' · '}{name(room, door)} · {door.x + 1}, {door.y + 1}</strong>
+    {approaching && !room.conclusion && <strong>{atDoor >= explorationClockLimit
+      ? t('Aproximar · 36/36 · Desabamento fatal', 'Approach · 36/36 · Lethal collapse')
+      : t(`Aproximar · ${now} → ${atDoor}/36`, `Approach · ${now} → ${atDoor}/36`)}</strong>}
+    {accessible && atDoor < explorationClockLimit && <p>{t('Travessia · 1 Cena', 'Crossing · 1 Scene')} · {advances
       ? t('+1 segmento', '+1 segment') : t('sem avanço', 'no clock advance')}
+      {advances && <strong> · {atDoor} → {projected}/36</strong>}
       {!exterior && projected < explorationClockLimit && t(' · risco de encontro', ' · encounter risk')}</p>}
-    {accessible && !exterior && (projected >= explorationClockLimit
+    {accessible && atDoor < explorationClockLimit && !exterior && (projected >= explorationClockLimit
       ? <strong>{t('36/36 · Desabamento fatal', '36/36 · Lethal collapse')}</strong>
       : <p><strong>{dice !== currentDice && currentDice + 'd6 → '}{dice}d6</strong>{tracked
         ? t(' · Rastros encontrados. Os inimigos estarão surpresos.', ' · Tracks found. Enemies will be surprised.')
-        : t(' · Um resultado 1 em qualquer dado indica encontro. Outros eventos ainda podem ocorrer.',
-          ' · A 1 on any die signals an encounter. Other events can still occur.')}</p>)}
+        : t(' · Um 1 em qualquer dado indica encontro. Outros eventos são possíveis.',
+          ' · A 1 on any die means an encounter. Other events are possible.')}</p>)}
     {door.door === 'closed' && <p>{t('Abrir não gasta tempo.', 'Opening takes no time.')}</p>}
-    {door.door !== 'open' && <p>{t('Forçar ou usar gazua', 'Force or pick')} · {room.conclusion
+    {door.door !== 'open' && <p>{door.door === 'closed' ? t('Arrombar', 'Break') : t('Forçar ou usar gazua', 'Force or pick')} · {room.conclusion
       ? t('1 Cena', '1 Scene') : t('1 Cena e +1 segmento por tentativa', '1 Scene and +1 segment per attempt')}</p>}
   </div>
 }
@@ -103,17 +122,20 @@ export function PassageList({ room, doors, selected, choose }: {
 }) {
   const t = useT()
   const name = usePassageName()
+  const direction = useDirection(room)
   if (!doors.length) return null
   const route = routeToStairs(room, doors)
-  return <section className="league-passages" aria-label={t('Passagens visíveis', 'Visible passages')}>
-    <p>{t('Inspecionar é grátis. Mover no mapa custa 1 Cena (10 min)', 'Inspect for free. Moving on the map costs 1 Scene (10 min)')}
-      {!room.conclusion && t(' e +1 segmento', ' and +1 segment')}.</p>
+  return <section className="league-passages league-combat-controls league-decision" aria-label={t('Passagens visíveis', 'Visible passages')}>
+    <h3>{t('Passagens', 'Passages')} <small>{t('· Inspecione grátis', '· Inspect for free')}</small></h3>
     <div className="league-party-actions">{doors.map((door) =>
       <Button key={door.id} variant="outlined" aria-pressed={selected === door.id} onClick={() => choose(door.id)}>
-        {name(room, door)} · {door.x + 1}, {door.y + 1}
+        {direction(door) && <strong>{direction(door)}</strong>}
+        <span>{name(room, door)} · {door.x + 1}, {door.y + 1}</span>
       </Button>)}</div>
     {route.length > 0 && <p>{t('Volta à escada', 'Back to the stairs')} · {route.join(' → ')}</p>}
     {doors.filter(({ id }) => leagueFrontier(room, id)).length > 1 &&
       <p>{t('Todas as saídas inexploradas têm as mesmas chances.', 'All unexplored exits have the same odds.')}</p>}
+    <small>{t('Mover no mapa · 1 Cena (10 min)', 'Move on the map · 1 Scene (10 min)')}
+      {!room.conclusion && t(' · +1 segmento', ' · +1 segment')}</small>
   </section>
 }

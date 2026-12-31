@@ -61,3 +61,30 @@ test('Bento can give Lia enough silver for a potion without creating currency or
   expect(planPartyTransfer(after, 1, 4, 'coin:gold', 2)?.error).toBe('funds')
   expect(planPartyTransfer(after, 4, 1, 'coin:copper', -1)).toBeUndefined()
 })
+
+import layouts from '../apps/web/src/ruinous-league/dungeon-layouts.json'
+import { advanceExploration, enterExploration, explorationBoard, leagueExploreMoves, readDungeonLayouts } from '../apps/web/src/ruinous-league/exploration'
+import { approachDoor, openAndReequip } from '../apps/web/src/ruinous-league/passage-actions'
+
+test('approaching spends the normal Scene and opening with a two-handed bow requires every free step to be legal', () => {
+  const party = enterExploration({ ...team(), distanceFromTown: 8, elapsedShifts: 2 }, readDungeonLayouts(layouts), 12800)!
+  const room = party.exploration!
+  const board = explorationBoard(room, party.heroes).encounter
+  const hunter = party.heroes[2]
+  const actor = board.tokens.find(token => token.heroId === hunter.id)!
+  const gate = board.tokens.find(token => token.door && token.x === board.columns - 1)!
+  expect(openAndReequip(party, hunter, gate.id)).toBeUndefined()
+  const moves = leagueExploreMoves(room, party.heroes, hunter.id)
+  const point = approachDoor(board, actor, gate, moves)!
+  expect(point).toMatchObject({ x: 4, y: 3 })
+  expect(approachDoor(board, actor, gate, [])).toBeUndefined()
+  const moved = advanceExploration(party, { kind: 'explore-move', hero: hunter.id, point })!
+  const opened = openAndReequip(moved, moved.heroes[2], gate.id)!.party
+  expect(opened.exploration).toMatchObject({ scenes: 2, progress: 2, random: moved.exploration!.random })
+  expect(opened.heroes).toEqual(moved.heroes)
+  expect(openAndReequip(opened, moved.heroes[2], gate.id)).toBeUndefined()
+  const locked = structuredClone(moved)
+  locked.exploration!.rooms[0].tokens.find(token => token.id === gate.id)!.door = 'locked'
+  expect(openAndReequip(locked, locked.heroes[2], gate.id)).toBeUndefined()
+  expect(locked.heroes).toEqual(moved.heroes)
+})

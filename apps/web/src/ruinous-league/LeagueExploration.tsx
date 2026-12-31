@@ -8,7 +8,8 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import { LeagueMap } from './LeagueMap'
 import { PlayDialog } from '../sheet/PlayDialog'
-import { useLanguage, useT } from '../sheet/language'
+import { approachDoor, openAndReequip } from './passage-actions'
+import { displayName, useLanguage, useT } from '../sheet/language'
 import { DoorControls } from './LeagueCombat'
 import type { LeagueBattleCommand } from './combat-round'
 import { LeagueExplorationClocks } from './LeagueExplorationClocks'
@@ -52,6 +53,7 @@ export default function LeagueExploration({ exploration, party, save }: {
     const timer = window.setTimeout(() => setArriving(false), 350)
     return () => clearTimeout(timer)
   }, [])
+  const [reequipped, setReequipped] = useState<{ door: number; hero: number; weapon: string }>()
   const [navigator, setNavigator] = useState<number>()
   const [selected, setSelected] = useState<number>()
   const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
@@ -59,10 +61,11 @@ export default function LeagueExploration({ exploration, party, save }: {
   const [search, setSearch] = useState<GmPoint>()
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const [doorWeapon, setDoorWeapon] = useState<string>()
-  const chooseNavigator = (id: number, keepFind = false) => {
+  const chooseNavigator = (id: number) => {
+    setReequipped(undefined)
     setNavigator(id)
     setSearch(undefined)
-    if (!keepFind) setSelected(undefined)
+    setDoorWeapon(undefined)
   }
   const board = explorationBoard(exploration, party.heroes)
   const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
@@ -95,7 +98,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   // A fresh decision begins at the top of the action pane, leaving the camera untouched.
   useLayoutEffect(() => {
     if (actions.current) actions.current.scrollTop = 0
-  }, [selected, pendingHero, search, exploration.current])
+  }, [selected, pendingHero, navigator, search, exploration.current])
   const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
   const member = party.heroes.find(({ id }) => id === active?.id)
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
@@ -129,6 +132,10 @@ export default function LeagueExploration({ exploration, party, save }: {
     : object || !marker ? undefined : encounter.tokens.find((token) => token.door === 'open' && (gmFootprintsOverlap(marker, token)
       || (token.x === 0 || token.y === 0 || token.x === encounter.columns - 1 || token.y === encounter.rows - 1)
         && leagueDoorCanReach(encounter, marker, token)))
+  const approach = gate && marker && pendingHero === undefined && !search
+    ? approachDoor(board.encounter, marker, gate, moves) : undefined
+  const swap = gate?.door === 'closed' && member && !approach && !search && pendingHero === undefined
+    ? openAndReequip(party, member, gate.id) : undefined
   const doorAttacks = active && gate && pendingHero === undefined ? explorationDoorAttacks(board, active.id, gate.id) : []
   const doorAttack = doorAttacks.find(({ id }) => id === doorWeapon)
     ?? doorAttacks.find(({ id }) => id !== 'unarmed') ?? doorAttacks[0]
@@ -140,6 +147,7 @@ export default function LeagueExploration({ exploration, party, save }: {
     }
     const updated = advanceExploration(party, command)
     if (!updated || !save(updated)) return false
+    setReequipped(undefined)
     if (command.kind === 'travel-room' || selected && depleted(selected)) setSelected(undefined)
     if (search) setSearch(undefined)
     if (pendingContainer !== undefined) {
@@ -158,6 +166,29 @@ export default function LeagueExploration({ exploration, party, save }: {
     && { kind: 'travel-room', hero: active.id, door: gate.id } as const
   const breather = breatherHeroes && explorationBreatherOptions(party)
   const takingBreather = breather?.participants.filter(({ id }) => breatherHeroes?.includes(id)).map(({ id }) => id) ?? []
+  const roomOptions = <>
+    {clue && !search && !exploration.trap && <section className="league-combat-controls league-decision" aria-label={t('Pista no piso', 'Clue on the floor')}>
+      <p>{t('Algo parece fora do lugar no piso marcado.', 'Something looks out of place on the marked floor.')}</p>
+      {investigation && marked ? <>
+        <Button variant="outlined" disabled={pendingHero !== undefined}
+          onClick={() => setSearch(investigation.point)}>{t('Investigar pista', 'Investigate clue')}</Button>
+        {investigation.count < marked.length && <small>{t(
+          `Daqui, a busca cobre ${investigation.count} de ${marked.length} quadrados marcados. Confira a área antes de confirmar.`,
+          `From here, search covers ${investigation.count} of ${marked.length} marked squares. Check the area before confirming.`)}</small>}
+      </> : <p>{t('Aproxime-se pela borda. Pisar na marca pode ativar uma armadilha.',
+        'Approach from the edge. Stepping on the mark can trigger a trap.')}</p>}
+    </section>}
+    {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
+      <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
+        aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => { setSearch(undefined); setSelected(id) }}>{name}</Button>)}</div>
+    </section>}
+    {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
+    {pendingHero === undefined && !search && <PassageList room={exploration}
+      doors={encounter.tokens.filter((token) => !!token.door)} selected={object?.door ? gate?.id : undefined} choose={id => {
+        if (actions.current) actions.current.scrollTop = 0
+        setSelected(id)
+      }} />}
+  </>
   const breatherTitle = t('Pausa', 'Breather')
   return <>
     <header className="league-expedition-bar">
@@ -173,14 +204,15 @@ export default function LeagueExploration({ exploration, party, save }: {
         <LeagueExplorationClocks progress={exploration.progress} stabilized={!!exploration.conclusion} />
       </div>
       <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
-        select={(id) => chooseNavigator(id, !!(container || merchant))} />
+        select={chooseNavigator} />
     </header>
       <LeagueMap merchants={exploration.merchants} encounter={map} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
         movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
         highlights={searchAnchor ? searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))
-          : marked?.map((point) => ({ ...point, tone: 'trap-clue' }))}
+          : [...(marked?.map((point) => ({ ...point, tone: 'trap-clue' as const })) ?? []),
+            ...(approach ? [{ x: approach.x, y: approach.y, tone: 'reachable' as const }] : [])]}
         concealedCells={concealedCells}
         onPreviewCell={(point, token) => {
           if (pendingHero !== undefined || !isRevealed(point)) return true
@@ -216,12 +248,6 @@ export default function LeagueExploration({ exploration, party, save }: {
             }}>{t('Confirmar busca · 1 Cena', 'Confirm search · 1 Scene')}</Button>
             <Button onClick={() => setSearch(undefined)}>{t('Cancelar', 'Cancel')}</Button>
           </section>}
-        {pendingHero === undefined && !search && heroes.filter(({ hp }) => !!hp).length > 1 && <label className="field">{t('Herói', 'Hero')}
-          <select value={active?.id ?? ''} disabled={pendingHero !== undefined}
-            onChange={(event) => chooseNavigator(Number(event.target.value), !!(container || merchant))}>
-            {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>}
         {!exploration.tracking && !search && <>
           {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={object.id + '-' + active.id} merchant={merchant} name={object.name}
             party={party} active={active.id} submit={submit} />}
@@ -245,8 +271,24 @@ export default function LeagueExploration({ exploration, party, save }: {
             }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
           {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id} party={party} container={container} marker={object}
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
+          {!object && roomOptions}
           {!exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
-            preview={gate && <PassagePreview room={exploration} door={gate} />}
+            preview={gate && <>
+              {reequipped?.door === gate.id && reequipped.hero === active?.id && <strong role="status">
+                {t('Porta aberta · Em mãos', 'Door opened · In hand')} · {reequipped.weapon}
+              </strong>}
+              <PassagePreview room={exploration} door={gate} approaching={!!approach} />
+            </>}
+            approach={approach && active && <Button variant="contained" onClick={() =>
+              submit({ kind: 'explore-move', hero: active.id, point: { x: approach.x, y: approach.y } })}>
+              {t('Aproximar', 'Approach')} · {approach.x + 1}, {approach.y + 1} · {t('1 Cena', '1 Scene')}
+              {!exploration.conclusion && t(' · +1 segmento', ' · +1 segment')}
+            </Button>}
+            openWithSwap={swap && active && gate && <Button variant="contained" onClick={() => {
+              if (save(swap.party)) setReequipped({ door: gate.id, hero: active.id, weapon: displayName(language, swap.weapon) })
+            }}>
+              {t('Abrir e reequipar', 'Open and re-equip')} · {displayName(language, swap.weapon)} · {t('Grátis', 'Free')}
+            </Button>}
             canStep={!!gate && moves.some(({ x, y }) => x === gate.x && y === gate.y)}
             breakDoor={active && gate && doorAttack && <>
               {doorAttacks.length > 1 && <label className="field">{t('Arma para arrombar', 'Weapon to break the door')}
@@ -281,25 +323,14 @@ export default function LeagueExploration({ exploration, party, save }: {
             {t('A porta quebrou e fez barulho.', 'The door broke and made noise.')}
           </p>}
         </>}
+        {pendingHero === undefined && !search && heroes.filter(({ hp }) => !!hp).length > 1 && <label className="field league-explorer">{t('Herói', 'Hero')}
+          <select value={active?.id ?? ''} disabled={pendingHero !== undefined}
+            onChange={(event) => chooseNavigator(Number(event.target.value))}>
+            {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>}
         {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
-        {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
-          <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
-            aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => { setSearch(undefined); setSelected(id) }}>{name}</Button>)}</div>
-        </section>}
-        {clue && !search && !exploration.trap && <section className="league-combat-controls" aria-label={t('Pista no piso', 'Clue on the floor')}>
-          <p>{t('Algo parece fora do lugar no piso marcado.', 'Something looks out of place on the marked floor.')}</p>
-          {investigation && marked ? <>
-            <Button variant="outlined" disabled={pendingHero !== undefined}
-              onClick={() => setSearch(investigation.point)}>{t('Investigar pista', 'Investigate clue')}</Button>
-            {investigation.count < marked.length && <small>{t(
-              `Daqui, a busca cobre ${investigation.count} de ${marked.length} quadrados marcados. Confira a área antes de confirmar.`,
-              `From here, search covers ${investigation.count} of ${marked.length} marked squares. Check the area before confirming.`)}</small>}
-          </> : <p>{t('Aproxime-se pela borda. Pisar na marca pode ativar uma armadilha.',
-            'Approach from the edge. Stepping on the mark can trigger a trap.')}</p>}
-        </section>}
-        {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
-        {pendingHero === undefined && !search && <PassageList room={exploration}
-          doors={encounter.tokens.filter((token) => !!token.door)} selected={gate?.id} choose={setSelected} />}
+        {(object || search || exploration.tracking) && roomOptions}
         {!exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
         {!exploration.tracking && <>
           {!search && <Button variant="outlined" disabled={!anchors.length || pendingHero !== undefined} onClick={() =>
