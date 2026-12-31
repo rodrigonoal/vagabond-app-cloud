@@ -24,6 +24,7 @@ import { handChoices, handLoadout } from '@vagabond/domain/gear-actions'
 import { gmActionDistance, gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
+import { rangeLimits } from '@vagabond/domain/gear'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { FlankNote } from '../sheet/GmFlanks'
 import {gmIsAttack} from '@vagabond/domain/gm-resolution'
@@ -73,6 +74,7 @@ const reactionRows = gmRuleTables.find(({ id }) => id === 'reacao')!.rows
 
 function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; actor?: number; submit: Submit }) {
   const t = useT()
+  const near = gmFormatMovement(rangeLimits.near, useLanguage() === 'en')
   const { contact, pending } = battle
   if (!contact || battle.phase !== 'heroes' || pending && pending.kind !== 'parley') return null
   const total = reactionTotal(contact)
@@ -84,15 +86,18 @@ function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; acto
   const passage = canPassPeacefully(battle)
   if (!row || !id || !profile && !passage && battle.encounter.time.round > 1) return null
   return <section className="league-combat-controls" aria-label={t('Reação', 'Reaction')}>
-    <p>{contact.faces.join(' + ')}{!!contact.bonus && ' + ' + contact.bonus} = {total} · {t(...row.result)}</p>
+    <p>{contact.faces.join(' + ')}{!!contact.bonus && ' + ' + contact.bonus} = {total} · {total >= 12 ? t('Amigável', 'Friendly') : t(...row.result)}</p>
     {contact.speaker && !passage && <p>{t('Recusaram a passagem.', 'They refused passage.')}</p>}
     {passage ? <Button variant="contained" onClick={() => submit({ kind: 'passage' })}>
       {t('Aceitar passagem pacífica', 'Accept peaceful passage')}
     </Button> : profile && (profile.heard ? <>
       <p>{profile.hero.choices.name} · {t('Influência', 'Influence')} {profile.difficulty} · {t('Presença', 'Presence')} +{profile.presence}</p>
       {check && <DiceResults result={check} />}
-      {group && <p role="status">{edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
-        ? t('Sucesso · some Presença à Reação', 'Success · add Presence to Reaction') : t('Falha · Reação sem bônus', 'Failure · no Reaction bonus')}</p>}
+      <p className="quiet">{t('Nova Reação de 10+ permite passar.', 'A new Reaction of 10+ allows passage.')}</p>
+      <p role="status">{group ? edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
+        ? t(`Sucesso · nova Reação 2d6 + ${profile.presence}`, `Success · new Reaction 2d6 + ${profile.presence}`)
+        : t('Falha · nova Reação 2d6 sem bônus', 'Failure · new Reaction 2d6 without a bonus')
+        : t('Role 2d6 de novo. Some Presença se passar no teste.', 'Roll 2d6 again. Add Presence if the check succeeds.')}</p>
       <div className="league-party-actions">
         {group ? <>
           <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
@@ -105,7 +110,7 @@ function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; acto
           <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'favor' })}>{t('Negociar · 1 Ação + 1 Sorte', 'Parley · 1 Action + 1 Luck')}</Button>
         </>}
       </div>
-    </> : <p>{t('Para negociar, aproxime-se até Perto com linha de visão.', 'To parley, move within Near range with line of sight.')}</p>)}
+    </> : <p>{t(`Para negociar, aproxime-se a até ${near} com linha de visão.`, `To parley, move within ${near} with line of sight.`)}</p>)}
   </section>
 }
 
@@ -789,7 +794,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
-  }, [battle.phase, battle.pending?.kind, response, hero?.id, selectedDoor])
+  }, [battle.phase, battle.encounter.time.round, battle.pending?.kind, response, hero?.id, selectedDoor])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
@@ -828,12 +833,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   return <>
     <header className="league-expedition-bar">
       <div className="league-room-line">
-        <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
+        <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact?.passage || canPassPeacefully(battle) || battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
         ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
         <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion} />}
       </div>
-      <LeaguePartyRoster members={battle.heroes} heroes={heroes} pendingHero={battle.pending?.kind === 'weapon' ? battle.pending.attack.hero : undefined} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
+      <LeaguePartyRoster members={battle.heroes} heroes={heroes} pendingHero={pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
         select={chooseHero} turn={(entry) => {
           const token = linkedToken(battle.encounter, { type: 'hero', id: entry.id })
           const movement = token && leagueParticipantMovement(battle.encounter, token, entry)
@@ -848,6 +853,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             hold: battle.holds?.find(({ hero }) => hero === entry.id)?.kind,
             second: !!battle.secondWeapons?.[entry.id], reaction: entry.id === reaction && !battle.secondWeapons?.[entry.id],
             missed: !!missed?.includes(entry.id),
+            warded: !antimagic && activeWards.some(ward => ward.targets.includes(entry.id)),
             suspendedBurn: antimagic && !!entry.effects?.some(({ burnCaster }) => burnCaster),
             petrified: !antimagic && !!entry.effects?.some(isLeaguePetrification),
           }
@@ -1059,8 +1065,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             </select></label>
           </div>}
           <FlankNote names={allies.map(p=>heroes.find(h=>h.id===p.heroId)?.name||p.name||'#'+p.id)}/>
-          {held !== 'move' && !selectedWeapon?.thrown && marker && destination && weapon?.rangeFeet != null && <small className="quiet">
-            {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)} · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}
+          {held !== 'move' && !selectedWeapon?.thrown && marker && destination && weapon && <small className="quiet">
+            {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
           </small>}
           {held !== 'move' && (supply || reason) && <p className="quiet" role="status" id="league-attack-status">
             {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}

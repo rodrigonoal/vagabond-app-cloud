@@ -146,30 +146,42 @@ export function RuinousLeague({ draft, title, offline }: {
     </section>}
     {party && !party.battle && !inside && date && party.heroes.length > 0 && <div className="league-location">
       {atTown && <section className="league-town" aria-labelledby="league-town-heading">
-        <h2 id="league-town-heading">Llerirell</h2>
-        <p className="quiet">{t(`Dia ${date.day} · Jornada ${date.shift}`, `Day ${date.day} · Shift ${date.shift}`)}</p>
-        <Button variant="outlined" aria-haspopup="dialog" onClick={() => setRestOpen(true)}>{t('Descansar', 'Rest')}</Button>
-        {firstResurrection < Infinity && <Button variant="outlined" onClick={() => {
-          const restored = firstResurrection <= party.elapsedShifts ? reuniteDungeonCasualties(party)
-            : advanceTownTime(party, firstResurrection - party.elapsedShifts)
-          if (restored) commit(restored)
-        }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
-        {restOpen && <TownRest party={party} close={() => setRestOpen(false)} save={commit} />}
+        <header className="league-town-header">
+          <h2 id="league-town-heading">Llerirell</h2>
+          <p className="quiet">{t(`Dia ${date.day} · Jornada ${date.shift}`, `Day ${date.day} · Shift ${date.shift}`)}</p>
+          <Button variant="outlined" aria-haspopup="dialog" onClick={() => setRestOpen(true)}>{t('Descansar', 'Rest')}</Button>
+          {firstResurrection < Infinity && <Button variant="outlined" onClick={() => {
+            const restored = firstResurrection <= party.elapsedShifts ? reuniteDungeonCasualties(party)
+              : advanceTownTime(party, firstResurrection - party.elapsedShifts)
+            if (restored) commit(restored)
+          }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
+          {restOpen && <TownRest party={party} close={() => setRestOpen(false)} save={commit} />}
+        </header>
         {lastExpedition && <div className="league-expedition-summary">
-          <details>
-            <summary>{t(`Última expedição · +${lastExpedition.marks.length} XP por herói`, `Last expedition · +${lastExpedition.marks.length} XP per Hero`)}</summary>
-            {lastExpedition.marks.length ? <ul>{xpAccomplishments.filter((mark) => lastExpedition.marks.includes(mark))
-              .map((mark) => <li key={mark}>{accomplishments[mark]} · +1 XP</li>)}</ul>
-              : <p>{t('Nenhuma meta do Questionário de XP atingida.', 'No XP Questionnaire accomplishments this expedition.')}</p>}
-          </details>
-          <p>{t('Tesouro coletado', 'Treasure collected')} · {lastExpedition.collectedValue === undefined && lastExpedition.marks.includes('treasure') && '≥ '}
-            {money(lastExpedition.collectedValue ?? lastExpedition.treasureValue ?? 0, english)}</p>
-          {lastExpedition.awards && <p>{lastExpedition.awards.map(({ name, before, after }) =>
-            `${name || t('Herói', 'Hero')} ${before} → ${after} XP`).join(' · ')}</p>}
-          {heroes?.filter(hero => !hero.fallen && leagueAdvancement(hero.choices).available).map(hero =>
-            <Button key={hero.id} onClick={() => setAdvancingId(hero.id)}>
-              {hero.choices.name} · {t('Subir para o nível', 'Advance to Level')} {leagueAdvancement(hero.choices).level}
-            </Button>)}
+          <div>
+            <h3>{t('Tesouro coletado', 'Treasure collected')} · {lastExpedition.collectedValue === undefined && lastExpedition.marks.includes('treasure') && '≥ '}
+              {money(lastExpedition.collectedValue ?? lastExpedition.treasureValue ?? 0, english)}</h3>
+            {!lastExpedition.marks.includes('treasure') && <p className="quiet">{t(
+              'O tesouro rende 1 XP ao atingir 50 ouros numa expedição.',
+              'Treasure earns 1 XP at 50 gold in a single expedition.')}</p>}
+            <details>
+              <summary>{t(`Última expedição · +${lastExpedition.marks.length} XP por herói`, `Last expedition · +${lastExpedition.marks.length} XP per Hero`)}</summary>
+              <ul>{xpAccomplishments.map((mark) => <li key={mark} data-earned={lastExpedition.marks.includes(mark)}>
+                {accomplishments[mark]} · {lastExpedition.marks.includes(mark) ? '+1 XP' : '0 XP'}
+              </li>)}</ul>
+              <p>{t('Cada meta vale uma vez por expedição. Só o resultado final de um teste conta após rerrolagens.',
+                'Each goal counts once per expedition. After rerolls, only the final check counts.')}</p>
+            </details>
+          </div>
+          <div>
+            <h3>{t('Experiência do grupo', 'Party experience')}</h3>
+            {lastExpedition.awards?.map(({ name, before, after }, index) =>
+              <p key={index}>{name || t('Herói', 'Hero')} <strong>{before} → {after} XP</strong></p>)}
+            {heroes?.filter(hero => !hero.fallen && leagueAdvancement(hero.choices).available).map(hero =>
+              <Button key={hero.id} variant="contained" onClick={() => setAdvancingId(hero.id)}>
+                {hero.choices.name} · {t('Subir para o nível', 'Advance to Level')} {leagueAdvancement(hero.choices).level}
+              </Button>)}
+          </div>
         </div>}
       </section>}
       <LeagueRoad party={party} save={commit} />
@@ -219,6 +231,8 @@ export function RuinousLeague({ draft, title, offline }: {
                 : hero.dungeonDeathDawn > party.elapsedShifts ? t('Ressuscita ao amanhecer', 'Returns at dawn')
                   : t('Aguarda em Llerirell', 'Waiting in Llerirell')}`}
               {!hero.fallen && choices.tracking?.regenerationPotion && ` · ${t('Regeneração', 'Regeneration')} Cd${choices.tracking.regenerationPotion.die}`}
+              {!!choices.tracking?.castingHpSpent && t(` · −${choices.tracking.castingHpSpent} PV máximos até o Descanso`,
+                ` · −${choices.tracking.castingHpSpent} maximum HP until Rest`)}
               {hero.sickness && !hero.fallen && t(' · Enjoado', ' · Sickened')}</span></div>
             <dl className="reference-facts league-hero-resources">
               <div><dt>{t('PV', 'HP')}</dt><dd>{current.hp ?? '—'} / {current.maxHp ?? '—'}</dd></div>

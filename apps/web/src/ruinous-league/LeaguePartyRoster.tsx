@@ -16,7 +16,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
   selected?: number
   locked: boolean
   select: (id: number) => void
-  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; movement?: string; reaction: boolean; hold?: 'action' | 'move'; missed: boolean; suspendedBurn: boolean; petrified: boolean }
+  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; movement?: string; reaction: boolean; hold?: 'action' | 'move'; warded: boolean; missed: boolean; suspendedBurn: boolean; petrified: boolean }
 }) {
   const t = useT()
   const language = useLanguage()
@@ -52,6 +52,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       if (hp && regeneration) conditions.push(`${t('Regeneração', 'Regeneration')} Cd${regeneration.die}`)
       if (member?.fallen) conditions.push(t('Caído', 'Fallen'))
       if (status?.missed) conditions.push(t('Perdeu o primeiro turno', 'Missed the first Turn'))
+      if (status?.warded) details.push(t('Escudo Arcano · +1 Armadura', 'Ward · +1 Armor'))
       if (status?.second) details.push(t('Segunda arma disponível', 'Second weapon ready'))
       if (status?.hold) details.push(status.hold === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move'))
       if (status?.reaction) details.push(t('Reação disponível', 'Reaction available'))
