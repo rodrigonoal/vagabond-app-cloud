@@ -1132,7 +1132,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {held !== 'move' && weapon && <>
             <div className="league-aim">
               <small>{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}</small>
-              <label className="league-target"><span>{t('Alvo', 'Target')}</span><select value={attackDoor ? `door-${attackDoor.id}` : attackSurface
+              <label className="league-target"><span>{spellOpen ? t('Alvo do ataque', 'Attack target') : t('Alvo', 'Target')}</span><select value={attackDoor ? `door-${attackDoor.id}` : attackSurface
                 ? `${attackSurface.spiderWeb ? 'web' : 'ice'}-${attackSurface.id}` : target?.id ?? ''} onChange={(event) => {
                 const value = event.target.value
                 const isSurface = value.startsWith('ice-') || value.startsWith('web-')

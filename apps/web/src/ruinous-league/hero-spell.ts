@@ -80,6 +80,25 @@ export const combinesLeagueFreezeDamage = (spell: unknown, water: unknown, mode:
 type SpellTarget = { id: number; kind: 'enemy' | 'hero' | 'ice'; hp: number; armor: number; immune: boolean; weak: boolean;
   ward: number; invisible: boolean; reduction: number; half: boolean }
 
+// Preview and resolution use the same pair of footprint cells for sight and range.
+export function leagueSpellReach(terrain: GmEncounter, actor: GmToken, touch: boolean, ice = false) {
+  const origins = gmFootprintCells(actor)
+  const visible = gmSquareVisibility(terrain)
+  const surface = ice ? gmSquareVisibility(terrain, true) : visible
+  return (token: GmToken) => {
+    const sees = token.spellIce ? surface : visible
+    let blocked = true
+    for (const cell of gmFootprintCells(token)) {
+      for (const origin of origins) {
+        if (!sees(origin, cell)) continue
+        if (!touch || gmActionCellDistance([origin], cell) <= rangeLimits.close) return 'reachable'
+        blocked = false
+      }
+    }
+    return blocked ? 'blocked' : 'distant'
+  }
+}
+
 function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequest, allies: readonly PartyHero[], wardedAllies: readonly number[]) {
   const { targets, delivery, iceTargets = [] } = request
   const area = isAreaDelivery(delivery)
@@ -91,8 +110,6 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
   const actor = linkedToken(encounter, { type: 'hero', id: hero.id })
   if (!actor) return
   const terrain = leagueCombatTerrain(encounter)
-  const visible = gmSquareVisibility(terrain)
-  const origins = gmFootprintCells(actor)
   const damageType = gmSpellDamageType(request.spell)
   const pushing = isLeaguePushSpell(request.spell)
   const includeIce = leagueCastDamagesIce(request.spell, request.mode)
@@ -100,10 +117,8 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
   if (!damageType && !pushing) return
   const shape = area ? leagueSpellArea(encounter, hero.id, request, includeIce) : undefined
   if (area && !shape || !area && (request.aim || request.areaSteps || request.lineWidthSteps || request.lineHeightSteps)) return
-  const visibleSurface = includeIce && iceTargets.length ? gmSquareVisibility(terrain, true) : visible
-  const tokens = shape ? shape.tokens : terrain.tokens.filter((token) => gmFootprintCells(token).some((cell) => origins.some((origin) =>
-    (delivery === 'remote' || gmActionCellDistance([origin], cell) <= rangeLimits.close)
-    && (token.spellIce ? visibleSurface : visible)(origin, cell))))
+  const reach = leagueSpellReach(terrain, actor, delivery === 'touch', includeIce && !!iceTargets.length)
+  const tokens = shape ? shape.tokens : terrain.tokens.filter(token => reach(token) === 'reachable')
   const selected = tokens.filter((token) => {
     if (token.spellIce) return includeIce && token.publication?.visible !== false && (!selective || iceTargets.includes(token.id))
     if (pushing && token.heroId === hero.id) return false
@@ -186,7 +201,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     return { kind: 'water' as const, sheet, known, source, resources, cost, water,
       antimagic: water.occupied && leagueHeroInAntimagic(encounter, hero.id),
       edgeBalance: castingEdge - Number(active.has('blinded')),
-      available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp }
+      handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp }
   }
   if (!pushing && [pushSizeSteps, pushDistanceSteps, pushLength, pushAllies].some((value) => value !== undefined)) return
   if (pushing && (![pushSizeSteps ?? 0, pushDistanceSteps ?? 0].every((steps) => Number.isSafeInteger(steps) && steps >= 0 && steps <= 18)
@@ -221,7 +236,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     const discount = request.delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0
     const focusMana = request.focus ? focusCost(request.spell, targets.length, false, discount) : 0
     return { kind: 'restoration' as const, sheet, targets, known, source, resources, cost, restoration, healing, life, ward, enflesh, fade, focusMana,
-      available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp
+      handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp
         && cost.mana + focusMana <= (resources.mana ?? 0) }
   }
   if (request.healingSteps) return
@@ -254,7 +269,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     edgeBalance: castingEdge - Number(active.has('blinded')
       || !isAreaDelivery(request.delivery) && targets.some(({ invisible }) => invisible)),
     frightened: active.has('frightened'),
-    available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp,
+    handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp,
   }
 }
 
@@ -307,6 +322,7 @@ export function leagueSpellResolutionProfile(state: LeagueSpellCast): ReturnType
   const targets = spellTokenTargets(encounter, hero, tokens, 'cold', allies, wardedAllies)
   return { kind: 'damage', sheet, targets, known, source, resources, cost: { ...estimate.cast, mana: 0, hp: 0 }, icePlan: undefined,
     damage: estimate.damageDice, mode: 'damage', edgeBalance: 0, frightened: active.has('frightened'), available: true,
+    handsReady: estimate.handsReady, prohibitingConditions: estimate.prohibitingConditions,
     antimagic: leagueHeroInAntimagic(encounter, hero.id) }
 }
 

@@ -477,7 +477,10 @@
 .league-room .league-combat-side .MuiButton-contained.MuiButton-colorPrimary:hover:not(:disabled) { background-color: #ffda92; }
 .league-room .league-combat-controls { border-radius: .6rem; }
 .league-room .league-combat-fields .field { min-width: 0; }
-.league-room .league-cast-setup select { box-sizing: border-box; max-width: 100%; }
+.league-room .league-cast-setup .field { font-size: .85rem; gap: .13rem; }
+.league-room .league-cast-setup .league-combat-fields { gap: .32rem .5rem; }
+.league-room .league-cast-setup .league-foragers { margin-block: .4rem; }
+.league-room .league-cast-setup select { font-size: .95rem; box-sizing: border-box; max-width: 100%; }
 .league-room .league-cast-setup summary { color: var(--metricMana); }
 [data-color-mode=dark] .league-room .league-combat-controls { background-color: var(--league-water); border-color: var(--league-edge); }
 @media (min-width: 56rem) and (max-width: 68rem) {

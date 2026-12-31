@@ -1,3 +1,5 @@
+import { statusRules } from '@vagabond/rulebook/status'
+import { linkedToken } from '@vagabond/domain/gm-table'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { LeagueDamageDice, DamageRerolls } from './LeagueDamage'
 import { StudyRoll } from './StudyRoll'
@@ -13,7 +15,7 @@ import type { GmEnemy } from '@vagabond/domain/gm-table'
 import type { SpellMode } from '@vagabond/domain/spell-calculator'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueBattleWards } from './combat-round'
-import { leagueCastDamagesIce, leagueSpellCritical, leagueSpellCriticalBonus, leagueSpellHasCriticalEffect, leagueSpellProfile, leagueSpellResolutionProfile,
+import { leagueCastDamagesIce, leagueSpellCritical, leagueSpellCriticalBonus, leagueSpellHasCriticalEffect, leagueSpellProfile, leagueSpellReach, leagueSpellResolutionProfile,
   isLeagueMissile, rollLeagueSpellCheck, supportsLeagueSpellModes } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell, leagueRestorationCandidates } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
@@ -135,22 +137,54 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
   const direct = !area && !multi && !selectAlly && !water && !pushing && !bolts
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
+  function castBlock() {
+    if (profile) {
+      const { cost, resources, handsReady, prohibitingConditions } = profile
+      if (prohibitingConditions.length) return prohibitingConditions.map(id => statusRules[id][language].name).join(', ')
+      if (!handsReady) return t('Equipe um foco ou libere as duas mãos.', 'Equip a focus or free both hands.')
+      if (cost.exceedsLimit) return t(`Limite por Conjuração · ${cost.limit}. Reduza o custo total de ${cost.total}.`,
+        `Cast limit · ${cost.limit}. Reduce the total cost of ${cost.total}.`)
+      if (cost.missingHp) return t(`PV insuficientes · disponíveis ${resources.hp}`, `Not enough HP · available ${resources.hp}`)
+      if (mana !== undefined && mana > (resources.mana ?? 0))
+        return t(`Mana insuficiente · disponível ${resources.mana ?? 0}`, `Not enough Mana · available ${resources.mana ?? 0}`)
+    }
+    if (multi && !targetIds.length && !iceTargets.length && (!water || waterAndDamage)) return !eligible.length && !ice.length
+      ? t('Nenhum alvo válido na área.', 'No valid targets in the area.') : t('Selecione pelo menos um alvo.', 'Select at least one target.')
+    if (!area && !selectAlly && !water) {
+      const terrain = leagueCombatTerrain(battle.encounter)
+      const actor = linkedToken(terrain, { type: 'hero', id: hero.id })
+      if (actor) {
+        const reach = leagueSpellReach(terrain, actor, delivery === 'touch', !!iceTargets.length)
+        for (const token of terrain.tokens) {
+          if (!(token.enemyId !== undefined && targetIds.includes(token.enemyId)) && !iceTargets.includes(token.id)) continue
+          const reason = reach(token)
+          if (reason === 'blocked') return (token.enemyId !== undefined ? '#' + token.enemyId + ' · ' : '') +
+            t('Linha de visão bloqueada. Mova o conjurador ou troque de alvo.', 'Line of sight blocked. Move the caster or change targets.')
+          if (reason === 'distant') return t('Tente a entrega Remota ou aproxime-se do alvo.', 'Try Remote delivery or move closer to the target.')
+        }
+      }
+    }
+    if (tap) return t('Reduza a Drenagem Vital. Ela não pode exceder o custo.', 'Reduce Tap. It cannot exceed the cost.')
+    return t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')
+  }
   const review = <div className="league-cast-review">
-    {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</strong>}
+    {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}</strong>}
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
       {mana} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
-    {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet">{profile && mana !== undefined && mana > (profile.resources.mana ?? 0)
-      ? t(`Mana insuficiente · disponível ${profile.resources.mana ?? 0}`, `Not enough Mana · available ${profile.resources.mana ?? 0}`)
-      : direct && !profile && delivery === 'touch' ? t('Tente a entrega Remota ou aproxime-se do alvo.', 'Try Remote delivery or move closer to the target.')
-      : t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
+    {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet" role="status">{castBlock()}</p>}
     {!!profile?.cost.hp && <p className="warning">{t(`−${profile.cost.hp} PV máximos até o Descanso.`, `−${profile.cost.hp} maximum HP until Rest.`)}</p>}
     <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
       onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
   </div>
   return <details className="league-combat-controls league-cast-setup" onToggle={(event) => {
     onOpen(event.currentTarget.open)
-    if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' })
+    if (event.currentTarget.open) {
+      const pane = event.currentTarget.closest('.league-combat-side')
+      if (pane && pane.scrollHeight > pane.clientHeight)
+        pane.scrollTop += event.currentTarget.getBoundingClientRect().top - pane.getBoundingClientRect().top
+      else event.currentTarget.scrollIntoView({ block: 'nearest' })
+    }
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
     <SpellSelection preview={{ iceSurface: fire, waterAndDamage, markers }} onPreview={onPreview} picker={picker} pick={(token) => {
@@ -281,6 +315,8 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
       : delivery === 'sphere' || delivery === 'cube'
         ? t('Linha de visão bloqueada. Escolha um centro visível ou mova o conjurador.', 'Line of sight blocked. Choose a visible center or move the caster.')
         : t('Escolha uma direção fora da posição do conjurador.', 'Aim away from the caster’s position.')}</p>}
+    {aim && <small className="quiet">{aim.cells.length === 1 ? t('1 casa', '1 cell') : t(`${aim.cells.length} casas`, `${aim.cells.length} cells`)}
+      {delivery === 'cube' && t(' · a partir do canto selecionado', ' · from the selected corner')}</small>}
     {!!areaTargets.length && <p role="status">{t('Na área', 'In area')} · {areaTargets.join(', ')}</p>}
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}

@@ -5402,6 +5402,38 @@ for (const immune of [true, false]) {
   })
 }
 
+test('distingue linha de visão e limite por Conjuração da reserva de Mana', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 760 })
+  const { battle: { encounter } } = savedCombatFixture()
+  const heroes = [{ id: 1, choices: leagueReferenceParty()[4] }]
+  encounter.tokens[0].name = 'Cora'
+  encounter.tokens[1].x = 7
+  encounter.enemies.push({ ...encounter.enemies[0], id: 5, name: 'Arqueiro' })
+  encounter.tokens.push({ ...encounter.tokens[1], id: 5, enemyId: 5, name: 'Arqueiro', x: 2, y: 3 })
+  const battle = beginLeagueBattle(encounter, heroes, 21)!
+  await page.addInitScript((save) => localStorage.setItem('vagabond-ruinous-league', save),
+    JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  const setup = page.locator('.league-cast-setup')
+  await setup.locator('summary').click()
+  await setup.getByRole('combobox', { name: 'Entrega' }).selectOption('remote')
+  const prepare = setup.getByRole('button', { name: 'Preparar Conjuração' })
+  await expect(setup).toContainText('#4 · Linha de visão bloqueada')
+  await expect(prepare).toBeDisabled()
+  await setup.getByRole('checkbox', { name: 'Sentinela' }).uncheck()
+  await expect(setup).toContainText('Selecione pelo menos um alvo')
+  await setup.getByRole('checkbox', { name: 'Arqueiro' }).check()
+  await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('both')
+  const dice = setup.getByRole('combobox', { name: 'Dados adicionais' })
+  await dice.selectOption('3')
+  await expect(setup).toContainText('Limite por Conjuração · 3')
+  await expect(prepare).toBeDisabled()
+  await dice.selectOption('2')
+  await expect(prepare).toBeEnabled()
+  await expect(prepare).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('4 / 4 Mana')
+})
+
 test('a 360 px o grupo, o alvo e as escolhas de ataque ficam em vista', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   const { battle: { encounter } } = savedCombatFixture()
