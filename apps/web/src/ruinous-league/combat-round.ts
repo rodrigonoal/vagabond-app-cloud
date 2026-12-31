@@ -28,6 +28,7 @@ import type { ReinforcementRoll } from './enemy-reinforcements'
 import { drinkLeagueAntitoxin } from './antitoxin'
 import { drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
+import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { douseLeagueBurns, expireLeagueCombatConditions, finishLeagueSicknessRound, igniteLeagueSpell, leagueBurns, recordLeagueFreeze, recordLeagueRoundCondition, startLeagueBurnTurn } from './combat-conditions'
 import { isLeaguePetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
   recordLeagueCombatHero, restoreLeagueMagicConditions, standLeagueHero } from './combat-hero'
@@ -687,7 +688,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
     if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length) continue
     const { actor, damage } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id))
-    board = patchGmEnemy(board, enemy.id, () => actor)
+    board = patchGmEnemy(board, enemy.id, () => resolveEnemyDeath(enemy, actor, 'fire'))
     if (damage > 0) {
       hits.push({ enemy: enemy.id, damage })
       damagedGroups.add(enemy.group ?? '')

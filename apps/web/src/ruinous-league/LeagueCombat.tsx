@@ -1,5 +1,5 @@
 import { leagueEnemyName, leagueRoomLabels } from './room-language'
-import { DamageAccount, LeagueDamageDice } from './LeagueDamage'
+import { DamageAccount, LeagueDamageDice, DamageRerolls, rerollReceipt } from './LeagueDamage'
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
@@ -474,6 +474,43 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   </section>
 }
 
+function SpellResult({ result, heroes, map }: {
+  result: NonNullable<LeagueBattle['lastCast']>
+  heroes: ReturnType<typeof leagueBattleHeroes>
+  map: LeagueBattle['encounter']
+}) {
+  const language = useLanguage()
+  const t = useT()
+  // Only fold identical outcomes. Keep different armor, blocked hits, excess
+  // and conditions separate even if two targets lost the same number of HP.
+  const groups = new Map<string, { labels: string[]; outcome: string; index: number }>()
+  result.damage.forEach(({ target, kind, immune, hpLost, defeated }, index) => {
+    const label = kind === 'hero' ? heroes.find(hero => hero.id === target)?.name
+      : map.tokens.some(token => token.enemyId === target) ? `#${target}` : undefined
+    if (!label) return
+    if (!immune && !hpLost && !result.damageSummary && result.conditions?.some(effect =>
+      effect.kind === (kind ?? 'enemy') && effect.target === target)) return
+    const outcome = (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))
+    const key = JSON.stringify([outcome, defeated, result.damageSummary?.[index]])
+    const group = groups.get(key)
+    if (group) group.labels.push(label)
+    else groups.set(key, { labels: [label], outcome, index })
+  })
+  const conditions = result.conditions?.filter(effect => effect.kind === 'hero' || map.tokens.some(token => token.enemyId === effect.target))
+  if (!groups.size && !conditions?.length) return null
+  return <div role="status">
+    {[...groups.values()].map(({ labels, outcome, index }) => <div key={index}>
+      <p>{labels.join(', ')} · {outcome}{labels.length > 1 && !result.damage[index].immune && t(' por alvo', ' each')}
+        {result.damage[index].defeated && (labels.length > 1 ? t(' · Derrotados', ' · Defeated') : t(' · Derrotado', ' · Defeated'))}</p>
+      {!result.damage[index].immune && <DamageAccount result={result.damageSummary?.[index]} lost={result.damage[index].hpLost} />}
+    </div>)}
+    {conditions?.map(effect => <p key={`${effect.kind}-${effect.target}-${effect.condition}`}>
+      {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
+      {effect.condition === 'burning' && ` · Cd${effect.die}`}
+    </p>)}
+  </div>
+}
+
 function WeaponImmunity({ source }: { source?: AttackRequest['source'] }) {
   const t = useT()
   if (source === 'pierce') return t('Imune a Perfuração', 'Immune to Pierce')
@@ -515,11 +552,8 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
     <div className="league-party-actions">
       {attack.outcome ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'weapon-apply' })}>{t('Aplicar resultado', 'Apply result')}</Button>
-        {attack.damage?.groups.flatMap((group, groupIndex) => group.dice.flatMap((chain, die) => chain.map((face, link) =>
-          <Button key={`${groupIndex}-${die}-${link}`} disabled={!luck}
-            onClick={() => submit({ kind: 'weapon-reroll-damage', group: groupIndex, die, face: link })}>
-            {t(`Rerrolar d${group.sides} (${face}) · 1 Sorte`, `Reroll d${group.sides} (${face}) · 1 Luck`)}
-          </Button>)))}
+        {!!luck && attack.damage && <DamageRerolls roll={attack.damage}
+          reroll={face => submit({ kind: 'weapon-reroll-damage', ...face })} />}
       </> : !attack.check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
           {object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
@@ -771,6 +805,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const spare = drawable.find(({ line }) => line.item.weapon?.ammo)
     ?? drawable.find(({ line }) => line.item.weapon?.properties.includes('thrown'))
   const draw = hero && drawHand && spare && { kind: 'hand-change' as const, hero: hero.id, hand: drawHand, item: spare.id, cost: 'move' as const }
+  const stow = heroTurn && hero && !second && hands?.left?.kind === 'weapon' && hands.left.hands === 2 &&
+    { kind: 'hand-change' as const, hero: hero.id, hand: 'left' as const, item: '', cost: 'move' as const }
+  const swapCost = hero?.conditions.includes('dazed') ? t('Movimento e Ação', 'Move and Action') : t('abrir mão do Movimento', 'skip Move')
   const hunter = sheet?.features.some(({ id }) => id === 'hunters-mark')
   const barbarian = sheet?.features.some(({ id }) => id === 'rage')
   const canRage = !!barbarian && !hero?.conditions.includes('berserk')
@@ -810,6 +847,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, point: { x, y }, mode })
       return moved && advanceLeagueBattle(moved, { kind: 'weapon', hero: hero.id, request })
     })
+  const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
   const submit: Submit = (command) => {
     let next = advanceLeagueBattle(battle, command)
     // Keep Guard dice, secondary Saves and reactions visible. A normal acceptance
@@ -823,6 +861,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       next = advanceLeagueBattle(next, { kind: 'weapon-apply' }) ?? next
     }
     if (!next || !save(next)) return false
+    setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'cast') {
       setSpellOpen(false)
       if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -834,6 +873,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     victory: battle.contact?.passage ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
   const spent = heroTurn && hero && battle.encounter.acted?.heroIds.includes(hero.id) && !carriedAction
+  const outOfActions = heroTurn && living.every(entry => !battle.secondWeapons?.[entry.id] &&
+    (missed?.includes(entry.id) || gmImmobile(entry.conditions) ||
+      (battle.encounter.acted?.heroIds.includes(entry.id) && !leagueCarriedHold(battle, entry.id, 'action'))))
+  const endTurn = reaction === undefined && <Button className="league-end-turn" variant={outOfActions ? 'contained' : 'outlined'}
+    aria-label={t('Encerrar turno dos heróis', 'End Heroes’ turn')}
+    onClick={() => submit({ kind: 'end-turn' })}>{outOfActions ? t('Encerrar turno dos heróis', 'End Heroes’ turn') : t('Encerrar turno', 'End turn')}</Button>
   const canRush = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'rush', hero: hero.id })
   const canSkip = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })
   const moveNotice = !heroTurn || !hero ? undefined
@@ -879,7 +924,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     ?? (coverage ? leagueAreaCells(battle.encounter, coverage).map((point) => ({ ...point, tone: 'enemy-area' as const })) : undefined)
   const morale = battle.encounter.moraleRecords?.flatMap(({ group, last }) => {
     if (!last || last.round < battle.encounter.time.round - 1) return []
-    const members = map.enemies.filter((enemy) => (enemy.group ?? '') === group
+    const members = map.enemies.filter((enemy) => enemy.hp > 0 && (enemy.group ?? '') === group
       && enemy.kind !== 'npc' && linkedToken(map, { type: 'creature', id: enemy.id }))
     if (!members.length) return []
     const surrendered = members.filter(({ id }) => battle.surrendered?.includes(id)).map(({ name }) => name).join(', ')
@@ -894,17 +939,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = !!battle.lastCast?.damage.length && <div role="status">
-    {battle.lastCast.damage.map(({ target, kind, immune, hpLost }, index) => {
-      const label = kind === 'hero' ? heroes.find(({ id }) => id === target)?.name
-        : map.tokens.some(({ enemyId }) => enemyId === target) ? `#${target}` : undefined
-      if (!label) return null
-      return <div key={index}>
-        <p>{label} · {immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`)}</p>
-        {!immune && <DamageAccount result={battle.lastCast?.damageSummary?.[index]} lost={hpLost} />}
-      </div>
-    })}
-  </div>
+  const spellResult = (battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const feedback = recent === battle.lastAttack ? attackResult : recent === battle.lastCast ? spellResult : null
   const inFlight = landing?.pending?.kind === 'weapon' ? landing.pending.attack
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
@@ -997,7 +1032,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <AttackControls battle={battle} submit={submit} />
         {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
           : <LeagueSpellResolution battle={battle} targets={targets} submit={submit} />}
+        {reroll && reroll.pending === battle.pending && <div className="league-receipt" role="status">
+          {t('Nova rolagem', 'Reroll')} · {reroll.text} · {t('−1 Sorte', '−1 Luck')}
+        </div>}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
+        {outOfActions && endTurn}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
           {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
             'Leyline · In its area, Favor on Cast Checks and +1 Mana at the start of the Turn.')}
@@ -1073,13 +1112,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls league-turn" aria-label={t('Ações do herói', 'Hero actions')}>
           {exposed && <FlankNote names={exposed.map(p => map.enemies.find(e => e.id === p.enemyId)?.name || p.name || '#' + p.id)}
             protected={!gmFlankVulnerable(heroes.find(h => h.id === hero.id))} />}
-          {reaction !== undefined ? <h3>{second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
-            : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : living.length === 1 ? <h3 className="league-active-hero">{hero.name}</h3>
-            : <label className="field league-active-hero">{t('Herói', 'Hero')}
-            <select value={hero.id} onChange={(event) => chooseHero(Number(event.target.value))}>
-              {living.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-            </select>
-          </label>}
+          <div className="league-turn-heading">
+            {reaction !== undefined ? <h3>{second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
+              : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : living.length === 1 ? <h3 className="league-active-hero">{hero.name}</h3>
+              : <label className="field league-active-hero">{t('Herói', 'Hero')}
+              <select value={hero.id} onChange={(event) => chooseHero(Number(event.target.value))}>
+                {living.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              </select>
+            </label>}
+            {!outOfActions && endTurn}
+          </div>
           {heroTurn && second && <p className="quiet" role="status">{t('Segunda arma · ataque até o fim do turno', 'Second weapon · attack before the turn ends')}</p>}
           {heroTurn && reserved && <p className="quiet">{reserved.kind === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move')}</p>}
           {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${leagueEnemyName(actingEnemy, true)}’s turn`)}
@@ -1134,9 +1176,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                   : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>
             </div>
           </>}
+          {!second && draw && spare && advanceLeagueBattle(battle, draw) && <Button onClick={() => {
+            if (submit(draw)) { setWeapon(''); setSkill('') }
+          }}>{t('Equipar', 'Equip')} {displayName(language, spare.line.item)} · {swapCost}</Button>}
+          {stow && hands?.left && advanceLeagueBattle(battle, stow) && <Button onClick={() => {
+            if (submit(stow)) { setWeapon(''); setSkill('') }
+          }}>{t('Guardar', 'Stow')} {displayName(language, hands.left.line.item)} · {swapCost}</Button>}
           {held !== 'move' && !!throwingOptions.length && <div className="league-party-actions">
             {throwingOptions.map(({id, label}) => <Button key={id} size="small"
-              variant={selectedWeapon.id === id ? 'contained' : 'outlined'} aria-pressed={selectedWeapon.id === id}
+              variant="outlined" aria-pressed={selectedWeapon.id === id} disabled={selectedWeapon.id === id}
               onClick={() => { if (!attackDoor) setDoor(undefined); setWeapon(id); setSkill('') }}>
               {t('Mirar arremesso', 'Aim throw')} · {label}
             </Button>)}
@@ -1183,9 +1231,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           </details>}
           {virtuosoBenefits.filter((entry) => leagueVirtuoso(hero.effects, entry)).map((entry) => <p role="status" key={entry}>{benefitNames[entry]} · {t('Nesta rodada', 'This round')}</p>)}
           <FlankNote names={allies.map(p=>heroes.find(h=>h.id===p.heroId)?.name||p.name||'#'+p.id)}/>
-          {!second && draw && spare && advanceLeagueBattle(battle, draw) && <Button onClick={() => {
-            if (submit(draw)) { setWeapon(''); setSkill('') }
-          }}>{t('Equipar', 'Equip')} {displayName(language, spare.line.item)} · {t('abrir mão do Movimento', 'skip Move')}</Button>}
           <div className="league-party-actions league-turn-actions">
             {!(second && actionWindow) && (heroTurn || actionWindow) && !!leagueBurns(hero.effects, leagueHeroInAntimagic(battle.encounter, hero.id)).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'douse', hero: hero.id })}
               onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
@@ -1221,8 +1266,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               onClick={() => submit({ kind: 'hunters-mark', hero: hero.id, target: target.id })}>{t('Marcar · abrir mão do Movimento', 'Mark · give up Move')}</Button>}
           </>}
           {moveNotice && <small className="quiet" id="league-move-status">{moveNotice}</small>}
-          {reaction === undefined && <Button className="league-end-turn" variant="outlined"
-            onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>}
           {!door && routeControls}
         </section>}
         {reaction !== undefined && actorTools}
@@ -1320,10 +1363,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}
             {t(' · Velocidade −', ' · Speed −')}{gmFormatMovement(leagueFreezeSpeedPenalty, english)}
           </p>)}
-        {battle.lastCast?.conditions?.map((effect) => <p key={`${effect.kind}-${effect.target}-${effect.condition}`} className="quiet" role="status">
-          {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
-          {effect.condition === 'burning' && ` · Cd${effect.die}`}
-        </p>)}
         {battle.lastCast?.wards?.map(({ target, reduction }) => reduction && <div key={target} className="league-combat-controls">
           <p>{t('Redução de Escudo Arcano', 'Ward reduction')} · {heroes.find(({ id }) => id === target)?.name}</p>
           <DiceResults result={reduction} />

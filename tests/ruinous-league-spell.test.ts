@@ -1017,6 +1017,7 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(turn.encounter.enemies[0].hp).toBe(after)
     expect(turn.lastEnemyBurn).toMatchObject({ round: 1, hits: [{ enemy: 4, damage: hp - after }] })
     if (after === 0) {
+      expect(turn.encounter.enemies[0].remains).toBe('fire')
       expect(turn.phase).toBe('victory')
       expect(turn.pending).toBeUndefined()
     } else if (doused) {

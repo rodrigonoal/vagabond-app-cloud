@@ -1,3 +1,5 @@
+import Button from '@mui/material/Button'
+import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { useT } from '../sheet/language'
 import { DiceResults } from '../sheet/DiceResults'
@@ -31,4 +33,38 @@ export function DamageAccount({ result, lost }: { result?: DamageSummary; lost: 
     !!adjustment && t(`Ajuste ${signed(adjustment)}`, `Adjustment ${signed(adjustment)}`),
     excess > 0 && t(`${excess} além dos PV restantes`, `${excess} beyond remaining HP`),
   ].filter(Boolean).join(' · ')}</small>
+}
+
+type Face = { group: number; die: number; face: number }
+
+export function DamageRerolls({ roll, reroll }: { roll: QuickDiceResult; reroll: (face: Face) => void }) {
+  const t = useT()
+  const faces = roll.groups.flatMap(({ sides, dice }, group) => dice.flatMap((chain, die) =>
+    chain.map((value, face) => ({ sides, value, group, die, face }))))
+  return faces.map(({ sides, value, group, die, face }, index) =>
+    <Button key={`${group}-${die}-${face}`} onClick={() => reroll({ group, die, face })}>
+      {faces.length > 1 && `#${index + 1} · `}
+      {t(`Rerrolar d${sides} (${value}) · 1 Sorte`, `Reroll d${sides} (${value}) · 1 Luck`)}
+    </Button>)
+}
+
+// Compare the accepted rolls, including when a reroll pays Luck to get
+// exactly the same face. Never simulate a second throw for the receipt.
+export function rerollReceipt(command: LeagueBattleCommand, before: LeagueBattle['pending'], after: LeagueBattle['pending']) {
+  if (!before || !after || before.kind !== after.kind) return
+  const read = (pending: NonNullable<LeagueBattle['pending']>) => {
+    const action = pending.kind === 'weapon' ? pending.attack : pending.kind === 'cast' ? pending.cast : undefined
+    if (command.kind === 'weapon-reroll-damage' || command.kind === 'cast-reroll-damage') {
+      const group = action?.damage?.groups[command.group]
+      return group && { sides: group.sides, face: group.dice[command.die]?.[command.face] }
+    }
+    if (command.kind !== 'weapon-roll' && command.kind !== 'cast-roll' && command.kind !== 'save-roll') return
+    const roll = pending.kind === 'defense' ? pending.exchange.roll : action?.check
+    const group = roll?.groups[0]
+    if (command.choice === 'reroll-d20') return { sides: 20, face: group?.dice[0]?.[0] }
+    if (command.choice === 'reroll-d6') return { sides: 6, face: group?.edge?.faces[0] }
+  }
+  const old = read(before)
+  const next = read(after)
+  if (old?.face && next?.face) return { pending: after, text: `d${old.sides} · ${old.face} → ${next.face}` }
 }

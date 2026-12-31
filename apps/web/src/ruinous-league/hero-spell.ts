@@ -50,7 +50,7 @@ type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'dazed' | 'paralyzed' } | { condition: 'burning'; die: 4 | 6 })
-export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; immune?: true }[];
+export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; immune?: true; defeated?: true }[];
   faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
@@ -460,7 +460,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
         conditions.push(condition === 'burning' ? { target, kind, condition, die: criticalEffect ? 6 : 4 } : { target, kind, condition })
       }
     }
-    return [{ target, hpLost, ...(reached && immune && !affected && { immune: true as const }), ...(kind === 'hero' && { kind }) }]
+    return [{ target, hpLost, ...(kind === 'enemy' && hpLost > 0 && hpLost === hp && { defeated: true as const }), ...(reached && immune && !affected && { immune: true as const }), ...(kind === 'hero' && { kind }) }]
   })
   const board = icePlan ? { ...state.encounter, tokens: icePlan.tokens } : moved?.encounter ?? state.encounter
   let encounter = hits.reduce((current, { target, hpLost, kind }) => kind === 'hero' ? current

@@ -1645,7 +1645,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {link?.pose === 'grapple' && <span className="gm-grapple-hit" data-east={looksEast} aria-hidden="true" />}
         {!native && !parent && contact && <GmContact contact={contact}/>}
         {!native && drawing}
-        {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : previewProjection && tight && hero ? label.split(' ')[0] : label}</span>}
+        {caption && !(compactEnemyLabels && remains) && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : previewProjection && tight && hero ? label.split(' ')[0] : label}</span>}
         {liveMap && hasSprite && width === 1 && height === 1 && <span className="gm-covered-handle" title={label} aria-hidden="true"><CircleDot size={13}/></span>}
         {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
         {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}

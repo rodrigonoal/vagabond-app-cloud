@@ -1,5 +1,5 @@
 import { edgedTotal } from '@vagabond/domain/quick-roll'
-import { LeagueDamageDice } from './LeagueDamage'
+import { LeagueDamageDice, DamageRerolls } from './LeagueDamage'
 import { StudyRoll } from './StudyRoll'
 import { useLayoutEffect, useState, type RefObject } from 'react'
 import Button from '@mui/material/Button'
@@ -331,6 +331,12 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana
         {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{!cast.check && !cast.outcome && edge !== 0 && (edge > 0 ? t(' · Vantagem', ' · Favor') : t(' · Desvantagem', ' · Hinder'))}
         {cast.request.focus && ` · ${t('Concentração', 'Focus')}`}</p>
+      {profile.kind === 'damage' && <small>
+        {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}
+        {profile.mode !== 'damage' && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
+          ? t('Em Chamas', 'Burning') + (cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
+          : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}
+      </small>}
       {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
       {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.flatMap(target => {
         if (target.kind === 'hero') return battle.heroes.find(hero => hero.id === target.id)?.choices.name ?? []
@@ -349,11 +355,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
     <div className="league-party-actions">
       {cast.outcome ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{t('Aplicar Conjuração', 'Apply Cast')}</Button>
-        {cast.damage?.groups.flatMap((group, groupIndex) => group.dice.flatMap((chain, die) => chain.map((face, link) =>
-          <Button key={`${groupIndex}-${die}-${link}`} disabled={!luck}
-            onClick={() => submit({ kind: 'cast-reroll-damage', group: groupIndex, die, face: link })}>
-            {t(`Rerrolar d${group.sides} (${face}) · 1 Sorte`, `Reroll d${group.sides} (${face}) · 1 Luck`)}
-          </Button>)))}
+        {!!luck && cast.damage && <DamageRerolls roll={cast.damage}
+          reroll={face => submit({ kind: 'cast-reroll-damage', ...face })} />}
         {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{t('Cancelar Conjuração', 'Cancel Cast')}</Button>}
       </> : !cast.check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>

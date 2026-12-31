@@ -242,7 +242,9 @@
 .league-turn-actions { gap: .2rem; }
 .league-turn-actions button:disabled { color: var(--muted); background: var(--recess); }
 .league-turn-actions + small, #league-attack-status { font-size: .88rem; }
-.league-combat .league-end-turn { margin-top: .2rem; }
+.league-turn-heading { display: flex; align-items: center; gap: .5rem; }
+.league-turn-heading .league-active-hero { flex: 1; min-width: 0; }
+.league-turn-heading .league-end-turn { max-width: 45%; }
 .league-combat-layout .gm-map-panel { padding: .4rem; }
 .league-combat-layout .gm-panel-heading { margin: 0; padding: 0 0 .25rem; }
 .league-combat-layout .gm-map-help { margin: .2rem 0; }

@@ -9,7 +9,7 @@ import { leagueTravel } from './league-travel'
 import { GmMap } from '../sheet/GmMap'
 import { useLanguage, useT } from '../sheet/language'
 import type { ExplorationMerchant } from './exploration-merchants'
-import { leagueDiorama, leagueMerchants, leagueLights, type LeagueLamps } from './league-diorama'
+import { leagueDiorama, leagueTactical, leagueMerchants, leagueLights, type LeagueLamps } from './league-diorama'
 
 type Props = Pick<
   ComponentProps<typeof GmMap>,
@@ -85,7 +85,7 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
   const [ambient, setAmbient] = useState<GmConditionLight>()
   const [lamps, setLamps] = useState<LeagueLamps>({})
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
-  const board = diorama ? leagueDiorama(encounter, heroes, outdoors, light, lamps) : encounter
+  const board = diorama ? leagueDiorama(encounter, heroes, outdoors, light, lamps) : leagueTactical(encounter)
   // The diorama can clone torch bearers. Pass the original legal route to
   // the final visible token that useTravel receives, including in tactical view.
   if (options.motion && options.quality !== 'off') {

@@ -39,6 +39,15 @@ export function leagueLights(hero: GmHero, choices: LeagueLamps) {
   })
 }
 
+// The shared scene joins basalt into a continuous wall only on a material
+// surface. A bare grid instead scales a single rock to the width of the wall.
+export function leagueTactical(board: GmEncounter): GmEncounter {
+  if (board.surface || board.underlay || board.grid?.mode === 'hex') return board
+  return board.tokens.some(t => t.publication?.visible !== false && t.scenery === 'basalt' && t.terrain === 'wall')
+    ? { ...board, surface: 'stone' }
+    : board
+}
+
 // Project the already revealed room. Never regenerate terrain, consume dice,
 // move features or write ambient and carried-light preferences into a save.
 export function leagueDiorama(

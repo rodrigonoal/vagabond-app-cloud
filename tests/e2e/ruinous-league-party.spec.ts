@@ -3546,6 +3546,40 @@ test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da 
   expect(next.pending).toBeUndefined()
 })
 
+test('o último ponto de dano das chamas deixa cinzas e libera a saída', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const { encounter } = save.battle
+  Object.assign(encounter.enemies[0], { hp: 1, profileId: 'owl-bear', name: 'Urso-Coruja' })
+  encounter.tokens[1].name = 'Urso-Coruja'
+  save.battle = beginLeagueBattle(encounter, save.heroes, 15500)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  const setup = page.locator('.league-cast-setup')
+  await setup.getByText('Conjurar', { exact: true }).click()
+  await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+  await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
+  const pending = page.getByRole('region', { name: 'Conjuração pendente' })
+  await expect(pending).toContainText('Em Chamas Cd4')
+  await pending.getByRole('button', { name: 'Rolar Conjuração' }).click()
+  await pending.getByRole('button', { name: 'Começar as chamas em Cd6' }).click()
+  await expect(pending).toContainText('Em Chamas Cd6')
+  await pending.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  await expect(page.locator('.league-impact-result')).toContainText('Urso-Coruja · Em Chamas · Cd6')
+  const end = page.getByRole('button', { name: 'Encerrar turno dos heróis' })
+  await expect(end).toBeInViewport({ ratio: 1 })
+  await end.click()
+  const ash = page.locator('.gm-marker[data-fallen="ash"]')
+  await expect(ash).toBeVisible()
+  await expect(ash.locator('.gm-marker-caption')).toHaveCount(0)
+  await page.reload()
+  await expect(ash).toBeVisible()
+  await expect(page.getByText('Dano das chamas · Urso-Coruja −1 PV')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Voltar ao exterior' })).toBeVisible()
+})
+
 test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
@@ -5413,6 +5447,40 @@ test('a 360 px o grupo, o alvo e as escolhas de ataque ficam em vista', async ({
   await expect(add).toBeInViewport({ ratio: 1 })
   await add.click()
   await expect(page.getByRole('button', { name: 'Aplicar resultado' })).toBeInViewport({ ratio: 1 })
+})
+
+test('Hunter sees a repeated damage face, then stows the bow for the remaining Move', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture()
+  const { encounter } = save.battle
+  const heroes = [{ id: 1, choices: leagueReferenceParty()[2] }]
+  encounter.tokens[0].name = 'Nilo'
+  const battle = beginLeagueBattle(encounter, heroes, 15500)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify({ ...save, heroes, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: 'Atacar', exact: true }).click()
+  await page.getByRole('button', { name: 'Rolar ataque', exact: true }).click()
+  await page.getByRole('button', { name: 'Rerrolar d6 · 1 Sorte' }).click()
+  await expect(page.getByText('Nova rolagem · d6 · 5 → 4 · −1 Sorte')).toBeVisible()
+  await page.getByRole('button', { name: /Somar atributo ao dano/ }).click()
+  for (const [from, to] of [[6, 5], [5, 6], [6, 6]]) {
+    await page.getByRole('button', { name: `Rerrolar d6 (${from}) · 1 Sorte` }).click()
+    await expect(page.getByText(`Nova rolagem · d6 · ${from} → ${to} · −1 Sorte`)).toBeInViewport()
+  }
+  await expect(page.getByRole('button', { name: /Rerrolar/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await expect(page.locator('.league-impact-result')).toContainText('−11 PV')
+  const stow = page.getByRole('button', { name: 'Guardar Arco Curto · abrir mão do Movimento' })
+  await expect(stow).toBeInViewport({ ratio: 1 })
+  await stow.click()
+  await page.reload()
+  const roster = page.getByRole('list', { name: 'PV dos heróis' })
+  await expect(roster).toContainText('Sorte 0')
+  await expect(roster).toContainText('Movimento 0 m')
+  await expect(page.getByRole('combobox', { name: 'Arma', exact: true })).toHaveValue('unarmed')
+  await expect(page.getByRole('button', { name: 'Encerrar turno dos heróis' })).toBeInViewport({ ratio: 1 })
 })
 
 test('Hunter fires a shortbow across the room with a quiver', async ({ page }) => {
