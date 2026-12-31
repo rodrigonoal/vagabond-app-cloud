@@ -1,6 +1,8 @@
-import { useState, type ComponentProps } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { itemById } from '@vagabond/domain/gear'
 import type { GmConditionLight } from '@vagabond/domain/gm-relief'
+import type { BattlefieldHealth } from '../battlefield/scene'
+import { wantsBattlefield } from '../battlefield/Battlefield'
 import { GmMap } from '../sheet/GmMap'
 import { useLanguage, useT } from '../sheet/language'
 import type { ExplorationMerchant } from './exploration-merchants'
@@ -29,7 +31,47 @@ function readView() {
   }
 }
 
-export function LeagueMap({ encounter, heroes, outdoors, merchants, ...play }: Props) {
+// The room owns the WebGL scene. The active controller only supplies its visible
+// board and legal input handlers, so changing phases cannot reset the camera.
+const PublishBoard = createContext<((props: Props) => void) | null>(null)
+
+function boardId({ outdoors, encounter }: Props) {
+  return `league-${outdoors ? 'road' : 'room'}-${encounter.id}`
+}
+
+export default function LeagueRoom({ children, combat }: { children: ReactNode; combat: boolean }) {
+  const t = useT()
+  const [board, setBoard] = useState<Props>()
+  const stage = useRef<HTMLElement>(null)
+  const [painted, setPainted] = useState<string>()
+  useLayoutEffect(() => {
+    const node = stage.current!
+    const onFrame = (event: Event) => {
+      const { sceneId, status } = (event as CustomEvent<BattlefieldHealth>).detail
+      if (sceneId && status !== 'error') setPainted(sceneId)
+    }
+    node.addEventListener('battlefield-health', onFrame)
+    return () => node.removeEventListener('battlefield-health', onFrame)
+  }, [])
+  // The shared renderer reports a frame only after the new atlas and actors
+  // have been reconciled. Keep the previous room's textures out of sight.
+  const loading = board && wantsBattlefield() && boardId(board) !== painted
+  return <section ref={stage} className="league-combat league-room" data-waiting={loading || undefined} aria-labelledby={combat ? 'league-combat-heading' : 'league-exploration-heading'}>
+    <div className="league-combat-layout">
+      <PublishBoard.Provider value={setBoard}>{children}</PublishBoard.Provider>
+      {board && <RoomBoard {...board} />}
+      {loading && <span className="league-room-loading" role="status">{t('Entrando na área…', 'Entering the area…')}</span>}
+    </div>
+  </section>
+}
+
+export function LeagueMap(props: Props) {
+  const publish = useContext(PublishBoard)
+  useLayoutEffect(() => { publish?.(props) }, [publish, props])
+  return null
+}
+
+function RoomBoard({ encounter, heroes, outdoors, merchants, ...play }: Props) {
   const t = useT(),
     en = useLanguage() === 'en'
   const [diorama, setDiorama] = useState(readView)
@@ -94,6 +136,7 @@ export function LeagueMap({ encounter, heroes, outdoors, merchants, ...play }: P
   return (
     <GmMap
       {...play}
+      sceneId={boardId({ outdoors, encounter, heroes })}
       encounter={board}
       heroes={heroes}
       npcPortraits={leagueMerchants(board, merchants)}

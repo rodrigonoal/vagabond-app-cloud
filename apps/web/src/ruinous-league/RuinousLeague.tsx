@@ -29,18 +29,14 @@ import { advanceTownTime, leagueDate } from './town-time'
 import { TownMarket } from './TownMarket'
 import { TownStudy } from './TownStudy'
 import { LeagueRoad } from './LeagueRoad'
-import { leaveEncounter, xpAccomplishments } from './expedition-xp'
-import { returnFromDungeonDefeat, saveExplorationBattle, settleExplorationBattle } from './exploration'
+import { xpAccomplishments } from './expedition-xp'
 import { LeagueExplorationClocks } from './LeagueExplorationClocks'
-import { LeagueExplorationEncounter } from './LeagueExplorationEncounter'
-import { LeagueTrapResult } from './LeagueTrap'
 import { returnFromCollapse } from './exploration-clock'
 import { reuniteDungeonCasualties } from './dungeon-resurrection'
 import './ruinous-league.css'
 
 const preparationSupplies = ['rations', 'waterskin', 'torch-basic', 'lockpick', 'materials', 'antitoxin', 'potion-healing-i', 'potion-mana-i', 'potion-regeneration-i']
-const LeagueCombat = lazy(() => import('./LeagueCombat'))
-const LeagueExploration = lazy(() => import('./LeagueExploration'))
+const LeagueDungeon = lazy(() => import('./LeagueDungeon'))
 
 export const leagueSheetPath = routePath('ficha')
 
@@ -129,20 +125,8 @@ export function RuinousLeague({ draft, title, offline }: {
           : t('De pé quando as ruínas se estabilizaram', 'Standing when the ruins stabilized')}
       </li>)}</ul>
     </section>}
-    {party?.battle && <Suspense fallback={<p role="status">{t('Carregando o combate…', 'Loading combat…')}</p>}>
-      {inside && <LeagueExplorationClocks progress={inside.progress} stabilized={!!conclusion} />}
-      <LeagueExplorationEncounter roll={inside?.lastEncounterRoll} />
-      <LeagueTrapResult receipt={inside?.lastTrap} />
-      <LeagueCombat merchants={inside ? party.exploration?.merchants : undefined} battle={party.battle} inRoom={!!inside} save={(battle) => commit(saveExplorationBattle(party, battle))}
-        returnAtDawn={inside ? () => {
-          const restored = returnFromDungeonDefeat(party)
-          if (restored) commit(restored)
-        } : undefined}
-        leave={() => {
-          const next = leaveEncounter(party)
-          const settled = next && party.battle && settleExplorationBattle(next, party.battle)
-          if (settled) commit(settled)
-        }} />
+    {party && (party.battle || inside && !inside.collapse) && <Suspense fallback={<p role="status">{t('Carregando o mapa…', 'Loading the map…')}</p>}>
+      <LeagueDungeon party={party} commit={commit} writeIssue={writeIssue} />
       {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
       <Button className="league-delete" onClick={() => setConfirmDelete(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
         {t('Excluir partida local', 'Delete local save')}
@@ -158,10 +142,6 @@ export function RuinousLeague({ draft, title, offline }: {
       }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
       {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
     </section>}
-    {inside && !inside.collapse && party && !party.battle && <Suspense fallback={<p role="status">{t('Carregando o mapa…', 'Loading the map…')}</p>}>
-      <LeagueExploration key={inside.current} exploration={inside} party={party}
-        save={commit} deleteSave={() => setConfirmDelete(true)} writeIssue={writeIssue} />
-    </Suspense>}
     {party && !party.battle && !inside && date && party.heroes.length > 0 && <div className="league-location">
       {atTown && <section className="league-town" aria-labelledby="league-town-heading">
         <h2 id="league-town-heading">Llerirell</h2>

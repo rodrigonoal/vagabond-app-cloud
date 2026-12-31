@@ -3,7 +3,11 @@ import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
 import { takeLeagueInk } from './combat-ink'
 import { spellVisual } from '@vagabond/domain/gm-combat-effect'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { LeagueExplorationClocks } from './LeagueExplorationClocks'
+import { LeagueExplorationEncounter } from './LeagueExplorationEncounter'
+import { LeagueTrapResult } from './LeagueTrap'
+import type { Exploration } from './exploration'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { Swords } from 'lucide-react'
@@ -44,7 +48,7 @@ import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leag
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
-import { leagueShotBlock, leagueThrowableWeapons, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
+import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueSpellResolution, LeagueSpellSetup } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
@@ -408,6 +412,12 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
       </select>
     </label>}
     {exchange.roll && <DiceResults result={exchange.roll} />}
+    {check && result && <strong role="status">{edgedTotal(result.dice[0], result.edge, 0) >= check.difficulty
+      ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</strong>}
+    {!check && !choices.length && draft.outcome && <p role="status">
+      {draft.outcome === 'fail' ? t('Falha', 'Failure') : t('Sucesso', 'Success')}
+      {draft.roll !== undefined && <> · {draft.roll}{!!draft.modifier && (draft.modifier > 0 ? ' +' : ' −')}{!!draft.modifier && Math.abs(draft.modifier)} / {draft.difficulty}</>}
+    </p>}
     {exchange.incoming?.guard && <>
       <DiceResults result={exchange.incoming.guard} />
       <p>{t(`Redução pela arma · ${draft.reduction}`, `Weapon reduction · ${draft.reduction}`)}</p>
@@ -484,17 +494,19 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   </section>
 }
 
-export default function LeagueCombat({ battle, save, leave, inRoom, merchants, returnAtDawn }: {
+export default function LeagueCombat({ battle, save, leave, room, merchants, returnAtDawn }: {
   merchants?: import('./exploration-merchants').ExplorationMerchant[]
   battle: LeagueBattle
   save: (battle: LeagueBattle) => boolean
   leave: () => void
-  inRoom?: boolean
+  room?: Exploration
   returnAtDawn?: () => void
 }) {
   const t = useT()
   const language = useLanguage()
   const english = language === 'en'
+  const actionPane = useRef<HTMLDivElement>(null)
+  const inRoom = !!room
   const [selectedHero, setHero] = useState<number>()
   const [selectedTarget, setTarget] = useState<number>()
   const [selectedSurface, setSurface] = useState<number>()
@@ -525,10 +537,12 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
   }
   const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
   const activeWards = useMemo(() => leagueBattleWards(battle), [battle])
-  // Rage on attack lives on the pending hero until the player confirms or cancels.
+  // A temporary draw and Rage use the pending hero until confirmation or cancellation.
   const mapHeroes = useMemo(() => {
     const pending = battle.pending
-    const acting = pending?.kind === 'weapon' && pending.attack.request.rage ? pending.attack.hero : undefined
+    const attack = pending?.kind === 'weapon' ? pending.attack : undefined
+    const acting = attack?.request.thrown ? leagueThrowAppearance(attack.hero, attack.request.weapon)
+      : attack?.request.rage ? attack.hero : undefined
     const shown = acting ? leagueBattleHeroes({ ...battle, heroes: battle.heroes.map(hero => hero.id === acting.id ? acting : hero) }) : heroes
     if (!battle.focus && !activeWards.length) return shown
     return shown.map(hero => {
@@ -704,7 +718,12 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
   const actionStatus = spent && reason && !second ? 'league-attack-status' : undefined
   const moveStatus = moveNotice ? 'league-move-status' : undefined
   const strike = battle.lastAttack?.strike
-  const mark = destination
+  const response = exchange?.queue[0]?.key
+  useLayoutEffect(() => {
+    if (actionPane.current) actionPane.current.scrollTop = 0
+  }, [battle.phase, battle.pending?.kind, response, hero?.id, selectedDoor])
+  const mark = exchange && reaction === undefined
+    ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
   const aiming = !cast && !!hero && spellOpen && (heroTurn || actionWindow) && (isAreaDelivery(geometry.delivery) || !!geometry.water)
   const area = cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, leagueCastDamagesIce(cast.request.spell, cast.request.mode))
@@ -730,47 +749,41 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
     return [{ group, last, surrendered }]
   })
 
-  return <section className="league-combat" aria-labelledby="league-combat-heading">
-    <header className="league-round-heading">
-      <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
-      ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
-      <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {phase}</p>
+  return <>
+    <header className="league-expedition-bar">
+      <div className="league-room-line">
+        <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
+        ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
+        <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {phase}</p>
+        {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion} />}
+      </div>
+      <LeaguePartyRoster members={battle.heroes} heroes={heroes} pendingHero={battle.pending?.kind === 'weapon' ? battle.pending.attack.hero : undefined} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
+        select={chooseHero} turn={(entry) => {
+          const token = linkedToken(battle.encounter, { type: 'hero', id: entry.id })
+          const movement = token && leagueParticipantMovement(battle.encounter, token, entry)
+          const acted = !!battle.encounter.acted?.heroIds.includes(entry.id)
+          const remaining = !movement || battle.skippedMoves.includes(entry.id) || movement.dazed && acted && !token?.movement?.dazedAction
+            ? 0 : movement.remaining ?? 0
+          const antimagic = leagueHeroInAntimagic(battle.encounter, entry.id)
+          return {
+            ready: battle.phase === 'heroes' && (!acted || !!leagueCarriedHold(battle, entry.id, 'action')) && !gmImmobile(entry.conditions),
+            movement: battle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
+              ? `${t('Movimento', 'Move')} ${gmFormatMovement(remaining, english)}` : undefined,
+            second: !!battle.secondWeapons?.[entry.id], reaction: entry.id === reaction && !battle.secondWeapons?.[entry.id],
+            missed: !!missed?.includes(entry.id),
+            suspendedBurn: antimagic && !!entry.effects?.some(({ burnCaster }) => burnCaster),
+            petrified: !antimagic && !!entry.effects?.some(isLeaguePetrification),
+          }
+        }} />
     </header>
-    {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
-      {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
-        'Leyline · In its area, Favor on Cast Checks and +1 Mana at the start of the Turn.')}
-    </p>}
-    {antimagic && <p className="quiet">{t('Cone antimagia · Testes de Conjuração falham na área listrada.',
-      'Antimagic cone · Cast Checks fail in the striped area.')}</p>}
-    {battle.surprisedEnemies && battle.phase === 'heroes' && <p role="status">
-      {t('Os inimigos estão surpresos e perdem o primeiro turno.', 'The enemies are surprised and miss their first Turn.')}
-    </p>}
-    <LeaguePartyRoster members={battle.heroes} heroes={heroes} pendingHero={battle.pending?.kind === 'weapon' ? battle.pending.attack.hero : undefined} selected={hero?.id} locked={reaction !== undefined || !!battle.pending}
-      select={chooseHero} turn={(entry) => {
-        const token = linkedToken(battle.encounter, { type: 'hero', id: entry.id })
-        const movement = token && leagueParticipantMovement(battle.encounter, token, entry)
-        const acted = !!battle.encounter.acted?.heroIds.includes(entry.id)
-        const remaining = !movement || battle.skippedMoves.includes(entry.id) || movement.dazed && acted && !token?.movement?.dazedAction
-          ? 0 : movement.remaining ?? 0
-        const antimagic = leagueHeroInAntimagic(battle.encounter, entry.id)
-        return {
-          ready: battle.phase === 'heroes' && (!acted || !!leagueCarriedHold(battle, entry.id, 'action')) && !gmImmobile(entry.conditions),
-          movement: battle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
-            ? `${t('Movimento', 'Move')} ${gmFormatMovement(remaining, english)}` : undefined,
-          second: !!battle.secondWeapons?.[entry.id], reaction: entry.id === reaction && !battle.secondWeapons?.[entry.id],
-          missed: !!missed?.includes(entry.id),
-          suspendedBurn: antimagic && !!entry.effects?.some(({ burnCaster }) => burnCaster),
-          petrified: !antimagic && !!entry.effects?.some(isLeaguePetrification),
-        }
-      }} />
-    <div className="league-combat-layout">
 
       <LeagueMap merchants={merchants} compactEnemyLabels encounter={map} heroes={mapHeroes} outdoors={!inRoom}
         selected={marker?.id}
-        movementCells={aiming ? undefined : moves} rangeTargets={!area && (door || mark) ? new Set([(door ?? mark)!.id]) : undefined}
+        movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
+          if (battle.pending && reaction === undefined) return true
           if (aiming && geometry.delivery !== 'aura') { setGeometry({ ...geometry, aim: point }); return true }
           if (item?.heroId !== undefined && reaction === undefined) { chooseHero(item.heroId); return true }
           if (item?.enemyId !== undefined) { setTarget(item.enemyId); setSurface(undefined); setDoor(undefined); return true }
@@ -781,7 +794,23 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           submit({ kind: 'move', hero: hero.id, point, mode })
           return true
         }} />
-      <div className="league-combat-side">
+      <div className="league-combat-side" ref={actionPane}>
+        <DefenseControls battle={battle} submit={submit} />
+        <WardUpkeep battle={battle} submit={submit} />
+        <FreezeUpkeep battle={battle} submit={submit} />
+        <AttackControls battle={battle} submit={submit} />
+        {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
+          : <LeagueSpellResolution battle={battle} submit={submit} />}
+        {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
+          {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
+            'Leyline · In its area, Favor on Cast Checks and +1 Mana at the start of the Turn.')}
+        </p>}
+        {antimagic && <p className="quiet">{t('Cone antimagia · Testes de Conjuração falham na área listrada.',
+          'Antimagic cone · Cast Checks fail in the striped area.')}</p>}
+        {battle.surprisedEnemies && battle.phase === 'heroes' && <p role="status">
+          {t('Os inimigos estão surpresos e perdem o primeiro turno.', 'The enemies are surprised and miss their first Turn.')}
+        </p>}
+        <LeagueTrapResult receipt={room?.lastTrap} />
         {door && hasExit && !exits.some(({ id }) => id === door.id) && <p role="status" className="quiet">
           {t('Esta passagem não serve para recuar neste combate.', 'This passage cannot be used to withdraw from this fight.')}
         </p>}
@@ -833,12 +862,6 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           {t(' abafou as chamas.', ' doused the flames.')}</p>)}
         {battle.lastSickness && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {battle.lastSickness.hits.map(({ hero, damage }) =>
           `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
-        <DefenseControls battle={battle} submit={submit} />
-        <WardUpkeep battle={battle} submit={submit} />
-        <FreezeUpkeep battle={battle} submit={submit} />
-        <AttackControls battle={battle} submit={submit} />
-        {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
-          : <LeagueSpellResolution battle={battle} submit={submit} />}
         {battle.withdrawal?.pursued && battle.phase === 'enemies' && <p className="quiet" role="status">{t('Os inimigos estão perseguindo o grupo.', 'Enemies are pursuing the party.')}</p>}
         {battle.withdrawal?.pursued && heroTurn && battle.withdrawal.round === battle.encounter.time.round - 1 && <p className="quiet" role="status">
           {t('A perseguição impediu a retirada.', 'Pursuit prevented withdrawal.')}</p>}
@@ -903,7 +926,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           {held !== 'move' && !!throwingOptions.length && <div className="league-party-actions">
             {throwingOptions.map(({id, label}) => <Button key={id} size="small"
               variant={selectedWeapon.id === id ? 'contained' : 'outlined'} aria-pressed={selectedWeapon.id === id}
-              onClick={() => { setWeapon(id); setSkill('') }}>
+              onClick={() => { if (!attackDoor) setDoor(undefined); setWeapon(id); setSkill('') }}>
               {t('Mirar arremesso', 'Aim throw')} · {label}
             </Button>)}
           </div>}
@@ -1128,7 +1151,7 @@ export default function LeagueCombat({ battle, save, leave, inRoom, merchants, r
           <p>{t('O grupo ressuscita em Llerirell no próximo amanhecer.', 'The party will rise in Llerirell at the next dawn.')}</p>
           <Button variant="contained" onClick={returnAtDawn}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
         </>}
+        <LeagueExplorationEncounter roll={room?.lastEncounterRoll} history />
       </div>
-    </div>
-  </section>
+  </>
 }

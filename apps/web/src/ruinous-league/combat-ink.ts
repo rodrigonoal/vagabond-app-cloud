@@ -5,6 +5,7 @@ import { gmSpellDamageType, heldKey, handMagic } from '@vagabond/domain/weapon-m
 import { isAreaDelivery, leagueSpellArea } from './spell-area'
 import { isLeagueMissile } from './hero-spell'
 import type { LeagueSpellCast } from './hero-spell'
+import { leagueThrowAppearance } from './hero-attack'
 import type { LeagueWeaponAttack } from './hero-attack'
 import type { LeagueBattle } from './combat-round'
 import { leagueCombatHero } from './combat-hero'
@@ -35,7 +36,7 @@ export function recordLeagueInk(
     const target = linkedToken(board, { type: 'creature', id: request.target })
     const hero = state.heroes.find((h) => h.id === id)
     if (!hero || !target || target.publication?.visible === false) return
-    const combat = leagueCombatHero(hero).combat
+    const combat = leagueCombatHero(request.thrown ? leagueThrowAppearance(hero, request.weapon) : hero).combat
     const hand = (['right', 'left'] as const).find((h) => heldKey(combat?.loadout?.[h]) === request.weapon)
     const prop = hand && combat?.sprite?.[hand]
     const attack = combat?.attacks.find(a => a.weapon === request.weapon)

@@ -74,7 +74,7 @@ export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(
   const held = gear.equipped.flatMap(({ line, copy }) => {
     if (!canDrop(line) || gear.ritualDagger?.line === line && gear.ritualDagger.copy === copy) return []
     const attack = gear.attacks.find(({ id }) => id === `${line.key}-${copy}`)
-    return attack?.properties.some(({ id, active }) => id === 'thrown' && active) ? [{ attack, line, copy }] : []
+    return attack?.properties.some(({ id, active }) => id === 'thrown' && active) ? [{ attack, line, copy, drawnChoices: undefined }] : []
   })
   const loadout = handLoadout(choices, gear)
   const free = handIds.find((hand) => !loadout[hand])
@@ -84,11 +84,18 @@ export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(
     const option = handChoices(gear, loadout, free, line.key).find((choice) => choice.kind === 'weapon' && choice.hands === 1
       && !(gear.ritualDagger?.line === line && gear.ritualDagger.copy === choice.copy))
     if (option?.kind !== 'weapon') return []
-    const drawn = deriveCharacter({ ...choices, ...equipInHand(loadout, free, option) }).gear
+    const drawnChoices = { ...choices, ...equipInHand(loadout, free, option) }
+    const drawn = deriveCharacter(drawnChoices).gear
     const attack = drawn.attacks.find(({ id }) => id === `${line.key}-${option.copy}`)
-    return attack?.properties.some(({ id, active }) => id === 'thrown' && active) ? [{ attack, line, copy: option.copy }] : []
+    return attack?.properties.some(({ id, active }) => id === 'thrown' && active) ? [{ attack, line, copy: option.copy, drawnChoices }] : []
   })
   return [...held, ...carried]
+}
+
+// Resolve a temporary draw for shared GM animation without equipping it in the save.
+export function leagueThrowAppearance(hero: PartyHero, weapon: string): PartyHero {
+  const option = leagueThrowableWeapons(hero).find(({ attack }) => attack.id === weapon)
+  return option?.drawnChoices ? { ...hero, choices: option.drawnChoices } : hero
 }
 
 export function leagueShotBlock(terrain: GmEncounter, actor: GmToken, target: GmToken, reach: number | null, ice = false) {

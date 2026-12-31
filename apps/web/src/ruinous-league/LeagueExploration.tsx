@@ -2,7 +2,6 @@ import { Toast } from '../sheet/Toast'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { leagueDoorCanReach } from './doors'
 import Button from '@mui/material/Button'
-import { Trash2 } from 'lucide-react'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmToken } from '@vagabond/domain/gm-table'
@@ -38,8 +37,8 @@ import { LeaguePartyRoster } from './LeaguePartyRoster'
 import { LeagueKnock } from './LeagueKnock'
 
 
-export default function LeagueExploration({ exploration, party, save, deleteSave, writeIssue }: {
-  exploration: Exploration; party: PartySave; save: (party: PartySave) => boolean; deleteSave: () => void; writeIssue: boolean
+export default function LeagueExploration({ exploration, party, save, writeIssue }: {
+  exploration: Exploration; party: PartySave; save: (party: PartySave) => boolean; writeIssue: boolean
 }) {
   const t = useT()
   const language = useLanguage()
@@ -140,7 +139,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
   const breather = breatherHeroes && explorationBreatherOptions(party)
   const takingBreather = breather?.participants.filter(({ id }) => breatherHeroes?.includes(id)).map(({ id }) => id) ?? []
   const breatherTitle = t('Pausa', 'Breather')
-  return <section className="league-combat league-exploring" aria-labelledby="league-exploration-heading">
+  return <>
     <header className="league-expedition-bar">
       <div className="league-room-line">
         <h2 id="league-exploration-heading">{encounter.name || t(`Área ${encounter.id}`, `Area ${encounter.id}`)}</h2>
@@ -156,7 +155,6 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
       <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
         select={(id) => chooseNavigator(id, !!(container || merchant))} />
     </header>
-    <div className="league-combat-layout">
       <LeagueMap merchants={exploration.merchants} encounter={encounter} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
         movementCells={search || exploration.tracking ? undefined : moves}
@@ -260,7 +258,7 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
           </p>}
         </>}
         {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
-        {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} />}
+        {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} history />}
         {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
           <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
             aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => { setSearch(undefined); setSelected(id) }}>{name}</Button>)}</div>
@@ -341,13 +339,9 @@ export default function LeagueExploration({ exploration, party, save, deleteSave
                 {t('Os participantes têm água para beber.', 'The participants have water to drink.')}</label>
             </> : <p>{t('Nenhum herói pode fazer uma Pausa agora. A Pausa exige uma ração na carga e está disponível uma vez por Jornada.',
               'No Hero can take a Breather now. It requires a carried ration and is available once per Shift.')}</p>}
-            {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
+          {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
           </PlayDialog>}
         </>}
       </div>
-    </div>
-    {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
-    <Button className="league-delete" onClick={deleteSave} startIcon={<Trash2 size={16} aria-hidden="true" />}>
-      {t('Excluir partida local', 'Delete local save')}</Button>
-  </section>
+  </>
 }

@@ -263,14 +263,14 @@
 }
 
 /* The room and its decisions share the remaining viewport below the masthead. */
-.league-exploring {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  block-size: max(34rem, calc(100dvh - 5rem));
-  grid-template-columns: minmax(0, 1fr);
-}
-.league-exploring > .league-delete { justify-self: start; position: absolute; top: 100%; }
-.ruinous-league .league-exploring { position: relative; margin-bottom: 5rem; }
+.league-room { block-size: max(32rem, calc(100dvh - 5rem)); }
+.league-room .league-combat-layout { height: 100%; row-gap: 0; }
+.league-expedition-bar { grid-column: 1 / -1; }
+.league-room .gm-map-panel { grid-column: 1; grid-row: 2; }
+.league-room .league-combat-side { grid-column: 2; grid-row: 2; }
+.league-room-line .league-combat-phase { font-weight: bold; color: var(--accent); }
+.league-retreat p { font-size: .88rem; }
+.league-cache.league-combat-controls { gap: .32rem; padding: .5rem; }
 .league-room-line, .league-exploration-clocks {
   display: flex;
   flex-wrap: wrap;
@@ -278,7 +278,7 @@
   align-items: center;
   margin: 0;
 }
-.league-room-line { margin-bottom: .45rem; }
+.league-room-line { margin-bottom: .45rem; min-height: 2.5rem; }
 .league-room-line h2 { margin: 0; font-size: 1.55rem; }
 .league-room-line .league-combat-phase { margin: 0; }
 .league-room-line .league-breather { order: 1; }
@@ -296,20 +296,20 @@
 .league-cache-stack label { align-content: end; }
 .league-cache .league-receipt { padding-block: .2rem; }
 .league-receipt { border-inline-start: .22rem solid var(--success); padding: .4rem .65rem; background: var(--recess); }
-.league-exploring .league-combat-layout { min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-.league-exploring .gm-map-panel {
+.league-room .league-combat-layout { min-height: 0; align-items: stretch; grid-template-rows: auto minmax(0, 1fr); }
+.league-room .gm-map-panel {
   display: flex;
   flex-direction: column;
   position: static;
   min-height: 0;
   margin: 0;
 }
-.league-exploring .gm-map-panel[data-map-preview=true] .gm-map-scroll {
+.league-room .gm-map-panel[data-map-preview=true] .gm-map-scroll {
   flex: 1 1 0;
   min-height: 0;
   block-size: auto;
 }
-.league-exploring .league-combat-side {
+.league-room .league-combat-side {
   min-height: 0;
   overflow-y: auto;
   align-content: start;
@@ -317,13 +317,14 @@
   scroll-padding: .45rem;
 }
 @media (max-width: 56rem) and (orientation: portrait) {
-  .league-exploring { block-size: max(42rem, calc(100dvh - 4.5rem)); }
-  .league-exploring .league-combat-layout { grid-template-rows: minmax(16rem, 51%) minmax(0, 1fr); }
-  .league-exploring .league-combat-side {
+  .league-room { block-size: max(42rem, calc(100dvh - 4.5rem)); }
+  .league-room .league-combat-layout { grid-template-rows: auto minmax(16rem, 1fr) minmax(0, 1fr); }
+  .league-room .league-combat-side {
+    grid-column: 1; grid-row: 3;
     border-block-start: 2px solid var(--rule);
     padding-block-start: .5rem;
   }
-  .league-room-line { gap: .2rem .5rem; }
+  .league-room-line { gap: .2rem .5rem; min-height: 44px; }
   .league-room-line h2 { font-size: 1.25rem; }
   .league-room-line .league-combat-phase { font-size: .84rem; }
   .league-room-line .league-breather { order: 0; margin-inline-start: auto; min-height: 44px; }
@@ -331,5 +332,18 @@
   .league-exploration-clock-faces .gm-clock-face { width: .94rem; }
 }
 @media (max-width: 56rem) and (orientation: landscape) {
-  .league-exploring .league-combat-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, 40%); }
+  .league-room .league-combat-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, 40%); }
 }
+
+.league-room-loading {
+  grid-column: 1;
+  grid-row: 2;
+  z-index: 1;
+  place-self: center;
+  font-weight: bold;
+  pointer-events: none;
+}
+.league-room[data-waiting] .gm-map-scroll:has(canvas:is([data-battlefield=loading], [data-battlefield=ready])) {
+  visibility: hidden;
+}
+.league-room:has(canvas:is([data-battlefield=error], [data-battlefield="2d"])) .league-room-loading { display: none; }

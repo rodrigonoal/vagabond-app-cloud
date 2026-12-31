@@ -88,6 +88,16 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     expect(alone.applied.lastAttack?.sneak).toBeUndefined()
   })
 
+  it('animates a carried throw once with the drawn weapon and leaves the actual loadout alone', () => {
+    const battle = fixture({ ...advancedPlayClass('rogue', 1), purchases: [{ id: 'dagger', quantity: 1 }], weapons: [] })
+    const { applied } = rollAttack(battle, { weapon: 'dagger-1', skill: 'finesse', target: 8, source: 'pierce', thrown: true })
+    expect(takeLeagueInk(structuredClone(applied.lastAttack))).toEqual([])
+    expect(takeLeagueInk(applied.lastAttack)).toMatchObject([{ attacker: 1, targets: [2],
+      flight: { prop: expect.anything(), returning: false } }])
+    expect(takeLeagueInk(applied.lastAttack)).toEqual([])
+    expect(deriveCharacter(applied.heroes[0].choices).gear.equipped).toHaveLength(0)
+  })
+
   it('lets the Pugilist choose exploding d4s for a Brawl attack', () => {
     const request = { weapon: 'caestus-1', skill: 'brawl', target: 8, source: 'blunt', dustedKnuckle: true } as const
     const { ready } = rollAttack(fixture(leagueReferenceParty()[0]), request)
