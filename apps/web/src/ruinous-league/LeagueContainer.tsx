@@ -25,6 +25,7 @@ export function ContainerSearch({ party, container, hero, submit }: {
   return <Button variant="outlined" disabled={!explorationActorAt(party, container.token, hero)}
     onClick={() => submit({ kind: 'container-search', hero, token: container.token })}>
     {t('Procurar armadilhas · 1 Cena', 'Search for traps · 1 Scene')}
+    {!party.exploration?.conclusion && t(' · +1 segmento', ' · +1 segment')}
   </Button>
 }
 

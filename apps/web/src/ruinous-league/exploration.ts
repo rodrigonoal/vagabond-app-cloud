@@ -465,7 +465,11 @@ function arriveThrough(encounter: GmEncounter, threshold: GmToken, prior: GmEnco
     // Prefer a second column to stacking tall figures in adjacent rows.
     const spread = floor && floor.find(point => point.cost <= 10 && !board.tokens.some(other =>
       other.heroId !== undefined && other.x === point.x && Math.abs(other.y - point.y) === 1))
+    // Fifteen feet is a placement preference, not a limit on party size.
+    // In a narrow or difficult entrance the fourth hero can occupy the last
+    // nearby square. Keep the same path and occupancy rules further inside.
     const nearby = spread || (floor && floor[0]) || (open ? token : options[0])
+      || gmMovementCells(board, token, { ...movement, remaining: Number.MAX_SAFE_INTEGER }, actors)[0]
     if (!nearby) return
     board = { ...board, tokens: [...board.tokens, { ...token, x: nearby.x, y: nearby.y }] }
   }

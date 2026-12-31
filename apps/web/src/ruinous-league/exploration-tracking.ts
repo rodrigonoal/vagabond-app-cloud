@@ -52,6 +52,11 @@ export function trackingProfile(hero: PartyHero | undefined) {
   return { difficulty, edge: Number(favor) - Number(hinder), luck: luck ?? 0 }
 }
 
+export function trackingSuccess(check: QuickDiceResult, difficulty: number) {
+  const group = check.groups[0]
+  return group.dice[0][0] === 20 || edgedTotal(group.dice[0], group.edge, 0) >= difficulty
+}
+
 export function advanceExplorationTracking(party: PartySave, command: TrackCommand): PartySave | undefined {
   const { exploration } = party
   if (!exploration || exploration.outside || exploration.collapse || exploration.check || exploration.trap
@@ -87,7 +92,7 @@ export function advanceExplorationTracking(party: PartySave, command: TrackComma
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
   const updatedHero = command.takeLuck ? changeCombatLuck(hero, 1) : hero
   if (!updatedHero) return
-  const passed = group.dice[0][0] === 20 || edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
+  const passed = trackingSuccess(pending.check!, profile.difficulty)
   const result = advanceExplorationScene({ ...party, heroes: party.heroes.map((entry) => entry === hero ? updatedHero : entry),
     exploration: { ...exploration, tracking: undefined, tracks: passed ? 'found' : 'missed',
       tracksRoom: passed ? pending.markedRoom : undefined, scenes: exploration.scenes + 1 } }, 1)

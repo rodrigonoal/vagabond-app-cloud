@@ -216,7 +216,7 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
     </> : marker.door === 'open' ? <div className="league-party-actions">
       {travel && <Button variant="contained" disabled={!travel.ready} onClick={travel.cross}>{travel.exterior
         ? t('Sair para o exterior', 'Exit to the exterior') : t('Atravessar porta', 'Cross doorway')}</Button>}
-      {!approach && !travel?.ready && <Button disabled={!hero || !canStep} onClick={() => hero && submit({ kind: 'move', hero,
+      {!exploring && !approach && !travel?.ready && <Button disabled={!hero || !canStep} onClick={() => hero && submit({ kind: 'move', hero,
         point: { x: marker.x, y: marker.y }, mode })}>{t('Mover até a porta', 'Move to the doorway')}</Button>}
     </div>
       : !battle.pending && (profile && owner ? <>

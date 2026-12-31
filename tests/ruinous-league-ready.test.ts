@@ -88,3 +88,29 @@ test('approaching spends the normal Scene and opening with a two-handed bow requ
   expect(openAndReequip(locked, locked.heroes[2], gate.id)).toBeUndefined()
   expect(locked.heroes).toEqual(moved.heroes)
 })
+
+test('narrow entrances admit a fifth hero beyond the first three squares and allow the group to return', () => {
+  const party = enterExploration({ ...team(), distanceFromTown: 8, elapsedShifts: 2 }, readDungeonLayouts(layouts), 12800)!
+  const room = party.exploration!
+  const board = explorationBoard(room, party.heroes).encounter
+  const gate = board.tokens.find(token => token.door && token.x === board.columns - 1)!
+  const hunter = party.heroes[2]
+  const actor = board.tokens.find(token => token.heroId === hunter.id)!
+  const point = approachDoor(board, actor, gate, leagueExploreMoves(room, party.heroes, hunter.id))!
+  const moved = advanceExploration(party, { kind: 'explore-move', hero: hunter.id, point })!
+  const opened = openAndReequip(moved, moved.heroes[2], gate.id)!.party
+  for (const index of [138, 299, 584, 600, 755, 1117, 1455]) {
+    const start = { ...opened, exploration: { ...opened.exploration!, generatedEncounters: undefined,
+      generatedTrapEvents: undefined, tracks: 'found' as const, random: index * 65537 } }
+    const arrived = advanceExploration(start, { kind: 'travel-room', hero: hunter.id, door: gate.id })!
+    const area = arrived.exploration!
+    expect(area).toMatchObject({ progress: 3, scenes: 3 })
+    const room = area.rooms.find(r => r.id === area.current)!
+    const heroes = room.tokens.filter(t => t.heroId !== undefined)
+    expect(heroes.map(t => t.heroId)).toEqual([1, 2, 3, 4, 5])
+    expect(new Set(heroes.map(t => t.x + ',' + t.y)).size).toBe(5)
+    const door = area.passages.at(-1)![1].door
+    const returned = advanceExploration(arrived, { kind: 'travel-room', hero: 1, door })
+    expect(returned?.exploration).toMatchObject({ current: board.id, progress: 3, scenes: 4, random: area.random })
+  }
+})
