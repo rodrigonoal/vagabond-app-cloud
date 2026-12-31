@@ -120,7 +120,7 @@ it('concede Visão Noturna ao anão sem Detecção e sem atingir o requisito de 
     expect(sheet.issues).not.toContainEqual(expect.objectContaining({ field: 'ancestryGrant' }));
 });
 
-it('permite Conjurar o feitiço élfico com qualquer perícia, inclusive para classes conjuradoras', () => {
+it('permite Conjurar o feitiço élfico com as perícias de Segredo arcano', () => {
     const elf: Decisions = {
         ...dwarf, ancestry: 'elf', ancestryTraining: 'arcana',
         trainings: { 0: 'survival', 1: 'medicine' },
@@ -129,25 +129,27 @@ it('permite Conjurar o feitiço élfico com qualquer perícia, inclusive para cl
     expect(deriveCharacter({ ...elf, elfSkill: '' }).issues)
         .toContainEqual(expect.objectContaining({ field: 'elfSkill', severity: 'pending' }));
     for (const elfSkill of skillIds) {
-        expect(deriveCharacter({ ...elf, elfSkill }).spells[0].casts).toEqual([
-            expect.objectContaining({ id: elfSkill, discount: 1 }),
-        ]);
+        if (!['arcana', 'influence', 'mysticism'].includes(elfSkill)) {
+            expect(deriveCharacter({ ...elf, elfSkill }).issues).toContainEqual(expect.objectContaining({ field: 'elfSkill', severity: 'error' }));
+            continue;
+        }
+        const sheet = deriveCharacter({ ...elf, elfSkill });
+        expect(sheet.countPerk('magical-secret')).toBe(1);
+        expect(sheet.spells[0].casts[0]).toMatchObject({ id: elfSkill, discount: 1 });
+        expect(sheet.spells[0].casts.map(({ id }) => id).sort()).toEqual(['arcana', 'influence', 'mysticism']);
+        expect(sheet.spells[0].casts.every(({ discount }) => discount === 1)).toBe(true);
     }
     const wizard: Decisions = {
         ...elf, heroClass: 'wizard', ancestryTraining: 'leadership',
-        elfSkill: 'finesse', spells: { ...elf.spells, 'class-1': 'burn' },
+        elfSkill: 'influence', spells: { ...elf.spells, 'class-1': 'burn' },
     };
     const caster = deriveCharacter(wizard);
-    expect(caster.spells.find(({ entry }) => entry.id === 'ward')!.casts).toEqual([
-        expect.objectContaining({ id: 'finesse', discount: 1 }),
-    ]);
+    expect(caster.spells.find(({ entry }) => entry.id === 'ward')!.casts[0]).toMatchObject({ id: 'influence', discount: 1 });
     expect(caster.spells.find(({ entry }) => entry.id === 'burn')!.casts).toEqual([
         expect.objectContaining({ id: 'arcana', discount: undefined }),
     ]);
     const legacy = deriveCharacter({ ...wizard, elfSkill: '' });
-    expect(legacy.spells.find(({ entry }) => entry.id === 'ward')!.casts).toEqual([
-        expect.objectContaining({ id: 'arcana', discount: 1 }),
-    ]);
+    expect(legacy.spells.find(({ entry }) => entry.id === 'ward')!.casts[0]).toMatchObject({ id: 'arcana', discount: 1 });
     expect(legacy.issues.some(({ field }) => field === 'elfSkill')).toBe(false);
 });
 

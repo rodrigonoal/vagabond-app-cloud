@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.6.0 — Paladin
+### Added
+- let players replace retired spells and perks when importing a character
+- apply Alpha 6 rules to the sheet, GM Desk and Ruinous League
+
 ## v1.5.1 — Monk
 ### Added
 - announce public turns without exposing GM selection

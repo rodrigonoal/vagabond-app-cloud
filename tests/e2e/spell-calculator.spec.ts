@@ -638,6 +638,38 @@ for (const { viewport, theme } of [
     })
   })
 }
+test('cobra a Concentração de Escudo Arcano pelos alvos mantidos', async ({ page }) => {
+  const hero = advancedPlayClass('wizard', 1)
+  await page.addInitScript(choices => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+  }, hero)
+  await page.goto('/#ficha')
+  await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).click()
+  const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
+  await calculator.locator('[data-spell-id=ward]').click()
+  await calculator.locator('[data-delivery-id=remote]').click()
+  await calculator.getByRole('button', { name: /Aumentar.*Alvos adicionais/i }).click()
+  await expect(calculator.locator('.casting-total strong')).toHaveText('1 Mana')
+  await calculator.getByRole('button', { name: 'Conjurar', exact: true }).click()
+  const review = page.getByRole('dialog', { name: /^Conjurar ·/i })
+  await review.getByRole('button', { name: 'Resolver sem rolar' }).click()
+  await review.getByRole('radio', { name: 'Funcionou' }).check()
+  await review.getByRole('checkbox', { name: 'Concentrar', exact: true }).check()
+  await expect(review).toContainText('Concentração por rodada · 1 Mana')
+  const unwilling = review.getByRole('checkbox', { name: 'Há alvo involuntário' })
+  await unwilling.check()
+  await expect(review).toContainText('Concentração por rodada · 2 Mana e Teste de Conjuração')
+  await unwilling.uncheck()
+  await review.getByRole('button', { name: 'Diminuir alvos em Concentração' }).click()
+  await expect(review).toContainText('Concentração por rodada · 0 Mana')
+  await review.getByRole('button', { name: 'Aumentar alvos em Concentração' }).click()
+  await page.screenshot({ path: test.info().outputPath('concentracao.png'), animations: 'disabled' })
+  await review.getByRole('button', { name: 'Confirmar resultado' }).click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking))
+    .toMatchObject({ mana: 2, concentration: ['ward'] })
+})
+
 test('registra efeitos em si e no inventário sem ocupar a vaga de habilidade de Mente Múltipla', async ({ page }) => {
   const hero = advancedPlayClass('wizard', 2)
   await page.addInitScript((choices) => {
@@ -690,6 +722,13 @@ test('registra efeitos em si e no inventário sem ocupar a vaga de habilidade de
   await page.reload()
   await expect(focus.getByText('2/2')).toBeVisible()
   await conditions.getByRole('button', { name: 'Remover Invisível' }).click()
+  await expect(focus.getByText('1/2')).toBeVisible()
+  await openSpell('fade', true)
+  await confirm('Funcionou', true)
+  await expect(focus.getByText('2/2')).toBeVisible()
+  await openSpell('ward')
+  await confirm('Falhou')
+  await expect(conditions.getByRole('button', { name: 'Invisível', exact: true })).toHaveCount(0)
   await expect(focus.getByText('1/2')).toBeVisible()
   await expect(focus.getByRole('button', { name: /encerrar concentração em.*telepat/i })).toBeVisible()
 

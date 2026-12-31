@@ -1635,6 +1635,84 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(next.encounter.tokens[1].x).toBeLessThan(11)
   })
 
+  it.each(['action', 'move'] as const)('trades a held %s for Defense until the damage die is rolled', (choice) => {
+    const state = fixture()
+    expect(advanceLeagueBattle(state, { kind: 'hold-defense', hero: 1 })).toBeUndefined()
+    const held = advanceLeagueBattle(state, { kind: 'hold', hero: 1, choice })!
+    const pending = advanceLeagueBattle(held, { kind: 'end-turn' })!
+    const armed = advanceLeagueBattle(pending, { kind: 'hold-defense', hero: 1 })!
+    expect(armed.holds).toEqual([])
+    expect(armed.heldDefense).toEqual({ 1: ['longsword-1'] })
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(armed)), armed.heroes, () => armed.heroes[0])!
+    const key = defenseKey(restored)
+    const rolled = advanceLeagueBattle(restored, { kind: 'save-roll', key, choice: 'roll', weapon: sword.weapon })!
+    expect(rolled.heldDefense).toEqual(armed.heldDefense)
+    const accepted = advanceLeagueBattle(rolled, { kind: 'save-accept', key, benefit: 'reduce' })!
+    expect(accepted.heldDefense).toBeUndefined()
+    expect(accepted.pending).toMatchObject({ exchange: { incoming: { guard: { groups: [{ sides: 8 }] } } } })
+  })
+
+  it('keeps temporary Defense after a missed Guard and rejects a different weapon in the save', () => {
+    const held = advanceLeagueBattle(fixture('archer', 1), { kind: 'hold', hero: 1, choice: 'action' })!
+    const pending = advanceLeagueBattle(held, { kind: 'end-turn' })!
+    const armed = advanceLeagueBattle(pending, { kind: 'hold-defense', hero: 1 })!
+    const key = defenseKey(armed)
+    const forged = { ...armed, heldDefense: { 1: ['unarmed'] } }
+    expect(readLeagueBattle(forged, armed.heroes, () => armed.heroes[0])).toBeUndefined()
+    const rolled = advanceLeagueBattle(armed, { kind: 'save-roll', key, choice: 'roll', weapon: sword.weapon })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'save-accept', key })!
+    expect(accepted.pending).toMatchObject({ exchange: { queue: [{ defense: 'guard', outcome: 'fail' }] } })
+    expect(accepted.heldDefense).toEqual(armed.heldDefense)
+  })
+
+  it('records the Shieldmaster bonus as a check modifier only once before mitigation', () => {
+    const state = fixture()
+    const hero = state.heroes[0]
+    hero.choices = { ...hero.choices, ...advancedPlayClass('vanguard', 7), name: 'Iara',
+      purchases: [{ id: 'shield', quantity: 1 }],
+      weapons: [{ item: 'shield', copy: 1, grip: '1h', hand: 'left' }] }
+    hero.choices.progress!.advances![5].choices.perk = { id: 'shieldmaster' }
+    expect(deriveCharacter(hero.choices).countPerk('shieldmaster')).toBe(1)
+    const opposition = advanceLeagueBattle(state, { kind: 'end-turn' })!
+    const key = defenseKey(opposition)
+    const rolled = advanceLeagueBattle(opposition, { kind: 'save-roll', key, choice: 'favor', weapon: 'shield-1' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'save-accept', key, benefit: 'luck' })!
+    if (accepted.pending?.kind !== 'defense') throw new Error('Expected Defense')
+    const { incoming, queue } = accepted.pending.exchange
+    expect(queue[0].modifier).toBeGreaterThan(0)
+    expect(queue[0].reduction).toBe(incoming!.guard!.groups[0].dice[0][0])
+  })
+
+  it('does not leave an invalid Defense reference when a thrown dagger misses', () => {
+    const state = fixture('archer', 1)
+    const hero = state.heroes[0]
+    hero.choices = { ...advancedPlayClass('rogue', 1), name: 'Iara', purchases: [{ id: 'dagger', quantity: 1 }],
+      weapons: [{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }] }
+    const held = advanceLeagueBattle(state, { kind: 'hold', hero: 1, choice: 'move' })!
+    const armed = advanceLeagueBattle(held, { kind: 'hold-defense', hero: 1 })!
+    const swing = advanceLeagueBattle(armed, { kind: 'weapon', hero: 1, request: {
+      weapon: 'dagger-1', skill: 'finesse', target: 8, source: 'pierce', thrown: true,
+    } })!
+    const rolled = advanceLeagueBattle(swing, { kind: 'weapon-roll', choice: 'roll' })!
+    const missed = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    expect(missed.heldDefense).toEqual({ 1: ['dagger-1'] })
+    const thrown = advanceLeagueBattle(missed, { kind: 'weapon-apply' })!
+    expect(thrown.heldDefense).toBeUndefined()
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(thrown)), thrown.heroes, () => thrown.heroes[0])).toBeDefined()
+  })
+
+  it('spends a held Move once and removes Defense on a weapon damage roll', () => {
+    const held = advanceLeagueBattle(fixture(), { kind: 'hold', hero: 1, choice: 'move' })!
+    const armed = advanceLeagueBattle(held, { kind: 'hold-defense', hero: 1 })!
+    expect(armed.skippedMoves).toContain(1)
+    expect(advanceLeagueBattle(armed, { kind: 'hold', hero: 1, choice: 'move' })).toBeUndefined()
+    const swing = advanceLeagueBattle(armed, attack)!
+    const rolled = advanceLeagueBattle(swing, { kind: 'weapon-roll', choice: 'roll' })!
+    expect(rolled.heldDefense).toEqual(armed.heldDefense)
+    const result = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit: 'damage' })!
+    expect(result.heldDefense).toBeUndefined()
+  })
+
   it('lets a held Action interrupt a moving enemy before its strike without granting an extra Action that turn', () => {
     const state = fixture('bat-giant')
     state.encounter.tokens[1].x = 5

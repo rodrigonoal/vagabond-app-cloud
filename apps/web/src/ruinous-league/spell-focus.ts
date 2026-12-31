@@ -1,3 +1,4 @@
+import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { planConcentration } from '@vagabond/domain/concentration'
 import type { GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
@@ -12,9 +13,9 @@ import type { LeagueBattle } from './combat-round'
 import type { GmTimedEffect } from '@vagabond/domain/gm-table'
 import { recordLeagueFreeze } from './combat-conditions'
 
-type ProtectionFocus = { spell: 'cure' | 'hymn' | 'fade'; targets: number[] }
+type ProtectionFocus = { spell: 'cure' | 'hymn' | 'fade'; targets: number[]; paidThrough?: number; aura?: boolean }
 export type LifeFocus = { spell: 'life'; targets: number[]; healing?: QuickDiceResult }
-export type WardFocus = { spell: 'ward'; source: number; targets: number[]; paidThrough: number }
+export type WardFocus = { spell: 'ward'; aura?: boolean; source: number; targets: number[]; paidThrough: number }
 export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; enemies: number[]; ice: number[]; paidThrough: number; damage?: true }
 type ActiveFocus = ProtectionFocus | LifeFocus | WardFocus | FreezeFocus
 
@@ -29,7 +30,7 @@ export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero
   return { ...focus, [hero.id]: [...prior, effect] }
 }
 
-export function updateLeaguePaidFocus(focus: LeagueFocus, caster: number, spell: 'ward' | 'freeze', paidThrough?: number): LeagueFocus | undefined {
+export function updateLeaguePaidFocus(focus: LeagueFocus, caster: number, spell: Exclude<ActiveFocus['spell'], 'life'>, paidThrough?: number): LeagueFocus | undefined {
   const updated = { ...focus }
   const effects = updated[caster].flatMap<ActiveFocus>((effect) => effect.spell !== spell ? [effect]
     : paidThrough !== undefined ? [{ ...effect, paidThrough }] : [])
@@ -43,8 +44,20 @@ function leagueWardFocuses(focus: LeagueFocus | undefined) {
     effect.spell === 'ward' ? [{ ...effect, caster: Number(id) }] : []))
 }
 
+export function protectionUpkeepCost(effect: ProtectionFocus | WardFocus, caster: PartyHero) {
+  const sheet = deriveCharacter(caster.choices)
+  return focusCost(effect.spell, effect.targets.length, false,
+    effect.aura ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0)
+}
+
 export function leagueWardUpkeep(focus: LeagueFocus | undefined, round: number) {
-  return leagueWardFocuses(focus).find(({ paidThrough }) => paidThrough < round)
+  // Keep the existing upkeep prompt and save format for all per-target effects.
+  for (const [caster, entries] of Object.entries(focus ?? {})) {
+    for (const effect of entries) {
+      if (effect.spell === 'freeze' || effect.spell === 'life') continue
+      if ((effect.spell === 'ward' || effect.targets.length > 1) && (effect.paidThrough ?? 0) < round) return { ...effect, caster: Number(caster) }
+    }
+  }
 }
 
 function leagueFreezeFocuses(focus: LeagueFocus | undefined) {

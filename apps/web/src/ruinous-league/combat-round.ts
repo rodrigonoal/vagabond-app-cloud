@@ -1,3 +1,4 @@
+import { protectionUpkeepCost } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { resolveLeagueFade } from './spell-fade'
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
@@ -86,6 +87,7 @@ export type LeagueBattle = {
   checkMarks?: CombatAccomplishment[]
   withdrawal?: { exit: number; round: number; pursued: boolean }
   holds?: Hold[]
+  heldDefense?: Record<number, string[]>
   missedFirstTurn?: number[]
   secondWeapons?: Record<number, string>
   sneakUsed?: number[]
@@ -135,6 +137,7 @@ export type LeagueBattleCommand = EscapeCommand
   | { kind: 'recovery'; hero: number; key: string }
   | { kind: 'end-turn' }
   | { kind: 'withdraw' }
+  | { kind: 'hold-defense'; hero: number }
   | { kind: 'hold'; hero: number; choice: Hold['kind'] }
   | { kind: 'use-held-move'; hero: number }
   | { kind: 'weapon'; hero: number; request: AttackRequest }
@@ -183,6 +186,10 @@ const hostile = (board: GmEncounter, enemy: GmEnemy) => {
 
 function finishIfDecided(state: LeagueBattle): LeagueBattle {
   state = syncLeagueRestraints(syncLeagueSpells(state))
+  // Thrown weapons and broken equipment can leave a hand without a hand-change command.
+  for (const hero of state.heroes) {
+    if (state.heldDefense?.[hero.id]) state = retainEquippedDefense(state, hero)
+  }
   const standing = leagueBattleHeroes(state).some((hero) => (hero.hp ?? 0) > 0)
   const fighting = state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
   if (standing && fighting) return state
@@ -369,6 +376,37 @@ function declareHold(state: LeagueBattle, id: number, kind: Hold['kind']): Leagu
   return { ...state, encounter, holds: [...state.holds ?? [], { hero: id, kind, round, expires }] }
 }
 
+function withHeldDefense(state: LeagueBattle, id: number, weapons: string[]): LeagueBattle {
+  const heldDefense = { ...state.heldDefense }
+  if (weapons.length) heldDefense[id] = weapons
+  else delete heldDefense[id]
+  return { ...state, heldDefense: Object.keys(heldDefense).length ? heldDefense : undefined }
+}
+
+function retainEquippedDefense(state: LeagueBattle, hero: PartyHero) {
+  const held = state.heldDefense?.[hero.id]
+  if (!held) return state
+  const equipment = leagueEquippedWeapons(hero, true)
+  const kept = held.filter(key => equipment.includes(key))
+  return kept.length === held.length ? state : withHeldDefense(state, hero.id, kept)
+}
+
+function sacrificeHold(state: LeagueBattle, id: number): LeagueBattle | undefined {
+  const hold = state.holds?.find(hold => hold.hero === id)
+  const hero = state.heroes.find(hero => hero.id === id)
+  if (!hold || !hero || hero.choices.tracking?.wildShape) return
+  const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
+  if (exchange ? exchange.roll || exchange.ward || exchange.incoming || exchange.queue[0]?.outcome ||
+    (exchange.reaction !== undefined ? exchange.reaction !== id || !exchange.held : exchange.queue[0]?.target?.id !== id)
+    : state.pending || state.phase !== 'heroes') return
+  const weapons = leagueEquippedWeapons(hero, true)
+  if (!weapons.length) return
+  const updated = withHeldDefense({ ...state, holds: state.holds?.filter(row => row.hero !== id),
+    skippedMoves: hold.kind === 'move' && hold.round === state.encounter.time.round && !state.skippedMoves.includes(id)
+      ? [...state.skippedMoves, id] : state.skippedMoves }, id, weapons)
+  return exchange?.reaction === id ? recordExchange(updated, declineLeagueEnemyReaction(exchange, id)) : updated
+}
+
 function heldMoveExchange(state: LeagueBattle, hero: number) {
   const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
   return exchange?.held === 'move' && exchange.reaction === hero ? exchange : undefined
@@ -421,7 +459,7 @@ function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { k
     const board = markActed(state.encounter, 'heroIds', hero.id)
     return { ...state, ...(carried && { holds: state.holds?.filter(({ hero: id }) => id !== hero.id) }),
       encounter: { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
-      ? { ...token, movementMode: rules.movementMode, movement: { ...movement, extra: movement.extra + speed } } : entry) } }
+      ? { ...token, movementMode: rules.movementMode, movement: { ...movement, extra: movement.extra + (rules.rushSpeed ?? speed) } } : entry) } }
   }
   const choice = leagueBattleMoves(state, hero.id, command.mode).find(({ x, y }) => x === command.point.x && y === command.point.y)
   if (!choice) return
@@ -758,11 +796,12 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const spell = 'spell' in applied.request ? applied.request.spell : undefined
   const protections = spell && leagueRestoration(spell)
   const focused = 'focus' in applied.request && applied.request.focus
+  const upkeep = { paidThrough: state.encounter.time.round, ...('delivery' in applied.request && applied.request.delivery === 'aura' && { aura: true }) }
   const effects = { ...state.effects }
   let focus = state.focus
   if (spell && protections && protections.length && receipt && 'restored' in receipt && receipt.restored) {
     if (focused && (spell === 'cure' || spell === 'hymn')) {
-      focus = startLeagueFocus(focus, applied.hero, { spell, targets: receipt.restored.map(({ target }) => target) })
+      focus = startLeagueFocus(focus, applied.hero, { spell, ...(receipt.restored.length > 1 && upkeep), targets: receipt.restored.map(({ target }) => target) })
     }
     const cleared = new Set<string>(protections)
     for (const { target } of receipt.restored) {
@@ -776,12 +815,12 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   if ('scheduledLife' in applied && applied.scheduledLife) focus = startLeagueFocus(focus, applied.hero, applied.scheduledLife)
   const ward = 'ward' in applied ? applied.ward : undefined
   if (ward && focused) focus = startLeagueFocus(focus, applied.hero, {
-    spell: 'ward', source: ward.source, targets: ward.targets, paidThrough: state.encounter.time.round,
+    spell: 'ward', source: ward.source, targets: ward.targets, ...upkeep,
   })
   let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
   const faded = receipt && 'mana' in receipt ? receipt.faded : undefined
-  if (faded && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'fade', targets: faded })
+  if (faded && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'fade', targets: faded, ...(faded.length > 1 && upkeep) })
   if (faded || effects[applied.hero.id]?.some((effect) => effect.name.startsWith('fade:'))) {
     const updated = resolveLeagueFade({ heroes: resolvedHeroes, effects, focus }, applied.hero.id, faded, focused)
     resolvedHeroes = updated.heroes
@@ -887,12 +926,14 @@ function decideLeagueWardUpkeep(state: LeagueBattle, command: Extract<LeagueBatt
   const caster = state.heroes.find(({ id }) => id === command.caster)
   if (!caster || caster.fallen) return
   const mana = currentResources(deriveCharacter(caster.choices), caster.choices.tracking).mana ?? 0
-  if (command.maintain && mana < ward.targets.length) return
-  const updatedFocus = updateLeaguePaidFocus(focus, command.caster, 'ward', command.maintain ? round : undefined)
+  const cost = protectionUpkeepCost(ward, caster)
+  if (command.maintain && mana < cost) return
+  const updatedFocus = updateLeaguePaidFocus(focus, command.caster, ward.spell, command.maintain ? round : undefined)
   const heroes = command.maintain ? state.heroes.map((hero) => hero.id === caster.id ? {
-    ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, mana: mana - ward.targets.length } },
+    ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, mana: mana - cost } },
   } : hero) : state.heroes
   const updated = { ...state, heroes, focus: updatedFocus }
+  if (ward.spell === 'fade' && !command.maintain) Object.assign(updated, resolveLeagueFade(updated))
   return { ...updated, pending: nextFocusUpkeep(updated) }
 }
 
@@ -1100,7 +1141,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     if (!spent || !equipped) return
     const second = spent.secondWeapons?.[hero.id]
     const changed = second && !leagueEquippedWeapons(equipped).includes(second) ? withSecondWeapon(spent, hero.id) : spent
-    return { ...changed, heroes: spent.heroes.map((entry) => entry === member ? equipped : entry),
+    return { ...retainEquippedDefense(changed, equipped), heroes: spent.heroes.map((entry) => entry === member ? equipped : entry),
       encounter: command.cost === 'action' || dazed ? markActed(spent.encounter, 'heroIds', hero.id) : spent.encounter }
   }
   if (command.kind === 'escape-roll' || command.kind === 'escape-accept') {
@@ -1131,6 +1172,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   }
   if (command.kind === 'douse' || command.kind === 'antitoxin') return useRemedyInCombat(state, command.hero, command.kind)
   if (command.kind === 'recovery') return useRemedyInCombat(state, command.hero, command.kind, command.key)
+  if (command.kind === 'hold-defense') return sacrificeHold(state, command.hero)
   if (command.kind === 'hold') return declareHold(state, command.hero, command.choice)
   if (command.kind === 'use-held-move') return useCarriedMove(state, command.hero)
   if (command.kind === 'move' || command.kind === 'rush' || command.kind === 'stand' || command.kind === 'skip-move') return heroMove(state, command)
@@ -1193,7 +1235,11 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const next = command.kind === 'weapon-roll' ? rollLeagueWeaponCheck(attack, command.choice)
       : command.kind === 'weapon-accept' ? acceptLeagueWeaponCheck(attack, command.benefit)
       : command.kind === 'weapon-reroll-damage' ? rerollLeagueWeaponDamage(attack, command.group, command.die, command.face) : undefined
-    return next && { ...state, pending: { ...pending, attack: next } }
+    if (!next) return
+    const held = state.heldDefense?.[attack.hero.id]
+    const updated = next.damage && held?.includes(attack.request.weapon)
+      ? withHeldDefense(state, attack.hero.id, held.filter(weapon => weapon !== attack.request.weapon)) : state
+    return { ...updated, pending: { ...pending, attack: next } }
   }
   if (pending?.kind === 'cast') {
     const { cast, resume } = pending
@@ -1236,9 +1282,10 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
       }, command.key)
     }
   }
-  const next = command.kind === 'save-roll' ? rollLeagueEnemySave(exchange, command.key, command.choice, defender, command.weapon)
+  const held = defender && state.heldDefense?.[defender.id]
+  const next = command.kind === 'save-roll' ? rollLeagueEnemySave(exchange, command.key, command.choice, defender, command.weapon, held)
     : command.kind === 'save-select' ? selectLeagueEnemySave(exchange, command.key, command.save)
-    : command.kind === 'save-accept' ? acceptLeagueEnemySave(exchange, command.key, command.benefit, defender)
+    : command.kind === 'save-accept' ? acceptLeagueEnemySave(exchange, command.key, command.benefit, defender, held)
     : command.kind === 'save-apply' ? applyLeagueEnemyStrike(exchange, command.key, wards.some(({ mana }) => mana > 0),
       state.actedBeforeRound, state.missedFirstTurn)
     : command.kind === 'decline-reaction' && exchange.reaction === command.hero ? declineLeagueEnemyReaction(exchange, command.hero) : wardResponse
@@ -1250,5 +1297,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   const marks = next.last !== exchange.last ? next.last?.checkMarks : undefined
   const checkMarks = marks?.length ? [...new Set([...state.checkMarks ?? [], ...marks])] : state.checkMarks
   if (command.kind === 'decline-reaction') state = withSecondWeapon(state, command.hero)
+  // A successful Guard rolls all equipped Defense weapons. A missed check rolls none.
+  if (command.kind === 'save-accept' && defender && held && next.incoming?.guard) state = withHeldDefense(state, defender.id, [])
   return recordExchange({ ...state, damagedGroups, checkMarks }, next, next.last !== exchange.last ? next.last?.receipt : undefined)
 }

@@ -149,6 +149,14 @@ it('keeps one portable aura, recomputes its recipients and charges upkeep only o
   expect(table.heroes[0].mana).toBe(4)
 })
 
+it('charges for additional targets when beginning Focus even with willing recipients', () => {
+  const { table, encounter, strike } = scene('remote', 'cure')
+  strike.mode = 'effect'
+  strike.targets = table.heroes.map(({ id, name }) => ({ type: 'hero', id, name }))
+  const singleRound = reviewStrike(encounter, table.heroes, strike)!
+  expect(reviewStrike(encounter, table.heroes, { ...strike, concentrate: true })?.mana).toBe(singleRound.mana + 1)
+})
+
 it('charges Ward maintenance once per recipient in the round',()=>{
   const {table,encounter,strike}=scene('aura','ward')
   const owner=encounter.tokens[0]
@@ -156,8 +164,9 @@ it('charges Ward maintenance once per recipient in the round',()=>{
   ally.x=owner.x+1
   owner.spellFocus=[{spell:'ward',mode:'effect',aura:{deliverySteps:0,damageSteps:0,effectSteps:0,paidRound:encounter.time.round,wardTargets:[ally.id]}}]
   const fire=()=>castAt(encounter,table.heroes,owner,{...strike,mode:'effect',releaseFocus:true,outcome:'pass'},{toggled:[5]}).draft
-  expect(reviewStrike(encounter,table.heroes,fire())).toMatchObject({mana:1,wardTargets:[ally.id,5]})
+  expect(reviewStrike(encounter,table.heroes,fire())).toMatchObject({mana:2,wardTargets:[ally.id,5]})
   owner.spellFocus[0].aura!.wardTargets!.push(5)
+  owner.spellFocus[0].aura!.contested=true
   expect(reviewStrike(encounter,table.heroes,fire())?.mana).toBe(0)
   encounter.time.round++
   expect(reviewStrike(encounter,table.heroes,fire())?.mana).toBe(2)

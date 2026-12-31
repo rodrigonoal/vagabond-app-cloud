@@ -25,7 +25,7 @@ import { damageDie } from '@vagabond/domain/attack-dice'
 import { defaultPurchaseMaterialValue, isCardDeck, itemById, itemKey, metalById, organicMaulId, preferredAttackSkill, rangeLimits } from '@vagabond/domain/gear'
 import type { GearAttack } from '@vagabond/domain/gear'
 import type { SheetTracking } from '@vagabond/domain/sheet-tracking'
-import { clearWeaponOil, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
+import { clearWeaponOil, endSelfFade, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { spellDamageExplodesOnOne, spellDamageSides } from '@vagabond/domain/spell-calculator'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { money } from '@vagabond/domain/choices'
@@ -282,13 +282,17 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const breathPrepared = Boolean(tracking?.counters?.['dragon-breath'])
   const latestTracking = useRef(tracking)
   useEffect(() => { latestTracking.current = tracking }, [tracking])
+  const revealOnRoll = () => {
+    const next = endSelfFade(latestTracking.current)
+    if (next && next !== latestTracking.current) onTrackingChange?.(next)
+  }
   const prepareBreath = () => onTrackingChange?.({ ...tracking, counters: { ...tracking?.counters, 'dragon-breath': 1 } })
-  const clearBreath = () => {
+  const clearBreath = (attacked = false) => {
     const counters = { ...latestTracking.current?.counters }
     delete counters['dragon-breath']
-    onTrackingChange?.({ ...latestTracking.current, counters })
+    onTrackingChange?.({ ...(attacked ? endSelfFade(latestTracking.current) : latestTracking.current), counters })
   }
-  const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && clearBreath)
+  const rollBreath = () => openQuickDice(attackDicePool('2d6!'), onTrackingChange && (() => clearBreath(true)))
   const [breathSave] = (play ? trackedStatistics(sheet, tracking).saves : sheet.saves)
     .filter(({ id }) => id === 'endure' || id === 'will')
     .sort((a, b) => (a.difficulty ?? Number.MAX_SAFE_INTEGER) - (b.difficulty ?? Number.MAX_SAFE_INTEGER))
@@ -342,7 +346,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
   const castNotes = (spell?: Spell) => [
     ...(explosiveDamage && (!spell || spell.damageBase)
       ? [t('Dados de dano explodem no 1', 'Damage dice explode on a 1')] : []),
-    ...(explosiveHealing && (!spell || ['cure', 'hymn', 'life'].includes(spell.id))
+    ...(explosiveHealing && (!spell || ['leech', 'life'].includes(spell.id))
       ? [radiantHealing
         ? t('Dados de cura explodem no 1 ou no máximo', 'Healing dice explode on a 1 or the highest result')
         : t('Dados de cura explodem no 1', 'Healing dice explode on a 1')] : []),
@@ -462,7 +466,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
         const throwable = gear.lines.find(({ key, item }) => key === itemKey && alchemicalWeapon(item))
         const rollAttack = () => {
           if (throwable && onEquipmentChange) setUsingItem(itemKey)
-          else openQuickDice(structuredAttackPool(roll))
+          else openQuickDice(structuredAttackPool(roll), revealOnRoll)
         }
         return <li key={attack.id} data-imbued={!!(imbued || focusedSpells.length || spellsOnWeapon.length) || undefined} data-coated={!!coating || undefined}>
           <h3><RollTrigger roll={play && rollLabel(name)} onRoll={rollAttack}>
@@ -487,7 +491,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             {sneakEligible && <button type="button" className="play-attack-sneak" title={sneakLabel}
               aria-label={t(`Preparar Ataque Furtivo com ${name}: d20 com Vantagem e dano furtivo`,
                 `Prepare Sneak Attack with ${name}: d20 with Favor and sneak damage`)}
-              onClick={() => openQuickDice(structuredAttackPool({ ...roll, exploding: roll.exploding || lethal }, { favor: true, extra: sneakDice }))}>
+              onClick={() => openQuickDice(structuredAttackPool({ ...roll, exploding: roll.exploding || lethal }, { favor: true, extra: sneakDice }), revealOnRoll)}>
               <Swords size={13} aria-hidden="true" />{t('Furtivo', 'Sneak')} +{sheet.sneakAttackDice}d4
             </button>}
             <span>{critical}</span>
@@ -506,7 +510,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
                 : t('Encantar · Relíquia temporária', 'Enchant · Temporary Relic')}
             </span>)}
             {attack.alternativeDamage && attack.mechanics.alternative && <button type="button" className="text-button"
-              onClick={() => openQuickDice(structuredAttackPool(attack.mechanics.alternative!))}>
+              onClick={() => openQuickDice(structuredAttackPool(attack.mechanics.alternative!), revealOnRoll)}>
               {t('Dano alternativo', 'Alternate damage')}: {rageDamage(attack.alternativeDamage, restingAttacks?.get(attack.id)?.alternativeDamage)}
             </button>}
             {focusedSpells.map(({ spell }) => <span key={spell.id} role="status" className="play-attack-imbue">
@@ -530,7 +534,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             {craft && preferredAttackSkill(attack.skills)?.id !== 'craft' && <p>{t('Ofício', 'Craft')} <strong>{craft.difficulty ?? '—'}</strong></p>}
             {thrownFormula && <p><MechanicalText text={alchemyDescription(thrownFormula, english)} /></p>}
             {attack.ritualDagger && <p><strong>{t('Lealdade', 'Loyalty')}</strong> · {attack.ritualDagger.bound
-              ? t('A adaga volta à sua mão após um ataque de arremesso.', 'The dagger returns to your hand after a thrown attack.')
+              ? t('Você pode fazer a adaga voltar sem gastar Ação.', 'You can recall the dagger without spending an Action.')
               : t('Vincule-se à adaga em um ritual de 10 minutos para ativar este poder.', 'Bond with the dagger in a 10-minute Ritual to activate this power.')}</p>}
             {attack.ammunition && <p className="quiet">
               {attack.ammunition.length ? attack.ammunition.map(({ name, quantity, unlimitedTracking }) => {
@@ -561,10 +565,10 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
             {silver && <p><strong>{t('Prateada', 'Silvered')}</strong> · {t(silver.pt, silver.en)}</p>}
             {title && <p>{t(title.pt, title.en)}</p>}
             {attack.badMedicineMargin && <p><strong>{t('Remédio Amargo', 'Bad Medicine')}</strong> · {t(
-              `Ao superar a dificuldade por ${attack.badMedicineMargin} ou mais, o alvo fica Vulnerável e o ataque também atinge os Seres em linha atrás dele dentro do alcance da arma.`,
-              `Beat the difficulty by ${attack.badMedicineMargin} or more to make the target Vulnerable and also hit Beings in a line behind it within the weapon’s range.`)}</p>}
+              `Ao superar a dificuldade por ${attack.badMedicineMargin} ou mais, o alvo fica Vulnerável até o seu próximo turno e o ataque também atinge os Seres em linha atrás dele dentro do alcance da arma.`,
+              `Beat the difficulty by ${attack.badMedicineMargin} or more to make the target Vulnerable until your next Turn and also hit Beings in a line behind it within the weapon’s range.`)}</p>}
             {attack.criticalDamage && <button type="button" className="play-calculator-button"
-              onClick={() => openQuickDice(structuredAttackPool(attack.criticalDamage!, { check: false }))}>
+              onClick={() => openQuickDice(structuredAttackPool(attack.criticalDamage!, { check: false }), revealOnRoll)}>
               {t('Dano crítico', 'Critical damage')} · {t('Fibra', 'Grit')}
             </button>}
             {attack.id === organicMaulId && <p><MechanicalText text={t(
@@ -594,7 +598,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           <p>{t('Use uma Ação para preparar. Para exalar num turno posterior da mesma Cena, use sua Ação ou abra mão do Movimento.',
             'Use an Action to prepare. To exhale on a later Turn in the same Scene, use your Action or skip your Move.')}</p>
           <p>{t('Use um Teste de Resistência de Fortitude ou de Vontade.', 'Use an Endure or Will Save for the Check.')}</p>
-          {breathPrepared && <button type="button" className="text-button" onClick={clearBreath}>
+          {breathPrepared && <button type="button" className="text-button" onClick={() => clearBreath()}>
             {t('Limpar preparo', 'Clear preparation')}
           </button>}
         </div>}
@@ -602,7 +606,7 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
       {castProfiles.filter(({ id }) => visible(`cast-${id}`)).map(({ id, name, checks, notes, damage }, index) => <li className="play-attack-magic" key={id}
         data-damage={damage ? true : undefined}>
         <div className="play-cast-title">
-          <h3><RollTrigger roll={rollLabel(name)} onRoll={() => openQuickDice(castDice(damage))}>
+          <h3><RollTrigger roll={rollLabel(name)} onRoll={() => openQuickDice(castDice(damage), revealOnRoll)}>
             <span className="marked-title play-attack-title">
               <span aria-hidden="true"><RuleMarkers full tooltips={false}
                 markers={[{ icon: archetypeIcons.magic, tone: 'magic', label: t('Conjuração', 'Casting') }]} /></span>
@@ -614,9 +618,9 @@ export function Combat({ state, sheet, play = false, hiddenAttacks, onHiddenAtta
           </HelperText>}
         </div>
         {damage && <span className="play-attack-damage"><RollTrigger secondary roll={rollLabel(name)}
-          onRoll={() => openQuickDice(castDice(damage))}><strong>{damage}</strong></RollTrigger></span>}
+          onRoll={() => openQuickDice(castDice(damage), revealOnRoll)}><strong>{damage}</strong></RollTrigger></span>}
         <div className="play-attack-checks play-magic-checks"><RollTrigger secondary roll={rollLabel(name)}
-          onRoll={() => openQuickDice(castDice(damage))}>{checks}</RollTrigger></div>
+          onRoll={() => openQuickDice(castDice(damage), revealOnRoll)}>{checks}</RollTrigger></div>
         {notes.length > 0 && <div className="play-attack-tags">{notes.map((note) => <span key={note}>{note}</span>)}</div>}
       </li>)}
     </ul> : <div className="attack-table-scroll">

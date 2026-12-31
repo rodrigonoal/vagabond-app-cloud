@@ -122,7 +122,7 @@ describe('trocas manuais de escolhas da ficha no Alpha 4', () => {
 
   it('pp. 24, 68 e 70 · Repertório flexível alcança feitiços élficos e de Segredo arcano, com custo anotado pelo jogador', () => {
     const state: Decisions = {
-      ...advancedPlayClass('luminary', 3), ancestry: 'elf', ancestryTraining: 'performance', elfSkill: 'medicine',
+      ...advancedPlayClass('luminary', 3), ancestry: 'elf', ancestryTraining: 'performance', elfSkill: 'influence',
       trainings: { 0: 'brawl', 1: 'survival' }, spells: { 'class-1': 'ward', 'class-2': 'sleep', 'class-3': 'light', elf: 'zap' },
       perks: { initial: { id: 'esoteric-recall' } }, tracking: magician.tracking,
       progress: { method: 'quick', xp: 9, milestones: 0, advances: [

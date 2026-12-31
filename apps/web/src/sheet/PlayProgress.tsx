@@ -55,7 +55,8 @@ export function CreateProgress({ state, sheet, awaitingBase, change }: {
   </EditorSection>
 }
 
-function CreateLevel({ state, progress, index, choices, change }: {
+export function CreateLevel({ state, progress, index, choices, change, repair }: {
+  repair?: string[]
   state: Decisions; progress: ProgressState; index: number; choices: LevelChoices; change: (choices: LevelChoices) => void
 }) {
   const language = useLanguage()
@@ -63,7 +64,7 @@ function CreateLevel({ state, progress, index, choices, change }: {
   const sheet = useMemo(() => deriveCharacter(prior), [prior])
   const preview = useMemo(() => deriveCharacter(prior, choices), [prior, choices])
   return <div className="advance-form creation-level-fields">
-    <AdvancementChoices state={prior} sheet={sheet} preview={preview} choices={choices} prefix={`level-${index + 2}`}
+    <AdvancementChoices repair={repair} state={prior} sheet={sheet} preview={preview} choices={choices} prefix={`${repair ? 'repair-' : ''}level-${index + 2}`}
       classOrigin={sheet.heroClass && displayName(language, sheet.heroClass)}
       update={(patch) => change({ ...choices, ...patch })} />
   </div>
@@ -211,7 +212,8 @@ export function AdvanceEditor({ state, sheet, close, save, gate }: {
   </PlayDialog>
 }
 
-function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigin, update }: {
+function AdvancementChoices({ repair, state, sheet, preview, choices, prefix, classOrigin, update }: {
+  repair?: string[]
   state: Decisions; sheet: Character; preview: Character; choices: LevelChoices; prefix: string; classOrigin?: string
   update: (patch: Partial<LevelChoices>) => void
 }) {
@@ -229,31 +231,31 @@ function AdvancementChoices({ state, sheet, preview, choices, prefix, classOrigi
   const formulaChoices = useFormulaCatalogChoices()
   const chosenFormula = choices.formula ? (preview.formulaOptions ?? []).find(({ id }) => id === choices.formula) ?? alchemyById.get(choices.formula) : undefined
   return <>
-    <AdvanceGains sheet={sheet} preview={preview} state={state} />
-    {(options.statOptions.length > 0 || choices.stat) && <SelectField id={`${prefix}-stat`} label={t('Atributo a aumentar', 'Stat to increase')}
+    {!repair && <AdvanceGains sheet={sheet} preview={preview} state={state} />}
+    {!repair && (options.statOptions.length > 0 || choices.stat) && <SelectField id={`${prefix}-stat`} label={t('Atributo a aumentar', 'Stat to increase')}
       value={choices.stat ?? ''} options={statOptions(english).filter(({ id }) => options.statOptions.includes(id))}
       onChange={(id) => update({ stat: (id || undefined) as LevelChoices['stat'] })} />}
-    {preview.heroClass?.id === 'jester' && level === 10 && <SelectField id={`${prefix}-jesterFinale`}
+    {!repair && preview.heroClass?.id === 'jester' && level === 10 && <SelectField id={`${prefix}-jesterFinale`}
       label={t('Grande Final', 'Finale')} value={choices.jesterFinale ?? ''} options={[
         { id: 'climax', name: t('Clímax', 'Climax') },
         { id: 'lethal-weapon', name: t('Arma Letal', 'Lethal Weapon') },
       ]} onChange={(id) => update({ jesterFinale: jesterFinales.find((finale) => finale === id) })} />}
-    {(options.spellOptions.length > 0 || choices.spell) && <SpellPicker id={`${prefix}-spell`} label={t('Novo feitiço de classe', 'New class spell')}
+    {(!repair || repair.includes('spell')) && (options.spellOptions.length > 0 || choices.spell) && <SpellPicker id={`${prefix}-spell`} label={t('Novo feitiço de classe', 'New class spell')}
       value={choices.spell ?? ''} available={({ id }) => options.spellOptions.some((entry) => entry.id === id)}
       canRoll={({ id }) => options.spellOptions.some((entry) => entry.id === id)} onChange={(id) => update({ spell: id || undefined })}
       summary={preview.spells.find(({ choiceSlot }) => choiceSlot === `level-${level}`)} />}
-    {(!!preview.formulaOptions?.length || choices.formula) && (<CatalogChooser id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')} kind="alchemy" value={choices.formula ?? ''}
+    {!repair && (!!preview.formulaOptions?.length || choices.formula) && (<CatalogChooser id={`${prefix}-formula`} label={t('Nova fórmula', 'New formula')} kind="alchemy" value={choices.formula ?? ''}
         randomLabel={t('Sortear fórmula', 'Randomize formula')} emptyText={t('Nenhuma fórmula elegível', 'No eligible formulas')}
         choices={formulaChoices(chosenFormula && !preview.formulaOptions?.includes(chosenFormula)
           ? [chosenFormula, ...(preview.formulaOptions ?? [])] : preview.formulaOptions ?? [])}
         selectedMetadata={chosenFormula && money(chosenFormula.price, english)}
         onChange={(id) => update({ formula: id || undefined })} />)}
-    {perkFields.map(({ field, options: perks, unavailable }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
+    {perkFields.filter(({ field }) => !repair || repair.includes(field)).map(({ field, options: perks, unavailable }) => <LevelPerk key={field} prefix={prefix} field={field} label={advancePerkLabels[field]}
       perks={perks} unavailable={unavailable} value={choices[field]} preview={preview} change={(value) => update({ [field]: value })} />)}
-    {(options.trainingOptions.length > 0 || choices.training) && <SelectField id={`${prefix}-training`} label={t('Novo treino de Razão', 'New Reason training')}
+    {!repair && (options.trainingOptions.length > 0 || choices.training) && <SelectField id={`${prefix}-training`} label={t('Novo treino de Razão', 'New Reason training')}
       value={choices.training ?? ''} options={skillOptions(english).filter(({ id }) => options.trainingOptions.includes(id))}
       onChange={(id) => update({ training: (id || undefined) as LevelChoices['training'] })} />}
-    {classFeatures.length > 0 && <TextBlocks entries={classFeatures.map((feature) => ({
+    {!repair && classFeatures.length > 0 && <TextBlocks entries={classFeatures.map((feature) => ({
       id: feature.id, name: displayName(language, feature),
       text: english ? feature.englishText ?? englishPeopleText[`${feature.page}:${feature.original}`] ?? feature.text : feature.text,
       source: classOrigin && perkSourceText(language, classOrigin, feature.level),

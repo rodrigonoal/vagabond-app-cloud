@@ -3,6 +3,7 @@ import { chromium, expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { currentGmEncounter, currentGmSession } from '@vagabond/domain/gm-table'
+import { chooseCatalog } from './catalog'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { downloadCharacter } from './export'
 
@@ -668,6 +669,23 @@ test('prepara três encontros e conserva protagonistas, criaturas, relógios e n
   console.log(`Mesa extensa: cadastro simples ${heroMs} ms, 12 cópias ${copiesMs} ms`)
   expect(heroMs).toBeLessThan(30_000)
   expect(copiesMs).toBeLessThan(20_000)
+})
+
+test('substitui uma habilidade removida antes de importar o protagonista na mesa', async ({ page }) => {
+  const estado = { ...advancedPlayClass('wizard', 1), name: 'Siena' }
+  estado.perks.initial = { id: 'briar-healer' }
+  const buffer = Buffer.from(JSON.stringify({ schemaVersion: 2, rulesetVersion: 'Vagabond Core Rulebook v3 Alpha 5', estado }))
+  await page.goto('/#gm')
+  await roster(page).getByRole('button', { name: 'Protagonista', exact: true }).click()
+  const form = page.getByRole('dialog', { name: 'Novo Protagonista' })
+  await form.getByLabel('Selecionar ficha JSON').setInputFiles({ name: 'siena.json', mimeType: 'application/json', buffer })
+  const repair = page.getByRole('dialog', { name: /Substituir escolhas removidas/i })
+  await expect(repair).toContainText('Briar Healer')
+  await chooseCatalog(page, 'repair-perk-initial', 'pack-mule')
+  await repair.getByRole('button', { name: 'Aplicar e importar' }).click()
+  await expect(form.getByLabel('Nome', { exact: true })).toHaveValue('Siena')
+  await form.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(heroCard(page, 'Siena')).toBeVisible()
 })
 
 test('importa ficha local e JSON sem alterar a ficha original, recupera a mesa e limpa vínculos ao excluir um protagonista', async ({ page, browser }) => {

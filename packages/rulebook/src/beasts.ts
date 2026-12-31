@@ -6,7 +6,7 @@ export type Beast = Omit<typeof beasts[number], 'stats'> & {
     & Partial<Record<'Zone' | 'Morale' | '# Appearing' | 'Senses' | 'Immune' | 'Weak' | 'Status Immunities', string>>
 }
 
-// Alpha 5 pp. 37 and 97: Savagery increases the effective level at levels 4 and 8.
+// Alpha 6 pp. 37 and 97: Savagery increases the effective level at levels 4 and 8.
 export const savageryBonus = (druidLevel: number) => Math.floor(druidLevel / 4)
 
 export function maxBeastHitDice(druidLevel: number) {

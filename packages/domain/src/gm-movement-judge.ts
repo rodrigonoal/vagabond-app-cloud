@@ -129,7 +129,7 @@ function turnSteps(board: GmEncounter, token: GmToken, heroes: readonly GmHero[]
       const canAttack = !movement.dazed
       if (stand || canAttack && !movement.prone) add({ x: point.x, y: point.y, cost: standCost,
         prone: movement.prone, action: canAttack, rush: false, mode: movement.movementMode, allowance: speed })
-      const reachable = search(point, budget + (canRush ? speed : 0))
+      const reachable = search(point, budget + (canRush ? movement.rushSpeed ?? speed : 0))
       for (const { x, y, cost } of reachable) {
         const stepCost = cost * (movement.prone ? 2 : 1)
         const rush = !gmMovementFits(stepCost, budget)

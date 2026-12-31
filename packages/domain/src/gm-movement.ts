@@ -59,6 +59,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   return { harpy, speeds, modes, chosen, movementMode, effective, prone, unable, dazed: conditions.includes('dazed'), remaining,
     treadsLightly: perks.includes('treads-lightly'),
     passBeings: perks.includes('skirmisher'), fatigue, fatigueBlocksRush,
+    rushSpeed: (shape ? undefined : hero?.combat?.baseSpeed) ?? (movementMode && baseSpeeds[movementMode]),
     rushBlocked: unable || prone || fatigueBlocksRush || !!hero?.combat?.rushBlockedByLoad,
     standCost: perks.includes('cat-like-reflexes') ? 5 : 10,
   }
@@ -184,13 +185,12 @@ export function gmTeleportLanding(board:GmEncounterState, token:GmToken, heroes:
   if(board.grid?.mode==='hex')return
   if(blink) {
     const actor=hero??enemy
-    if(!actor || actor.conditions.includes('blinded') || movement.unable || movement.effective===0 || token.movedUntracked ||
-      log?.spent || log?.traveled || log?.forfeited || !actor.effects?.some(effect=>effect.blinkCaster &&
+    if(!actor || movement.unable || movement.effective===0 || token.movedUntracked ||
+      log?.spent || log?.traveled || log?.forfeited || !hero?.combat?.features?.some(feature => feature.id === 'magus-esoteric-flow') && !actor.effects?.some(effect=>effect.blinkCaster &&
         (effect.timing==='round' || board.tokens.some(source=>source.id===effect.blinkCaster && source.spellFocus?.some(focus=>focus.spell==='blink')))))return
   }
   const terrain={...board,tokens:board.tokens.map(item=>item.door && item.door!=='open'?{...item,terrain:'wall' as const}:item)}
   const {width,height,inspect,relief}=movementGeometry(terrain,token,{...movement,passBeings:true},heroes)
-  const visible=gmSquareVisibility(terrain)
   const occupied=board.tokens.filter(item=>item.id!==token.id && (item.kind!=='object' || !item.terrain && !item.surface && !item.door && item.mapRole!=='start'))
   const levels=board.relief?.length && !board.underlay ? reliefIndex(board.relief) : undefined
   return (point:GmPoint)=>{
@@ -198,7 +198,7 @@ export function gmTeleportLanding(board:GmEncounterState, token:GmToken, heroes:
       blink && gmGridSteps(token,point,false,levels)*feetPerSquare>rangeLimits.near ||
       point.x===token.x && point.y===token.y || inspect(point).occupied || occupied.some(item=>overlaps(item,token,point)))return false
     if(!blink)return true
-    return visible(token,point) && Number.isFinite(gmTraceMovement(token,[],point,inspect,undefined,relief?.step).cost)
+    return Number.isFinite(gmTraceMovement(token,[],point,inspect,undefined,relief?.step).cost)
   }
 }
 

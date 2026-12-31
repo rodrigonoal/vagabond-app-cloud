@@ -87,6 +87,25 @@ describe('manual Play activities', () => {
         expect(JSON.stringify(state)).toBe(snapshot)
       }
   }, 20000)
+  it('lets a Ritualist spend a Studied die to perform a ritual as an Action', () => {
+    const state: Decisions = { ...buyer, trainings: { 0: 'mysticism', 1: 'survival' },
+      perks: { initial: { id: 'ritualist' } }, tracking: { counters: { study: 1 } } }
+    const sheet = deriveCharacter(state)
+    expect(planStudy(state, sheet, { method: 'dice', id: 'ritualist' })?.tracking?.counters?.study).toBe(0)
+  })
+
+  it('spends a Studied die per Cryptozoologist bonus without a lingering weakness', () => {
+    const state: Decisions = { ...buyer, trainings: { 0: 'mysticism', 1: 'survival' },
+      perks: { initial: { id: 'cryptozoologist', variant: 'beast' } }, tracking: { counters: { study: 2 } } }
+    const sheet = deriveCharacter(state)
+    const request = { method: 'dice', id: 'crypto-beast' } as const
+    const first = planStudy(state, sheet, request)!
+    expect(first.tracking?.details?.cryptozoologist).toBeUndefined()
+    const second = planStudy({ ...state, ...first }, sheet, request)!
+    expect(second.tracking?.counters?.study).toBe(0)
+    expect(planStudy({ ...state, ...second }, sheet, request)).toBeUndefined()
+  })
+
   it('uses the specific costs and ranks on each sheet', () => {
     for (const [level, tier] of [
       [2, 0],
@@ -100,6 +119,14 @@ describe('manual Play activities', () => {
       expect(skip('sorcerer')).toContainEqual(
         expect.objectContaining({ name: 'Quickening', value: 'Cast Max ' + tier }),
       )
+    }
+    const combat = { ...gmHeroCombat(deriveCharacter(buyer)), baseSpeed: 30, perks: ['innervate', 'vituperation', 'provoker'] }
+    const turn = turnReference({ combat, conditions: [], level: 1, speed: 40 }, true)
+    expect(turn.move).toContainEqual({ id: 'hold-move', name: 'Hold Move' })
+    expect(turnReference({ combat, conditions: [], level: 1, speed: 40, spent: 5 }, true).move.map(row => row.id)).not.toContain('hold-move')
+    expect(turn.action.find(({ id }) => id === 'rush')?.value).toBe('30 ft')
+    for (const options of [turn.action, turn.move]) {
+      expect(options.map(({ name }) => name)).toEqual(expect.arrayContaining(['Innervate', 'Vicious Mockery', 'Provoker']))
     }
     expect(Object.keys(reference(buyer))).toEqual(['move', 'action'])
     expect(reference(buyer).action.some((o) => o.id === 'prepare')).toBe(true)

@@ -110,7 +110,7 @@ export const spells: Spell[] = [
 		"Água",
 		93,
 		null,
-		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um Teste de Conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. A água criada permanece permanentemente, a menos que você escolha secá-la ao fim do efeito.",
+		"Crie ou destrua água. Encha de água ou esvazie o espaço da Entrega. Se um Ser ocupar a área, faça um Teste de Conjuração. Como alternativa, empurre até 5 pés um alvo Pequeno ou um Item solto de até 2 Espaços. A água criada ou destruída permanece assim após o efeito. O texto também permite escolher secar a água ao final.",
 		{
 			upcast: "Por ponto de Mana gasto, aumente em uma categoria o tamanho de alvo elegível ou em 5 pés a distância do empurrão.",
 		},
@@ -130,7 +130,7 @@ export const spells: Spell[] = [
 		"Fera",
 		93,
 		null,
-		"Invoque Feras que caibam na Forma de Entrega ou no espaço livre mais próximo do alvo. A soma de DV das Feras pode chegar ao seu nível. Use a regra de criaturas Conjuradas (p. 93) para comandá-las. O efeito termina cedo se você ou seus aliados as ferirem de propósito ou se elas deixarem de vê-lo como aliado.",
+		"Invoque Feras que caibam na Forma de Entrega ou no espaço livre mais próximo do alvo. A soma de DV das Feras pode chegar ao seu nível. Use a regra de criaturas Conjuradas (p. 93) para comandá-las. O efeito termina cedo se você ou seus aliados as ferirem de propósito ou se elas falharem em um teste de Moral.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
 		},
@@ -141,20 +141,23 @@ export const spells: Spell[] = [
 		93,
 		null,
 		"Objetos visados contam como Prateados e Seres visados recebem +d4 em Testes de Resistência. Água acumulada que for alvo se torna água benta permanentemente.",
+		{
+			duration: ordinaryDuration + " Para manter a Concentração, gaste 1 Mana por alvo após o primeiro, inclusive para alvos voluntários.",
+		},
 	),
 	spell(
 		'Blink',
 		'Lampejo',
 		93,
 		null,
-		'O Alvo pode abrir mão do Movimento para se teleportar a um espaço vazio e visível a distância Próxima. Ele pode passar por espaços ocupados por outros Seres. Os demais espaços no trajeto precisam ser atravessáveis por ele com Movimento normal. Para abrir mão do Movimento, o Alvo precisa poder se mover e ainda não ter usado seu Movimento no Turno. Abrir mão do Movimento não gasta Velocidade.',
+		"Os alvos podem abrir mão do Movimento para se teleportar a um espaço livre a distância Próxima. Podem passar por outros Seres, mas não por outros espaços ocupados.",
 	),
 	spell(
 		"Burn",
 		"Queimar",
 		93,
 		"Fogo",
-		"O alvo fica Em Chamas (Cd4 ou até apagar). A condição dispensa Concentração.",
+		"Alvos sem Imunidade a Fogo ficam Em Chamas (Cd4 ou até apagar). A condição dispensa Concentração.",
 		{
 			critical: "Use Cd6 no lugar de Cd4.",
 			duration: "Cd4 ou até apagar as chamas. Sem Concentração.",
@@ -165,9 +168,9 @@ export const spells: Spell[] = [
 		"Enfeitiçar",
 		93,
 		null,
-		"O alvo fica Enfeitiçado enquanto o feitiço durar. Se sofrer dano, o efeito termina antes.",
+		"O alvo fica Enfeitiçado por você enquanto o feitiço durar ou até você causar dano a ele.",
 		{
-			critical: "A duração passa a ser contínua.",
+			critical: "A duração é contínua, mas causar dano ao alvo ainda encerra o efeito.",
 		},
 	),
 	spell(
@@ -195,7 +198,7 @@ export const spells: Spell[] = [
 		null,
 		"Encerre as condições Cego e Enjoado dos alvos. Eles ficam imunes a ambas enquanto o feitiço durar.",
 		{
-			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
+			duration: ordinaryDuration + " Para manter a Concentração, gaste 1 Mana por alvo após o primeiro, inclusive para alvos voluntários.",
 		},
 	),
 	spell(
@@ -213,9 +216,10 @@ export const spells: Spell[] = [
 		"Dissipar",
 		94,
 		null,
-		"Suspenda os efeitos mágicos na Forma de Entrega. Trate-os como alvos involuntários para os Testes de Conjuração.",
+		"Suspenda ou dissipe os efeitos mágicos na Entrega. Trate-os como alvos involuntários nos testes. O feitiço falha contra poderes de relíquia ou Ações de Conjurar de alvos com DV acima do seu nível.",
 		{
-			critical: "A duração se torna permanente para efeitos que não sejam Poderes de Relíquia.",
+			critical: "A duração é contínua.",
+			upcast: "Some 1 ao nível efetivo por Mana gasto nesta Amplificação.",
 		},
 	),
 	spell(
@@ -253,7 +257,10 @@ export const spells: Spell[] = [
 		"Desvanecer",
 		95,
 		null,
-		"Os alvos ficam Invisíveis. O efeito termina antes em Cd4 rodadas e também acaba para um alvo que atacar ou Conjurar. Você pode gastar 1 Mana por alvo para rerrolar o Dado Regressivo.",
+		"Os alvos ficam Invisíveis enquanto o feitiço durar. Atacar ou Conjurar encerra o efeito para aquele alvo.",
+		{
+			duration: ordinaryDuration + " Para manter a Concentração, gaste 1 Mana por alvo após o primeiro, inclusive para alvos voluntários.",
+		},
 	),
 	spell(
 		"Fear",
@@ -346,7 +353,7 @@ export const spells: Spell[] = [
 		"Imobilizar",
 		96,
 		null,
-		"Seres com DV iguais ou inferiores ao seu nível ficam Paralisados. Objetos que caibam na Forma de Entrega ficam fixos. Na primeira tentativa de manipular um Objeto fixado a cada rodada, passe em um Teste de Conjuração ou o feitiço termina.",
+		"Mantenha Paralisados os Seres e fixe Objetos que caibam na Entrega, até um total de DV ou Espaços igual a 1 + seu nível. Na primeira tentativa de manipular um Objeto fixado a cada rodada, passe em um Teste de Conjuração ou o feitiço termina.",
 		{
 			upcast: "Aumente seu nível efetivo em 1 por ponto de Mana gasto nesta Amplificação.",
 		},
@@ -358,7 +365,7 @@ export const spells: Spell[] = [
 		null,
 		"Encerre Em Fúria e Amedrontado nos alvos. Eles ficam imunes a ambas as condições enquanto o feitiço durar.",
 		{
-			upcast: "Os alvos recuperam d6 PV por ponto de Mana gasto.",
+			duration: ordinaryDuration + " Para manter a Concentração, gaste 1 Mana por alvo após o primeiro, inclusive para alvos voluntários.",
 		},
 	),
 	spell(
@@ -559,7 +566,7 @@ export const spells: Spell[] = [
 		"Aumente ou reduza a Velocidade dos alvos em 5 pés enquanto o feitiço durar.",
 		{
 			upcast: "Cada ponto de Mana gasto acrescenta mais 5 pés ao ajuste escolhido.",
-			critical: "Dura 1 minuto sem Concentração.",
+			duration: ordinaryDuration + " Para manter a Concentração, gaste 1 Mana por alvo após o primeiro, inclusive para alvos voluntários.",
 		},
 	),
 	spell(
@@ -583,7 +590,7 @@ export const spells: Spell[] = [
 		null,
 		"Os alvos recebem +1 de Armadura. Quando um alvo sofrer dano de um ataque ou Conjuração, você pode gastar Mana e fazer um Teste de Conjuração. Se passar, reduza o dano sofrido em 1d6 por Mana gasto.",
 		{
-			duration: "Manter a Concentração custa 1 Mana por alvo, inclusive voluntários.",
+			duration: ordinaryDuration + " Para manter a Concentração, gaste 1 Mana por alvo após o primeiro, inclusive para alvos voluntários.",
 		},
 	),
 	spell(
@@ -601,7 +608,7 @@ export const spells: Spell[] = [
 		"Flagelo",
 		94,
 		null,
-		"Os alvos ficam impedidos de recuperar PV.",
+		"Os alvos ficam impedidos de recuperar PV enquanto durar o efeito.",
 		{
 			critical: "Os alvos também ficam Vulneráveis.",
 		},
@@ -621,7 +628,7 @@ export const spells: Spell[] = [
 		spellTitles.missile,
 		97,
 		"Magia",
-		"Dispare um projétil mágico por dado de dano. Use dados uma categoria menores e escolha um alvo para cada projétil. Este feitiço dispensa Teste de Conjuração.",
+		"O efeito exige Conjurar também para dano e dispensa Teste de Conjuração. Dispare um projétil por dado de dano, reduzindo seu tamanho em uma categoria. Escolha um alvo na Entrega para cada projétil. Vários podem atingir o mesmo alvo.",
 	),
 ];
 
@@ -664,7 +671,7 @@ export const deliveries = [
 		name: 'Imbuir',
 		cost: 0,
 		description:
-			'Imbua uma Arma a alcance Distante. Quando ela acertar, você pode gastar 1 Mana para Conjurar contra um alvo atingido. Use o Teste de ataque como Teste de Conjuração. Aplique a Armadura ao dano combinado uma única vez.',
+			'Imbua uma Arma a alcance Distante. Quando ela acertar, você pode gastar 1 Mana para Conjurar contra um alvo atingido. Esse gasto não é custo de Entrega. Use o Teste de ataque como Teste de Conjuração. Aplique a Armadura ao dano combinado uma única vez.',
 	},
 	{
 		id: 'glyph',

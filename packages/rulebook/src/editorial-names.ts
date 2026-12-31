@@ -81,10 +81,15 @@ export const perkTitles = {
   archaeologist: 'Arqueólogo',
   'assured-healer': 'Cura aprimorada',
   athame: 'Adaga ritual',
-  'beat-rush': 'Investida desarmada',
+  'beat-rush': 'Investida violenta',
+  'counterspell': 'Contramágica',
+  'innervate': 'Infusão de mana',
+  'portalmancer': 'Portalista',
+  'reflective-barrier': 'Barreira refletora',
+  'rune-scribe': 'Escriba de runas',
+  'vampiric-embrace': 'Abraço vampírico',
   bookworm: 'Rato de biblioteca',
   bravado: 'Duelista',
-  'briar-healer': 'Cura espinhosa',
   bully: 'Brutamontes',
   cardistry: 'Cartomancia',
   'cat-like-reflexes': 'Reflexos felinos',
@@ -104,7 +109,6 @@ export const perkTitles = {
   extrovert: 'Extrovertido',
   'fallaway-reverse': 'Passar a rasteira',
   familiar: 'Familiar',
-  'favors-the-bold': 'Sorte dos ousados',
   'fluid-motion': 'Movimento fluido',
   gish: 'Mago de Batalha',
   'grim-harvest': 'Colheita sombria',
@@ -135,7 +139,6 @@ export const perkTitles = {
   'new-training': 'Treinamento adicional',
   'pack-mule': 'Burro de carga',
   panache: 'Floreio defensivo',
-  patience: 'Guarda paciente',
   'peerless-athlete': 'Atleta exímio',
   'perfect-parry': 'Aparada perfeita',
   poisoner: 'Envenenador',
@@ -176,16 +179,14 @@ export const perkTitles = {
   'vehement-magic': 'Magia explosiva',
   vigilance: 'Vigilância',
   vituperation: 'Afronta imperdoável',
-  'wander-the-wooded': 'Andarilho das estepes',
   'water-walker': 'Caminhar sobre as águas',
   witchsight: 'Visão verdadeira',
 } as const
 
 export const formerPerkTitles: Readonly<Record<string, readonly string[]>> = {
-  ambusher: ['Emboscador'], 'arcane-artisan': ['Artesão arcano'], cardistry: ['Cartomagia'],
+  ambusher: ['Emboscador'], 'beat-rush': ['Investida desarmada'], 'arcane-artisan': ['Artesão arcano'], cardistry: ['Cartomagia'],
   'fallaway-reverse': ['Contra-ataque acrobático'], gish: ['Conjurador de guerra'],
-  rally: ['Brado inspirador'], transvection: ['Voo de objetos'], vituperation: ['Intimidação debilitante'],
-  'wander-the-wooded': ['Andarilho da mata'],
+  rally: ['Brado inspirador'], transvection: ['Voo de objetos'], vituperation: ['Intimidação debilitante', 'Vituperation'],
 }
 
 export const classFeatureTitles = {

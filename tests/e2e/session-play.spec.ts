@@ -27,6 +27,34 @@ function themeColor(locator: Locator, token: string) {
   }, token)
 }
 
+test('só encerra a Invisibilidade de Fade quando o ataque é rolado', async ({ page }) => {
+  const hero = advancedPlayClass('wizard', 1)
+  await page.addInitScript(choices => {
+    const key = 'vagabond-character-draft'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ version: 2, choices }))
+  }, {
+    ...hero, purchases: [{ id: 'dagger', quantity: 1 }],
+    weapons: [{ item: 'dagger', copy: 1, grip: '1h', hand: 'left' }],
+    spells: { ...hero.spells, 'class-3': 'fade' },
+    tracking: { ...hero.tracking, concentration: ['fade'], localSpellEffects: { fade: { target: 'self', sustained: true } } },
+  })
+  await page.goto('/#ficha')
+  const invisible = page.getByRole('region', { name: 'Estados', exact: true }).getByRole('button', { name: 'Invisível', exact: true })
+  await expect(invisible).toBeVisible()
+  const attack = page.locator('#combate').getByRole('button', { name: 'Adaga', exact: true })
+  const roll = page.getByRole('button', { name: 'Rolar dados' })
+  await attack.click()
+  await expect(roll).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(invisible).toBeVisible()
+  await attack.click()
+  await roll.click()
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-character-draft')!).choices.tracking.concentration)).toEqual([])
+  await page.reload()
+  await expect(attack).toBeVisible()
+  await expect(invisible).toHaveCount(0)
+})
+
 test('mostra o ataque da mão direita antes do ataque da esquerda', async ({ page }) => {
   const hero = advancedPlayClass('vanguard', 1)
   await page.addInitScript((choices) => {
@@ -1865,12 +1893,12 @@ for (const { ancestry, choice, spell, title, resistance, heroClass } of ancestra
     if (elf) await reasonTraining(page, 'finesse').check()
     if (choice) await chooseCatalog(page, `spell-${choice}`, spell)
     const skill = page.locator(elf ? '#elfSkill' : '#ancestryCastSkill')
-    await expectChoice(skill, isCaster ? 'survival' : '')
-    await selectChoice(skill, elf ? 'craft' : 'brawl')
+    await expectChoice(skill, isCaster && !elf ? 'survival' : '')
+    await selectChoice(skill, elf ? 'arcana' : 'brawl')
 
     const namedCast = `Conjurar ${title}`
     const headings = isCaster ? ['Conjurar', namedCast] : [namedCast]
-    const expectedCheck = elf ? 'Ofício 14' : 'Briga 12'
+    const expectedCheck = elf ? /Arcanismo \d+.*Influência \d+.*Misticismo \d+/ : 'Briga 12'
     const summary = page.locator('.editor-summary')
     const summaryHeadings = summary.getByRole('rowheader', { name: /^Conjurar(?: |$)/ })
     await expect(summaryHeadings).toHaveText(headings)
@@ -1895,7 +1923,7 @@ for (const { ancestry, choice, spell, title, resistance, heroClass } of ancestra
     await page.reload()
     await expect(casting.getByRole('heading')).toHaveText(headings)
     await expect(casting.last().locator('.play-magic-checks')).toHaveText(expectedCheck)
-    if (isCaster) {
+    if (isCaster && !elf) {
       await edit.click()
       const randomSkill = page.getByRole('button', { name: 'Sortear perícia', exact: true })
       await expect(randomSkill).toHaveText('')

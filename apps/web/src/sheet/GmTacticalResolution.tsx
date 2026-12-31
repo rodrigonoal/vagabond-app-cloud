@@ -45,7 +45,7 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
   const saveNames = { reflex: t('Reflexo', 'Reflex'), fortitude: t('Fortitude', 'Endure'), will: t('Vontade', 'Will') }
   const outcomeNames = { pass: t('Êxito', 'Pass'), fail: t('Fracasso', 'Fail'), critical: t('Crítico', 'Critical') }
   const defenseNames = { save: t('Resistência', 'Save'), guard: t('Defesa com arma', 'Guard with a weapon'), manual: t('Procedimento manual', 'Manual procedure') }
-  const rules = gmActionConsequences(pendingAction)
+  const rules = review?.rules ?? gmActionConsequences(pendingAction)
   const hero = target?.type === 'hero' ? target.participant as GmHero | undefined : undefined
   const ancestry = target?.form ? undefined : hero?.combat
   const typeMatters = !!target?.form || !!hero && gmDruidFeatures(hero).tempest > 0
@@ -65,7 +65,8 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
   const ready = (draft?.bullyGuard === undefined || (maul && draft.bullyGuard === grip?.held.id && (!intercept || draft.rawDamage !== undefined))) && !!(pendingAction && review?.outcome && review.damage !== undefined && !review.needsSecondary)
   const manualProcedure = draft?.defense === 'manual' || draft?.defense === 'save' &&
     !pendingAction?.save && !pendingAction?.alwaysHits && draft.difficulty === undefined
-  const guards = grip ? (maul ? [maul] : []) : target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks.filter((attack) => attack.defense !== undefined) : undefined
+  const guards = grip ? (maul ? [maul] : []) : target?.type === 'hero' ? (target.participant as GmHero | undefined)?.combat?.attacks
+    .filter(attack => attack.defense !== undefined || attack.weapon && attack.difficulty !== undefined) : undefined
   const hints = gmResistanceHints(enemy, target, pendingAction, draft?.defense === 'save' ? pendingAction?.save : undefined)
   const secondaryHints = rules.secondary && gmResistanceHints(enemy, target, pendingAction, rules.secondary)
   const patch = (change: Partial<GmResolutionDraft>) => update((current) => current && ({ ...current, ...change }))
@@ -158,8 +159,8 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
               {t('Média', 'Average')} · {rules.average}</button>}
             {rules.pool && pendingAction && <button type="button" className="gm-button"
               aria-label={t('Rolar dano novamente', 'Reroll damage')} title={t('Rolar dano novamente', 'Reroll damage')}
-              onClick={() => patch({ rawDamage: rollGmEnemyDamage(pendingAction),
-                weakRoll: review?.damageDefense?.weak ? rollGmEnemyDamage(pendingAction, true) : undefined })}>
+              onClick={() => patch({ rawDamage: rollGmEnemyDamage(pendingAction, false, undefined, rules),
+                weakRoll: review?.damageDefense?.weak ? rollGmEnemyDamage(pendingAction, true, undefined, rules) : undefined })}>
               <Dices size={16} aria-hidden="true" /></button>}
           </div>}
           {recordDamage && review?.damageDefense?.weak && <>
@@ -185,12 +186,16 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
           {draft.defense === 'guard' && guards && guards.length > 0 && <ChoiceField className="field" label={t('Arma de defesa', 'Defense weapon')}>
             <Selection value={draft.bullyGuard ? "0" : ""} onChange={(selectedValue) => {
               const weapon = selectedValue === '' ? undefined : guards[Number(selectedValue)]
-              patch({ difficulty: weapon?.defense, guardCrit: weapon?.crit, bullyGuard: weapon && grip?.held.id })
+              patch({ difficulty: weapon?.defense ?? weapon?.difficulty, guardCrit: weapon?.crit, bullyGuard: weapon && grip?.held.id })
             }}>
               <ChoiceOption value="">{t('Use a dificuldade declarada', 'Use the reported difficulty')}</ChoiceOption>
-              {guards.map((guard, index) => <ChoiceOption key={index} value={index}>{guard.names[lang]} · {guard.defense} · {guard.damage}</ChoiceOption>)}
+              {guards.map((guard, index) => <ChoiceOption key={index} value={index}>{guard.defense === undefined && t('Usar preparo · ', 'Spend Hold · ')}{guard.names[lang]} · {guard.defense ?? guard.difficulty} · {guard.damage}</ChoiceOption>)}
             </Selection>
           </ChoiceField>}
+          {draft.defense === 'guard' && <small>{t(
+            'Se o jogador abrir mão da Ação ou do Movimento preparado, as armas equipadas ganham Defesa até a rolagem do dado de dano de cada uma.',
+            'If the player gives up a held Action or Move, equipped weapons gain Defense until each weapon’s damage die is rolled.',
+          )}</small>}
           {draft.defense === 'guard' && <small><MechanicalText text={lang === 1 ? weaponPropertiesEn.defense.description : weaponProperties.defense.description} /></small>}
 
 
@@ -224,6 +229,7 @@ export function GmTacticalResolution({ ward, grip, enemy, actions, recipients, u
                 : t('A ancestralidade é imune a este dano.', 'The ancestry is immune to this damage.')}
             </small>}
             {!!review?.druidReduction && <small>{t('Tempestade interior', 'Tempest Within')} · −{review.druidReduction} {t('por aplicação de dano', 'per instance of damage')}</small>}
+            {!!review?.poisonReduction && <small>{t('Redução contra veneno', 'Poison reduction')} · −{review.poisonReduction}</small>}
             {!!review?.ancestryReduction && <small>{t('Redução de dano ancestral', 'Ancestral damage reduction')} · −{review.ancestryReduction}</small>}
             {review?.ancestryHalf && <small>{t('Resiliência dracônica · metade do dano sofrido, arredondada para baixo.',
               'Draconic Resilience · half damage taken, rounded down.')}</small>}

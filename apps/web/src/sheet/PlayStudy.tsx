@@ -99,13 +99,10 @@ export function PlayStudy(props: ActivityProps) {
   }
   const eventPerk = event && perkById.get(event.id.startsWith('crypto-') ? 'cryptozoologist' : event.id)
   const correction = mode === 'correct'
-  const crypto = tracking?.details?.cryptozoologist
   const patch = correction
-    ? key === 'crypto' && crypto
-      ? { tracking: { ...tracking, details: { ...tracking?.details, cryptozoologist: '' } } }
-      : key === 'recall'
-        ? { tracking: { ...tracking, counters: { ...tracking?.counters, 'esoteric-recall': spent ? 0 : 1 } } }
-        : undefined
+    ? key === 'recall'
+      ? { tracking: { ...tracking, counters: { ...tracking?.counters, 'esoteric-recall': spent ? 0 : 1 } } }
+      : undefined
     : mode === 'dice'
       ? event && planStudy(state, sheet, { method: 'dice', id: event.id })
       : recall
@@ -122,7 +119,7 @@ export function PlayStudy(props: ActivityProps) {
     ['dice', t('Dados', 'Dice')],
   ]
   if (sheet.countPerk('esoteric-recall')) modes.push(['recall', t('Repertório flexível', 'Esoteric Recall')])
-  if (crypto || spent || sheet.countPerk('esoteric-recall')) modes.push(['correct', t('Ajustar', 'Adjust')])
+  if (spent || sheet.countPerk('esoteric-recall')) modes.push(['correct', t('Ajustar', 'Adjust')])
   return (
     <PlayActivity
       {...props}
@@ -297,7 +294,7 @@ export function PlayStudy(props: ActivityProps) {
             <p className="warning">
               {dice === 0
                 ? t('Sem dados disponíveis.', 'No dice available.')
-                : t('Encerre o efeito anterior em Ajustar.', 'Clear the previous effect in Adjust.')}
+                : t('Confira os dados disponíveis.', 'Check the available dice.')}
             </p>
           )}
           {sheet.heroClass?.id === 'wizard' && (
@@ -332,9 +329,6 @@ export function PlayStudy(props: ActivityProps) {
                       (spent ? t('Restaurar uso', 'Restore use') : t('Marcar como usado', 'Mark used')),
                   },
                 ]
-              : []),
-            ...(crypto
-              ? [{ id: 'crypto', name: t('Encerrar fraqueza', 'End weakness') + ' · ' + typeName(crypto) }]
               : []),
           ]}
         />

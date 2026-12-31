@@ -38,6 +38,47 @@ function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
 const request: CastRequest = { spell: 'burn', delivery: 'remote', targets: [4, 5], source: 0, damageSteps: 1, tap: 0 }
 
 describe('conjuração direta da Liga Ruinosa', () => {
+  it('distributes Missile dice by target, persists the roll and pays only once', () => {
+    const { encounter, hero } = fixture()
+    hero.choices = { ...advancedPlayClass('wizard', 6), name: 'Lia' }
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'missile' }
+    const volley = { ...request, spell: 'missile', mode: 'both' as const, targets: [5, 4], bolts: [2, 1], damageSteps: 2 }
+    expect(leagueSpellProfile(encounter, hero, { ...volley, mode: 'effect', bolts: undefined })).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...volley, bolts: [1, 1] })).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...volley, bolts: [3, 0] })).toBeUndefined()
+    const direct = beginLeagueSpellCast(encounter, hero, { ...volley, mode: 'damage', bolts: undefined }, 71)!
+    expect(direct.outcome).toBeUndefined()
+    expect(rollLeagueSpellCheck(direct, 'roll')?.check).toBeDefined()
+    const battle = beginLeagueBattle(encounter, [hero], 15500)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: volley })!
+    expect(prepared?.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    if (prepared.pending?.kind !== 'cast') throw new Error('cast')
+    const { cast } = prepared.pending
+    expect(cast.check).toBeUndefined()
+    const group = cast.damage!.groups[0]
+    expect(group.sides).toBe(4)
+    expect(group.dice).toHaveLength(3)
+    const saved = readLeagueBattle(JSON.parse(JSON.stringify(prepared)), battle.heroes, () => hero)!
+    expect(saved?.pending).toMatchObject({ cast: { damage: cast.damage } })
+    const corrupted = JSON.parse(JSON.stringify(prepared))
+    corrupted.pending.cast.request.bolts = [3, 1]
+    expect(readLeagueBattle(corrupted, battle.heroes, () => hero)).toBeUndefined()
+    const applied = advanceLeagueBattle(saved, { kind: 'cast-apply' })!
+    const damage = (dice: number[][]) => Math.min(18, dice.flat().reduce((sum, n) => sum + n, -1))
+    expect(applied.lastCast).toMatchObject({ mana: 3, damage: [
+      { target: 4, hpLost: damage(group.dice.slice(0, 1)) }, { target: 5, hpLost: damage(group.dice.slice(1)) },
+    ] })
+    expect(takeLeagueInk(applied.lastCast)).toMatchObject([{ bolts: 1 }, { bolts: 2 }])
+    expect(advanceLeagueBattle(applied, { kind: 'cast-apply' })).toBeUndefined()
+
+    // A Sphere defines eligible targets, not a second application to bystanders.
+    const sphere: CastRequest = { ...volley, delivery: 'sphere', aim: { x: 2, y: 1 }, damageSteps: 1, targets: [4], bolts: [2] }
+    const selected = beginLeagueSpellCast(encounter, hero, sphere, 17)!
+    expect(selected.outcome).toBe('pass')
+    expect(applyLeagueSpellCast(selected)!.receipt?.damage.map(hit => hit.target)).toEqual([4])
+    expect(beginLeagueSpellCast(encounter, hero, { ...sphere, targets: [] }, 17)).toBeUndefined()
+  })
+
   it.each([true, false])('hides the caster from archers and persists Fade with Focus %s', (focused) => {
     const { encounter, hero } = fixture('sorcerer')
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'fade' }
@@ -84,7 +125,7 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(accepted.pending).toMatchObject({ kind: 'weapon', attack: { outcome: 'fail' } })
     const revealed = advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
     expect(leagueBattleHeroes(revealed).map(({ conditions }) => conditions.includes('invisible'))).toEqual([true, false])
-    expect(revealed.focus?.[1]).toEqual([{ spell: 'fade', targets: [1] }])
+    expect(revealed.focus?.[1]).toMatchObject([{ spell: 'fade', targets: [1] }])
   })
 
   it('advances suspended spell flames without damage and douses only active flames', () => {
@@ -415,20 +456,20 @@ describe('conjuração direta da Liga Ruinosa', () => {
     const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
     battle.effects[2] = [{ id: 1, name: '', condition: 'sickened', timing: 'round', die: 4, endsCondition: true,
       sicknessDamage: { interval: 1, untilRoll: 1 } }]
-    const cure = { spell: 'cure', delivery: 'touch', targets: [ally.id], source: 0, damageSteps: 0, healingSteps: 1, tap: 0 } as const
+    const cure = { spell: 'cure', delivery: 'touch', targets: [ally.id], source: 0, damageSteps: 0, healingSteps: 0, tap: 0 } as const
     expect(advanceLeagueBattle(battle, { kind: 'cast', hero: hero.id, request: { ...cure, targets: [4] } })).toBeUndefined()
     const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: hero.id, request: { ...cure, targets: [ally.id] } })!
-    expect(prepared.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass', damage: { groups: [{ dice: [[1]] }] } } })
+    expect(prepared.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
     expect(advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })).toBeUndefined()
-    expect(advanceLeagueBattle(prepared, { kind: 'cast-cancel' })).toBeUndefined()
+    expect(advanceLeagueBattle(prepared, { kind: 'cast-cancel' })?.heroes).toEqual(battle.heroes)
     const cast = advanceLeagueBattle(JSON.parse(JSON.stringify(prepared)), { kind: 'cast-apply' })!
-    expect(cast.lastCast).toMatchObject({ mana: 1, damage: [], restored: [{ target: 2, hp: 1 }] })
+    expect(cast.lastCast).toMatchObject({ mana: 0, damage: [], restored: [{ target: 2, hp: 0 }] })
     expect(takeLeagueInk(structuredClone(cast.lastCast))).toEqual([])
     expect(takeLeagueInk(cast.lastCast)).toMatchObject([
       { visual: 'cure', delivery: 'touch', targets: [8], result: 'contact', gesture: 'cast' },
     ])
     expect(takeLeagueInk(cast.lastCast)).toEqual([])
-    expect(cast.heroes[1].choices.tracking).toMatchObject({ hp: 2, conditions: [] })
+    expect(cast.heroes[1].choices.tracking).toMatchObject({ hp: 1, conditions: [] })
     expect(cast.effects[2]).toMatchObject([{ name: 'cure', remaining: 1, immunities: ['blinded', 'sickened'] }])
     const restored = leagueBattleHeroes(cast)
     expect(restored[1].combat?.immunities).toEqual(expect.arrayContaining(['blinded', 'sickened']))
@@ -483,14 +524,14 @@ describe('conjuração direta da Liga Ruinosa', () => {
       : advanceLeagueBattle(reaction, { kind: 'ward-decline', key })!
     if (choice === 'reduce') expect(resolved.lastDefense?.ward?.groups[0].dice).toEqual([[2]])
     expect(resolved.lastDefense?.receipt.confirmedDamage).toBe(damage)
-    expect(resolved.heroes[0].choices.tracking?.mana).toBe(original.mana! - mana - Number(focused))
+    expect(resolved.heroes[0].choices.tracking?.mana).toBe(original.mana! - mana)
     expect(resolved.wards).toBeUndefined()
     expect(leagueBattleHeroes(resolved)[0].armor).toBe(original.armor)
     expect(resolved.pending?.kind).toBe(focused && !damage ? 'ward-focus' : undefined)
     expect(!!resolved.focus).toBe(focused && !damage)
   })
 
-  it('charges Ward Focus at casting and renews protection only after a start-of-turn decision', () => {
+  it('keeps the first Ward target free and renews protection only after a start-of-turn decision', () => {
     const { encounter, hero } = fixture()
     encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
     const battle = beginLeagueBattle(encounter, [hero], 1)!
@@ -499,7 +540,7 @@ describe('conjuração direta da Liga Ruinosa', () => {
       spell: 'ward', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, focus: true,
     } })!
     const focused = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
-    expect(focused.lastCast).toMatchObject({ mana: 1, focusMana: 1 })
+    expect(focused.lastCast).toMatchObject({ mana: 0 })
     expect(focused.focus).toEqual({ 1: [{ spell: 'ward', source: 0, targets: [1], paidThrough: 1 }] })
     expect(leagueBattleHeroes(focused)[0].armor).toBe(original.armor! + 1)
     const pending = advanceLeagueBattle(focused, { kind: 'end-turn' })!
@@ -510,34 +551,35 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(renewed.focus?.[1][0]).toMatchObject({ paidThrough: 2 })
     expect(renewed.encounter.acted?.heroIds).toEqual([])
     expect(renewed.random).toBe(pending.random)
-    expect(leagueBattleHeroes(renewed)[0]).toMatchObject({ armor: original.armor! + 1, mana: original.mana! - 2 })
+    expect(leagueBattleHeroes(renewed)[0]).toMatchObject({ armor: original.armor! + 1, mana: original.mana })
     expect(advanceLeagueBattle(renewed, { kind: 'ward-upkeep', caster: 1, maintain: true })).toBeUndefined()
     const next = advanceLeagueBattle(renewed, { kind: 'end-turn' })!
     const ended = advanceLeagueBattle(next, { kind: 'ward-upkeep', caster: 1, maintain: false })!
     expect(ended.focus).toBeUndefined()
-    expect(leagueBattleHeroes(ended)[0]).toMatchObject({ armor: original.armor, mana: original.mana! - 2 })
+    expect(leagueBattleHeroes(ended)[0]).toMatchObject({ armor: original.armor, mana: original.mana })
   })
 
-  it('charges Ward Focus for each target and offers ending it when the group cannot afford upkeep', () => {
+  it('charges Ward Focus for each additional target and offers ending it when the group cannot afford upkeep', () => {
     const { encounter, hero } = fixture()
     const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara' } }
     encounter.heroIds.push(ally.id)
     encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
     encounter.enemies.forEach((enemy) => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    hero.choices.tracking = { ...hero.choices.tracking, mana: 2 }
     const battle = beginLeagueBattle(encounter, [hero, ally], 1)!
     const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
       spell: 'ward', delivery: 'remote', targets: [1, 2], source: 0, damageSteps: 0, tap: 0, focus: true,
     } })!
     const focused = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
-    expect(focused.lastCast).toMatchObject({ mana: 3, focusMana: 2 })
+    expect(focused.lastCast).toMatchObject({ mana: 2, focusMana: 1 })
     expect(leagueBattleHeroes(focused)[1].armor).toBe(leagueBattleHeroes(battle)[1].armor! + 1)
     const pending = advanceLeagueBattle(focused, { kind: 'end-turn' })!
-    expect(pending.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(pending.heroes[0].choices.tracking?.mana).toBe(0)
     expect(advanceLeagueBattle(pending, { kind: 'ward-upkeep', caster: 1, maintain: true })).toBeUndefined()
     const ended = advanceLeagueBattle(pending, { kind: 'ward-upkeep', caster: 1, maintain: false })!
     expect(ended.pending).toBeUndefined()
     expect(ended.encounter.acted?.heroIds).toEqual([])
-    expect(ended.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(ended.heroes[0].choices.tracking?.mana).toBe(0)
   })
 
   it('resumes multiple Ward upkeep decisions after the first caster pays', () => {
@@ -562,11 +604,11 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(advanceLeagueBattle(resumed, { kind: 'ward-upkeep', caster: 1, maintain: true })).toBeUndefined()
     const finished = advanceLeagueBattle(resumed, { kind: 'ward-upkeep', caster: 2, maintain: false })!
     expect(finished.pending).toBeUndefined()
-    expect(leagueBattleHeroes(finished).map(({ mana }) => mana)).toEqual([2, 3])
+    expect(leagueBattleHeroes(finished).map(({ mana }) => mana)).toEqual([4, 4])
     expect(leagueBattleHeroes(finished).map(({ armor }) => armor)).toEqual([2, 1])
   })
 
-  it('Hymn rolls once for willing Remote targets and applies Sickened separately to each Hero', () => {
+  it('Hymn calms Remote targets without healing or curing Sickened', () => {
     const { encounter, hero } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hymn' }
     hero.choices.tracking = { ...hero.choices.tracking, hp: 1, conditions: [{ id: 'frightened', note: '' }] }
@@ -575,17 +617,17 @@ describe('conjuração direta da Liga Ruinosa', () => {
     encounter.heroIds.push(ally.id)
     encounter.tokens.push({ id: 8, heroId: ally.id, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
     const prepared = beginLeagueSpellCast(encounter, hero, { spell: 'hymn', delivery: 'remote', targets: [1, 2],
-      source: 0, damageSteps: 0, healingSteps: 1, tap: 0 }, 1, undefined, [hero, ally])!
-    expect(prepared.damage?.groups).toMatchObject([{ dice: [[1]] }])
+      source: 0, damageSteps: 0, healingSteps: 0, tap: 0 }, 1, undefined, [hero, ally])!
+    expect(prepared.damage).toBeUndefined()
     const cast = applyLeagueSpellCast(prepared)!
-    expect(cast.receipt?.restored).toEqual([{ target: 1, hp: 1 }, { target: 2, hp: 0 }])
-    expect(cast.receipt?.mana).toBe(2)
+    expect(cast.receipt?.restored).toEqual([{ target: 1, hp: 0 }, { target: 2, hp: 0 }])
+    expect(cast.receipt?.mana).toBe(1)
     expect(cast.hero.choices.tracking?.conditions).toEqual([])
     expect(cast.allies?.[0].choices.tracking?.conditions).toEqual([{ id: 'sickened', note: '' }])
 
     const luminary = { ...hero, choices: { ...advancedPlayClass('luminary', 1), spells: { 'class-1': 'hymn', 'class-2': 'burn', 'class-3': 'ward' } } }
     const hymn = beginLeagueSpellCast(encounter, luminary, { ...prepared.request, delivery: 'touch', targets: [1] }, 13346)!
-    expect(hymn.damage?.groups).toMatchObject([{ dice: [[6, 1, 2]] }])
+    expect(hymn.damage).toBeUndefined()
   })
 
   it('maintains Cure across rounds without spending Mana again and lets the caster drop it without an Action', () => {

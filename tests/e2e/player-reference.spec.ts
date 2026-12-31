@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { ancestries as ancestryCatalog } from '@vagabond/rulebook/people';
-import { skillIds } from '@vagabond/rulebook/character-rules';
 import { advancedPlayClass } from '../fixtures/class-play';
 import {
 	catalogEntry,
@@ -347,7 +346,7 @@ test('identifica a origem e o nível das habilidades aprendidas na ficha', async
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
 
-test('o elfo pode escolher qualquer perícia para a Conjuração ancestral, mesmo quando muda de classe', async ({ page }) => {
+test('o elfo pode escolher uma perícia de Segredo arcano para a Conjuração ancestral, mesmo quando muda de classe', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     await page.goto('/')
     await chooseCatalog(page, 'ancestry', 'elf')
@@ -359,13 +358,13 @@ test('o elfo pode escolher qualquer perícia para a Conjuração ancestral, mesm
     await expect(catalogTrigger(page, 'spell-elf')).toBeVisible()
     await expectChoice(elfSkill, '')
     expect((await optionValues(elfSkill)).sort()).toEqual(
-        ['', ...skillIds].sort(),
+        ['', 'arcana', 'influence', 'mysticism'].sort(),
     )
-    await setDice(page, 2, [1])
+    await setDice(page, 3, [1])
     await page.getByRole('button', { name: 'Sortear perícia', exact: true }).click()
-    await expectChoice(elfSkill, 'detect')
-    await selectChoice(elfSkill, 'finesse')
-    await reasonTraining(page, 'finesse').check()
+    await expectChoice(elfSkill, 'arcana')
+    await selectChoice(elfSkill, 'influence')
+    await reasonTraining(page, 'influence').check()
     await chooseCatalog(page, 'spell-elf', 'guide')
     const summaryToggle = page.locator('.editor-summary > details > summary')
     if (await summaryToggle.isVisible()) await summaryToggle.click()
@@ -376,15 +375,15 @@ test('o elfo pode escolher qualquer perícia para a Conjuração ancestral, mesm
         has: page.getByRole('rowheader', { name: 'Conjurar Marca Mística', exact: true }),
     })
     await expect(castRow).toHaveCount(0)
-    await expect(elfCast).toContainText('Acuidade')
+    await expect(elfCast).toContainText('Influência')
     await chooseCatalog(page, 'heroClass', 'wizard')
-    await expectChoice(elfSkill, 'finesse')
-    await selectChoice(elfSkill, 'craft')
+    await expectChoice(elfSkill, 'influence')
+    await selectChoice(elfSkill, 'mysticism')
     await page.reload()
-    await expectChoice(elfSkill, 'craft')
+    await expectChoice(elfSkill, 'mysticism')
     if (await summaryToggle.isVisible()) await summaryToggle.click()
     await expect(castRow).toContainText('Arcanismo 12')
-    await expect(elfCast).toContainText('Ofício')
+    await expect(elfCast).toContainText('Misticismo')
     const elfSpell = await inspectCatalogEntry(page, 'spell-elf', 'guide')
     await expect(elfSpell.getByRole('heading', { name: 'Marca Mística' })).toBeVisible()
     await expect(elfSpell.locator('.catalog-chooser-rules')).not.toContainText('Dificuldade')

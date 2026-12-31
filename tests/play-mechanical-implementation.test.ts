@@ -57,7 +57,7 @@ describe('revisão mecânica para Jogar', () => {
     const pool = structuredAttackPool(active, { check: false })
     const rolls = [pool[0].sides, 1]
     expect(contextualDamageTotal(rollQuickDice(pool, () => rolls.shift()!))).toBe(pool[0].sides + 5)
-    expect([1, 4, 5, 8, 9].map(shieldmasterDefenseBonus)).toEqual([1, 1, 2, 2, 3])
+    expect([-2, 0, 1, 4, 5].map(shieldmasterDefenseBonus)).toEqual([0, 0, 1, 4, 5])
   })
 
   it('usa a mesma Arma Letal para o Ladino e o Grande Final do Arlequim', () => {

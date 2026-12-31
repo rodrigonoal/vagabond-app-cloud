@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Decisions } from '@vagabond/domain/choices'
 import type { RecordedAdvance } from '@vagabond/domain/progress'
-import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
+import { estimateSpell, spellForCalculator, focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import type { DeliveryId, SpellEstimate } from '@vagabond/domain/spell-calculator'
 import { buyer } from './fixtures/purchases'
 
@@ -22,7 +22,30 @@ function caster(heroClass: 'wizard' | 'sorcerer' | 'magus' | 'revelator', level 
     progress: { method: 'quick', milestones: 0, xp: 0, advances }, ...patch })
 }
 
-describe('estimativa de magia · Core Rulebook v3 Alpha 5', () => {
+describe('estimativa de magia · Core Rulebook v3 Alpha 6', () => {
+  it('keeps Imbue activation separate from delivery discounts and requires damage for Missile', () => {
+    const sheet = caster('wizard', 1, { ancestry: 'elf', elfSkill: 'arcana', spells: { elf: 'missile' } })
+    const imbue = { spellId: 'missile', delivery: 'imbue', elvenDiscount: true } as const
+    expect(estimateSpell(sheet, { ...imbue, mode: 'effect' })).toBeUndefined()
+    expect(estimateSpell(sheet, { ...imbue, mode: 'both' })).toMatchObject({
+      prep: { total: 0 }, cast: { total: 2, discount: 0 }, damageDice: { count: 1, sides: 4 },
+    })
+  })
+
+  it('applies extra-target Focus costs and the Paragon discount once per Aura', () => {
+    for (const id of ['bless', 'cure', 'fade', 'hymn', 'tempo', 'ward']) {
+      expect(focusCost(id, 1)).toBe(0)
+      expect(focusCost(id, 3)).toBe(2)
+      expect(focusCost(id, 3, true, paragonDiscount('revelator', 8))).toBe(1)
+    }
+    expect(focusCost('polymorph', 1)).toBe(1)
+    expect(focusCost('zap', 3, true)).toBe(1)
+    expect(caster('revelator', 3).immunities).toEqual([])
+    expect(caster('revelator', 4).immunities).toEqual(['blinded', 'paralyzed', 'sickened'])
+    expect(caster('revelator', 10).features.find(({ original }) => original === 'Smite')?.level).toBe(10)
+    expect(caster('magus', 6).features.find(({ original }) => original === 'Magi’s Rite')?.level).toBe(6)
+  })
+
   const wizard = caster('wizard')
   const burn = { spellId: 'burn', mode: 'effect' } as const
 

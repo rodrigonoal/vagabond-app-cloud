@@ -19,6 +19,12 @@ function monster(profileId:string) {
   return {...fixture,actor,actions,source,options:gmComboOptions(actor,source,actions)}
 }
 
+it('keeps the delayed variant attack out of the Undead Dragon claw and bite sequence', () => {
+  const { actions, options } = monster('zombie-dragon')
+  expect(actions[0]).toMatchObject({ names: ['Ataque especial', 'Special Attack'], recharge: 'Cd4' })
+  expect(options[0].steps.map(action => action.names[1])).toEqual(['(+1) Claw', '(+1) Claw', 'Bite'])
+})
+
 it('maps every bestiary combo to actual actions or the druid form choice',()=>{
   let found=0
   const {actor} = monster('troll')

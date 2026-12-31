@@ -49,7 +49,7 @@ export function castAt(board:GmEncounter, heroes:GmHero[], caster:GmToken, s:Str
   const inside = new Set(coverage?.targets.map(t=>t.id))
   const eligible = roster.filter(r=>r.token && (cubes ? cubes.some(pick=>gmFootprintHasCell(r.token!,pick.point)) :
     remote ? remote.has(r.token.id) : area ? inside.has(r.token.id) : r.token===anchor))
-  const helpful = ['ward','cure','hymn','guide','mend','haste','raise','bless','invisibility','blink'].includes(spell??'') && s.mode==='effect'
+  const helpful = ['ward','cure','hymn','guide','mend','tempo','raise','bless','fade','blink'].includes(spell??'') && s.mode==='effect'
   const chosen = delayed || portal ? [] : eligible.filter(r=>{
     if (!aura) return true
     const opponent = r.type==='creature' && board.enemies.some(e=>e.id===r.id && !e.raisedBy && e.kind!=='npc') && (!r.token?.side || r.token.side==='opposition')
@@ -133,7 +133,9 @@ export function reportedCast(board:GmEncounter,heroes:GmHero[],hero:GmHero,cast:
   }
   if (review.insufficient) strike.mana=hero.mana??0
   if (!(review.insufficient?reviewStrike(board,heroes,strike):review)?.ready)
-    return error(cast.portal ? t('Confira a entrada, o espaço e a saída a até 6 casas.','Check entrance, space and exit within 6 squares.') :
+    return error(cast.portal ? hero.combat?.perks.includes('portalmancer')
+      ? t('Confira a entrada, o espaço e a saída.', 'Check entrance, space and exit.')
+      : t('Confira a entrada, o espaço e a saída a até 6 casas.','Check entrance, space and exit within 6 squares.') :
       cast.push ? t('Escolha um destino livre ao alcance.','Pick a free destination in range.') :
       s.action.id==='spell-polymorph' ? t('Escolha uma fera com DV válidos nos ajustes.','Choose a legal beast HD in adjustments.') :
       t('Confira os alvos, PV e ajustes do feitiço.','Check targets, HP and spell adjustments.'))

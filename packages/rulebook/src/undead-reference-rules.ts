@@ -57,8 +57,8 @@ export const undeadRules: Readonly<Record<string, CreatureRules>> = {
     actions: [
       rule('Olhar terrível', 'Conjuração à vista contra Vontade, recarga Cd4. Deixa Amedrontado (Cd4, Paralisado).',
         'Glare', 'Cast at a visible Target against Will, recharge Cd4. Inflicts Frightened (Cd4, Paralyzed).'),
-      rule('Toque amaldiçoado', 'Ataque corpo a corpo · 3 (d6). Uma falha em Fortitude deixa Amaldiçoado. O alvo perde 3 (d6) PV por dia e fica impedido de recuperar PV ou remover Fadiga.',
-        'Cursed Touch', 'Melee Attack · 3 (d6). Failing an Endure Save curses the Target, who loses 3 (d6) HP per day and cannot regain HP or clear Fatigue.'),
+      rule('Toque amaldiçoado', 'Ataque corpo a corpo · 3 (d6). Uma falha em Fortitude deixa Amaldiçoado. O alvo perde 10 (3d6) PV máximos por dia e não pode se curar.',
+        'Cursed Touch', 'Melee Attack · 3 (d6). Failing an Endure Save curses the Target, who loses 10 (3d6) Max HP per Day and cannot heal.'),
     ],
     abilities: [magicWard(1),
       rule('Ímã de desgraças', 'Inimigos em alcance Próximo não podem ganhar Vantagem.', 'Doom Magnet', 'Near Enemies cannot gain Favor.'),

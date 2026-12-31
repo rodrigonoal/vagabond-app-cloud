@@ -14,12 +14,12 @@ test('calculator coverage and public outcome transport across all deliveries and
   let suppressed = 0
   for (const row of spellMatrix) {
     const {visual,delivery:method,mode,id} = row
-    expect(row.valid,`${id}/${method}/${mode}`).toBe(mode === 'effect' || !!row.damageBase)
+    expect(row.valid,`${id}/${method}/${mode}`).toBe(mode === 'effect' ? id !== 'missile' : !!row.damageBase)
     if (!row.valid) continue
     expect(visual).toBe(id)
     expect(row.delayed).toBe(method === 'glyph' || method === 'imbue')
     expect(row.widened).toBe(method === 'line')
-    expect(!!row.damageDice).toBe(mode !== 'effect' || id === 'missile')
+    expect(!!row.damageDice).toBe(mode !== 'effect')
     for (const result of impactResults) {
       const event = { attacker:source.id,targets:[recipient.id],damageType:'magic' as const,visual,method,mode,result }
       const projected = projectImpact(event,scene)

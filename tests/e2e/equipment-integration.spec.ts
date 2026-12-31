@@ -81,7 +81,7 @@ for (const width of [1440, 390]) {
 
 test('Míssil Mágico só pede Teste de Conjuração em Dano', async ({ page }) => {
   await openHero(page, 1440)
-  for (const mode of ['effect', 'damage', 'both']) {
+  for (const mode of ['damage', 'both']) {
     await page.locator('#magia-jogo').getByRole('button', { name: 'Conjurar', exact: true }).click()
     const calculator = page.getByRole('dialog', { name: 'Conjurar', exact: true })
     await calculator.locator('[data-spell-id=missile]').click()

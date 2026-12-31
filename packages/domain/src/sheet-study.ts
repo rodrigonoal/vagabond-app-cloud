@@ -16,7 +16,7 @@ export function studyEvents(sheet: Character) {
   for (const { entry, decision } of sheet.perks) {
     const { id } = entry
     if (['diplomat', 'scout', 'extrovert'].includes(id)) events.push({ id, delta: 1 })
-    if (['sage', 'heightened-cognition', 'heightened-intellect'].includes(id)) events.push({ id, delta: -1 })
+    if (['sage', 'ritualist', 'heightened-cognition', 'heightened-intellect'].includes(id)) events.push({ id, delta: -1 })
     if (id === 'cryptozoologist' && decision?.variant) events.push({ id: 'crypto-' + decision.variant, delta: -1 })
   }
   if (sheet.heroClass?.id === 'alchemist') {
@@ -37,11 +37,6 @@ export function planStudy(state: Decisions, sheet: Character, request: StudyRequ
     if (event.delta < 0) {
       const payment = spendStudiedDie(tracking)
       if (!payment) return
-      if (event.id.startsWith('crypto-')) {
-        const type = event.id.slice(7)
-        if (tracking?.details?.['cryptozoologist']) return
-        payment.details = { ...tracking?.details, cryptozoologist: type }
-      }
       return { tracking: payment }
     }
     if (!Number.isSafeInteger(dice + 1)) return

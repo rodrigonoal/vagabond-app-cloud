@@ -15,7 +15,8 @@ export function useSpellTravel(board:GmEncounter,heroes:GmHero[],busy:boolean,co
   const portals=board.spellZones?.filter(zone=>zone.kind==='portal')??[]
   const granted=new Set(board.tokens.filter(token=>{
     const actor=token.heroId ? heroes.find(hero=>hero.id===token.heroId) : board.enemies.find(enemy=>enemy.id===token.enemyId)
-    return actor?.effects?.some(effect=>effect.blinkCaster)
+    return actor?.effects?.some(effect=>effect.blinkCaster) ||
+      heroes.find(hero => hero.id === token.heroId)?.combat?.features?.some(feature => feature.id === 'magus-esoteric-flow')
   }))
   if(busy || board.grid?.mode==='hex' || !portals.length && !granted.size)return {}
   const name=(token:typeof board.tokens[number])=>heroes.find(hero=>hero.id===token.heroId)?.name ??

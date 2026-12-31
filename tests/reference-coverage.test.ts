@@ -16,7 +16,7 @@ import { relicPowers } from '@vagabond/rulebook/relic-powers'
 import { relicTables } from '@vagabond/rulebook/relic-tables'
 import { statusRules } from '@vagabond/rulebook/status'
 
-describe('Alpha 5 · creature references for player abilities', () => {
+describe('Alpha 6 · creature references for player abilities', () => {
   const profile = (id: string) => creatureProfiles.find((entry) => entry.id === id)!
 
   it('uses Hit Dice for Conjurer and filters out original undead and artificial types for Raise', () => {
@@ -86,7 +86,7 @@ describe('Alpha 5 · creature references for player abilities', () => {
   })
 })
 
-describe('Alpha 5 · reference languages and source coverage', () => {
+describe('Alpha 6 · reference languages and source coverage', () => {
   it('indexes the entire named relic list by its source page', () => {
     expect(relics).toHaveLength(56)
     expect(relics.map(({ pages }) => pages[0]).reduce<Record<number, number>>((counts, page) =>
@@ -151,8 +151,8 @@ describe('Alpha 5 · reference languages and source coverage', () => {
     ['deep-one', 159, 'Status Immunities', 'Charmed, Paralyzed, Unconscious'],
     ['yellow-mould', 175, 'Status Immunities', 'Berserk, Charmed, Confused, Fatigue, Frightened, Prone, Restrained, Sickened, Suffocating, Unconscious'],
     ['ghost', 177, 'Immune', 'Acid, Cold, Fire, Poison, Shock; Physical from non-Relics'],
-    ['shadow', 179, 'Status Immunities', 'Charmed, Fatigue, Frightened, Paralyzed, Prone, Restrained, Sickened, Suffocating, Unconscious'],
-  ] as const)('preserves the full %s stat from Alpha 4 p. %i', (id, page, label, value) => {
+    ['shadow', 179, 'Status Immunities', 'Charmed, Frightened, Paralyzed, Prone, Restrained, Sickened, Suffocating'],
+  ] as const)('preserves the full %s stat from Alpha 6 p. %i', (id, page, label, value) => {
     expect(creatureProfiles.find((profile) => profile.id === id)).toMatchObject({ page, stats: { [label]: value } })
   })
 })

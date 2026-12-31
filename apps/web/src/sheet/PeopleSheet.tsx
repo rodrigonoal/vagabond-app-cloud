@@ -365,7 +365,7 @@ export function englishSource(source: string): string {
       : source.replace('Estilo de combate · ', 'Fighting Style · ').replace('Razão · ', 'Reason · ').replace(/Nível (?=\d)/, 'Level '))
 }
 
-export function Abilities({ state, sheet, knownSheet, change }: SheetProps & { knownSheet: Character }) {
+export function Abilities({ state, sheet, knownSheet, change, repair }: SheetProps & { knownSheet: Character; repair?: string[] }) {
   const language = useLanguage()
   const english = language === 'en'
   const t = useT()
@@ -407,14 +407,14 @@ export function Abilities({ state, sheet, knownSheet, change }: SheetProps & { k
   ].sort((a, b) => a.acquiredAt - b.acquiredAt).map(({ entry }) => entry)
   const learned = [...ancestryLearned, ...classLearned]
   const assignedSpells = assignedSpellIds(state, sheet)
-  return <EditorSection id="habilidades" issues={knownSheet.issues} blocked={!sheet.ancestry || !sheet.heroClass}
-    title={t('Habilidades', 'Perks')} lead={pending ? t(`${pending} por escolher`, `${pending} to choose`) : undefined}>
+  const prefix = repair ? 'repair-' : ''
+  const fields = <>
     {sheet.heroClass?.id === 'bard' && <p className="quiet">{t(
       'Versatilidade dispensa os pré-requisitos de atributo das habilidades gerais.',
       'Well-Versed waives perk stat prerequisites.',
     )}</p>}
     <div className="choice-list">
-      {perkSlots.map((slot) => {
+      {perkSlots.filter(({ id }) => !repair || repair.includes(id)).map((slot) => {
         const decision = state.perks[slot.id]
         const entry = decision && perkById.get(decision.id)
         const label = english ? localizedPerkSlots[slot.id] ?? englishSource(slot.label) : slot.label
@@ -437,29 +437,34 @@ export function Abilities({ state, sheet, knownSheet, change }: SheetProps & { k
           return skillOptions(english).filter(({ id }) => !sheet.trainings.has(id) || decision?.variant === id)
         }
         return <div key={slot.id}>
-          <div className="perk-picker" id={fieldId} data-selected-id={decision?.id ?? ''}>
-            <CatalogChooser id={`${fieldId}-input`} label={label} kind="perks" value={decision?.id ?? ''}
+          <div className="perk-picker" id={prefix + fieldId} data-selected-id={decision?.id ?? ''}>
+            <CatalogChooser id={`${prefix}${fieldId}-input`} label={label} kind="perks" value={decision?.id ?? ''}
               randomLabel={t('Sortear habilidade', 'Randomize perk')}
               emptyText={t('Nenhuma habilidade elegível', 'No eligible perks')}
               choices={perkChoices([...eligible, ...unavailable], slot, (item) => unavailable.includes(item) ? preview.perkReasons(item, slot) : [])}
               selectedMetadata={entry && slotSource(slot.id)}
               onChange={(id) => setPerk(slot.id, id ? { id } : undefined)} />
           </div>
-          {entry && decision && entry.choice === 'spell' && <SpellPicker id={`perk-spell-${slot.id}`} label={t(`Feitiço de ${titleCase(perkTitles['magical-secret'])}`, 'Magical Secret spell')} value={decision.variant ?? ''}
+          {entry && decision && entry.choice === 'spell' && <SpellPicker id={`${prefix}perk-spell-${slot.id}`} label={t(`Feitiço de ${titleCase(perkTitles['magical-secret'])}`, 'Magical Secret spell')} value={decision.variant ?? ''}
             summary={knownSheet.spells.find(({ choiceSlot }) => choiceSlot === fieldId)}
             available={(spell) => !sheet.spells.some(({ entry }) => entry.id === spell.id) || spell.id === sheet.heroClass?.casting?.requiredSpell}
             canRoll={(spell) => !assignedSpells.has(spell.id)}
             onChange={(id) => setPerk(slot.id, { ...decision, variant: id || undefined })} />}
-          {entry && decision && variantOptions.length > 0 && <SelectField id={`variant-${slot.id}`} label={`${t('Escolha de', 'Choice for')} ${displayName(language, entry)}`} value={decision.variant ?? ''}
+          {entry && decision && variantOptions.length > 0 && <SelectField id={`${prefix}variant-${slot.id}`} label={`${t('Escolha de', 'Choice for')} ${displayName(language, entry)}`} value={decision.variant ?? ''}
             options={variantOptions} onChange={(id) => setPerk(slot.id, { ...decision, variant: id || undefined })} />}
         </div>
       })}
-      {sheet.heroClass?.id === 'jester' && <SelectField id="jester-path" label={t('Foice e Alaúde', 'Sickle & Lute')}
+      {!repair && sheet.heroClass?.id === 'jester' && <SelectField id="jester-path" label={t('Foice e Alaúde', 'Sickle & Lute')}
         value={state.jesterPath ?? ''} options={[
           { id: 'virtuoso', name: 'Virtuoso' },
           { id: 'sneak-attack', name: t('Ataque Furtivo', 'Sneak Attack') },
         ]} onChange={(id) => change({ jesterPath: jesterPaths.find((path) => path === id) })} />}
     </div>
+  </>
+  if (repair) return fields
+  return <EditorSection id="habilidades" issues={knownSheet.issues} blocked={!sheet.ancestry || !sheet.heroClass}
+    title={t('Habilidades', 'Perks')} lead={pending ? t(`${pending} por escolher`, `${pending} to choose`) : undefined}>
+    {fields}
     {sheet.objectRulingCandidates.length > 0 && <details className="reference">
       <summary>{t('Arma Instantânea · Decisão da Mesa', 'Instant Weapon · GM Ruling')}</summary>
       {sheet.objectRulingCandidates.map(({ entry: spell, pt, en }) => {

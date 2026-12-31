@@ -36,6 +36,7 @@ function resolvedSpell(sample:ReturnType<typeof fixture>, visual:SpellVisual, mo
   if (visual === 'raise') Object.assign(victim,{hp:0,remains:'natural'})
   const action = gmHeroActions(hero,'remote').find(item => item.id === 'spell-'+visual)!
   const strike = startStrike({type:'hero',id:hero.id},action,'remote',hero)
+  if (visual === 'missile' && mode === 'effect') mode = 'both'
   strike.mode = mode
   strike.outcome = 'pass'
   strike.targets = [{type:'creature',id:victim.id,name:victim.name}]
@@ -270,7 +271,8 @@ test('committed GM spell receipts render through the public channel',async ({pag
   test.setTimeout(240_000)
   const sample = fixture(32)
   const receipts = spellVisuals.flatMap(visual => spellById.get(visual)?.damageBase ?
-    (['effect','damage','both'] as const).map(mode => resolvedSpell(sample,visual,mode)) : [resolvedSpell(sample,visual)])
+    (['effect','damage','both'] as const).filter(mode => visual !== 'missile' || mode !== 'effect')
+      .map(mode => resolvedSpell(sample,visual,mode)) : [resolvedSpell(sample,visual)])
   await openDisplay(page,6,true,baseURL)
   await page.evaluate(()=>document.documentElement.style.setProperty('--gm-tempo','1'))
   await context.clock.install({time:new Date('2026-01-01T00:00:00Z')})

@@ -361,7 +361,7 @@ export function deriveCharacter(state: Decisions, preview?: LevelChoices, legacy
 	const conditions = gear.restrained
 		? [{ id: 'restrained', name: 'Contido', text: restrainedText }]
 		: [];
-	const immunities = features.some(({ id }) => id === 'revelator-divine-resolve')
+	const immunities = features.some(({ id }) => id === 'revelator-paragon-s-aura')
 		? ['blinded', 'paralyzed', 'sickened'] as const : [];
 	const reduction = ancestry?.damageReduction;
 	const damageImmunities = ancestry?.damageImmunities ?? [];

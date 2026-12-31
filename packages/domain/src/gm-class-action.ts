@@ -44,7 +44,15 @@ export function planClassReport(table:GmTable, board:GmEncounter, report:ClassRe
     const recovered = healing && hero.hp != null && hero.maxHp != null ? Math.max(0,Math.min(roll!,hero.maxHp - hero.hp)) : 0
     if (target && (!healing || recovered)) effects.push({attacker:source.id,targets:[target.id],damageType:'magic',result:'contact',
       cues:healing ? [benefit,'heal'] : [benefit], ...(recovered && {recovered})})
-    if (healing) return recovered ? {...next,hp:hero.hp! + recovered} : next
+    if (healing) {
+      if (!recovered) return next
+      const cleanses = actor.combat?.features?.some(({ id }) => id === 'revelator-paragon-s-aura')
+      const removed = new Set(['blinded', 'paralyzed', 'sickened'])
+      return { ...next, hp: hero.hp! + recovered, ...(cleanses && {
+        conditions: hero.conditions.filter(id => !removed.has(id)),
+        effects: hero.effects?.filter(effect => !effect.condition || !removed.has(effect.condition)),
+      }) }
+    }
     const active = (hero.effects ?? []).filter(effect => effect.sourceFeature !== benefit || effect.featureOwner !== actor.id)
     return {...next,effects:[...active,{id:nextGmId(active),name,timing:'round' as const,remaining:1,sourceFeature:benefit,featureOwner:actor.id}]}
   })

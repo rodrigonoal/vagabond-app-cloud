@@ -114,7 +114,7 @@ export function selectLeagueEnemySave(state: EnemyExchange, key: string, save: G
   return { ...state, selectedSave: save }
 }
 
-export function leagueGuardOptions(state: EnemyExchange, key: string, hero: PartyHero | undefined) {
+export function leagueGuardOptions(state: EnemyExchange, key: string, hero: PartyHero | undefined, held: string[] = []) {
   const strike = currentStrike(state, key)
   if (!strike || !hero || hero.id !== strike.hero?.id || hero.choices.tracking?.wildShape || gmImmobile(strike.hero.conditions)) return []
   if (leagueWebShot(strike.action)) return []
@@ -125,7 +125,7 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
   const unseen = strike.hero.conditions.includes('invisible') && actor && target && !leagueSensesInvisible(strike.enemy, actor, target)
   const sheet = deriveCharacter(hero.choices)
   return sheet.gear.attacks.flatMap((attack) => {
-    if (!attack.properties.some(({ id, active }) => id === 'defense' && active)) return []
+    if (!held.includes(attack.id) && !attack.properties.some(({ id, active }) => id === 'defense' && active)) return []
     const skill = preferredAttackSkill(attack.skills)
     const damage = damageDie(attack.mechanics.damage)
     const sides = quickDiceFaces.find((face) => face === damage.sides)
@@ -144,8 +144,8 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
   })
 }
 
-function guardOption(state: EnemyExchange, key: string, hero?: PartyHero, weapon = state.guardWeapon) {
-  return weapon === undefined ? undefined : leagueGuardOptions(state, key, hero).find((option) => option.weapon === weapon)
+function guardOption(state: EnemyExchange, key: string, hero?: PartyHero, weapon = state.guardWeapon, held?: string[]) {
+  return weapon === undefined ? undefined : leagueGuardOptions(state, key, hero, held).find((option) => option.weapon === weapon)
 }
 
 function changeLuck(state: EnemyExchange, hero: GmHero | undefined, delta: number) {
@@ -154,17 +154,17 @@ function changeLuck(state: EnemyExchange, hero: GmHero | undefined, delta: numbe
   return state.heroes.map((entry) => entry.id === hero.id ? { ...hero, combat: { ...combat, luck: (combat.luck ?? 0) + delta } } : entry)
 }
 
-export function leagueEnemySave(state: EnemyExchange, key: string, hero?: PartyHero) {
+export function leagueEnemySave(state: EnemyExchange, key: string, hero?: PartyHero, held?: string[]) {
   const strike = currentStrike(state, key)
-  return state.guardWeapon ? guardOption(state, key, hero)?.check : strike && pendingSave(strike)
+  return state.guardWeapon ? guardOption(state, key, hero, state.guardWeapon, held)?.check : strike && pendingSave(strike)
 }
 
 type RollChoice = 'roll' | 'favor' | 'reroll-d20' | 'reroll-d6'
 
-export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: RollChoice, hero?: PartyHero, weapon?: string): EnemyExchange | undefined {
+export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: RollChoice, hero?: PartyHero, weapon?: string, held?: string[]): EnemyExchange | undefined {
   const strike = currentStrike(state, key)
   if (weapon !== undefined && state.roll) return
-  const guard = guardOption(state, key, hero, weapon)
+  const guard = guardOption(state, key, hero, weapon, held)
   const save = weapon === undefined && !state.guardWeapon ? strike && pendingSave(strike) : guard?.check
   if (!strike || !save || save.unable) return
   const prior = state.roll?.groups[0]
@@ -181,9 +181,9 @@ export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: R
   return { ...state, heroes, random: dice.state, roll, guardWeapon: guard?.weapon }
 }
 
-export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit?: 'luck' | 'avoid' | 'reduce', hero?: PartyHero): EnemyExchange | undefined {
+export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit?: 'luck' | 'avoid' | 'reduce', hero?: PartyHero, held?: string[]): EnemyExchange | undefined {
   const strike = currentStrike(state, key)
-  const guard = guardOption(state, key, hero)
+  const guard = guardOption(state, key, hero, state.guardWeapon, held)
   const check = state.guardWeapon ? guard?.check : strike && pendingSave(strike)
   if (!strike || !check) return
   const rolled = state.roll?.groups[0]
@@ -200,8 +200,9 @@ export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit
   const checkMarks = mark && !state.checkMarks?.includes(mark) ? [...state.checkMarks ?? [], mark] : state.checkMarks
   if (guard) {
     const dice = leagueDice(state.random)
-    const reductionRoll = outcome === 'pass' ? dice.roll(leagueGuardOptions(state, key, hero)
+    const reductionRoll = outcome === 'pass' ? dice.roll(leagueGuardOptions(state, key, hero, held)
       .map(({ sides }) => ({ sides, count: 1 }))) : undefined
+    // gmResolutionPreview applies Shieldmaster once from the recorded modifier.
     const reduction = reductionRoll ? Math.max(...reductionRoll.groups.flatMap(({ dice }) => dice.flat())) : 0
     const draft: GmResolutionDraft = { ...strike.draft, defense: 'guard', roll: face, difficulty: check.difficulty,
       guardCrit: check.criticalAt, modifier: total! - face!, outcome: critical && outcome === 'pass' ? 'critical' : outcome,
@@ -286,13 +287,14 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     }
   }
   const reach = action.range?.feet
-  if (affected && reach != null && target.token && leagueSmallerTargetRestraint(action)
+  const doubleClaw = state.combo?.firstHit && state.combo.second === key && 'restrain' in state.combo.followUp
+  if (affected && reach != null && target.token && (doubleClaw || leagueSmallerTargetRestraint(action))
     && mitigated.condition !== 'none' && (receipt.confirmedOutcome === 'fail' || draft.defense === 'guard' && receipt.confirmedDamage > 0)
     && !gmRecipientImmune(target, 'restrained')) {
     const attacker = linkedToken(state.encounter, { type: 'creature', id: enemy.id })
     const formSize = gmProfileSize(target.form)
     const targetSize = formSize ? gmSizes.indexOf(formSize) : gmTokenSize(target.token, state.encounter.enemies, state.heroes)
-    if (attacker && targetSize < gmTokenSize(attacker, state.encounter.enemies, state.heroes)) {
+    if (attacker && (doubleClaw || targetSize < gmTokenSize(attacker, state.encounter.enemies, state.heroes))) {
       const grabbed = recordLeagueRestraint(affected, { enemy: enemy.id, reach })
       if (grabbed !== affected) receipt = { ...receipt, confirmedCondition: 'restrained' }
       affected = grabbed

@@ -4226,6 +4226,7 @@
             "both": true
           },
           "classId": "vanguard",
+          "baseSpeed": 25,
           "spellCasting": [],
           "attacks": [
             {
@@ -4396,6 +4397,7 @@
             "both": false
           },
           "classId": "wizard",
+          "baseSpeed": 30,
           "castCheck": {
             "names": [
               "Arcanismo",
@@ -4618,6 +4620,7 @@
             "both": true
           },
           "classId": "hunter",
+          "baseSpeed": 35,
           "spellCasting": [],
           "attacks": [
             {

@@ -59,6 +59,7 @@ const initial: Draft = { spellId: '', delivery: 'touch', mode: 'effect', values:
 function configure(sheet: Character, prior: Draft, change: Partial<Pick<Draft, 'spellId' | 'delivery' | 'mode'>>): Draft {
   const next = { ...prior, ...change }
   if (!spellForCalculator(sheet, next.spellId)?.entry.damageBase) next.mode = 'effect'
+  if (next.spellId === 'missile' && next.mode === 'effect') next.mode = 'both'
   const before = castingOptions(sheet, prior.spellId, prior.delivery, prior.mode)
   const after = castingOptions(sheet, next.spellId, next.delivery, next.mode)
   if (!after.spell || after.delayed && prior.delivery !== next.delivery) return { ...next, values: {}, elven: false, quickening: false }
@@ -253,14 +254,14 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
   const configuration = (adjustment?: { id: NumberField; value: number }) => {
     const numberFor = (id: NumberField) => adjustment?.id === id ? adjustment.value : number(id)
     const config: SpellEstimate = {
-      spellId, delivery, mode: preparing ? 'effect' : mode,
+      spellId, delivery, mode: preparing ? spellId === 'missile' ? 'damage' : 'effect' : mode,
       deliverySteps: choices.deliveryUpcast && numberFor('delivery'),
       lineWidthSteps: choices.deliveryUpcast && delivery === 'line' ? numberFor('width') : undefined,
       lineHeightSteps: choices.deliveryUpcast && delivery === 'line' ? numberFor('height') : undefined,
       damageSteps: !preparing && choices.damageUpcast ? numberFor('damage') : undefined,
       effectSteps: !preparing && effect && effect !== 'ward' ? numberFor('effect') : undefined,
       pushDistanceSteps: !preparing && effect === 'push' ? numberFor('push') : undefined,
-      elvenDiscount: choices.elven && delivery !== 'touch' && elven,
+      elvenDiscount: choices.elven && delivery !== 'touch' && !imbue && elven,
       quickening: choices.quickening !== undefined && quickening,
       hpPayment: !preparing && !itemSource && choices.isSorcerer ? numberFor('hp') : undefined,
       prepHpPayment: actualPrep && !itemSource && choices.isSorcerer ? numberFor('hp') : undefined,
@@ -405,12 +406,13 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
     const level = sheet.level + amount
     const items = (value: number) => value + ' × ' + slots(value)
     switch (spellId) {
-      case 'adhere': case 'hold': return t('Nível ', 'Level ') + level
+      case 'hold': return (level + 1) + t(' DV ou Espaços', ' HD or Slots')
+      case 'adhere': case 'dispel': return t('Nível ', 'Level ') + level
       case 'polymorph': return t('Nível ', 'Level ') + effectivePolymorphLevel(sheet.level, sheet.features.some(({ id }) => id === 'feral-shift'), amount)
       case 'beast': case 'raise': return level + ' ' + t('DV', 'HD')
       case 'sleep': return (level + 1) + ' ' + t('DV', 'HD')
       case 'animate': return items(1 + amount)
-      case 'cure': case 'hymn': case 'life': return (amount ? amount + 'd6 ' : '0 ') + t('PV adicionais', 'extra HP')
+      case 'life': return (amount ? amount + 'd6 ' : '0 ') + t('PV adicionais', 'extra HP')
       case 'disintegrate': case 'mend': return slots(1 + amount)
       case 'forge': return (amount ? 5 * amount : 2) + t(' ouros', ' gold')
       case 'gust': return sizeCategory(amount) + ' · ' + slots(2 + amount) + ' · ' + distance(5 * (1 + amount))
@@ -477,7 +479,7 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
   const spellSettings = !fixed && (choices.damageUpcast || effect || choices.isSorcerer || choices.quickening !== undefined || spell?.archwizard)
   const spellAdjustments = spell && !preparing && (spell.entry.damageBase && !fixed || canTargetSelf || items.length > 0 || spellSettings) && <>
     {spell.entry.damageBase && !fixed && <div className="casting-modes" role="group" aria-label={t('Aplicação do feitiço', 'Spell application')}>
-      {(Object.keys(modeLabels) as SpellMode[]).map((id) => <button key={id} type="button" className="casting-choice" data-casting-mode={id}
+      {(Object.keys(modeLabels) as SpellMode[]).filter(id => spellId !== 'missile' || id !== 'effect').map((id) => <button key={id} type="button" className="casting-choice" data-casting-mode={id}
         aria-pressed={mode === id} onClick={() => select({ mode: id })}>{modeLabels[id]}</button>)}
     </div>}
     {(canTargetSelf || items.length > 0) && <div className="casting-target-fields" role="group"
@@ -645,7 +647,7 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
         </label>}
         {actualPrep && choices.isSorcerer && stepper('hp', t('Drenagem Vital', 'Tap'), number('hp') + ' ' + t('PV', 'HP'),
           (number('hp') + 1) + ' ' + t('PV', 'HP'))}
-        {choices.elven && (imbue || deliveryEvent !== 'manual') && <label className="check-field"><input type="checkbox" checked={elven}
+        {choices.elven && !imbue && deliveryEvent !== 'manual' && <label className="check-field"><input type="checkbox" checked={elven}
           onChange={(event) => setDraft((prior) => ({ ...prior, elven: event.target.checked }))} />
           {t('Afinidade natural disponível · −1 Mana na Entrega', 'Naturally Attuned available · −1 Delivery Mana')}
         </label>}
@@ -688,10 +690,13 @@ export function SpellDeliveryCalculator({ sheet: baseSheet, itemSource, capture,
   const afterTap = beforeTap?.hp != null && quote?.cast.hp
     ? currentResources(baseSheet, { ...tracking, ...tapResourcePatch(beforeTap.hp, tracking, quote.cast.hp) }) : undefined
   const resolution = resolving && <SpellCastReview sheet={sheet} spell={spell.entry} mode={mode}
+    availableMana={baseResources.currentMana ?? baseSheet.mana ?? 0}
+    maxTargets={delivery === 'remote' ? quote.size : delivery === 'touch' ? 1 : undefined}
     cost={fixed ? { ...quote.cast, mana: 0, hp: 0 } : quote.cast} noCastingCheck={itemSource?.kind === 'scroll'} forcePayment={chargePayment !== undefined} chargePayment={chargePayment !== undefined} damageDice={quote.damageDice && fixed?.damageSides
       ? { ...quote.damageDice, sides: fixed.damageSides, bonus: fixed.damageBonus } : quote.damageDice} delivery={delivery} extracurricular={choices.extracurricular && (tracking?.counters?.study ?? 0) > 0}
     activation={activating && delayed ? { delivery, snareroot: standaloneGlyph && (!preparedHere || snareroot) } : undefined} polymorphUpcast={spellId === 'polymorph' && spellTarget === 'self' ? quote.cast.effect : undefined} raiseLevel={sheet.level + quote.cast.effect} hasSustainedRaise={hasSustainedRaise}
-    focusBlocked={focusBlocked} active={concentration} hex={hex} account={account} heroId={heroId}
+    focusBlocked={focusBlocked} active={tracking?.localSpellEffects?.fade?.target === 'self'
+      ? concentration.filter(id => id !== 'fade') : concentration} hex={hex} account={account} heroId={heroId}
     tapPreview={beforeTap && afterTap ? { before: beforeTap, after: afterTap } : undefined}
     targetLabel={targetLabel} localTarget={localSpell && spellTarget ? { id: localSpell, target: spellTarget,
       ...(localSpell === 'enchant' && { relicPowers: enchantPowers, relicMana: number('effect'), additionalItems: otherEnchantItems }),

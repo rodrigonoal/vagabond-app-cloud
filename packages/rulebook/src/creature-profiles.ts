@@ -14,7 +14,7 @@ export type CreatureProfile = {
 
 type SummonRow = [id: string, original: string, name: string, page: number, size: string, type: string, hd: number, hp: number, stats: CreatureStats, homebrew?: true]
 
-// The Alpha 5 profiles provide fixed player-facing facts. Threat, enemy behavior and encounter data are omitted.
+// The Alpha 6 profiles provide fixed player-facing facts. Threat, enemy behavior and encounter data are omitted.
 export const creatureProfiles: CreatureProfile[] = [
   ...beasts.map((beast) => ({
     id: beast.id, name: beast.name, original: beast.original, page: beast.page, size: beast.size,

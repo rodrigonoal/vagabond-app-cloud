@@ -167,7 +167,7 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   const casting = heroClass?.casting
   const classSkill = casting && validSkill(casting.skill) ? casting.skill : undefined
   const chosenElfSkill = state.elfSkill || classSkill
-  const elfSkill = ancestry?.id === 'elf' && chosenElfSkill && validSkill(chosenElfSkill) ? chosenElfSkill : undefined
+  const elfSkill = ancestry?.id === 'elf' && chosenElfSkill && secretSkills.includes(chosenElfSkill) ? chosenElfSkill : undefined
   const innate = ancestry?.innateCasting
   const chosenAncestrySkill = (innate?.chooseSkill ? state.ancestryCastSkill : undefined) ?? classSkill
   const ancestryCastSkill = innate && chosenAncestrySkill && validSkill(chosenAncestrySkill) ? chosenAncestrySkill : undefined
@@ -241,6 +241,13 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
   }
   for (const id of Object.keys(state.spells)) {
     if (!spellSlots.some((slot) => slot.id === id)) issue('magia', `spell-${id}`, 'Este feitiço está sem uma fonte de aprendizado ativa.', 'error')
+  }
+  // Keep the existing spell slot in saves. Naturally Attuned grants a repeatable
+  // Magical Secret without consuming a chosen perk or a second spell slot.
+  if (ancestry?.id === 'elf') {
+    const variant = state.spells[elfReplaced ? 'elf-replacement' : 'elf']
+    acquired.push({ entry: perkById.get('magical-secret')!, source: ancestry.name,
+      slot: 'ancestry-magical-secret', decision: { id: 'magical-secret', variant } })
   }
   if (ancestry?.id === 'elf' && !elfSkill) {
     issue('magia', 'elfSkill', 'Escolha uma perícia de Conjuração para o feitiço élfico.', state.elfSkill ? 'error' : 'pending')
@@ -448,11 +455,16 @@ export function deriveAbilities(state: Decisions, issue: IssueReporter, preview?
     const entry = spellById.get(id)
     if (entry && !facts.known.has(id)) facts.known.set(id, { entry, source: classFeatureTitles['page-master'], skill: classSkill, temporary: true })
   }
+  const resonance = countPerk('harmonic-resonance') > 0
   const spellList = [...facts.known.values()].map(({ entry, source, choiceSlot, skill, discount, options, extra, secretSource, temporary, innate, ancestryDeliveryDiscount }) => ({
     entry, source, choiceSlot, temporary, ancestryDeliveryDiscount, casts: [
       ...(skill ? [castProfile(skill, source, discount)] : []),
       ...(options ?? []).map((option) => castProfile(option, source)),
       ...(extra ? [castProfile(extra.skill, extra.source, extra.discount)] : []),
+      ...((discount || extra?.discount) ? secretSkills.filter(id => id !== skill && id !== extra?.skill)
+        .map(id => castProfile(id, extra?.source ?? source, 1)) : []),
+      ...(resonance && skill !== 'performance' && (innate || classSkill !== 'performance') && extra?.skill !== 'performance'
+        ? [castProfile('performance', perkById.get('harmonic-resonance')!.name, discount ?? extra?.discount)] : []),
       ...(secretSource ? secretSkills.map((option) => castProfile(option, secretSource)) : []),
       ...(classSkill && heroClass && !innate && skill !== classSkill && !options?.includes(classSkill) ? [castProfile(classSkill, heroClass.name)] : []),
     ],

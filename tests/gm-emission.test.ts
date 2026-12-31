@@ -123,12 +123,12 @@ describe('GM light sources', () => {
       'archer',
       'scout',
       'watchman',
-      'skeleton-blazing-bones',
+      'skeleton', 'skeleton-blazing-bones',
       'unknown',
     ])
       expect(lightPreference(id)).toBeUndefined()
     expect(lightPreference('trader')).toBe('lantern')
-    for (const id of ['guard', 'bandit', 'skeleton']) expect(lightPreference(id)).toBe('either')
+    for (const id of ['guard', 'bandit']) expect(lightPreference(id)).toBe('either')
   })
   it('shares carried light within the party, preserves GM choices and varies by seed in total darkness only', () => {
     function generate(seed: number, ambient: 'lit' | 'dim' | 'dark' = 'dark') {

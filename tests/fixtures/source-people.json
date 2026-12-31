@@ -768,7 +768,8 @@
         {
           "kind": "spell",
           "any": [
-            "life"
+            "life",
+            "leech"
           ]
         }
       ]
@@ -793,21 +794,17 @@
       "id": "beat-rush",
       "requires": [
         {
-          "kind": "stat",
-          "stat": "dexterity",
-          "min": 4
-        },
-        {
           "kind": "training",
           "any": [
             "brawl",
+            "finesse",
             "melee"
           ]
         }
       ]
     },
     {
-      "page": 67,
+      "page": 64,
       "original": "Bookworm",
       "id": "bookworm",
       "requires": [
@@ -830,19 +827,6 @@
             "brawl",
             "finesse",
             "melee"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 67,
-      "original": "Briar Healer",
-      "id": "briar-healer",
-      "requires": [
-        {
-          "kind": "spell",
-          "any": [
-            "life"
           ]
         }
       ]
@@ -919,7 +903,7 @@
       ]
     },
     {
-      "page": 68,
+      "page": 67,
       "original": "Climber",
       "id": "climber",
       "requires": [
@@ -999,6 +983,12 @@
           "kind": "stat",
           "stat": "dexterity",
           "min": 4
+        },
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
         },
         {
           "kind": "training",
@@ -1131,7 +1121,7 @@
       ]
     },
     {
-      "page": 68,
+      "page": 69,
       "original": "Familiar",
       "id": "familiar",
       "requires": [
@@ -1145,18 +1135,6 @@
             "arcana",
             "mysticism"
           ]
-        }
-      ]
-    },
-    {
-      "page": 69,
-      "original": "Favors the Bold",
-      "id": "favors-the-bold",
-      "requires": [
-        {
-          "kind": "stat",
-          "stat": "luck",
-          "min": 7
         }
       ]
     },
@@ -1180,13 +1158,6 @@
         {
           "kind": "spell",
           "any": []
-        },
-        {
-          "kind": "training",
-          "any": [
-            "melee",
-            "ranged"
-          ]
         }
       ]
     },
@@ -1195,6 +1166,12 @@
       "original": "Grim Harvest",
       "id": "grim-harvest",
       "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "leech"
+          ]
+        },
         {
           "kind": "spell",
           "any": [
@@ -1382,7 +1359,7 @@
       ]
     },
     {
-      "page": 69,
+      "page": 70,
       "original": "Magical Secret",
       "id": "magical-secret",
       "requires": [
@@ -1614,24 +1591,6 @@
     },
     {
       "page": 70,
-      "original": "Patience",
-      "id": "patience",
-      "requires": [
-        {
-          "kind": "stat",
-          "stat": "might",
-          "min": 4
-        },
-        {
-          "kind": "training",
-          "any": [
-            "detect"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 70,
       "original": "Peerless Athlete",
       "id": "peerless-athlete",
       "requires": [
@@ -1649,7 +1608,7 @@
       ]
     },
     {
-      "page": 71,
+      "page": 70,
       "original": "Perfect Parry",
       "id": "perfect-parry",
       "requires": [
@@ -1685,13 +1644,14 @@
       "requires": [
         {
           "kind": "stat",
-          "stat": "might",
+          "stat": "awareness",
           "min": 4
         },
         {
           "kind": "training",
           "any": [
-            "melee"
+            "melee",
+            "ranged"
           ]
         }
       ]
@@ -1838,7 +1798,7 @@
       ]
     },
     {
-      "page": 71,
+      "page": 72,
       "original": "Sage",
       "id": "sage",
       "requires": [
@@ -1856,7 +1816,7 @@
       ]
     },
     {
-      "page": 71,
+      "page": 72,
       "original": "Salbenist",
       "id": "salbenist",
       "requires": [
@@ -2099,7 +2059,7 @@
       ]
     },
     {
-      "page": 72,
+      "page": 73,
       "original": "Storm Raiser",
       "id": "storm-raiser",
       "requires": [
@@ -2117,7 +2077,7 @@
       ]
     },
     {
-      "page": 72,
+      "page": 73,
       "original": "Strategist",
       "id": "strategist",
       "requires": [
@@ -2261,7 +2221,7 @@
     },
     {
       "page": 73,
-      "original": "Vituperation",
+      "original": "Vicious Mockery",
       "id": "vituperation",
       "requires": [
         {
@@ -2273,24 +2233,6 @@
           "kind": "training",
           "any": [
             "influence"
-          ]
-        }
-      ]
-    },
-    {
-      "page": 73,
-      "original": "Wander the Wooded",
-      "id": "wander-the-wooded",
-      "requires": [
-        {
-          "kind": "stat",
-          "stat": "dexterity",
-          "min": 4
-        },
-        {
-          "kind": "training",
-          "any": [
-            "survival"
           ]
         }
       ]
@@ -2379,6 +2321,90 @@
           "kind": "training",
           "any": [
             "melee"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 68,
+      "original": "Counterspell",
+      "id": "counterspell",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "dispel"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 69,
+      "original": "Innervate",
+      "id": "innervate",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": []
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Portalmancer",
+      "id": "portalmancer",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "portal"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Reflective Barrier",
+      "id": "reflective-barrier",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "ward"
+          ]
+        }
+      ]
+    },
+    {
+      "page": 71,
+      "original": "Rune Scribe",
+      "id": "rune-scribe",
+      "requires": [
+        {
+          "kind": "training",
+          "any": [
+            "craft"
+          ]
+        },
+        {
+          "kind": "training",
+          "any": [
+            "arcana",
+            "mysticism"
+          ]
+        }
+      ],
+      "repeat": "unlimited"
+    },
+    {
+      "page": 73,
+      "original": "Vampiric Embrace",
+      "id": "vampiric-embrace",
+      "requires": [
+        {
+          "kind": "spell",
+          "any": [
+            "leech"
           ]
         }
       ]

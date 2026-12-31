@@ -289,7 +289,7 @@ test('ajusta XP por toque, cancela uma prévia e avança sem restaurar recursos'
 test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', async ({ page }) => {
   const wizard = advancedPlayClass('wizard', 2)
   await openSheet(page, { ...wizard, ancestry: 'elf', gender: 'feminine', ancestryTraining: 'medicine',
-    elfSkill: 'survival', spells: { ...wizard.spells, elf: 'guide' }, progress: { ...wizard.progress!, xp: 20 } })
+    elfSkill: 'influence', spells: { ...wizard.spells, elf: 'guide' }, progress: { ...wizard.progress!, xp: 20 } })
   await levelButton(page, 2).click()
   const third = page.getByRole('dialog', { name: 'Avançar para o Nível 3' })
   const confirm = third.getByRole('button', { name: 'Confirmar avanço' })
@@ -318,7 +318,9 @@ test('elfa maga aprende feitiço de classe e escolhe o feitiço de um talento', 
   await expect(affinity).toHaveCount(0)
   await expect(perks.getByText('Aptidão Élfica', { exact: true })).toHaveCount(0)
   await consultPerks(page, true)
-  await expect(secret).toContainText('Nível 3')
+  await expect(secret).toHaveCount(2)
+  await expect(secret.filter({ hasText: 'Nível 3' })).toHaveCount(1)
+  await expect(secret.filter({ hasText: 'Elfa' })).toHaveCount(1)
   await expect(affinity.locator('small')).toHaveText('Elfa')
   await consultPerks(page, false)
   const elvenSpell = page.locator('#magia-jogo .known-spells > details').filter({ hasText: /Marca Mística/i })

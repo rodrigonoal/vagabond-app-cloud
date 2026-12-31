@@ -69,8 +69,8 @@ const spellDamage = new Map<string, DamageBase>([
 	['leech', 'Veneno'],
 ]);
 
-const spellCritical = 'adhere amplify apoplex babble burn charm color confuse morph dispel doom enflesh erupt fear frostburn gas goop guide light mute shrink sleep tempo zap'.split(' ');
-const spellUpcast = 'adhere animate aqua beast cure disintegrate enchant forge gust hand hold hymn junk kinesis levitate life mend polymorph raise sleep tempo'.split(' ');
+const spellCritical = 'adhere amplify apoplex babble burn charm color confuse morph dispel doom enflesh erupt fear frostburn gas goop guide light mute shrink sleep zap'.split(' ');
+const spellUpcast = 'adhere animate aqua beast disintegrate dispel enchant forge gust hand hold junk kinesis levitate life mend polymorph raise sleep tempo'.split(' ');
 const objectCreation = ['forge', 'freeze', 'mirage'];
 const spellRows = Object.entries(spellPages).flatMap(([page, ids]) =>
 	ids.split(' ').map((id) => ({ id, page: Number(page) })),
@@ -773,7 +773,7 @@ const bySpell = new Map(spells.map((entry) => [entry.id, entry]));
 const byAlchemy = new Map(alchemyItems.map((entry) => [entry.id, entry]));
 const hasPlaceholder = /\bTODO\b|\bTBD\b|[Pp]laceholder|[Ll]orem ipsum/;
 
-describe('inventário independente de feitiços da Alpha 5', () => {
+describe('inventário independente de feitiços da Alpha 6', () => {
 	it('coincide com os 60 feitiços do índice e das descrições', () => {
 		expect(spells.filter(({ homebrew }) => !homebrew).map(({ id }) => id).sort()).toEqual(
 			spellRows.map(({ id }) => id).sort(),
@@ -839,7 +839,7 @@ describe('inventário independente de feitiços da Alpha 5', () => {
     ['dispel', 'alvos involuntários', 'unwilling Targets'],
     ['doom', 'impedidos de recuperar PV', "can't regain HP"],
     ['erupt', 'Em Chamas (d6)', 'Burning (d6'],
-    ['fade', 'Cd4 rodadas', 'Cd4 Rounds'],
+    ['fade', 'Atacar ou Conjurar', 'Attacking or Casting'],
     ['fear', 'ao fim do próprio turno', 'end of its Turn'],
     ['forge', '2 Espaços e 2 ouros', '2 Slots or less and worth up to 2g'],
     ['freeze', '4 PV, 1 Armadura', '4 HP; 1 Armor'],

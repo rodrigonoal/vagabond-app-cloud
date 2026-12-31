@@ -77,9 +77,9 @@ const topics: Record<string, TopicCopy> = {
       'Attack. Make a Check with an equipped Weapon. On a pass, deal its damage. Some Actions allow more than one attack.',
       'Cast. Cast a Spell.',
       'Use. Use an Object.',
-      'Hold. Use an Action or Move on a different Turn in the same Round.',
+      'Hold. Use an Action or Move on a different Turn in the same Round. You can give it up at any time to give your equipped Weapons Defense until you roll their damage die.',
       'Jump. Spend half your Speed to jump up to that distance horizontally.',
-      'Rush. Gain an extra Move equal to Speed on the same Turn.',
+      'Rush. Gain extra Speed equal to your base Speed this Turn.',
     ]),
   ], 'initiative'),
   alvos: topic('Range, Areas, Vision and Senses', [
@@ -109,7 +109,7 @@ const topics: Record<string, TopicCopy> = {
     return [`propriedade-${id}`, topic(rule.name, [rule.description], id)]
   })),
   improvisar: topic('Improvised Weapons and Ammunition', [
-    'To attack with an Item that is not a conventional Weapon, use the profile of a comparable weapon, such as a club for a chair leg. You can use Craft for the Check. The improvised weapon breaks if you roll 1 on its damage die.',
+    'To attack with an Item that is not a conventional Weapon, use the profile of a comparable weapon, such as a club for a chair leg. Deft Hands lets you use Craft for the Check. The improvised weapon breaks if you roll 1 on its damage die.',
     'A suitable container such as a quiver or ammo box holds ordinary ammunition without tracking individual shots. One ordinary round costs 5 copper and takes 0 Slots. The container costs 10 silver and takes 1 Slot.',
   ]),
   ...Object.fromEntries(Object.entries(statusRules).map(([id, rule]) => [`condicao-${id}`, topic(rule.en.name, [rule.en.text], 'status')])),

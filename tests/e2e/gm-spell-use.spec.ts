@@ -83,7 +83,7 @@ test('GM splits three purchased missiles and publishes exactly the two confirmed
   await selectChoice(inspector.getByLabel('Ação para consultar'),'spell-missile')
   await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
   const form=inspector.locator('.gm-strike')
-  await form.getByLabel('Modo').selectOption('effect')
+  await form.getByLabel('Modo').selectOption('both')
   await form.getByLabel('+ Dados',{exact:true}).fill('2')
   for (const target of ['creature-1','creature-2']) await form.getByLabel('Adicionar alvo').selectOption(target)
   const confirm=form.getByRole('button',{name:'Confirmar magia'})

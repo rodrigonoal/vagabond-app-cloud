@@ -1,19 +1,19 @@
 // Classify talents and traits by their main mechanical effect.
-// General perks follow the Alpha 5 iconography matrix.
+// General perks follow the Alpha 6 iconography matrix.
 const perksByPurpose = {
   defense: [
-    'abjurer', 'archaeologist', 'cat-like-reflexes', 'fallaway-reverse', 'mithridatism', 'panache', 'patience',
+    'counterspell', 'reflective-barrier', 'abjurer', 'archaeologist', 'cat-like-reflexes', 'fallaway-reverse', 'mithridatism', 'panache',
     'perfect-parry', 'protector', 'selfless', 'shieldmaster', 'situational-awareness', 'sixth-sense',
   ],
   offense: [
-    'akimbo-trigger', 'ambusher', 'beat-rush', 'bravado', 'briar-healer', 'bully', 'cardistry', 'corpse-exploder',
+    'akimbo-trigger', 'ambusher', 'beat-rush', 'bravado', 'bully', 'cardistry', 'corpse-exploder',
     'covering-fire', 'cross-counter', 'cryptozoologist', 'drunken-master', 'dusted-knuckle', 'heavy-arms',
     'infesting-burst', 'instant-weapon', 'knife-juggler', 'limit-break', 'marksmanship', 'mesmer',
     'mounted-combatant', 'poisoner', 'provoker', 'quick-draw', 'ricochet', 'salbenist', 'sentinel', 'sharpshooter',
     'snareroot-trapper', 'steady-aim', 'strategist', 'ungarmax', 'vehement-magic', 'vituperation',
   ],
   support: [
-    'assured-healer', 'endless-stamina', 'favors-the-bold', 'grim-harvest', 'inspiring-presence', 'master-chef',
+    'innervate', 'vampiric-embrace', 'assured-healer', 'endless-stamina', 'grim-harvest', 'inspiring-presence', 'master-chef',
     'medic', 'necromancer', 'quality-assurance', 'rally', 'sage', 'second-wind', 'unfailing-guidance',
   ],
   utility: [
@@ -23,7 +23,7 @@ const perksByPurpose = {
     'impersonator', 'infravision', 'master-artisan', 'master-breaker', 'medium', 'natural-instinct', 'pack-mule',
     'peerless-athlete', 'reanimator', 'resourceful', 'ritualist', 'scout', 'shapechanger', 'silver-tongued',
     'skirmisher', 'storm-raiser', 'swimmer', 'telepath', 'transvection', 'treads-lightly', 'vigilance',
-    'wander-the-wooded', 'water-walker', 'witchsight',
+    'portalmancer', 'rune-scribe', 'water-walker', 'witchsight',
   ],
   advancement: [
     'advancement', 'magical-secret', 'new-training', 'secret-of-mana', 'tough',
@@ -56,8 +56,8 @@ const ancestryTraitsByPurpose = {
 const classFeaturesByPurpose = {
   defense: [
     'barbarian-rancor', 'bard-enjoy-the-silence', 'dancer-don-t-stop-me-now', 'druid-tempest-within',
-    'footloose', 'jester-perfect-goad', 'jester-tricky-maneuvers', 'magus-spell-parry', 'pugilist-moxie',
-    'revelator-divine-resolve', 'stalwart',
+    'footloose', 'jester-perfect-goad', 'jester-tricky-maneuvers', 'pugilist-moxie',
+    'revelator-paragon-s-aura', 'stalwart',
   ],
   offense: [
     'alchemist-potency', 'barbarian-bloodthirsty', 'barbarian-rip-and-tear', 'bard-audacity', 'crowd-control',
@@ -65,7 +65,7 @@ const classFeaturesByPurpose = {
     'fighter-valor', 'fisticuffs', 'gunslinger-bad-medicine', 'gunslinger-grit', 'gunslinger-headshot',
     'gunslinger-high-noon', 'hex', 'hunter-apex-predator', 'hunter-lethal-precision', 'hunters-mark',
     'magus-esoteric-flow', 'magus-sword-sorcery', 'momentum', 'pugilist-haymaker', 'pugilist-title-holder',
-    'rage', 'revelator-holy-diver', 'revelator-paragon-s-aura', 'rogue-lethal-weapon', 'rope-a-dope',
+    'rage', 'revelator-holy-diver', 'revelator-smite', 'rogue-lethal-weapon', 'rope-a-dope',
     'shooting-irons', 'sneak-attack', 'sorcerer-spell-slinger', 'sorcerer-twinned-spell', 'vanguard-armored-titan',
     'vanguard-force-unrelenting', 'vanguard-indestructible', 'vanguard-wall', 'witch-misery-business',
     'witch-soul-link', 'witch-widdershins',
@@ -78,7 +78,7 @@ const classFeaturesByPurpose = {
   utility: [
     'alchemist-eureka', 'alchemist-mix', 'alchemist-prima-materia', 'barbarian-aggressor', 'catalyze',
     'dancer-evasive', 'deep-pockets', 'druid-beast-mode', 'fighter-muster-for-battle', 'gold-sink',
-    'hunter-killer-instinct', 'hunter-rover', 'infiltrator', 'magus-arcane-surge', 'merchant-diamond-hands',
+    'hunter-killer-instinct', 'hunter-rover', 'infiltrator', 'magus-magi-s-rite', 'magus-arcane-surge', 'merchant-diamond-hands',
     'merchant-midas-touch', 'merchant-opportunist', 'nimbus', 'page-master', 'rogue-agile-maneuver',
     'rogue-evasive', 'sorcerer-quickening', 'tap', 'wizard-extracurricular', 'wizard-sculpt-spell', 'wrath',
   ],

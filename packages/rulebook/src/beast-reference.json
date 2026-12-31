@@ -590,8 +590,8 @@
 				"pt": "Musculatura densa: Agarra e Empurra como se fosse Grande."
 			},
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			},
 			{
 				"en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone.",
@@ -829,8 +829,8 @@
 		],
 		"abilities": [
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			}
 		]
 	},
@@ -1319,7 +1319,7 @@
 		"id": "mastodon",
 		"name": "Mastodonte",
 		"original": "Mastodon",
-		"page": 129,
+		"page": 128,
 		"threat": "8.3",
 		"size": "Huge",
 		"hd": 13,
@@ -1542,7 +1542,7 @@
 		"id": "rabbit",
 		"name": "Coelho",
 		"original": "Rabbit",
-		"page": 130,
+		"page": 129,
 		"threat": "0.2",
 		"size": "Small",
 		"hd": 1,
@@ -1576,7 +1576,7 @@
 		"id": "rat",
 		"name": "Rato",
 		"original": "Rat",
-		"page": 130,
+		"page": 129,
 		"threat": "0.2",
 		"size": "Small",
 		"hd": 1,
@@ -1606,8 +1606,8 @@
 				"pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
 			},
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			}
 		]
 	},
@@ -1645,8 +1645,8 @@
 				"pt": "Ágil: Ataques contra a fera não têm Vantagem se ela puder se mover."
 			},
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			}
 		]
 	},
@@ -1725,8 +1725,8 @@
 		],
 		"abilities": [
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			},
 			{
 				"en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone.",
@@ -1851,7 +1851,7 @@
 		"id": "slug-giant",
 		"name": "Lesma gigante",
 		"original": "Slug, Giant",
-		"page": 131,
+		"page": 130,
 		"threat": "4.2",
 		"size": "Giant",
 		"hd": 12,
@@ -1885,7 +1885,7 @@
 		"id": "snake-cobra",
 		"name": "Naja",
 		"original": "Snake, Cobra",
-		"page": 131,
+		"page": 130,
 		"threat": "1.5",
 		"size": "Medium",
 		"hd": 1,
@@ -2052,7 +2052,7 @@
 		"id": "spider-giant-crab",
 		"name": "Aranha-caranguejo gigante",
 		"original": "Spider, Giant Crab",
-		"page": 132,
+		"page": 131,
 		"threat": "1.5",
 		"size": "Medium",
 		"hd": 2,
@@ -2280,8 +2280,8 @@
 		],
 		"abilities": [
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			}
 		]
 	},
@@ -2318,8 +2318,8 @@
 		],
 		"abilities": [
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			}
 		]
 	},
@@ -2327,7 +2327,7 @@
 		"id": "whale-blue",
 		"name": "Baleia-azul",
 		"original": "Whale, Blue",
-		"page": 133,
+		"page": 132,
 		"threat": "8.7",
 		"size": "Colossal",
 		"hd": 15,
@@ -2422,8 +2422,8 @@
 		],
 		"abilities": [
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			},
 			{
 				"en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone if it is Medium or smaller.",
@@ -2460,8 +2460,8 @@
 		],
 		"abilities": [
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			},
 			{
 				"en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone if it is Large or smaller.",
@@ -2504,8 +2504,8 @@
 		],
 		"abilities": [
 			{
-				"en": "Pack Hunter: Targets within 5' of one of this Being's Allies are Vulnerable to its attacks.",
-				"pt": "Caça em grupo: Alvos a até 5 pés de um aliado da fera ficam Vulneráveis aos ataques dela."
+				"en": "Pack Hunter: Raise damage dice against Flanked Targets.",
+				"pt": "Caça em grupo: aumente os dados de dano em uma categoria contra alvos Flanqueados."
 			},
 			{
 				"en": "Pounce: If it moves at least 20' before an attack on the same Turn, the Target is also knocked Prone if it is Large or smaller.",

@@ -24,14 +24,15 @@ const either = new Set([
   'Conjurer',
   'Animal Companion',
   'Familiar',
-  'Cryptozoologist',
+  'Innervate',
+  'Provoker',
   'Esoteric Recall',
   'Inspiring Presence',
   'Sage',
   'Second Wind',
   'Strategist',
   'Telepath',
-  'Vituperation',
+  'Vicious Mockery',
   'Witchsight',
 ])
 const actionOnly = new Set([
@@ -42,7 +43,6 @@ const actionOnly = new Set([
   'Diamond Hands',
   'Harpy Flight',
   'Medic',
-  'Provoker',
   'Rally',
   'Ritualist',
 ])
@@ -90,7 +90,7 @@ export function turnReference({ combat, conditions, speed, level, spent, form }:
       !combat?.rushBlockedByLoad &&
       !fatiguePreventsRush(combat?.fatigue, combat?.classId === 'barbarian' || perks.has('endless-stamina'))
     )
-      action.push({ id: 'rush', name: t('Correr', 'Rush'), value: dist(speed) })
+      action.push({ id: 'rush', name: t('Correr', 'Rush'), value: dist(form ? speed : combat?.baseSpeed ?? speed) })
     action.push({
       id: 'jump',
       name: t('Saltar', 'Jump'),
@@ -113,7 +113,8 @@ export function turnReference({ combat, conditions, speed, level, spent, form }:
   }
   both({ id: 'swap', name: t('Trocar armas', 'Swap weapons') })
   both({ id: 'mount', name: t('Montar ou embarcar', 'Mount or board') })
-  action.push({ id: 'hold', name: t('Preparar ação', 'Hold') })
+  action.push({ id: 'hold', name: t('Preparar ação', 'Hold Action') })
+  if (canSkip) move.push({ id: 'hold-move', name: t('Preparar movimento', 'Hold Move') })
   if (canSkip) action.push({ id: 'retreat', name: t('Recuar em grupo', 'Group retreat') })
   if (canSkip && (combat?.spells.includes('blink') || hasFeature('Esoteric Flow')))
     move.push({ id: 'blink', name: t('Piscar', 'Blink') })

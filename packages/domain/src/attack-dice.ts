@@ -1,4 +1,4 @@
-export const shieldmasterDefenseBonus = (level: number) => Math.ceil(level / 4)
+export const shieldmasterDefenseBonus = (checkModifier: number) => Math.max(0, checkModifier)
 export const rankByFour = (level: number) => Math.floor(level / 4)
 export const potencyBonus = (classId: string | undefined, level: number) => classId === 'alchemist' ? rankByFour(level) : 0
 
