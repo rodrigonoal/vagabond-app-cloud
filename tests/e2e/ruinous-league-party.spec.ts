@@ -817,6 +817,7 @@ test('interrompe o ataque inimigo com uma Ação preparada após recarregar offl
   await expect(hero.getByRole('heading', { name: 'Ação preparada · Lia' })).toBeVisible()
   await page.reload()
   await expect(hero.getByRole('heading', { name: 'Ação preparada · Lia' })).toBeVisible()
+  await expect(hero.getByRole('button', { name: 'Continuar turno inimigo' })).toBeInViewport({ ratio: 1 })
   await hero.screenshot({ path: info.outputPath('acao-preparada.png'), animations: 'disabled' })
   await expect(hero.getByRole('button', { name: 'Atacar', exact: true })).toBeEnabled()
   await hero.getByRole('button', { name: 'Atacar', exact: true }).click()
@@ -5363,6 +5364,40 @@ for (const immune of [true, false]) {
     }
   })
 }
+
+test('a 360 px o grupo, o alvo e as escolhas de ataque ficam em vista', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const { battle: { encounter } } = savedCombatFixture()
+  const heroes = leagueReferenceParty().map((choices, i) => ({ id: i + 1, choices }))
+  encounter.heroIds = heroes.map(({ id }) => id)
+  encounter.tokens = [
+    { ...encounter.tokens[1], x: 7 },
+    ...heroes.map(({ id, choices }, i) => ({ ...encounter.tokens[0], id: 10 + id,
+      name: choices.name, heroId: id, y: i })),
+  ]
+  const battle = beginLeagueBattle(encounter, heroes, 15500)!
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+  }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  const roster = page.getByRole('list', { name: 'PV dos heróis' })
+  for (const { choices } of heroes) {
+    await expect(roster.getByRole('button', { name: 'Selecionar ' + choices.name })).toBeInViewport({ ratio: 1 })
+  }
+  await roster.getByRole('button', { name: 'Selecionar Nilo' }).click()
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  const attack = actions.getByRole('button', { name: 'Atacar', exact: true })
+  await expect(actions.getByRole('combobox', { name: 'Alvo', exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(attack).toBeInViewport({ ratio: 1 })
+  await actions.getByRole('checkbox', { name: 'Marcar ao atacar' }).check()
+  await attack.click()
+  await expect(page.getByRole('button', { name: 'Cancelar ataque' })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Rolar ataque', exact: true }).click()
+  const add = page.getByRole('button', { name: /Somar atributo ao dano/ })
+  await expect(add).toBeInViewport({ ratio: 1 })
+  await add.click()
+  await expect(page.getByRole('button', { name: 'Aplicar resultado' })).toBeInViewport({ ratio: 1 })
+})
 
 test('Hunter fires a shortbow across the room with a quiver', async ({ page }) => {
   const { battle: { encounter } } = savedCombatFixture()

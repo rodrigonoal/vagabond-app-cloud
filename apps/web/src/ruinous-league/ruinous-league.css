@@ -519,3 +519,97 @@
 .league-swap p { font-size: .9rem; margin: .2rem 0; }
 .league-swap .league-party-actions { margin-top: .5rem; }
 .league-swap button { min-height: 44px; }
+
+.league-room :is(.league-turn, .league-decision) {
+  gap: .35rem;
+  padding: .6rem;
+  background: var(--league-water);
+  color: #f0f5f7;
+  border-color: var(--league-edge);
+  --ink: #f0f5f7;
+  --input: #112633;
+  --border: #507483;
+  --muted: #c1d9e3;
+  --recess: #152f3c;
+  --elevation: var(--league-deep);
+  --paper: var(--league-water);
+  --success: var(--league-sea);
+  --error: #ffaba1;
+  --rule: #507483;
+  --accent: var(--league-brass);
+  --focus: var(--league-sea);
+}
+.league-turn .league-active-hero { color: var(--league-brass); }
+.league-turn .league-combat-fields { gap: .3rem .6rem; }
+.league-turn .league-combat-fields .field { font-size: .82rem; gap: .1rem; color: #c1d9e3; }
+.league-turn .league-combat-fields select { font-size: .94rem; }
+:is(.league-turn, .league-decision) .MuiButton-root:not(:disabled):not(.MuiButton-contained) { color: var(--league-sea); }
+.league-turn .MuiButton-outlined { border-color: #69949f; }
+:is(.league-turn, .league-decision) .MuiButton-root:disabled { color: #afc4ce; border-color: var(--league-edge); }
+.league-turn .league-turn-actions { border-block-start: 1px solid var(--league-edge); padding-top: .35rem; }
+.league-turn .league-end-turn.MuiButton-root:not(:disabled) { color: #f7f3e8; }
+.league-turn #league-attack-status { color: var(--league-brass); }
+
+.league-turn .league-aim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .12rem .65rem;
+  font-variant-numeric: tabular-nums;
+}
+.league-aim > small:first-child { width: 100%; color: var(--league-brass); font-weight: bold; }
+.league-aim .league-target { width: 100%; display: flex; align-items: center; gap: .45rem; color: #c1d9e3; }
+.league-aim .league-target select {
+  font-size: 1.16rem;
+  font-weight: bold;
+  color: #fff7e6;
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--league-edge);
+  text-overflow: ellipsis;
+}
+.league-aim .league-target option { color: #f0f5f7; background-color: var(--league-deep); }
+.league-turn .league-combat-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.league-turn .league-combat-fields > label:first-child { grid-column: 1 / -1; }
+.league-turn .quiet { color: #c1d9e3; }
+.league-turn .check-field { color: #f7f3e8; }
+.league-turn .league-combat-controls { --paper: var(--league-deep); }
+
+.league-attack-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.league-attack-choice > * { flex: 1 1 7rem; }
+.league-attack-choice .check-field { font-size: .88rem; min-height: 44px; margin: 0; }
+.league-attack-choice .check-field input { accent-color: var(--league-brass); }
+.league-decision h3, .league-decision > strong { color: var(--league-brass); }
+
+.league-decision-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; }
+.league-decision-heading p { font-size: .92rem; }
+
+.league-party-summary { display: none; }
+@media (max-width: 42rem) and (orientation: portrait) {
+  .league-party-roster[data-many] { margin-bottom: 0; border-radius: 0; }
+  .league-party-roster[data-many] li {
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1.65rem 1rem 1rem .15rem 1rem;
+    min-height: 0;
+    padding: .15rem .1rem;
+    gap: 0;
+    justify-items: center;
+  }
+  .league-party-roster[data-many] .league-mini { grid-row: 1; align-self: end; }
+  .league-party-roster[data-many] .pixel-sprite { width: calc(1.65rem * var(--portrait-span, 1)); }
+  .league-party-roster[data-many] button { justify-content: center; max-width: 100%; font-size: .8rem; }
+  .league-party-roster[data-many] .league-party-resources { font-size: .72rem; white-space: nowrap; }
+  .league-party-roster[data-many] .league-hp-track { width: 90%; }
+  .league-party-roster[data-many] .league-turn-resources { font-size: .72rem; }
+  .league-party-roster[data-many] :is(.league-party-icons, .league-party-detail,
+    .league-party-resources small, .league-party-resources span, .league-turn-resources span) { display: none; }
+  .league-party-roster[data-many] [data-alert]::before {
+    content: '!'; position: absolute; inset: .1rem .25rem auto auto; font-weight: bold; color: var(--league-brass);
+  }
+  .league-party-summary {
+    display: block; min-height: 1.45rem; color: #d7ecf6; background: var(--league-deep);
+    border-radius: 0 0 .45rem .45rem; padding: .15rem .35rem; margin-bottom: .3rem;
+    font-size: .78rem; line-height: 1.25;
+  }
+}

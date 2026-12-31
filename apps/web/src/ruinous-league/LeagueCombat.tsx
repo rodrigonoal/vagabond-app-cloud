@@ -402,9 +402,12 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   const crit = !!check && (result?.dice[0][0] ?? 0) >= check.criticalAt
   const name = guard ? (english ? englishSkills[guard.skill.id] : guard.skill.name) : check && saveName(check.save)
   const rustItem = exchange.rustContact && itemById.get(exchange.rustContact.item)
-  return <section className="league-combat-controls" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
+  return <section className="league-combat-controls league-decision" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
     <h3>{leagueEnemyName(enemy, english)} · {action?.names[english ? 1 : 0]}</h3>
-    <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}{rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}
+      {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
+      {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
+      {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
     {defender && exchange.reaction === undefined && battle.holds?.some(hold => hold.hero === defender.id)
       && advanceLeagueBattle(battle, { kind: 'hold-defense', hero: defender.id }) &&
       <Button onClick={() => submit({ kind: 'hold-defense', hero: defender.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
@@ -457,8 +460,6 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
           {check.edge === 'hinder' ? t('Cancelar Desvantagem · 1 Sorte', 'Cancel Hinder · 1 Luck') : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}
         </Button>
       </div> : <div className="league-party-actions">
-        {result && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
-        {result?.edge && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d6' })}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
         {crit ? <>
           <Button onClick={() => submit({ kind: 'save-accept', key, benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
           <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key, benefit: guard ? 'reduce' : 'avoid' })}>
@@ -467,6 +468,8 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
         </> : <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key })}>
           {guard ? t('Confirmar Defesa', 'Confirm Guard') : t('Confirmar Resistência', 'Confirm Save')}
         </Button>}
+        {result && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
+        {result?.edge && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d6' })}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
       </div>}
   </section>
 }
@@ -489,27 +492,34 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   const object = attack.request.ice || attack.request.door || attack.request.web
   const preview = leagueWeaponPreview(attack)
   const enemy = !object && battle.encounter.enemies.find(({ id }) => id === attack.request.target)
-  return <section className="league-combat-controls" aria-label={t('Ataque pendente', 'Pending attack')}>
-    <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
-    {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english)}</p>}
-    {preview && <p>{t('Dificuldade', 'Difficulty')} <strong>{preview.difficulty}</strong>
-      {!attack.check && preview.edge !== 0 && <> · {preview.edge > 0 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</>}
-      {preview.passed !== undefined && <> · <strong>{preview.passed
-        ? crit ? t('Crítico', 'Critical') : t('Acerto', 'Hit')
-        : t('Erro', 'Miss')}</strong></>}
-    </p>}
+  return <section className="league-combat-controls league-decision" aria-label={t('Ataque pendente', 'Pending attack')}>
+    <div className="league-decision-heading">
+      <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
+      {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english)}</p>}
+      {!attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] ? t('Segunda arma', 'Second weapon')
+        : battle.pending.resume?.held || leagueCarriedHold(battle, attack.hero.id, 'action') ? t('Ação preparada', 'Held Action')
+        : attack.reaction ? t('Ação imediata', 'Immediate Action') : t('1 Ação', '1 Action')}
+        {attack.request.mark && t(' · Marca do Caçador', ' · Hunter’s Mark')}
+        {attack.request.rage && t(' · Fúria', ' · Rage')}</small>}
+      {preview && <p>{t('Dificuldade', 'Difficulty')} <strong>{preview.difficulty}</strong>
+        {!attack.check && preview.edge !== 0 && <> · {preview.edge > 0 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</>}
+        {preview.passed !== undefined && <> · <strong>{preview.passed
+          ? crit ? t('Crítico', 'Critical') : t('Acerto', 'Hit')
+          : t('Erro', 'Miss')}</strong></>}
+      </p>}
+    </div>
     {preview?.immune && <strong><WeaponImmunity source={attack.request.source} /> · {t('A arma não causa dano.', 'The weapon deals no damage.')}</strong>}
     {preview?.sneak && <small>{t('Ataque Furtivo', 'Sneak Attack')} · +{preview.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {preview.sneak}</small>}
     {attack.check && <DiceResults result={attack.check} />}
     {attack.damage && <LeagueDamageDice roll={attack.damage} />}
     <div className="league-party-actions">
       {attack.outcome ? <>
+        <Button variant="contained" onClick={() => submit({ kind: 'weapon-apply' })}>{t('Aplicar resultado', 'Apply result')}</Button>
         {attack.damage?.groups.flatMap((group, groupIndex) => group.dice.flatMap((chain, die) => chain.map((face, link) =>
           <Button key={`${groupIndex}-${die}-${link}`} disabled={!luck}
             onClick={() => submit({ kind: 'weapon-reroll-damage', group: groupIndex, die, face: link })}>
             {t(`Rerrolar d${group.sides} (${face}) · 1 Sorte`, `Reroll d${group.sides} (${face}) · 1 Luck`)}
           </Button>)))}
-        <Button variant="contained" onClick={() => submit({ kind: 'weapon-apply' })}>{t('Aplicar resultado', 'Apply result')}</Button>
       </> : !attack.check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
           {object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
@@ -518,16 +528,16 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
           onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>{t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}</Button>}
         <Button onClick={() => submit({ kind: 'weapon-cancel' })}>{t('Cancelar ataque', 'Cancel attack')}</Button>
       </> : <>
-        <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
-        {attack.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d6' })}>
-          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
-        </Button>}
         {crit ? <>
           <Button variant={preview?.stat ? 'text' : 'contained'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
           <Button variant={preview?.stat ? 'contained' : 'text'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'damage' })}>
             {t('Somar atributo ao dano', 'Add Stat to damage')} · +{preview?.stat ?? 0}
           </Button>
         </> : <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept' })}>{t('Confirmar ataque', 'Confirm attack')}</Button>}
+        <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+        {attack.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d6' })}>
+          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
+        </Button>}
       </>}
     </div>
   </section>
@@ -571,6 +581,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
   }
   const chooseHero = (id: number) => {
+    setRecent(undefined)
     if (id !== hero?.id) setSpellOpen(false)
     setHero(id)
     setTarget(undefined)
@@ -837,7 +848,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
-  }, [battle.phase, battle.encounter.time.round, battle.pending?.kind, response, hero?.id, selectedDoor])
+  }, [battle.phase, battle.encounter.time.round, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
@@ -895,6 +906,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const feedback = recent === battle.lastAttack ? attackResult : recent === battle.lastCast ? spellResult : null
   const inFlight = landing?.pending?.kind === 'weapon' ? landing.pending.attack
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
+  const actorTools = hero && <div className="league-actor-tools">
+    {member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
+      {t('Ficha do herói', 'Hero sheet')}
+    </Button>}
+    {marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
+      turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
+  </div>
   const shownBattle = landing ?? battle
   const shot = landing?.pending?.kind === 'weapon' ? landing.pending.attack.request : undefined
   const impactTarget = shot && (shot.ice || shot.door || shot.web ? shot.target
@@ -947,7 +965,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             return true
           }
           if (item?.heroId !== undefined && reaction === undefined) { chooseHero(item.heroId); return true }
-          if (item?.enemyId !== undefined) { setTarget(item.enemyId); setSurface(undefined); setDoor(undefined); return true }
+          if (item?.enemyId !== undefined) {
+            setRecent(undefined)
+            setTarget(item.enemyId)
+            setSurface(undefined)
+            setDoor(undefined)
+            if (actionPane.current) actionPane.current.scrollTop = 0
+            return true
+          }
           if (item?.spellIce || item?.spiderWeb) { setSurface(item.id); setDoor(undefined); return true }
           if (item?.door && !aiming) { setDoor(item.id); setSurface(undefined); return true }
           if (aiming) return false
@@ -988,13 +1013,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {(heroTurn || battle.pending?.kind === 'door-check') && <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
           canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit}
           openHeroSheet={heroTurn && member ? () => setHeroSheetOpen(true) : undefined} />}
-        {hero && <div className="league-actor-tools">
-          {member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
-          {t('Ficha do herói', 'Hero sheet')}
-          </Button>}
-          {marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
-            turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
-        </div>}
         {heroTurn && partyHero && <LeagueImbue key={`imbue-${partyHero.id}`} hero={partyHero}
           valid={(weapon, spell, steps) => !!advanceLeagueBattle(battle, { kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })}
           prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })} />}
@@ -1005,13 +1023,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           failed: battle.lastDoor.brokenPick ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.'),
         })[battle.lastDoor.result]}</p>}
-        {!!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
-          {morale.map(({ group, last, surrendered }) => <li key={group}>
-            <span>{surrendered ? t(`Rendição · ${surrendered}`, `Surrender · ${surrendered}`)
-              : last.passed ? t('Moral mantida', 'Morale held') : t('Moral quebrada', 'Morale broken')}</span>
-            <span>{last.roll === undefined ? t('Liderança', 'Leadership') : `${last.roll} / ${last.target}`}</span>
-          </li>)}
-        </ul>}
         <ContactControls battle={battle} actor={hero?.id} submit={submit} />
         <SurpriseControls battle={battle} submit={submit} />
         <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />
@@ -1052,11 +1063,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             ? weapon => submit({ kind: 'read-scroll', hero: hero.id, weapon }) : undefined}
           change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
+        {reaction === undefined && actorTools}
         {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
           reaction={actionWindow || !!carriedAction} submit={submit}
           geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
-        {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls" aria-label={t('Ações do herói', 'Hero actions')}>
+        {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls league-turn" aria-label={t('Ações do herói', 'Hero actions')}>
           {exposed && <FlankNote names={exposed.map(p => map.enemies.find(e => e.id === p.enemyId)?.name || p.name || '#' + p.id)}
             protected={!gmFlankVulnerable(heroes.find(h => h.id === hero.id))} />}
           {reaction !== undefined ? <h3>{second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
@@ -1070,19 +1082,80 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {heroTurn && reserved && <p className="quiet">{reserved.kind === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move')}</p>}
           {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${leagueEnemyName(actingEnemy, true)}’s turn`)}
             {actingAction && ` · ${actingAction.names[english ? 1 : 0]}`}</p>}
+          {reaction !== undefined && <Button variant="outlined" onClick={() => submit({ kind: 'decline-reaction', hero: reaction })}>
+              {second ? t('Dispensar segundo ataque', 'Skip second attack') : held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button>}
           {held === 'move' && <p>{t('Escolha para onde mover no mapa.', 'Choose where to move on the map.')}</p>}
-          {hunter && <small className="quiet">{t('Contra a Marca, armas Afiadas ou Brutais ganham as duas propriedades. A Vantagem pode gerar um crítico.',
-            'Against your Mark, Keen or Vicious weapons gain both properties. Favor can trigger a critical hit.')}</small>}
-          {hunter && marked && <p role="status">{t('Marca do Caçador', 'Hunter’s Mark')} · {marked.name}</p>}
-          {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <>
-            <label className="check-field"><input type="checkbox" checked={markOnAttack} onChange={(event) => setMarkOnAttack(event.target.checked)} />
-              {t('Marcar ao atacar', 'Mark with attack')}</label>
-            {heroTurn && <Button disabled={!advanceLeagueBattle(battle, { kind: 'hunters-mark', hero: hero.id, target: target.id })}
-              onClick={() => submit({ kind: 'hunters-mark', hero: hero.id, target: target.id })}>{t('Marcar · abrir mão do Movimento', 'Mark · give up Move')}</Button>}
+          {held !== 'move' && weapon && <>
+            <div className="league-aim">
+              <small>{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}</small>
+              <label className="league-target"><span>{t('Alvo', 'Target')}</span><select value={attackDoor ? `door-${attackDoor.id}` : attackSurface
+                ? `${attackSurface.spiderWeb ? 'web' : 'ice'}-${attackSurface.id}` : target?.id ?? ''} onChange={(event) => {
+                const value = event.target.value
+                const isSurface = value.startsWith('ice-') || value.startsWith('web-')
+                setSurface(isSurface ? Number(value.slice(4)) : undefined)
+                setDoor(value.startsWith('door-') ? Number(value.slice(5)) : undefined)
+                if (!isSurface && !value.startsWith('door-')) setTarget(Number(value))
+              }}>
+                {targets.map((entry) => <option key={entry.id} value={entry.id}>#{entry.id} · {entry.name}</option>)}
+                {surfaces.map(({ id, x, y, spellIce, spiderWeb }) => <option key={`surface-${id}`} value={`${spiderWeb ? 'web' : 'ice'}-${id}`}>
+                  {spiderWeb ? t('Teia', 'Web') : t('Gelo', 'Ice')} · {x + 1}, {y + 1} · {spiderWeb?.hp ?? spellIce?.hp} {t('PV', 'HP')}</option>)}
+                {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
+                  <option key={`door-${id}`} value={`door-${id}`}>{name || t('Porta', 'Door')} · {x + 1}, {y + 1} · {doorDurability?.hp} {t('PV', 'HP')}</option>)}
+              </select></label>
+              {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
+                {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
+              </small>}
+              {(supply || reason) && <p className="quiet" role="status" id="league-attack-status">
+                {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
+              </p>}
+              {selectedWeapon?.thrown && <p className="quiet">
+                {marker && destination && <strong>{gmFormatMovement(gmActionDistance(marker, destination), english)} · </strong>}
+                {throwBand && <>{throwBand === 'near' ? t('Próximo', 'Near')
+                  : throwBand === 'hindered' ? t('Distante com Desvantagem', 'Far with Hinder')
+                  : t('Distante sem penalidade de alcance', 'Far without range penalty')}. </>}
+                {t('A arma cai junto ao alvo.', 'The weapon lands by the target.')}
+              </p>}
+            </div>
+            {firingPosition && target && <Button onClick={() => {
+              if (submit({ kind: 'move', hero: hero.id, point: { x: firingPosition.x, y: firingPosition.y }, mode })) setTarget(target.id)
+            }}>{ammo || request?.thrown ? t('Mover para mirar', 'Move to aim at') : t('Aproximar de', 'Approach')} #{target.id} · {gmFormatMovement(firingPosition.cost, english)}</Button>}
+            {reachable && <Button onClick={() => { setSurface(undefined); setDoor(undefined); setTarget(reachable.id) }}>
+              {t('Mirar', 'Aim at')} #{reachable.id} · {reachable.name}
+            </Button>}
+            <div className="league-attack-choice">
+              {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <label className="check-field"><input type="checkbox" checked={markOnAttack} onChange={(event) => setMarkOnAttack(event.target.checked)} />
+                  {t('Marcar ao atacar', 'Mark with attack')}</label>}
+              {canRage && !attackDoor && !attackSurface && <label className="check-field"><input type="checkbox" checked={rageOnAttack}
+                onChange={(event) => setRageOnAttack(event.target.checked)} />{t('Entrar em Fúria ao atacar', 'Enter Rage with attack')}</label>}
+              <Button variant="contained" disabled={!canAttack} aria-describedby={reason ? 'league-attack-status' : undefined} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
+                {selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
+                  : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>
+            </div>
           </>}
+          {held !== 'move' && !!throwingOptions.length && <div className="league-party-actions">
+            {throwingOptions.map(({id, label}) => <Button key={id} size="small"
+              variant={selectedWeapon.id === id ? 'contained' : 'outlined'} aria-pressed={selectedWeapon.id === id}
+              onClick={() => { if (!attackDoor) setDoor(undefined); setWeapon(id); setSkill('') }}>
+              {t('Mirar arremesso', 'Aim throw')} · {label}
+            </Button>)}
+          </div>}
+          {held !== 'move' && needsFreeHand && <Button variant="outlined" onClick={()=>setHeroSheetOpen(true)}>
+            {t('Liberar mão para arremessar', 'Free a hand to throw')}
+          </Button>}
+          {weapon && held !== 'move' && <div className="league-combat-fields">
+            <label className="field">{t('Arma', 'Weapon')}<select value={selectedWeapon.id} onChange={(event) => { setWeapon(event.target.value); setSkill('') }}>
+              {attacks.map(({ id, label, thrown }) => <option key={id} value={id}>{label}{thrown && t(' · Arremesso', ' · Throw')}</option>)}
+            </select></label>
+            <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
+              {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
+            </select></label>
+            <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource({ key: sourceKey, value: event.target.value as AttackRequest['source'] })}>
+              <option value="blunt">{t('Contusão', 'Blunt')}</option><option value="pierce">{t('Perfuração', 'Pierce')}</option>
+              <option value="slash">{t('Corte', 'Slash')}</option>
+            </select></label>
+          </div>}
+          {hunter && marked && <p role="status">{t('Marca do Caçador', 'Hunter’s Mark')} · {marked.name}</p>}
           {barbarian && hero.conditions.includes('berserk') && <p role="status">{t('Em Fúria', 'Raging')}</p>}
-          {canRage && !attackDoor && !attackSurface && <label className="check-field"><input type="checkbox" checked={rageOnAttack}
-            onChange={(event) => setRageOnAttack(event.target.checked)} />{t('Entrar em Fúria ao atacar', 'Enter Rage with attack')}</label>}
           {canRage && !attackDoor && !attackSurface && <small>{t(
             'Fúria aumenta os dados de dano. Com armadura leve ou sem armadura, sofra −1 por dado. Só pode atacar, saltar ou correr. Impede a retirada.',
             'Rage raises damage dice. In light or no armor, take −1 per damage die. Only Attack, Jump or Rush. Blocks withdrawal.')}</small>}
@@ -1107,69 +1180,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             })}
           </details>}
           {virtuosoBenefits.filter((entry) => leagueVirtuoso(hero.effects, entry)).map((entry) => <p role="status" key={entry}>{benefitNames[entry]} · {t('Nesta rodada', 'This round')}</p>)}
-          {held !== 'move' && !!throwingOptions.length && <div className="league-party-actions">
-            {throwingOptions.map(({id, label}) => <Button key={id} size="small"
-              variant={selectedWeapon.id === id ? 'contained' : 'outlined'} aria-pressed={selectedWeapon.id === id}
-              onClick={() => { if (!attackDoor) setDoor(undefined); setWeapon(id); setSkill('') }}>
-              {t('Mirar arremesso', 'Aim throw')} · {label}
-            </Button>)}
-          </div>}
-          {held !== 'move' && selectedWeapon?.thrown && <p className="quiet">
-            {marker && destination && <strong>{gmFormatMovement(gmActionDistance(marker, destination), english)} · </strong>}
-            {throwBand && <>{throwBand === 'near' ? t('Próximo', 'Near')
-              : throwBand === 'hindered' ? t('Distante com Desvantagem', 'Far with Hinder')
-              : t('Distante sem penalidade de alcance', 'Far without range penalty')}. </>}
-            {t('A arma cai junto ao alvo.', 'The weapon lands by the target.')}
-          </p>}
-          {held !== 'move' && needsFreeHand && <Button variant="outlined" onClick={()=>setHeroSheetOpen(true)}>
-            {t('Liberar mão para arremessar', 'Free a hand to throw')}
-          </Button>}
-          {weapon && held !== 'move' && <div className="league-combat-fields">
-            <label className="field">{t('Arma', 'Weapon')}<select value={selectedWeapon.id} onChange={(event) => { setWeapon(event.target.value); setSkill('') }}>
-              {attacks.map(({ id, label, thrown }) => <option key={id} value={id}>{label}{thrown && t(' · Arremesso', ' · Throw')}</option>)}
-            </select></label>
-            <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
-              {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
-            </select></label>
-            <label className="field">{t('Alvo', 'Target')}<select value={attackDoor ? `door-${attackDoor.id}` : attackSurface
-              ? `${attackSurface.spiderWeb ? 'web' : 'ice'}-${attackSurface.id}` : target?.id ?? ''} onChange={(event) => {
-              const value = event.target.value
-              const isSurface = value.startsWith('ice-') || value.startsWith('web-')
-              setSurface(isSurface ? Number(value.slice(4)) : undefined)
-              setDoor(value.startsWith('door-') ? Number(value.slice(5)) : undefined)
-              if (!isSurface && !value.startsWith('door-')) setTarget(Number(value))
-            }}>
-              {targets.map((entry) => <option key={entry.id} value={entry.id}>#{entry.id} · {entry.name}</option>)}
-              {surfaces.map(({ id, x, y, spellIce, spiderWeb }) => <option key={`surface-${id}`} value={`${spiderWeb ? 'web' : 'ice'}-${id}`}>
-                {spiderWeb ? t('Teia', 'Web') : t('Gelo', 'Ice')} · {x + 1}, {y + 1} · {spiderWeb?.hp ?? spellIce?.hp} {t('PV', 'HP')}</option>)}
-              {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
-                <option key={`door-${id}`} value={`door-${id}`}>{name || t('Porta', 'Door')} · {x + 1}, {y + 1} · {doorDurability?.hp} {t('PV', 'HP')}</option>)}
-            </select></label>
-            <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource({ key: sourceKey, value: event.target.value as AttackRequest['source'] })}>
-              <option value="blunt">{t('Contusão', 'Blunt')}</option><option value="pierce">{t('Perfuração', 'Pierce')}</option>
-              <option value="slash">{t('Corte', 'Slash')}</option>
-            </select></label>
-          </div>}
           <FlankNote names={allies.map(p=>heroes.find(h=>h.id===p.heroId)?.name||p.name||'#'+p.id)}/>
-          {held !== 'move' && !selectedWeapon?.thrown && marker && destination && weapon && <small className="quiet">
-            {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
-          </small>}
-          {held !== 'move' && (supply || reason) && <p className="quiet" role="status" id="league-attack-status">
-            {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
-          </p>}
           {!second && draw && spare && advanceLeagueBattle(battle, draw) && <Button onClick={() => {
             if (submit(draw)) { setWeapon(''); setSkill('') }
           }}>{t('Equipar', 'Equip')} {displayName(language, spare.line.item)} · {t('abrir mão do Movimento', 'skip Move')}</Button>}
-          {firingPosition && target && <Button onClick={() => {
-            if (submit({ kind: 'move', hero: hero.id, point: { x: firingPosition.x, y: firingPosition.y }, mode })) setTarget(target.id)
-          }}>{ammo || request?.thrown ? t('Mover para mirar', 'Move to aim at') : t('Aproximar de', 'Approach')} #{target.id} · {gmFormatMovement(firingPosition.cost, english)}</Button>}
-          {reachable && <Button onClick={() => { setSurface(undefined); setDoor(undefined); setTarget(reachable.id) }}>
-            {t('Mirar', 'Aim at')} #{reachable.id} · {reachable.name}
-          </Button>}
           <div className="league-party-actions league-turn-actions">
-            {held !== 'move' && <Button variant="contained" disabled={!canAttack} aria-describedby={reason ? 'league-attack-status' : undefined} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
-              {selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
-                : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>}
             {!(second && actionWindow) && (heroTurn || actionWindow) && !!leagueBurns(hero.effects, leagueHeroInAntimagic(battle.encounter, hero.id)).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'douse', hero: hero.id })}
               onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
             {!(second && actionWindow) && (heroTurn || actionWindow) && !!leaguePoison(hero.effects).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'antitoxin', hero: hero.id })}
@@ -1179,8 +1194,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
             {(held || reserved) && !second && partyHero && partyHero.choices.weapons.length > 0 &&
               <Button onClick={() => submit({ kind: 'hold-defense', hero: hero.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
-            {reaction !== undefined ? <Button onClick={() => submit({ kind: 'decline-reaction', hero: reaction })}>
-              {second ? t('Dispensar segundo ataque', 'Skip second attack') : held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button> : <>
+            {reaction === undefined && <>
               <Button disabled={!canRush} aria-describedby={canRush ? undefined : actionStatus ?? moveStatus}
                 onClick={() => submit({ kind: 'rush', hero: hero.id })}>{t('Correr', 'Rush')}</Button>
               {hero.conditions.includes('prone') && <Button disabled={!advanceLeagueBattle(battle, { kind: 'stand', hero: hero.id })}
@@ -1198,11 +1212,25 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 onClick={() => submit({ kind: 'use-held-move', hero: hero.id })}>{t('Usar movimento preparado', 'Use held Move')}</Button>}
             </>}
           </div>
+          {hunter && <small className="quiet">{t('Contra a Marca, armas Afiadas ou Brutais ganham as duas propriedades. A Vantagem pode gerar um crítico.',
+            'Against your Mark, Keen or Vicious weapons gain both properties. Favor can trigger a critical hit.')}</small>}
+          {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <>
+            {heroTurn && <Button disabled={!advanceLeagueBattle(battle, { kind: 'hunters-mark', hero: hero.id, target: target.id })}
+              onClick={() => submit({ kind: 'hunters-mark', hero: hero.id, target: target.id })}>{t('Marcar · abrir mão do Movimento', 'Mark · give up Move')}</Button>}
+          </>}
           {moveNotice && <small className="quiet" id="league-move-status">{moveNotice}</small>}
           {reaction === undefined && <Button className="league-end-turn" variant="outlined"
             onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>}
           {!door && routeControls}
         </section>}
+        {reaction !== undefined && actorTools}
+        {!!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
+          {morale.map(({ group, last, surrendered }) => <li key={group}>
+            <span>{surrendered ? t(`Rendição · ${surrendered}`, `Surrender · ${surrendered}`)
+              : last.passed ? t('Moral mantida', 'Morale held') : t('Moral quebrada', 'Morale broken')}</span>
+            <span>{last.roll === undefined ? t('Liderança', 'Leadership') : `${last.roll} / ${last.target}`}</span>
+          </li>)}
+        </ul>}
         {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
           <h3>{t('Concentração', 'Focus')}</h3>
           {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {

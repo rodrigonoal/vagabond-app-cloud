@@ -31,7 +31,9 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
     const bounds = list.getBoundingClientRect()
     if (card.left < bounds.left || card.right > bounds.right) list.scrollLeft += card.left - bounds.left
   }, [combat, selected, heroes.length])
-  return <ul ref={roster} className="league-party-roster" aria-label={t('PV dos heróis', 'Hero HP')}>
+  const compact = heroes.length > 1
+  let summary = ''
+  const cards = <ul ref={roster} data-many={compact || undefined} className="league-party-roster" aria-label={t('PV dos heróis', 'Hero HP')}>
     {heroes.map((hero) => {
       const { id, hp, maxHp, mana, maxMana, name, combat } = hero
       const member = members.find((entry) => entry.id === id)
@@ -56,7 +58,13 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       if (status?.second) details.push(t('Segunda arma disponível', 'Second weapon ready'))
       if (status?.hold) details.push(status.hold === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move'))
       if (status?.reaction) details.push(t('Reação disponível', 'Reaction available'))
-      return <li key={id} data-selected={id === selected} data-injured={hp != null && maxHp != null && hp < maxHp}>
+      if (id === selected) summary = [
+        status?.movement,
+        mana != null && maxMana != null && `${mana}/${maxMana} Mana`,
+        luck != null && t(`Sorte ${luck}`, `Luck ${luck}`),
+        ...conditions, ...details,
+      ].filter(Boolean).join(' · ')
+      return <li key={id} data-alert={conditions.length > 0 || details.length > 0 || undefined} data-selected={id === selected} data-injured={hp != null && maxHp != null && hp < maxHp}>
         <span className="league-mini" aria-hidden="true"><Sprite portrait={combat?.sprite ?? legacyIdentity(hero.ancestry)} east /></span>
         <button type="button" aria-label={t(`Selecionar ${name}`, `Select ${name}`)} aria-pressed={id === selected}
           disabled={locked || !hp} onClick={() => select(id)}>
@@ -80,4 +88,5 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       </li>
     })}
   </ul>
+  return <>{cards}{compact && <div className="league-party-summary">{summary}</div>}</>
 }
