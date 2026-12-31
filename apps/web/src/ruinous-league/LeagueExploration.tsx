@@ -278,7 +278,6 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
           </p>}
         </>}
         {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
-        {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} history />}
         {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
           <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
             aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => { setSearch(undefined); setSelected(id) }}>{name}</Button>)}</div>
@@ -292,6 +291,20 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
         {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
         {pendingHero === undefined && !search && <PassageList room={exploration}
           doors={encounter.tokens.filter((token) => !!token.door)} selected={gate?.id} choose={setSelected} />}
+        {!exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
+        {!exploration.tracking && <>
+          {!search && <Button variant="outlined" disabled={!anchors.length || pendingHero !== undefined} onClick={() =>
+            setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
+            {t('Procurar na área', 'Search area')}</Button>}
+          {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
+            ? [
+              !!exploration.lastSearch.discoveries && t(`Elementos descobertos · ${exploration.lastSearch.discoveries}`,
+                `Features discovered · ${exploration.lastSearch.discoveries}`),
+              !!exploration.lastSearch.traps && t(`Armadilhas encontradas · ${exploration.lastSearch.traps}`,
+                `Traps found · ${exploration.lastSearch.traps}`),
+            ].filter(Boolean).join(' · ')
+            : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
+        </>}
         <div className="league-actor-tools">
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
             {t('Ficha do herói', 'Hero sheet')}
@@ -308,7 +321,6 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
         {heroSheetOpen && active && member && <LeagueHeroSheet key={`hero-sheet-${active.id}`} member={member} hero={active}
           close={() => setHeroSheetOpen(false)} change={pendingHero === undefined && !member.choices.tracking?.wildShape
             ? (hand, item) => submit({ kind: 'hand-change', hero: active.id, hand, item }) : undefined} />}
-        {!exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
         {active?.conditions.includes('prone') && <Button variant="outlined" disabled={pendingHero !== undefined
           || !advanceExploration(party, { kind: 'explore-stand', hero: active.id })}
           onClick={() => submit({ kind: 'explore-stand', hero: active.id })}>{t('Levantar-se', 'Stand up')}</Button>}
@@ -323,17 +335,6 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
           party.lastSickness.hits.map(({ name, damage }) => `${name} −${damage} ${t('PV', 'HP')}`).join(' · ')
         }</p>}
         {!exploration.tracking && <>
-          {!search && <Button variant="outlined" disabled={!anchors.length || pendingHero !== undefined} onClick={() =>
-            setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
-            {t('Procurar na área', 'Search area')}</Button>}
-          {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
-            ? [
-              !!exploration.lastSearch.discoveries && t(`Elementos descobertos · ${exploration.lastSearch.discoveries}`,
-                `Features discovered · ${exploration.lastSearch.discoveries}`),
-              !!exploration.lastSearch.traps && t(`Armadilhas encontradas · ${exploration.lastSearch.traps}`,
-                `Traps found · ${exploration.lastSearch.traps}`),
-            ].filter(Boolean).join(' · ')
-            : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
           {breatherHeroes && breather && <PlayDialog title={breatherTitle} open onClose={() => setBreatherHeroes(undefined)} footer={<>
             <Button onClick={() => setBreatherHeroes(undefined)}>{t('Cancelar', 'Cancel')}</Button>
             <Button variant="contained" disabled={!water || !takingBreather.length} onClick={() => {
@@ -365,6 +366,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
           {writeIssue && <Toast severity="error">{t('A alteração não foi salva.', 'The change was not saved.')}</Toast>}
           </PlayDialog>}
         </>}
+        {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} history />}
       </div>
       {risk && <PlayDialog title={t('Último segmento', 'Last segment')} open onClose={() => setRisk(undefined)} footer={<>
         <Button onClick={() => setRisk(undefined)}>{t('Cancelar', 'Cancel')}</Button>

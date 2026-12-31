@@ -43,7 +43,7 @@ function boardId({ outdoors, encounter }: Props) {
   return `league-${outdoors ? 'road' : 'room'}-${encounter.id}`
 }
 
-export default function LeagueRoom({ children, combat, live }: { children: ReactNode; combat: boolean; live: boolean }) {
+export default function LeagueRoom({ children, combat, live, compact }: { compact: boolean; children: ReactNode; combat: boolean; live: boolean }) {
   const t = useT()
   const [board, setBoard] = useState<Props>()
   const stage = useRef<HTMLElement>(null)
@@ -60,7 +60,7 @@ export default function LeagueRoom({ children, combat, live }: { children: React
   // The shared renderer reports a frame only after the new atlas and actors
   // have been reconciled. Keep the previous room's textures out of sight.
   const loading = board && wantsBattlefield() && boardId(board) !== painted
-  return <section ref={stage} className="league-combat league-room" data-waiting={loading || undefined} aria-labelledby={combat ? 'league-combat-heading' : 'league-exploration-heading'}>
+  return <section ref={stage} className="league-combat league-room" data-compact={compact || undefined} data-waiting={loading || undefined} aria-labelledby={combat ? 'league-combat-heading' : 'league-exploration-heading'}>
     <div className="league-combat-layout">
       <PublishBoard.Provider value={setBoard}>{children}</PublishBoard.Provider>
       {board && <RoomBoard {...board} live={live} />}

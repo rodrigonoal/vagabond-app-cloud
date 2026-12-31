@@ -1483,6 +1483,44 @@ test('retoma a reação de Escudo Arcano offline e aplica a redução uma vez', 
   expect(resolved.wards).toBeUndefined()
 })
 
+test('a mira de Escudo Arcano mantém a conjuradora e o aliado ao recarregar e pode ser cancelada', async ({ page }) => {
+  const { battle: { encounter } } = savedCombatFixture()
+  const choices = leagueReferenceParty()
+  const heroes = [choices[0], choices[3]].map((choices, i) => ({ id: i + 1, choices }))
+  encounter.heroIds = [1, 2]
+  encounter.tokens[0].name = 'Bento'
+  encounter.tokens.push({ ...encounter.tokens[0], id: 5, heroId: 2, name: 'Lia', y: 2 })
+  const battle = beginLeagueBattle(encounter, heroes, 21)!
+  await page.addInitScript(initial => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify({ version: 1, heroes, elapsedShifts: 2, distanceFromTown: 8, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  const caster = page.getByRole('button', { name: 'Selecionar Lia' })
+  await caster.click()
+  const setup = page.locator('.league-cast-setup')
+  await setup.locator('summary').click()
+  await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('ward')
+  await setup.getByRole('combobox', { name: 'Alvo' }).selectOption('2')
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('[data-tactical-target]')).toHaveAttribute('data-token', '5')
+  await grid.locator('.gm-marker[data-token="1"]').click()
+  await expect(setup.getByRole('combobox', { name: 'Alvo' })).toHaveValue('1')
+  await expect(grid.locator('[data-tactical-target]')).toHaveAttribute('data-token', '1')
+  await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
+  await page.reload()
+  const pending = page.getByRole('region', { name: 'Conjuração pendente' })
+  await expect(pending).toContainText('Alvos · Bento')
+  await expect(caster).toHaveAttribute('aria-pressed', 'true')
+  await expect(grid.locator('[data-tactical-target]')).toHaveAttribute('data-token', '1')
+  await pending.getByRole('button', { name: 'Cancelar Conjuração' }).click()
+  await expect(caster).toHaveAttribute('aria-pressed', 'true')
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+  expect(after.pending).toBeUndefined()
+  expect(after.random).toBe(battle.random)
+  expect(after.heroes).toEqual(JSON.parse(JSON.stringify(battle.heroes)))
+  expect(after.encounter.acted).toEqual(battle.encounter.acted)
+})
+
 test('decide a manutenção de Escudo Arcano no início do turno e retoma offline sem custo para o primeiro alvo', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')

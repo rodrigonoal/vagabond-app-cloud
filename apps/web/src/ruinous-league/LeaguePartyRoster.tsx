@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef } from 'react'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
 import type { GmHero } from '@vagabond/domain/gm-table'
+import { legacyIdentity } from '@vagabond/domain/appearance'
+import { Sprite } from '../art/Sprite'
 import { classIdentityMarker } from '../sheet/identity-icons'
 import { ancestryMarker } from '../sheet/RuleMarker'
 import { useLanguage, useT } from '../sheet/language'
@@ -14,7 +16,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
   selected?: number
   locked: boolean
   select: (id: number) => void
-  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; movement?: string; reaction: boolean; missed: boolean; suspendedBurn: boolean; petrified: boolean }
+  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; movement?: string; reaction: boolean; hold?: 'action' | 'move'; missed: boolean; suspendedBurn: boolean; petrified: boolean }
 }) {
   const t = useT()
   const language = useLanguage()
@@ -22,7 +24,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
   const combat = !!turn
   useLayoutEffect(() => {
     const list = roster.current
-    if (!combat || !list || list.scrollWidth <= list.clientWidth) return
+    if (!list || list.scrollWidth <= list.clientWidth) return
     const active = list.querySelector('[data-selected="true"]')
     if (!active) return
     const card = active.getBoundingClientRect()
@@ -42,7 +44,6 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       if (spent) details.push(t(`−${spent} PV máximos até o Descanso`, `−${spent} maximum HP until Rest`))
       if (combat?.fatigue) details.push(t(`Fadiga ${combat.fatigue}`, `Fatigue ${combat.fatigue}`))
       const luck = (pendingHero?.id === id ? pendingHero.choices.tracking?.luck : undefined) ?? combat?.luck
-      if (luck != null) details.push(t(`Sorte ${luck}`, `Luck ${luck}`))
       const regeneration = member?.choices.tracking?.regenerationPotion
       const conditions = hero.conditions.filter((condition) => condition !== 'fatigued' || !combat?.fatigue)
         .map((condition) => statusRules[condition][language].name)
@@ -52,8 +53,10 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       if (member?.fallen) conditions.push(t('Caído', 'Fallen'))
       if (status?.missed) conditions.push(t('Perdeu o primeiro turno', 'Missed the first Turn'))
       if (status?.second) details.push(t('Segunda arma disponível', 'Second weapon ready'))
+      if (status?.hold) details.push(status.hold === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move'))
       if (status?.reaction) details.push(t('Reação disponível', 'Reaction available'))
       return <li key={id} data-selected={id === selected} data-injured={hp != null && maxHp != null && hp < maxHp}>
+        <span className="league-mini" aria-hidden="true"><Sprite portrait={combat?.sprite ?? legacyIdentity(hero.ancestry)} east /></span>
         <button type="button" aria-label={t(`Selecionar ${name}`, `Select ${name}`)} aria-pressed={id === selected}
           disabled={locked || !hp} onClick={() => select(id)}>
           <strong>{name}</strong>
@@ -61,13 +64,18 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
             size={14} color={icon.color} role="img" aria-label={icon.label} />)}</span>
         </button>
         <span className="league-party-resources"><strong>{hp} / {maxHp} {t('PV', 'HP')}</strong>
-          {mana != null && maxMana != null && <span>{mana} / {maxMana} Mana</span>}</span>
+          {mana != null && maxMana != null && <span>{mana} / {maxMana} Mana</span>}
+          {luck != null && <small>{t(`Sorte ${luck}`, `Luck ${luck}`)}</small>}
+        </span>
+        <span className="league-hp-track" aria-hidden="true"><i style={{ width: `${maxHp ? Math.min(100, (hp ?? 0) * 100 / maxHp) : 0}%` }} /></span>
         {status && !!hp && !status.missed && <span className="league-turn-resources">
           <b data-ready={status.ready}>{status.ready ? t('1 Ação', '1 Action') : t('0 Ações', '0 Actions')}</b>
           {status.movement && <span>{status.movement}</span>}
         </span>}
-        {!!conditions.length && <span className="league-party-conditions">{conditions.join(' · ')}</span>}
-        {!!details.length && <span className="league-party-detail">{details.join(' · ')}</span>}
+        {(conditions.length > 0 || details.length > 0) && <span className="league-party-detail">
+          {!!conditions.length && <span className="league-party-conditions">{conditions.join(' · ')}</span>}
+          {conditions.length && details.length ? ' · ' : ''}{details.join(' · ')}
+        </span>}
       </li>
     })}
   </ul>

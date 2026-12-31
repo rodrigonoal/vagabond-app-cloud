@@ -21,7 +21,7 @@ export default function LeagueDungeon({ party, commit, writeIssue }: {
     decisions.add(next)
     return true
   }
-  return <LeagueRoom combat={!!battle} live={!!battle && decisions.has(party)}>
+  return <LeagueRoom compact={party.heroes.length <= 2} combat={!!battle} live={!!battle && decisions.has(party)}>
     {battle ? <LeagueCombat key={room?.current ?? 'road'} room={room} merchants={room?.merchants} battle={battle}
       save={(updated) => play(saveExplorationBattle(party, updated))}
       returnAtDawn={() => {

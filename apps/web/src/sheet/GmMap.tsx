@@ -1897,6 +1897,16 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
             event.target.closest('.gm-map-conditions') || board.querySelector('[data-context=lost]')) return
         const hit = pickFigure(board, event.clientX, event.clientY)
         let token = hit && markerById.get(Number(hit.dataset.token))
+        const base = event.target.closest<HTMLElement>('button.gm-marker:not([data-kind=object])')
+        if (base && hit !== base) {
+          // A nearer head can cover the entire centre of another actor's
+          // base. Keep that base selectable, with the overhang still live.
+          const rect = base.getBoundingClientRect()
+          if (Math.abs(event.clientX - rect.x - rect.width / 2) <= rect.width * .3 &&
+              Math.abs(event.clientY - rect.y - rect.height / 2) <= rect.height * .3) {
+            token = markerById.get(Number(base.dataset.token))
+          }
+        }
         const point = pointAt(event)
         if (!token && diorama && point.y < 0 && point.y >= 1 - 1.6 / pitch) {
           // A north door's face continues up into the non-playable gutter.

@@ -1,5 +1,5 @@
 import { StudyRoll } from './StudyRoll'
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState, type RefObject } from 'react'
 import Button from '@mui/material/Button'
 import { Sparkles } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -26,10 +26,28 @@ import type { CastGeometry } from './spell-area'
 
 type Submit = (command: LeagueBattleCommand) => void
 
-export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce, reaction, submit, geometry, setGeometry, onOpen, onPreview }: {
+export type SpellPreview = { iceSurface: boolean; waterAndDamage: boolean; markers: number[] }
+export type SpellPicker = (token: number) => boolean
+
+// Publish the same legal candidates as the form. Aiming must never move a
+// caster, change the acting hero or fall through to a weapon target.
+function SpellSelection({ preview, onPreview, picker, pick }: {
+  preview: SpellPreview; onPreview: (value: SpellPreview) => void
+  picker: RefObject<SpellPicker | null>; pick: SpellPicker
+}) {
+  useLayoutEffect(() => {
+    picker.current = pick
+    onPreview(preview)
+    return () => { picker.current = null }
+  })
+  return null
+}
+
+export function LeagueSpellSetup({ picker, battle, hero, targets, selected, selectedIce, reaction, submit, geometry, setGeometry, onOpen, onPreview }: {
   battle: LeagueBattle; hero: PartyHero; targets: GmEnemy[]; selected?: number; selectedIce?: number; reaction: boolean; submit: Submit
   geometry: CastGeometry; setGeometry: (next: CastGeometry) => void; onOpen: (open: boolean) => void
-  onPreview: (value: { iceSurface: boolean; waterAndDamage: boolean }) => void
+  onPreview: (value: SpellPreview) => void
+  picker: RefObject<SpellPicker | null>
 }) {
   const t = useT()
   const language = useLanguage()
@@ -55,7 +73,6 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
   const fire = leagueCastDamagesIce(spell?.entry.id, mode)
   const freezing = spell?.entry.id === 'freeze'
   const waterAndDamage = freezing && geometry.water === 'freeze' && mode === 'both'
-  useEffect(() => onPreview({ iceSurface: fire, waterAndDamage }), [fire, waterAndDamage, onPreview])
   if (!spell) return null
   const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
   const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
@@ -108,8 +125,30 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
       {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
     </select>
   </label>
-  return <details className="league-combat-controls league-cast-setup" onToggle={(event) => onOpen(event.currentTarget.open)}>
+  const multi = selectiveArea || delivery === 'remote' && (candidates.length > 1 || ice.length > 0)
+  const markers = battle.encounter.tokens.flatMap(token => {
+    const actor = selectAlly ? token.heroId : token.enemyId
+    return actor !== undefined && targetIds.includes(actor) || iceTargets.includes(token.id) ? [token.id] : []
+  })
+  const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
+  return <details className="league-combat-controls league-cast-setup" onToggle={(event) => {
+    onOpen(event.currentTarget.open)
+    if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' })
+  }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
+    <SpellSelection preview={{ iceSurface: fire, waterAndDamage, markers }} onPreview={onPreview} picker={picker} pick={(token) => {
+      const item = battle.encounter.tokens.find(entry => entry.id === token)
+      const id = selectAlly ? item?.heroId : item?.enemyId
+      if (multi && ice.some(entry => entry.id === token)) {
+        setChosenIce(toggle(iceTargets, token))
+        return true
+      }
+      if (id === undefined || !eligible.some(entry => entry.id === id)) return false
+      if (multi) setChosen(toggle(targetIds, id))
+      else if (selectAlly) setChosen([id])
+      else return false
+      return true
+    }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
         setSpell(event.target.value); setSource(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
@@ -227,7 +266,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
-    {(!water || waterAndDamage) && ((selectiveArea || delivery === 'remote' && (candidates.length > 1 || ice.length > 0)) ? <fieldset className="league-foragers">
+    {(!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
         onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{name}</label>)}
@@ -256,7 +295,7 @@ export function LeagueSpellSetup({ battle, hero, targets, selected, selectedIce,
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
       {profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
     {!invalidAim && !profile?.available && <p className="quiet">{t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
-    <Button className="league-cast-label" variant="outlined" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
+    <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
       onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
   </details>
 }
@@ -275,6 +314,9 @@ export function LeagueSpellResolution({ battle, submit }: { battle: LeagueBattle
     <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {cast.maintenance ? 1 + cast.request.damageSteps
       : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana
       {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{cast.request.focus && ` · ${t('Concentração', 'Focus')}`}</p>
+    {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
+    {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.kind === 'hero'
+      ? battle.heroes.find(hero => hero.id === target.id)?.choices.name : target.kind === 'ice' ? t('Gelo', 'Ice') : `#${target.id}`).join(', ')}</p>}
     {cast.check && <DiceResults result={cast.check} />}
     {cast.damage && <DiceResults result={cast.damage} />}
     <div className="league-party-actions">
@@ -285,6 +327,7 @@ export function LeagueSpellResolution({ battle, submit }: { battle: LeagueBattle
             {t(`Rerrolar d${group.sides} (${face}) · 1 Sorte`, `Reroll d${group.sides} (${face}) · 1 Luck`)}
           </Button>)))}
         <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{t('Aplicar Conjuração', 'Apply Cast')}</Button>
+        {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{t('Cancelar Conjuração', 'Cancel Cast')}</Button>}
       </> : !cast.check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
         {profile.kind !== 'restoration' && !profile.antimagic && <StudyRoll hero={cast.hero} edge={profile.edgeBalance + Number(!!cast.valor)} roll={() => submit({ kind: 'cast-roll', choice: 'study' })} />}

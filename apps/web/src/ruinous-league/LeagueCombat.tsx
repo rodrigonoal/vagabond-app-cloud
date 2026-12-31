@@ -53,13 +53,13 @@ import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueG
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
-import { LeagueSpellResolution, LeagueSpellSetup } from './LeagueSpellControls'
+import { LeagueSpellResolution, LeagueSpellSetup, type SpellPicker, type SpellPreview } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
 import { leagueFreezeUpkeep, leagueWardUpkeep } from './spell-focus'
 import type { WardCheck } from './spell-ward'
 import { leagueCastWardKey, leagueCastWardOptions } from './cast-ward'
 import { leagueLeylineFavor } from './combat-leyline'
-import { combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellWardImpacts } from './hero-spell'
+import { leagueSpellResolutionProfile, combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellWardImpacts } from './hero-spell'
 import { isAreaDelivery, leagueAreaCells, leagueAreaPredicate, leagueSpellArea } from './spell-area'
 import type { CastGeometry } from './spell-area'
 import { leagueWaterCells, planLeagueWater } from './spell-water'
@@ -526,10 +526,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const english = language === 'en'
   const actionPane = useRef<HTMLDivElement>(null)
   const inRoom = !!room
-  const [selectedHero, setHero] = useState<number>()
-  const [selectedTarget, setTarget] = useState<number>()
-  const [selectedSurface, setSurface] = useState<number>()
-  const [selectedDoor, setDoor] = useState<number>()
+  const pendingAttack = battle.pending?.kind === 'weapon' ? battle.pending.attack : undefined
+  const pendingCast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
+  const initialAttack = pendingAttack?.request
+  const [selectedHero, setHero] = useState<number | undefined>(pendingCast?.hero.id ?? pendingAttack?.hero.id)
+  const [selectedTarget, setTarget] = useState<number | undefined>(initialAttack?.ice || initialAttack?.web || initialAttack?.door ? undefined : initialAttack?.target)
+  const [selectedSurface, setSurface] = useState<number | undefined>(initialAttack?.ice || initialAttack?.web ? initialAttack.target : undefined)
+  const [selectedDoor, setDoor] = useState<number | undefined>(initialAttack?.door ? initialAttack.target : undefined)
   const [preferredWeapons, setPreferredWeapons] = useState<Record<number, string>>({})
   const [skillId, setSkill] = useState('')
   const [sourceChoice, setSource] = useState<{ key: string; value: AttackRequest['source'] }>()
@@ -541,8 +544,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [geometry, setGeometry] = useState<CastGeometry>({ delivery: 'touch' })
   const [spellOpen, setSpellOpen] = useState(false)
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
-  const [castPreview, setCastPreview] = useState({ iceSurface: false, waterAndDamage: false })
+  const [castPreview, setCastPreview] = useState<SpellPreview>({ iceSurface: false, waterAndDamage: false, markers: [] })
+  const spellPicker = useRef<SpellPicker | null>(null)
+  const previewSpell = (next: SpellPreview) => {
+    if (next.iceSurface !== castPreview.iceSurface || next.waterAndDamage !== castPreview.waterAndDamage
+      || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
+  }
   const chooseHero = (id: number) => {
+    if (id !== hero?.id) setSpellOpen(false)
     setHero(id)
     setTarget(undefined)
     setSurface(undefined)
@@ -606,7 +615,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const actingEnemy = held && battle.encounter.enemies.find(({ id }) => id === exchange?.enemyId)
   const actingAction = actingEnemy && gmCreatureActions(actingEnemy).find(({ id }) => id === exchange?.queue[0]?.action)
   const missed = battle.encounter.time.round === 1 ? battle.missedFirstTurn : undefined
-  const hero = living.find(({ id }) => id === (reaction ?? selectedHero)) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
+  const acting = pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
+  const hero = living.find(({ id }) => id === acting) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
   const map = useMemo(() => {
@@ -782,8 +792,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   }, [battle.phase, battle.pending?.kind, response, hero?.id, selectedDoor])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
-  const cast = battle.pending?.kind === 'cast' ? battle.pending.cast : undefined
-  const aiming = !cast && !!hero && spellOpen && (heroTurn || actionWindow) && (isAreaDelivery(geometry.delivery) || !!geometry.water)
+  const cast = pendingCast
+  const canCast = partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow)
+  const pickingSpell = !cast && !!hero && spellOpen && !!canCast
+  const aiming = pickingSpell && (isAreaDelivery(geometry.delivery) || !!geometry.water)
+  const confirmed = cast && leagueSpellResolutionProfile(cast)
+  const spellMarkers = confirmed && confirmed.kind !== 'water' ? new Set(confirmed.targets.flatMap(target => {
+    const token = map.tokens.find(item => target.kind === 'hero' ? item.heroId === target.id
+      : target.kind === 'ice' ? item.id === target.id : item.enemyId === target.id)
+    return token ? [token.id] : []
+  })) : pickingSpell ? new Set(castPreview.markers) : undefined
   const area = cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, leagueCastDamagesIce(cast.request.spell, cast.request.mode))
     : aiming && hero ? leagueSpellArea(battle.encounter, hero.id, geometry, castPreview.iceSurface) : undefined
   const pendingArea = exchange && leaguePendingEnemyArea(exchange)
@@ -827,6 +845,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             ready: battle.phase === 'heroes' && (!acted || !!leagueCarriedHold(battle, entry.id, 'action')) && !gmImmobile(entry.conditions),
             movement: battle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
               ? `${t('Movimento', 'Move')} ${gmFormatMovement(remaining, english)}` : undefined,
+            hold: battle.holds?.find(({ hero }) => hero === entry.id)?.kind,
             second: !!battle.secondWeapons?.[entry.id], reaction: entry.id === reaction && !battle.secondWeapons?.[entry.id],
             missed: !!missed?.includes(entry.id),
             suspendedBurn: antimagic && !!entry.effects?.some(({ burnCaster }) => burnCaster),
@@ -837,12 +856,19 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
 
       <LeagueMap hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} heroes={mapHeroes} outdoors={!inRoom}
         selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
-        movementCells={aiming ? undefined : moves} rangeTargets={!area && mark ? new Set([mark.id]) : undefined}
+        movementCells={pickingSpell ? undefined : moves} rangeTargets={spellMarkers ?? (!area && !cast && mark ? new Set([mark.id]) : undefined)}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
           if (battle.pending && reaction === undefined) return true
           if (aiming && geometry.delivery !== 'aura') { setGeometry({ ...geometry, aim: point }); return true }
+          if (pickingSpell) {
+            if (item && !spellPicker.current?.(item.id) && !aiming) {
+              if (item.enemyId !== undefined) { setTarget(item.enemyId); setSurface(undefined) }
+              if (item.spellIce) setSurface(item.id)
+            }
+            return true
+          }
           if (item?.heroId !== undefined && reaction === undefined) { chooseHero(item.heroId); return true }
           if (item?.enemyId !== undefined) { setTarget(item.enemyId); setSurface(undefined); setDoor(undefined); return true }
           if (item?.spellIce || item?.spiderWeb) { setSurface(item.id); setDoor(undefined); return true }
@@ -939,6 +965,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           }}
           change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
+        {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`}
+          battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
+          reaction={actionWindow || !!carriedAction} submit={submit}
+          geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls" aria-label={t('Ações do herói', 'Hero actions')}>
           {exposed && <FlankNote names={exposed.map(p => map.enemies.find(e => e.id === p.enemyId)?.name || p.name || '#' + p.id)}
             protected={!gmFlankVulnerable(heroes.find(h => h.id === hero.id))} />}
@@ -1083,10 +1113,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             onClick={() => submit({ kind: 'end-turn' })}>{t('Encerrar turno dos heróis', 'End Heroes’ turn')}</Button>}
           {!door && routeControls}
         </section>}
-        {partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow) && <LeagueSpellSetup key={`spell-${partyHero.id}`}
-          battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
-          reaction={actionWindow || !!carriedAction} submit={submit}
-          geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} onPreview={setCastPreview} />}
         {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
           <h3>{t('Concentração', 'Focus')}</h3>
           {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {
