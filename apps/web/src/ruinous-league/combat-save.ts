@@ -16,6 +16,8 @@ import { canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
 import { validExpeditionStock } from './expedition-stock'
 import type { LeagueBattle } from './combat-round'
 import { leagueEscapeProfile } from './combat-restraints'
+import { displacedTarget } from './displacement'
+import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
@@ -529,6 +531,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.focus, (selected) => selected === true && typeof request.spell === 'string'
           && !!planLeagueFocus(focus, heroes.find(({ id }) => id === attacker)!, request.spell)?.next)
         || !optional(request.healingSteps, (steps) => integer(steps, 0, 18))) return
+      // Earlier saves with a rolled Check keep the result they saw.
+      if (attack.displacement !== undefined && (!integer(attack.displacement, 1, 4) || !attack.check
+        || (pending.kind === 'weapon' ? attackIce || attackDoor || attackWeb || !displacedTarget(encounter, Number(request.target))
+          : !displacedCast(encounter, request as CastRequest)))) return
       if (enflesh) {
         const petrified = leaguePetrifiedHeroes(value.effects as LeagueBattle['effects'], heroes)
         if (!petrified.length || !Array.isArray(attack.petrified) || attack.petrified.length !== petrified.length

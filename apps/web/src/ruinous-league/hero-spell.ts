@@ -16,15 +16,15 @@ import { gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-reso
 import { gmOpposingTokens, gmTokenSize } from '@vagabond/domain/gm-size'
 import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
-import { contextualDamageTotal, edgedTotal, spellDamageDicePool } from '@vagabond/domain/quick-roll'
+import { contextualDamageTotal, spellDamageDicePool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { currentResources, modifierTotal, sheetConditionEffects, tapResourcePatch } from '@vagabond/domain/sheet-tracking'
 import { leagueLeylineFavor } from './combat-leyline'
 import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
 import type { SpellMode } from '@vagabond/domain/spell-calculator'
 import { rangeLimits } from '@vagabond/domain/gear'
-import { changeCombatLuck, checkAccomplishment, rerollCombatDamage, rollCombatCheck } from './combat-dice'
-import type { CombatRollChoice } from './combat-dice'
+import { changeCombatLuck, checkAccomplishment, rerollCombatDamage } from './combat-dice'
+import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import type { CombatAccomplishment } from './expedition-xp'
 import { leagueDice } from './league-dice'
 import type { PartyHero } from './party-save'
@@ -56,6 +56,7 @@ export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: 
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
 export type LeagueSpellCast = {
   encounter: GmEncounter; hero: PartyHero; request: CastRequest; random: number; reaction?: true
+  displacement?: number
   valor?: true
   allies?: PartyHero[]
   deaths?: number[]
@@ -299,17 +300,31 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
   return { ...cast, outcome: 'pass', pool, damage: dice.roll(pool), random: dice.state }
 }
 
-export function rollLeagueSpellCheck(state: LeagueSpellCast, choice: CombatRollChoice): LeagueSpellCast | undefined {
+export function displacedCast(board: GmEncounter, request: CastRequest) {
+  return !isAreaDelivery(request.delivery) && !request.pushAllies && !isLeagueSupportSpell(request.spell, request.mode)
+    && !isLeagueMissile(request.spell, request.mode) && request.targets.some(id => displacedTarget(board, id))
+}
+
+export function rollLeagueSpellCheck(state: LeagueSpellCast, choice: TargetRoll): LeagueSpellCast | undefined {
   if (state.outcome || state.receipt) return
   const profile = leagueSpellResolutionProfile(state)
   const rolled = profile && profile.kind !== 'restoration' && profile.available && (!profile.antimagic || choice === 'roll')
-    && rollCombatCheck(state.hero, state.random, state.check, profile.edgeBalance + Number(!!state.valor), choice)
+    && rollTargetCheck(state, profile.edgeBalance + Number(!!state.valor), choice, displacedCast(state.encounter, state.request))
   return rolled ? { ...state, ...rolled } : undefined
 }
 
 export function leagueSpellResolutionProfile(state: LeagueSpellCast): ReturnType<typeof leagueSpellProfile> {
   const { encounter, hero, request, reaction, allies = [], wardedAllies = [], maintenance } = state
-  if (!maintenance) return leagueSpellProfile(encounter, hero, request, reaction, allies, state.deaths, wardedAllies, state.petrified)
+  if (!maintenance) {
+    const profile = leagueSpellProfile(encounter, hero, request, reaction, allies, state.deaths, wardedAllies, state.petrified)
+    // A shared roll can reach several recipients. Penalize only the displaced recipient.
+    if (profile?.kind === 'damage' && state.displacement && !allTargetsDisplaced(state)) {
+      for (const target of profile.targets) {
+        if (target.kind === 'enemy' && displacedTarget(encounter, target.id)) target.ward += state.displacement
+      }
+    }
+    return profile
+  }
   const sheet = deriveCharacter(hero.choices)
   const resources = currentResources(sheet, hero.choices.tracking)
   const { active } = sheetConditionEffects(sheet, hero.choices.tracking)
@@ -326,9 +341,12 @@ export function leagueSpellResolutionProfile(state: LeagueSpellCast): ReturnType
     antimagic: leagueHeroInAntimagic(encounter, hero.id) }
 }
 
-function checkTotal(state: LeagueSpellCast) {
-  const check = state.check?.groups[0]
-  return check ? edgedTotal(check.dice[0], check.edge, 0) : -Infinity
+export function allTargetsDisplaced({ encounter, request }: LeagueSpellCast) {
+  return !request.iceTargets?.length && request.targets.every(id => displacedTarget(encounter, id))
+}
+
+export function checkTotal(state: LeagueSpellCast) {
+  return targetTotal(state.displacement && !allTargetsDisplaced(state) ? { check: state.check } : state)
 }
 
 export const leagueSpellCritical = (state: LeagueSpellCast) => state.check?.groups[0].dice[0][0] === 20

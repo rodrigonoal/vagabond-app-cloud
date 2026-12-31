@@ -38,6 +38,25 @@ function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
 const request: CastRequest = { spell: 'burn', delivery: 'remote', targets: [4, 5], source: 0, damageSteps: 1, tap: 0 }
 
 describe('conjuração direta da Liga Ruinosa', () => {
+  it('applies Displacement only to the directly targeted Warp Beast in a shared Cast', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = 'warp-beast'
+    const difficulty = leagueSpellProfile(encounter, hero, request)!.source.difficulty!
+    const direct = beginLeagueSpellCast(encounter, hero, request, 21)!
+    const rolled = rollLeagueSpellCheck(direct, 'roll')!
+    expect(rolled.displacement).toBeGreaterThan(0)
+    const check = { capped: false, groups: [{ sides: 20 as const, dice: [[difficulty]] }] }
+    const mixed = acceptLeagueSpellCheck({ ...rolled, check })!
+    const result = applyLeagueSpellCast(mixed)!
+    expect(result.encounter.enemies[0].hp).toBe(18)
+    expect(result.receipt?.damage.some(entry => entry.target === 5)).toBe(true)
+    const only = { ...rolled, check, request: { ...request, targets: [4] } }
+    expect(acceptLeagueSpellCheck(only)?.outcome).toBe('fail')
+    const sphere = { ...request, delivery: 'sphere' as const, aim: { x: 2, y: 1 }, targets: [] }
+    const area = beginLeagueSpellCast(encounter, hero, sphere, 21, undefined, [hero])!
+    expect(rollLeagueSpellCheck(area, 'roll')!.displacement).toBeUndefined()
+  })
+
   it('distributes Missile dice by target, persists the roll and pays only once', () => {
     const { encounter, hero } = fixture()
     hero.choices = { ...advancedPlayClass('wizard', 6), name: 'Lia' }

@@ -1,6 +1,7 @@
 import { statusRules } from '@vagabond/rulebook/status'
 import { linkedToken } from '@vagabond/domain/gm-table'
-import { edgedTotal } from '@vagabond/domain/quick-roll'
+import { targetTotal } from './displacement'
+import { allTargetsDisplaced, checkTotal, displacedCast } from './hero-spell'
 import { LeagueDamageDice, DamageRerolls } from './LeagueDamage'
 import { StudyRoll } from './StudyRoll'
 import { useLayoutEffect, useState, type RefObject } from 'react'
@@ -171,7 +172,8 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}</strong>}
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
-      {mana} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
+      {mana} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}
+      {displacedCast(battle.encounter, request) && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>}
     {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet" role="status">{castBlock()}</p>}
     {!!profile?.cost.hp && <p className="warning">{t(`−${profile.cost.hp} PV máximos até o Descanso.`, `−${profile.cost.hp} maximum HP until Rest.`)}</p>}
     <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
@@ -366,6 +368,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {cast.maintenance ? 1 + cast.request.damageSteps
         : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana
         {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{!cast.check && !cast.outcome && edge !== 0 && (edge > 0 ? t(' · Vantagem', ' · Favor') : t(' · Desvantagem', ' · Hinder'))}
+        {(!cast.check || cast.displacement) && displacedCast(cast.encounter, cast.request) && t(' · Deslocamento −d4', ' · Displacement −d4')}
         {cast.request.focus && ` · ${t('Concentração', 'Focus')}`}</p>
       {profile.kind === 'damage' && <small>
         {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}
@@ -382,9 +385,11 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       }).join(', ') || '—'}</p>}
     </div>
     {(cast.check || cast.damage) && <div className="league-cast-roll">
-      {cast.check && <DiceResults result={cast.check} />}
+      {cast.check && <DiceResults result={cast.check} penaltyDie={cast.displacement && allTargetsDisplaced(cast)
+        ? { label: t('Deslocamento', 'Displacement'), face: cast.displacement, sides: 4 } : undefined} />}
+      {cast.displacement && !allTargetsDisplaced(cast) && <strong>{t('Deslocamento', 'Displacement')} · −d4 ({cast.displacement}) = {targetTotal(cast)}</strong>}
       {cast.check && profile.kind !== 'restoration' && <strong role="status">{profile.antimagic
-        || edgedTotal(cast.check.groups[0].dice[0], cast.check.groups[0].edge, 0) < profile.source.difficulty!
+        || checkTotal(cast) < profile.source.difficulty!
         ? t('Falha', 'Failure') : crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success')}</strong>}
       {cast.damage && <LeagueDamageDice roll={cast.damage} />}
     </div>}
@@ -414,6 +419,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
               : t('Paralisar em vez de atordoar', 'Paralyze instead of dazing')}</Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'cast-accept' })}>{t('Confirmar teste', 'Confirm Check')}</Button>}
         {profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
+        {cast.displacement && profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck}
+          onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d4' })}>{t('Rerrolar d4 · 1 Sorte', 'Reroll d4 · 1 Luck')}</Button>}
         {profile.kind !== 'restoration' && !profile.antimagic && cast.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d6' })}>
           {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
         </Button>}

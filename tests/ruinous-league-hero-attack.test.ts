@@ -25,6 +25,22 @@ const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash
 const bow = { weapon: 'longbow-1', skill: 'ranged', target: 8, source: 'pierce' } as const
 
 describe('ataques de herói da Liga Ruinosa', () => {
+  it('applies Displacement after Favor and keeps each independent die on a reroll', () => {
+    const { encounter, hero } = fixture('warp-beast')
+    const attack = beginLeagueWeaponAttack(encounter, hero, sword, 21)!
+    const rolled = rollLeagueWeaponCheck(attack, 'favor')!
+    expect(rolled.displacement).toBe(1)
+    const changed = rollLeagueWeaponCheck(rolled, 'reroll-d4')!
+    expect(changed.check).toEqual(rolled.check)
+    expect(rollLeagueWeaponCheck(changed, 'reroll-d20')?.displacement).toBe(changed.displacement)
+    const difficulty = leagueWeaponPreview(attack)!.difficulty
+    const exact = { ...rolled, check: { capped: false, groups: [{ sides: 20 as const, dice: [[difficulty]] }] } }
+    expect(leagueWeaponPreview(exact)?.passed).toBe(false)
+    expect(acceptLeagueWeaponCheck(exact)?.damage).toBeUndefined()
+    const normal = fixture()
+    expect(rollLeagueWeaponCheck(beginLeagueWeaponAttack(normal.encounter, normal.hero, sword, 21)!, 'reroll-d4')).toBeUndefined()
+  })
+
   it('previews the throw band and the rolled result with the same modifiers as resolution', () => {
     const { encounter, actor, marker, hero } = fixture('archer', 'dagger')
     marker.x = 7

@@ -62,6 +62,7 @@ export function rerollReceipt(command: LeagueBattleCommand, before: LeagueBattle
     const roll = pending.kind === 'defense' ? pending.exchange.roll : action?.check
     const group = roll?.groups[0]
     if (command.choice === 'reroll-d20') return { sides: 20, face: group?.dice[0]?.[0] }
+    if (command.choice === 'reroll-d4') return { sides: 4, face: action?.displacement }
     if (command.choice === 'reroll-d6') return { sides: 6, face: group?.edge?.faces[0] }
   }
   const old = read(before)

@@ -17,12 +17,12 @@ import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { contextualDamageTotal, edgedTotal, spellDamageDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
+import { contextualDamageTotal, spellDamageDicePool, structuredAttackPool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
 import type { PartyHero } from './party-save'
 import { leagueDice } from './league-dice'
-import { changeCombatLuck, checkAccomplishment, rerollCombatDamage, rollCombatCheck } from './combat-dice'
-import type { CombatRollChoice } from './combat-dice'
+import { changeCombatLuck, checkAccomplishment, rerollCombatDamage } from './combat-dice'
+import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import type { CombatAccomplishment } from './expedition-xp'
 import { damageLeagueIce, leagueIceArmor } from './spell-water'
 import { damageLeagueDoor } from './doors'
@@ -46,6 +46,7 @@ export type LeagueWeaponAttack = {
   reaction?: true
   sneakUnavailable?: true
   marked?: true
+  displacement?: number
   flanked?: true
   valor?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
@@ -204,10 +205,6 @@ export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero,
     ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
 }
 
-function weaponCheckPassed(roll: NonNullable<LeagueWeaponAttack['check']>['groups'][number], difficulty: number) {
-  return edgedTotal(roll.dice[0], roll.edge, 0) >= difficulty
-}
-
 function criticalStat({ sheet, skill }: NonNullable<ReturnType<typeof attackProfile>>) {
   return sheet.stats.find(({ id }) => id === skills[skill.id].stat)?.value ?? 0
 }
@@ -218,10 +215,10 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const difficulty = profile?.skill.difficulty
   if (!profile || difficulty == null) return
   const roll = state.check?.groups[0]
-  const passed = roll && (profile.autoCritical || weaponCheckPassed(roll, difficulty))
+  const passed = roll && (profile.autoCritical || targetTotal(state) >= difficulty)
   // Only a connecting blow reveals this defense, even when choosing a critical benefit.
   const immune = !!passed && profile.defense.immune && !profile.defense.weak
-  return { difficulty, edge: profile.edgeBalance + Number(!!state.valor), passed, immune,
+  return { difficulty, displaced: displacedTarget(state.encounter, state.request.target), edge: profile.edgeBalance + Number(!!state.valor), passed, immune,
     stat: passed && !immune ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
 }
@@ -229,12 +226,12 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
 const sneakAttack = (state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>) =>
   !state.sneakUnavailable && state.damage !== undefined && state.check?.groups[0].edge?.kind === 'favor' ? profile.sneak : undefined
 
-export function rollLeagueWeaponCheck(state: LeagueWeaponAttack, choice: CombatRollChoice): LeagueWeaponAttack | undefined {
+export function rollLeagueWeaponCheck(state: LeagueWeaponAttack, choice: TargetRoll): LeagueWeaponAttack | undefined {
   if (state.outcome || state.receipt) return
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
   if (!profile) return
   if (state.request.ice || state.request.door || state.request.web) return choice === 'roll' ? rollWeaponDamage({ ...state, outcome: 'pass' }, profile) : undefined
-  const rolled = rollCombatCheck(state.hero, state.random, state.check, profile.edgeBalance + Number(!!state.valor), choice)
+  const rolled = rollTargetCheck(state, profile.edgeBalance + Number(!!state.valor), choice, displacedTarget(state.encounter, state.request.target))
   return rolled && { ...state, ...rolled }
 }
 
@@ -247,7 +244,7 @@ export function leagueWeaponCheckCritical(state: LeagueWeaponAttack) {
   const critical = profile.attack.critic - Number(!!state.marked && vicious && !keen)
   const face = group.dice[0][0]
   return profile.autoCritical || face >= critical || !!state.marked && (keen || vicious) && group.edge?.kind === 'favor'
-    && edgedTotal(group.dice[0], group.edge, 0) >= critical
+    && targetTotal(state) >= critical
 }
 
 export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: AttackBenefit): LeagueWeaponAttack | undefined {
@@ -255,7 +252,7 @@ export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: Att
   const rolled = state.check?.groups[0]
   if (!profile || !rolled || state.outcome || state.receipt) return
   const { skill, defense, autoCritical } = profile
-  const passed = weaponCheckPassed(rolled, skill.difficulty!)
+  const passed = targetTotal(state) >= skill.difficulty!
   const critical = leagueWeaponCheckCritical(state)
   if (critical !== !!benefit) return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
@@ -270,7 +267,7 @@ export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: Att
 function triggeredImbue(state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>) {
   const check = state.check?.groups[0]
   if (!state.request.imbue || !check) return
-  const total = edgedTotal(check.dice[0], check.edge, 0)
+  const total = targetTotal(state)
   if (total < profile.skill.difficulty! && !profile.autoCritical) return
   const prepared = leagueReadyImbue(state.hero, state.request.weapon)
   if (!prepared) return
@@ -329,7 +326,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const damage = dealt + (dealt && state.marked && !state.reaction && sheet.heroClass?.id === 'hunter' ? Math.floor(sheet.level / 4) : 0)
   const hp = Math.max(0, foe.hp - damage)
   const check = state.check?.groups[0]
-  const margin = check && edgedTotal(check.dice[0], check.edge, 0) - profile.skill.difficulty!
+  const margin = check && targetTotal(state) - profile.skill.difficulty!
   const passed = margin !== undefined && (profile.autoCritical || margin >= 0)
   const mark = check && checkAccomplishment(state.check, !!passed)
   const haymaker = sheet.features.find(({ id }) => id === 'pugilist-haymaker')

@@ -170,6 +170,25 @@ for (const width of [1440, 390]) {
   })
 }
 
+test('mantém o d4 de Deslocamento ao retomar e rerrola só o dado escolhido', async ({ page }) => {
+  await page.addInitScript(initial => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify(reinforcementBattle('warp-beast')))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  await page.getByRole('button', { name: 'Atacar', exact: true }).click()
+  const pending = page.getByRole('region', { name: 'Ataque pendente' })
+  await expect(pending).toContainText('Deslocamento −d4')
+  await pending.getByRole('button', { name: 'Rolar ataque' }).click()
+  await pending.getByRole('button', { name: 'Rerrolar d20 · 1 Sorte' }).click()
+  await page.reload()
+  const chips = pending.locator('.quick-dice-chip')
+  await expect(chips).toHaveText(['16d20', '2+d6', '1−d4', '17Teste'])
+  await pending.getByRole('button', { name: 'Rerrolar d4 · 1 Sorte' }).click()
+  await expect(chips).toHaveText(['16d20', '2+d6', '4−d4', '14Teste'])
+  await expect(page.getByText(/d4 · 1 → 4 · −1 Sorte/)).toBeVisible()
+})
+
 for (const profile of ['gelatinous-cube', 'basilisk']) {
   test(`retoma uma invocação bloqueada de ${profile} e aplica a defesa uma vez`, async ({ page }) => {
     const save = reinforcementBattle(profile)

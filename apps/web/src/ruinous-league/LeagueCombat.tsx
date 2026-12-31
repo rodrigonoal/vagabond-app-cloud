@@ -544,6 +544,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
         {attack.request.mark && t(' · Marca do Caçador', ' · Hunter’s Mark')}
         {attack.request.rage && t(' · Fúria', ' · Rage')}</small>}
       {preview && <p>{t('Dificuldade', 'Difficulty')} <strong>{preview.difficulty}</strong>
+        {preview.displaced && (!attack.check || attack.displacement) && t(' · Deslocamento −d4', ' · Displacement −d4')}
         {!attack.check && preview.edge !== 0 && <> · {preview.edge > 0 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</>}
         {preview.passed !== undefined && <> · <strong>{preview.passed
           ? crit ? t('Crítico', 'Critical') : t('Acerto', 'Hit')
@@ -552,7 +553,8 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
     </div>
     {preview?.immune && <strong><WeaponImmunity source={attack.request.source} /> · {t('A arma não causa dano.', 'The weapon deals no damage.')}</strong>}
     {preview?.sneak && <small>{t('Ataque Furtivo', 'Sneak Attack')} · +{preview.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {preview.sneak}</small>}
-    {attack.check && <DiceResults result={attack.check} />}
+    {attack.check && <DiceResults result={attack.check} penaltyDie={attack.displacement
+      ? { label: t('Deslocamento', 'Displacement'), face: attack.displacement, sides: 4 } : undefined} />}
     {attack.damage && <LeagueDamageDice roll={attack.damage} />}
     <div className="league-party-actions">
       {attack.outcome ? <>
@@ -576,6 +578,8 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
           </Button>
         </> : <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept' })}>{t('Confirmar ataque', 'Confirm attack')}</Button>}
         <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+        {attack.displacement && <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d4' })}>
+          {t('Rerrolar d4 · 1 Sorte', 'Reroll d4 · 1 Luck')}</Button>}
         {attack.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d6' })}>
           {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
         </Button>}
