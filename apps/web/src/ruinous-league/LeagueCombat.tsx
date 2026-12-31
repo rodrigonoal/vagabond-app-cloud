@@ -1,3 +1,4 @@
+import { leagueEnemyName, leagueRoomLabels } from './room-language'
 import { DamageAccount, LeagueDamageDice } from './LeagueDamage'
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
@@ -402,13 +403,13 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   const name = guard ? (english ? englishSkills[guard.skill.id] : guard.skill.name) : check && saveName(check.save)
   const rustItem = exchange.rustContact && itemById.get(exchange.rustContact.item)
   return <section className="league-combat-controls" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
-    <h3>{enemy?.name} · {action?.names[english ? 1 : 0]}</h3>
+    <h3>{leagueEnemyName(enemy, english)} · {action?.names[english ? 1 : 0]}</h3>
     <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}{rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
     {defender && exchange.reaction === undefined && battle.holds?.some(hold => hold.hero === defender.id)
       && advanceLeagueBattle(battle, { kind: 'hold-defense', hero: defender.id }) &&
       <Button onClick={() => submit({ kind: 'hold-defense', hero: defender.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
     {!!heldWeapons?.length && <p className="quiet">{t('Defesa até rolar o dado de dano da arma.', 'Defense until you roll the weapon’s damage die.')}</p>}
-    <FlankNote names={threats.map(p=>exchange.encounter.enemies.find(e=>e.id===p.enemyId)?.name||p.name||'#'+p.id)} protected={!gmFlankVulnerable(target)}/>
+    <FlankNote names={threats.map(p=>leagueEnemyName(exchange.encounter.enemies.find(e=>e.id===p.enemyId), english)||p.name||'#'+p.id)} protected={!gmFlankVulnerable(target)}/>
     {leaguePendingEnemyArea(exchange) && <p className="quiet">{t('Área destacada no mapa.', 'Affected area highlighted on the map.')}</p>}
     {leagueAutomaticStrike(exchange, key) && <p>{t('Acerto automático após os golpes anteriores.', 'Automatic hit after the earlier strikes.')}</p>}
     {choices.length > 0 && !result && <label className="field">
@@ -472,6 +473,7 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
 
 function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
   const t = useT()
+  const english = useLanguage() === 'en'
   if (battle.pending?.kind !== 'weapon') return null
   const { attack } = battle.pending
   const luck = attack.hero.choices.tracking?.luck ?? deriveCharacter(attack.hero.choices).luck ?? 0
@@ -481,7 +483,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   const enemy = !object && battle.encounter.enemies.find(({ id }) => id === attack.request.target)
   return <section className="league-combat-controls" aria-label={t('Ataque pendente', 'Pending attack')}>
     <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
-    {enemy && <p>#{enemy.id} · {enemy.name}</p>}
+    {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english)}</p>}
     {preview && <p>{t('Dificuldade', 'Difficulty')} <strong>{preview.difficulty}</strong>
       {!attack.check && preview.edge !== 0 && <> · {preview.edge > 0 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</>}
       {preview.passed !== undefined && <> · <strong>{preview.passed
@@ -632,7 +634,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
   const map = useMemo(() => {
-    const terrain = leagueCombatTerrain(battle.encounter)
+    const terrain = leagueRoomLabels(leagueCombatTerrain(battle.encounter), english)
     const loot = new Set(room?.containers?.filter(({ room: id }) => id === room.current).map(({ token }) => token))
     return { ...terrain, tokens: terrain.tokens.filter((token) => token.publication?.visible !== false
       && (token.door || token.terrain || !loot.has(token.id))),
@@ -642,7 +644,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         return battle.surrendered?.includes(enemy.id) ? { ...shown, symbol: 'flag' as const, color: 'steel' as const } : shown
       }),
     }
-  }, [battle.encounter, battle.surrendered, room?.current, room?.containers])
+  }, [battle.encounter, battle.surrendered, room?.current, room?.containers, english])
   const sheet = partyHero && deriveCharacter(partyHero.choices)
   const weapons = sheet?.gear.attacks.map((attack, index) => ({ id: attack.id, attack,
     label: english ? hero?.combat?.attacks[index]?.names[1] ?? attack.name : attack.name, thrown: false })) ?? []
@@ -677,7 +679,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
       : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
-  const targets = battle.encounter.enemies.filter(({ id, hp }) => {
+  const targets = map.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
     return hp > 0 && token && gmTokenSide(token) === 'opposition'
   })
@@ -859,6 +861,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const feedback = recent === battle.lastAttack ? attackResult : recent === battle.lastCast ? spellResult : null
   const inFlight = landing?.pending?.kind === 'weapon' ? landing.pending.attack
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
+  const shownBattle = landing ?? battle
   return <>
     <header className="league-expedition-bar">
       <div className="league-room-line">
@@ -869,18 +872,18 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       </div>
       <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
         select={chooseHero} turn={(entry) => {
-          const token = linkedToken(battle.encounter, { type: 'hero', id: entry.id })
-          const movement = token && leagueParticipantMovement(battle.encounter, token, entry)
-          const acted = !!battle.encounter.acted?.heroIds.includes(entry.id)
-          const remaining = !movement || battle.skippedMoves.includes(entry.id) || movement.dazed && acted && !token?.movement?.dazedAction
+          const token = linkedToken(shownBattle.encounter, { type: 'hero', id: entry.id })
+          const movement = token && leagueParticipantMovement(shownBattle.encounter, token, entry)
+          const acted = !!shownBattle.encounter.acted?.heroIds.includes(entry.id)
+          const remaining = !movement || shownBattle.skippedMoves.includes(entry.id) || movement.dazed && acted && !token?.movement?.dazedAction
             ? 0 : movement.remaining ?? 0
-          const antimagic = leagueHeroInAntimagic(battle.encounter, entry.id)
+          const antimagic = leagueHeroInAntimagic(shownBattle.encounter, entry.id)
           return {
-            ready: battle.phase === 'heroes' && (!acted || !!leagueCarriedHold(battle, entry.id, 'action')) && !gmImmobile(entry.conditions),
-            movement: battle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
+            ready: shownBattle.phase === 'heroes' && (!acted || !!leagueCarriedHold(shownBattle, entry.id, 'action')) && !gmImmobile(entry.conditions),
+            movement: shownBattle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
               ? `${t('Movimento', 'Move')} ${gmFormatMovement(remaining, english)}` : undefined,
-            hold: battle.holds?.find(({ hero }) => hero === entry.id)?.kind,
-            second: !!battle.secondWeapons?.[entry.id], reaction: entry.id === reaction && !battle.secondWeapons?.[entry.id],
+            hold: shownBattle.holds?.find(({ hero }) => hero === entry.id)?.kind,
+            second: !!shownBattle.secondWeapons?.[entry.id], reaction: entry.id === reaction && !shownBattle.secondWeapons?.[entry.id],
             missed: !!missed?.includes(entry.id),
             warded: !antimagic && activeWards.some(ward => ward.targets.includes(entry.id)),
             suspendedBurn: antimagic && !!entry.effects?.some(({ burnCaster }) => burnCaster),
@@ -978,7 +981,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {battle.lastBurn && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage }) =>
           `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
         {!!battle.lastEnemyBurn?.hits.length && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastEnemyBurn.hits.map(({ enemy, damage }) =>
-          `${battle.encounter.enemies.find(({ id }) => id === enemy)?.name ?? `#${enemy}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
+          `${map.enemies.find(({ id }) => id === enemy)?.name ?? `#${enemy}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
         {battle.lastReinforcements?.rolls.map(({ summoner, faces, spawned }) => {
           const source = map.enemies.find(({ id }) => id === summoner)
           if (!source || !linkedToken(map, { type: 'creature', id: summoner }) || !faces) return null
@@ -987,7 +990,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             ? t(`Invocou ${reinforcement.name}`, `Summoned ${reinforcement.name}`)
             : t('Sem espaço para invocar', 'No room to summon')}</p>
         })}
-        {battle.lastEnemyBurn?.doused?.map((id) => <p key={id} className="quiet" role="status">{battle.encounter.enemies.find((enemy) => enemy.id === id)?.name}
+        {battle.lastEnemyBurn?.doused?.map((id) => <p key={id} className="quiet" role="status">{map.enemies.find((enemy) => enemy.id === id)?.name}
           {t(' abafou as chamas.', ' doused the flames.')}</p>)}
         {battle.lastSickness && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {battle.lastSickness.hits.map(({ hero, damage }) =>
           `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
@@ -1026,7 +1029,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           </label>}
           {heroTurn && second && <p className="quiet" role="status">{t('Segunda arma · ataque até o fim do turno', 'Second weapon · attack before the turn ends')}</p>}
           {heroTurn && reserved && <p className="quiet">{reserved.kind === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move')}</p>}
-          {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${actingEnemy.name}’s turn`)}
+          {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${leagueEnemyName(actingEnemy, true)}’s turn`)}
             {actingAction && ` · ${actingAction.names[english ? 1 : 0]}`}</p>}
           {held === 'move' && <p>{t('Escolha para onde mover no mapa.', 'Choose where to move on the map.')}</p>}
           {hunter && <small className="quiet">{t('Contra a Marca, armas Afiadas ou Brutais ganham as duas propriedades. A Vantagem pode gerar um crítico.',
@@ -1224,7 +1227,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
         {recent !== battle.lastCast && spellResult}
         {[...new Set([battle.lastAttack?.split, ...battle.lastCast?.splits ?? []])].flatMap((id) => {
-          const jelly = battle.encounter.enemies.find((enemy) => enemy.id === id)
+          const jelly = map.enemies.find((enemy) => enemy.id === id)
           return jelly ? [<p key={id} className="quiet" role="status">{jelly.name}{t(' se dividiu.', ' split in two.')}</p>] : []
         })}
         {battle.lastCast?.iceDamage?.map(({ target, broken, hpLost }) => <p key={target} className="quiet" role="status">
@@ -1240,16 +1243,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {battle.lastCast?.pushed?.length === 0 && <p className="quiet" role="status">{t('Nenhum alvo foi deslocado.', 'No target was moved.')}</p>}
         {battle.lastCast?.pushed?.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
           .map(({ target, kind, feet }) => <p key={`${kind}-${target}`} className="quiet" role="status">
-            {(kind === 'hero' ? heroes : battle.encounter.enemies).find(({ id }) => id === target)?.name}
+            {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}
             {t(' · Empurrão de ', ' · Pushed ')}{gmFormatMovement(feet, english)}
           </p>)}
         {battle.lastCast?.slowed?.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
           .map(({ target, kind }) => <p key={`${kind}-${target}`} className="quiet" role="status">
-            {(kind === 'hero' ? heroes : battle.encounter.enemies).find(({ id }) => id === target)?.name}
+            {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}
             {t(' · Velocidade −', ' · Speed −')}{gmFormatMovement(leagueFreezeSpeedPenalty, english)}
           </p>)}
         {battle.lastCast?.conditions?.map((effect) => <p key={`${effect.kind}-${effect.target}-${effect.condition}`} className="quiet" role="status">
-          {(effect.kind === 'hero' ? heroes : battle.encounter.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
+          {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
           {effect.condition === 'burning' && ` · Cd${effect.die}`}
         </p>)}
         {battle.lastCast?.wards?.map(({ target, reduction }) => reduction && <div key={target} className="league-combat-controls">

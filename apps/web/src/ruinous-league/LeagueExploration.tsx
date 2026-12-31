@@ -1,3 +1,4 @@
+import { leagueRoomLabels } from './room-language'
 import { PartyTransfer } from './PartyTransfer'
 import { Toast } from '../sheet/Toast'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -67,7 +68,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
   const board = explorationBoard(exploration, party.heroes)
   const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
-  const encounter = { ...board.encounter, tokens: board.encounter.tokens.flatMap((token): GmToken[] => {
+  const encounter = leagueRoomLabels({ ...board.encounter, tokens: board.encounter.tokens.flatMap((token): GmToken[] => {
     if (token.enemyId !== undefined && board.encounter.enemies.some(({ id, hp }) => id === token.enemyId && hp === 0)) return []
     if (token.heroId === undefined && !gmFootprintCells(token).some(isRevealed)) return []
     if (token.publication?.visible !== false) {
@@ -83,7 +84,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
       room === exploration.current && id === token.id)) return []
     const { id, x, y, width, height, footprint } = token
     return [{ id, x, y, width, height, footprint, name: t('Parede', 'Wall'), kind: 'object', symbol: 'wall', color: 'ink', terrain: 'wall' }]
-  }) }
+  }) }, language === 'en')
   // Keep the pickup receipt mounted after taking the last weapon, but remove its map target.
   const depleted = (id: number) => exploration.containers?.some((item) =>
     item.room === exploration.current && item.token === id && item.recovery && !item.items.length)
@@ -219,7 +220,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
           </select>
         </label>}
         {!exploration.tracking && !search && <>
-          {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={object.id} merchant={merchant} name={object.name}
+          {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={object.id + '-' + active.id} merchant={merchant} name={object.name}
             party={party} active={active.id} submit={submit} />}
           {container && !exploration.trap && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
           {container && object && !exploration.trap && disarmAvailable && (!exploration.check || disarming) &&
