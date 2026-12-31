@@ -456,8 +456,8 @@ export class World3D {
           continue
         }
         if (!sprite?.visible) continue
-        entrance.start ??= now
-        this.spells.reveal(scene, sprite.x, sprite.y, entrance.span, (now - entrance.start) / 460)
+        if (!entrance.arrival) entrance.start ??= now
+        this.spells.reveal(scene, sprite.x, sprite.y, entrance.span, (now - (entrance.start ?? now)) / 460)
         this.invalidate()
       }
       for (const [id, change] of this.changes) {
@@ -472,6 +472,9 @@ export class World3D {
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
       this.spells.finish(this.lighting.flashLight)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
+        const reveals = [...this.entrances].filter(([, entry]) => entry.start !== undefined || this.built === this.revision)
+        if (reveals.length) this.canvas.dataset.reveals = reveals.map(([id]) => id).join(',')
+        else if (this.canvas.dataset.reveals) delete this.canvas.dataset.reveals
         const count = this.spells.strokeCount
         if (count) this.canvas.dataset.spellInstances = String(count)
         else if (this.canvas.dataset.spellInstances) delete this.canvas.dataset.spellInstances
@@ -516,6 +519,11 @@ export class World3D {
       if (this.built === this.revision && scene === this.scene && !this.renderer.getContext().isContextLost()) {
         this.lastReport = now
         this.painted?.(scene)
+        // The first render of a new room can block on GPU uploads and shader
+        // compilation. Only count time with a frame available to the player.
+        for (const entrance of this.entrances.values()) {
+          if (entrance.arrival) entrance.start ??= performance.now()
+        }
       }
       this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && (this.terrain.hasWater || this.charged && options.quality !== 'off'))
       if (this.continuous) this.invalidate()

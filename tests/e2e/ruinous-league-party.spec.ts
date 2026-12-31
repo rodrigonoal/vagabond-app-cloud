@@ -3937,6 +3937,26 @@ test('o grupo de cinco parte de Llerirell e o Caçador encontra o primeiro comba
   await expect(page.getByText('Iara → #1 · Errou')).toBeVisible()
 })
 
+test('a entrada na área revela o inimigo no primeiro quadro e não repete ao carregar', async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener('battlefield-health', event => {
+      const canvas = event.target as HTMLCanvasElement
+      const { sceneId, status } = (event as CustomEvent).detail
+      if (sceneId !== 'league-room-2' || status !== 'webgl' || canvas.dataset.initialReveal !== undefined) return
+      canvas.dataset.initialReveal = canvas.dataset.reveals ?? ''
+    }, true)
+  })
+  const { grid, saved } = await enterFirstGeneratedLeagueRoom(page, 13, async () => {
+    await page.locator('.gm-grid canvas[data-engine="three3d"][data-draws]').waitFor({ timeout: 20000 })
+  })
+  const target = (await saved()).battle.encounter.tokens.find((token: { enemyId?: number }) => token.enemyId)
+  const canvas = grid.locator('canvas[data-engine="three3d"]')
+  await expect(canvas).toHaveAttribute('data-initial-reveal', String(target.id), { timeout: 20000 })
+  await expect(canvas).not.toHaveAttribute('data-reveals')
+  await page.reload()
+  await expect(canvas).toHaveAttribute('data-initial-reveal', '', { timeout: 20000 })
+})
+
 test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Liga', async ({ page, context }, info) => {
   const choices = { ...advancedPlayClass('rogue', 1), name: 'Lia', tracking: { hp: 1, luck: 4 },
     purchases: [{ id: 'dagger', quantity: 1 }, { id: 'rations', quantity: 1 }] }

@@ -1818,15 +1818,19 @@ export class Spells3D {
   }
 
   reveal(scene: BattlefieldScene, x: number, foot: number, span: number, phase: number) {
-    this.floorPoint(scene, x, foot, this.head)
+    // Keep the near half of the cloud in front of the leaning miniature.
+    // Moving along the camera axis preserves the contact point on screen.
+    socket(scene, { x, y: foot - span * .12 }, foot, this.head)
+    this.head.y += scene.pitch * span * .7
+    this.head.z += Math.sqrt(1 - scene.pitch ** 2) * span * .7
     const bloom = 1 - (1 - phase) ** 3
     const fade = 1 - THREE.MathUtils.smoothstep(phase, .24, 1)
     for (let i = 0; i < 7; i++) {
       const angle = i * turn / 7
-      const drift = (.07 + .24 * bloom) * span
+      const drift = (.12 + .35 * bloom) * span
       this.tip.set(drift * Math.cos(angle), span * (.07 + phase * (.11 + .16 * noise(i))),
         drift * Math.sin(angle)).add(this.head)
-      const size = span * (.23 + .18 * bloom) * (.8 + .2 * noise(31 + i))
+      const size = span * (.34 + .24 * bloom) * (.8 + .2 * noise(31 + i))
       this.vapor({ spell: 'fog', visual: 'wind' }, this.tip, size, size * .85, i, 2 * phase, .94 * fade)
       if (i % 2) {
         this.tip.y += span * (.09 + .24 * phase)
