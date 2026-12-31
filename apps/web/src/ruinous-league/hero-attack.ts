@@ -31,6 +31,7 @@ import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
 import { corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
 import { validExpeditionStock } from './expedition-stock'
+import { guided } from './spell-guide'
 import { leagueReadyImbue } from './hero-imbue'
 import { recordLeagueRoundCondition } from './combat-conditions'
 
@@ -153,7 +154,8 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const ranged = !!thrown || skill.id === 'ranged' || !!attack.mechanics.ammunition
   const throwBand = thrown && leagueThrowBand(sight, actor, target, attack, !!request.ice)
   const conditions: readonly GmCondition[] = foe.conditions
-  const favor = Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
+  const guidance = !attackObject && !active.has('blinded') && guided(encounter, foe.id)
+  const favor = Number(guidance) + Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
   const subject = actor.size ? actor : { ...actor, size: sheet.ancestry?.size === 'Pequeno' ? 'small' as const : 'medium' as const }
   const exposed = !sheet.countPerk('situational-awareness') && !attack.properties.some(p => p.id === 'cleave' && p.active)

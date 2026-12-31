@@ -1,7 +1,7 @@
 import { statusRules } from '@vagabond/rulebook/status'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import { targetTotal } from './displacement'
-import { allTargetsDisplaced, checkTotal, displacedCast } from './hero-spell'
+import { combatSpellPath, allTargetsDisplaced, checkTotal, displacedCast } from './hero-spell'
 import { LeagueDamageDice, DamageRerolls } from './LeagueDamage'
 import { StudyRoll } from './StudyRoll'
 import { useLayoutEffect, useState, type RefObject } from 'react'
@@ -72,11 +72,13 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
   const [pushAllies, setPushAllies] = useState(false)
   const [temporaryWater, setTemporaryWater] = useState(false)
   const sheet = deriveCharacter(hero.choices)
-  const spells = sheet.spells.filter(({ entry, casts }) => (entry.damageBase || isLeagueSupportSpell(entry.id) || isLeaguePushSpell(entry.id))
+  const spells = sheet.spells.filter(({ entry, casts }) => combatSpellPath(entry)
     && casts.some(({ difficulty }) => difficulty !== null))
-  const spell = spells.find(({ entry }) => entry.id === id) ?? spells[0]
+  const spell = spells.find(({ entry }) => entry.id === id)
+    ?? spells.find(({ entry }) => entry.id !== 'life' || leagueRecentDeaths(battle, battle.heroes).length) ?? spells[0]
   const fire = leagueCastDamagesIce(spell?.entry.id, mode)
   const freezing = spell?.entry.id === 'freeze'
+  const guidance = spell?.entry.id === 'guide'
   const waterAndDamage = freezing && geometry.water === 'freeze' && mode === 'both'
   if (!spell) return null
   const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
@@ -111,7 +113,7 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
   const targetIds = water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
   const bolts = missile ? targetIds.map(id => targetIds.length === 1 ? damageSteps + 1 : Math.min(allocations[id] ?? 1, damageSteps + 1)) : undefined
-  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || guidance || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { pushSizeSteps, pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
@@ -253,7 +255,7 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
           {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
         </select>
       </label>}
-      {(!restorative || spell.entry.id === 'life') && !aqua && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {(!restorative || spell.entry.id === 'life') && !aqua && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
@@ -296,6 +298,8 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
       : spell.entry.id === 'burn'
       ? t('Deixa o alvo Em Chamas (Cd4). No crítico, pode começar em Cd6.', 'Leaves the Target Burning (Cd4). On a Crit, it can start at Cd6.')
       : t('Atordoa até o fim da rodada. No crítico, pode paralisar.', 'Dazes through the end of the Round. On a Crit, you can paralyze instead.')}</p>}
+    {guidance && <p className="quiet">{t('Testes que dependem da visão contra o alvo têm Vantagem até o fim da rodada. No crítico, pode durar 1 minuto sem Concentração.',
+      'Sight-based Checks against the target have Favor this round. On a Crit, this can last 1 minute without Focus.')}</p>}
     {fade && <p className="quiet">{t('Invisível até o fim da rodada. Concentração prolonga a duração. Atacar ou conjurar encerra o efeito para aquele alvo.',
       'Invisible until the round ends. Focus extends the duration. Attacking or casting ends it for that target.')}</p>}
     {ward && <p className="quiet">{t('+1 Armadura. Para manter a proteção além da rodada, pague 1 Mana por alvo adicional ao conjurar com Concentração e a cada turno em que mantiver o efeito.',
@@ -304,7 +308,7 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
       <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
     {canFocus && <label className="check-field"><input type="checkbox" checked={focus} onChange={(event) => setFocus(event.target.checked)} />
       {t('Manter Concentração', 'Maintain Focus')}</label>}
-    {focus && canFocus && freezing && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
+    {focus && canFocus && (freezing || guidance) && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
       'To maintain the effect on other creatures, spend 1 Mana and make a Cast Check each Round.')}</p>}
     {focus && spell.entry.id === 'life' && <p className="quiet">{t('A ressurreição acontece no início do próximo turno dos heróis.',
       'Revival happens at the start of the next Heroes’ Turn.')}</p>}
@@ -374,6 +378,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}
         {profile.mode !== 'damage' && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
+          : cast.request.spell === 'guide' ? t('Vantagem nos testes de visão', 'Favor on sight-based Checks')
           : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}
       </small>}
       {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
@@ -415,7 +420,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
             {t('Somar atributo ao dano', 'Add Stat to damage')} · +{leagueSpellCriticalBonus(cast, profile)}</Button>}
           {profile.kind === 'damage' && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(cast.request.spell)
             && <Button variant="contained" onClick={() => submit({ kind: 'cast-accept', benefit: 'effect' })}>
-            {cast.request.spell === 'burn' ? t('Começar as chamas em Cd6', 'Start Burning at Cd6')
+            {cast.request.spell === 'guide' ? t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')
+              : cast.request.spell === 'burn' ? t('Começar as chamas em Cd6', 'Start Burning at Cd6')
               : t('Paralisar em vez de atordoar', 'Paralyze instead of dazing')}</Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'cast-accept' })}>{t('Confirmar teste', 'Confirm Check')}</Button>}
         {profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}

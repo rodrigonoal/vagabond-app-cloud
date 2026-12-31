@@ -58,11 +58,11 @@ export function rerollReceipt(command: LeagueBattleCommand, before: LeagueBattle
       const group = action?.damage?.groups[command.group]
       return group && { sides: group.sides, face: group.dice[command.die]?.[command.face] }
     }
-    if (command.kind !== 'weapon-roll' && command.kind !== 'cast-roll' && command.kind !== 'save-roll') return
-    const roll = pending.kind === 'defense' ? pending.exchange.roll : action?.check
+    if (command.kind !== 'weapon-roll' && command.kind !== 'cast-roll' && command.kind !== 'save-roll' && command.kind !== 'freeze-upkeep-roll') return
+    const roll = pending.kind === 'defense' ? pending.exchange.roll : pending.kind === 'freeze-focus' ? pending.check : action?.check
     const group = roll?.groups[0]
     if (command.choice === 'reroll-d20') return { sides: 20, face: group?.dice[0]?.[0] }
-    if (command.choice === 'reroll-d4') return { sides: 4, face: action?.displacement }
+    if (command.choice === 'reroll-d4') return { sides: 4, face: pending.kind === 'freeze-focus' ? pending.displacement : action?.displacement }
     if (command.choice === 'reroll-d6') return { sides: 6, face: group?.edge?.faces[0] }
   }
   const old = read(before)

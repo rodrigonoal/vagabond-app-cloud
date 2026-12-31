@@ -18,6 +18,7 @@ import type { QuickDiceEdge, QuickDiceResult } from '@vagabond/domain/quick-roll
 import { checkAccomplishment } from './combat-dice'
 import { recordLeagueBurn, recordLeagueSickness, recordLeagueSpiderVenom } from './combat-conditions'
 import { recordLeagueRestraint, recordLeagueWeb } from './combat-restraints'
+import { guided } from './spell-guide'
 import { leagueVirtuoso } from './hero-features'
 import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueStoneCurse, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueSpiderBite, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import type { ComboFollowThrough } from './enemy-procedures'
@@ -85,7 +86,8 @@ function currentStrike(state: EnemyExchange, key: string) {
   if (gmIsAttack(action) && target.token && gmFlankers(state.encounter, target.token, state.heroes).length) draft.flankingBonus = true
   else delete draft.flankingBonus
   const preview = gmResolutionPreview(draft, action, enemy, target)
-  return { draft, enemy, action, target, hero, exposed, preview, choices, fatigue: leagueStrikeFatigue(base),
+  return { draft, enemy, action, target, hero, exposed, preview, choices,
+    unfailing: !!hero && guided(state.encounter, enemy.id, hero.id), fatigue: leagueStrikeFatigue(base),
     engulf: leagueEngulf(base), stoneCurse: leagueStoneCurse(base), petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
 
@@ -98,7 +100,7 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   const difficulty = save && target.type === 'hero' ? (target.participant as GmHero | undefined)?.saves[save] : undefined
   if (!save || difficulty == null) return
   const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
-  const hinder = !!(hints.ward || hints.exposed || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder
+  const hinder = !!(hints.ward || hints.exposed || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
   const balance = Number(hints.enemyExposed || !secondary && gmIsAttack(action) && strike.exposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
   const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
   return { save, secondary, difficulty, edge, criticalAt: hints.criticalAt, unable: hints.unable }

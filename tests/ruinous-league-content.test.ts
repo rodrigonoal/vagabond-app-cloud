@@ -24,9 +24,8 @@ import { validExpeditionStock } from '../apps/web/src/ruinous-league/expedition-
 import { placeLeagueEnemy } from '../apps/web/src/ruinous-league/enemy-placement'
 import { leagueEnemyActions, leagueSupportsStrike } from '../apps/web/src/ruinous-league/enemy-procedures'
 import { xpAccomplishments } from '../apps/web/src/ruinous-league/expedition-xp'
-import { supportsLeagueSpellModes } from '../apps/web/src/ruinous-league/hero-spell'
-import { isLeaguePushSpell } from '../apps/web/src/ruinous-league/spell-push'
-import { isLeagueSupportSpell } from '../apps/web/src/ruinous-league/spell-restoration'
+import { combatSpellPath } from '../apps/web/src/ruinous-league/hero-spell'
+import { guided } from '../apps/web/src/ruinous-league/spell-guide'
 import type { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 
 const room = { ...newEncounter(1), tokens: [], columns: 12, rows: 12 }
@@ -157,6 +156,61 @@ it('engulfs once, debits two d4 on overlap and allows a hindered escape', () => 
   expect(resume(escape).random).toBe(escape.random)
 })
 
+function castGuide(seed = 11000, focus = true, critical = false) {
+  const { battle } = reinforcementBattle('skeleton', seed)
+  const enemy = battle.encounter.enemies[0]
+  enemy.conditions = ['paralyzed']
+  enemy.morale = null
+  const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 2, request: {
+    spell: 'guide', source: 0, delivery: 'touch', targets: [enemy.id], damageSteps: 0, tap: 0, ...(focus && { focus: true }),
+  } })!
+  const rolled = advanceLeagueBattle(resume(prepared), { kind: 'cast-roll', choice: 'roll' })!
+  const accepted = advanceLeagueBattle(resume(rolled), { kind: 'cast-accept', ...(critical && { benefit: 'effect' }) })!
+  const result = resume(advanceLeagueBattle(resume(accepted), { kind: 'cast-apply' })!)
+  expect(result.lastCast).toMatchObject({ guided: [1], mana: 0 })
+  expect(result.encounter.enemies[0].hp).toBe(enemy.hp)
+  expect(guided(result.encounter, 1)).toBe(true)
+  return result
+}
+function nextRound(state: LeagueBattle) {
+  return resume(advanceLeagueBattle(state, { kind: 'end-turn' })!)
+}
+it('ends Guide after one round, an early release, or a declined upkeep', () => {
+  expect(guided(nextRound(castGuide(11000, false)).encounter, 1)).toBe(false)
+  const focused = castGuide()
+  const dropped = advanceLeagueBattle(focused, { kind: 'drop-focus', spell: 'guide', hero: 2 })!
+  expect(guided(resume(dropped).encounter, 1)).toBe(false)
+  const pending = nextRound(focused)
+  const declined = advanceLeagueBattle(pending, { kind: 'freeze-upkeep-decline', caster: 2 })!
+  expect(guided(resume(declined).encounter, 1)).toBe(false)
+  expect(declined.heroes).toEqual(pending.heroes)
+  expect(declined.heroes[1].choices.tracking?.mana).toBe(4)
+})
+it('keeps critical Guide for six rounds with no upkeep', () => {
+  let battle = castGuide(15500, true, true)
+  for (let i = 6; i > 0; i--) {
+    expect(battle.focus).toBeUndefined()
+    expect(battle.encounter.enemies[0].effects).toMatchObject([{ remaining: i }])
+    battle = nextRound(battle)
+  }
+  expect(guided(battle.encounter, 1)).toBe(false)
+})
+it.each([[11000, true], [12900, false], [12000, true]] as const)('pays once to maintain Guide, seed %i', (seed, passes) => {
+  const round = nextRound(castGuide(seed))
+  const roll = { kind: 'freeze-upkeep-roll', caster: 2, choice: 'roll' } as const
+  expect(advanceLeagueBattle(round, { ...roll, damageSteps: 1 })).toBeUndefined()
+  const paid = resume(advanceLeagueBattle(round, roll)!)
+  expect(paid.heroes[1].choices.tracking?.mana).toBe(3)
+  expect(advanceLeagueBattle(paid, roll)).toBeUndefined()
+  const crit = seed === 12000
+  const accepted = resume(advanceLeagueBattle(paid, { kind: 'freeze-upkeep-accept', caster: 2, ...(crit && { guideCrit: true }) })!)
+  expect(accepted.heroes[1].choices.tracking?.mana).toBe(3)
+  expect(guided(accepted.encounter, 1)).toBe(passes)
+  expect(!!accepted.focus?.[2]).toBe(passes && !crit)
+  expect(accepted.pending).toBeUndefined()
+  if (crit) expect(accepted.encounter.enemies[0].effects).toMatchObject([{ remaining: 6 }])
+})
+
 function ledger() {
   const rows: string[] = []
   function row(name: string, ids: string[]) {
@@ -172,9 +226,8 @@ function ledger() {
   row('Training', Object.keys(skills))
   row('Perks', perks.map(perk => perk.id))
   section('Spells', 'Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock targets doors separately.')
-  const spellGroups = Map.groupBy(spells, spell => supportsLeagueSpellModes(spell.id) ? 'Mode selector'
-    : isLeagueSupportSpell(spell.id) ? 'Support' : isLeaguePushSpell(spell.id) ? 'Push and water'
-    : spell.damageBase ? 'Damage only' : spell.id === 'knock' ? 'Exploration' : 'Missing combat path')
+  const spellGroups = Map.groupBy(spells, spell => combatSpellPath(spell)
+    ?? (spell.id === 'knock' ? 'Exploration' : 'Missing combat path'))
   for (const [label, group] of spellGroups) row(label, group.map(spell => spell.id))
   section('Encounters', 'Enemy placement exercised for every row including reinforcements and mimic. ? marks an action requiring separate handling outside leagueSupportsStrike. Traits come from profile text and need independent review.')
   for (const [key, { profile }] of roster) {

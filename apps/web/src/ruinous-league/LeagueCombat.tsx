@@ -1,3 +1,5 @@
+import { guided } from './spell-guide'
+import { targetTotal, type TargetRoll } from './displacement'
 import { leagueEnemyName, leagueRoomLabels } from './room-language'
 import { DamageAccount, LeagueDamageDice, DamageRerolls, rerollReceipt } from './LeagueDamage'
 import { impactContact } from '../battlefield/contact'
@@ -50,7 +52,7 @@ import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
-  leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
+  upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
@@ -58,11 +60,11 @@ import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueT
 import type { AttackRequest } from './hero-attack'
 import { LeagueSpellResolution, LeagueSpellSetup, type SpellPicker, type SpellPreview } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
-import { leagueFreezeUpkeep, leagueWardUpkeep } from './spell-focus'
+import { hostileUpkeep, leagueWardUpkeep } from './spell-focus'
 import type { WardCheck } from './spell-ward'
 import { leagueCastWardKey, leagueCastWardOptions } from './cast-ward'
 import { leagueLeylineFavor } from './combat-leyline'
-import { leagueSpellResolutionProfile, combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellWardImpacts } from './hero-spell'
+import { allTargetsDisplaced, leagueSpellResolutionProfile, combinesLeagueFreezeDamage, leagueCastDamagesIce, leagueSpellWardImpacts } from './hero-spell'
 import { isAreaDelivery, leagueAreaCells, leagueAreaPredicate, leagueSpellArea } from './spell-area'
 import type { CastGeometry } from './spell-area'
 import { leagueWaterCells, planLeagueWater } from './spell-water'
@@ -256,45 +258,58 @@ function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }
   </section>
 }
 
-function FreezeUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
   const t = useT()
   const [pickedSteps, setPickedSteps] = useState(0)
   if (battle.pending?.kind !== 'freeze-focus') return null
-  const upkeep = leagueFreezeUpkeep(battle.focus, battle.encounter.time.round)
+  const upkeep = hostileUpkeep(battle.focus, battle.encounter.time.round)
   const caster = leagueBattleHeroes(battle).find(({ id }) => id === upkeep?.caster)
   const hero = battle.heroes.find(({ id }) => id === upkeep?.caster)
   if (!upkeep || !caster || !hero) return null
   const sheet = deriveCharacter(hero.choices)
-  const difficulty = spellForCalculator(sheet, 'freeze')?.casts[upkeep.source]?.difficulty
+  const difficulty = spellForCalculator(sheet, upkeep.spell)?.casts[upkeep.source]?.difficulty
   const { luck } = currentResources(sheet, hero.choices.tracking)
-  const check = battle.pending.check
+  const { check, displacement } = battle.pending
+  const { pass, retained, displaced, ordinary } = upkeepTargets(battle.encounter, upkeep, battle.pending, difficulty ?? Infinity)
   const limit = upkeep.damage ? leagueFreezeUpkeepDamageLimit(hero) : 0
   const damageSteps = Math.min(pickedSteps, limit)
   const mana = 1 + damageSteps
   const antimagic = leagueHeroInAntimagic(battle.encounter, caster.id)
   const critical = !antimagic && check?.groups[0].dice[0][0] === 20
   const edge = leagueLeylineFavor(battle.encounter, caster.id) - Number(caster.conditions.includes('confused')) - Number(caster.conditions.includes('blinded'))
-  const roll = (choice: CombatRollChoice) => {
+  const roll = (choice: TargetRoll) => {
     if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
   }
-  return <section className="league-combat-controls" aria-label={t('Manutenção de Congelar', 'Freeze upkeep')}>
-    <h3>{t('Manter Congelar', 'Maintain Freeze')}</h3>
-    <p>{caster.name} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}</p>
+  const guide = upkeep.spell === 'guide'
+  return <section className="league-combat-controls league-decision" aria-label={guide
+    ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
+    <h3>{guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
+    <p>{caster.name} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
     {!check && limit > 0 && <label className="field">{t('Dados adicionais', 'Extra damage dice')}
       <select value={damageSteps} onChange={(event) => setPickedSteps(Number(event.target.value))}>
         {Array.from({ length: limit + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select>
     </label>}
-    {check && <DiceResults result={check} />}
+    {check && <>
+      <DiceResults result={check} penaltyDie={displacement && !ordinary
+        ? { label: t('Deslocamento', 'Displacement'), face: displacement, sides: 4 } : undefined} />
+      {displacement && ordinary && <p>{t('Deslocamento', 'Displacement')} −{displacement} (d4) · {targetTotal(battle.pending)}</p>}
+      <strong role="status">{pass && retained.length !== upkeep.enemies.length
+        ? t('Mantido exceto contra Deslocamento', 'Maintained except against Displacement') : pass
+        ? t('Sucesso · efeito mantido', 'Success · effect maintained') : t('Falha · confirmar encerra o efeito', 'Failure · confirmation ends the effect')}</strong>
+    </>}
     <div className="league-party-actions">
       {check ? <>
         <Button disabled={!luck || antimagic} onClick={() => roll('reroll-d20')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
+        {displacement && <Button disabled={!luck || antimagic} onClick={() => roll('reroll-d4')}>{t('Rerrolar d4 · 1 Sorte', 'Reroll d4 · 1 Luck')}</Button>}
         {check.groups[0].edge && <Button disabled={!luck || antimagic} onClick={() => roll('reroll-d6')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
         <Button variant="contained" onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id,
           ...(critical && { takeLuck: true as const }) })}>
           {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
         </Button>
-        {critical && upkeep.damage && edgedTotal(check.groups[0].dice[0], check.groups[0].edge, 0) >= (difficulty ?? Infinity)
+        {critical && guide && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, guideCrit: true })}>
+          {t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')}</Button>}
+        {critical && upkeep.damage && pass
           && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, damageCrit: true })}>
             {t('Somar atributo ao dano', 'Add Stat to damage')}</Button>}
       </> : <>
@@ -306,7 +321,7 @@ function FreezeUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit
         </Button>
         <Button onClick={() => {
           if (submit({ kind: 'freeze-upkeep-decline', caster: caster.id })) setPickedSteps(0)
-        }}>{t('Encerrar Congelar', 'End Freeze')}</Button>
+        }}>{guide ? t('Encerrar Marca mística', 'End Guide') : t('Encerrar Congelar', 'End Freeze')}</Button>
       </>}
     </div>
   </section>
@@ -486,6 +501,14 @@ function SpellResult({ result, heroes, map }: {
 }) {
   const language = useLanguage()
   const t = useT()
+  if (result.guided) {
+    const visible = result.guided.filter(id => map.tokens.some(token => token.enemyId === id))
+    return <p role="status">{t('Marca mística', 'Guide')} · {visible.length
+      ? visible.map(id => '#' + id).join(', ') + t(' · Vantagem nos testes de visão', ' · Favor on sight-based Checks')
+        + (result.concentrated ? t(' · Concentração', ' · Focus') : result.guideRounds === 6 ? t(' · 1 minuto', ' · 1 minute')
+          : t(' · até o fim da rodada', ' · through this round'))
+      : t('Sem alvo visível afetado', 'No visible target affected')}</p>
+  }
   // Only fold identical outcomes. Keep different armor, blocked hits, excess
   // and conditions separate even if two targets lost the same number of HP.
   const groups = new Map<string, { labels: string[]; outcome: string; index: number }>()
@@ -697,7 +720,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const actingEnemy = held && battle.encounter.enemies.find(({ id }) => id === exchange?.enemyId)
   const actingAction = actingEnemy && gmCreatureActions(actingEnemy).find(({ id }) => id === exchange?.queue[0]?.action)
   const missed = battle.encounter.time.round === 1 ? battle.missedFirstTurn : undefined
-  const acting = pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
+  const maintaining = battle.pending?.kind === 'freeze-focus' ? hostileUpkeep(battle.focus, battle.encounter.time.round)
+    : battle.pending?.kind === 'ward-focus' ? leagueWardUpkeep(battle.focus, battle.encounter.time.round) : undefined
+  const acting = maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
   const hero = living.find(({ id }) => id === acting) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
@@ -762,6 +787,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const attackSurface = surfaces.find(({ id }) => id === selectedSurface)
   const door = map.tokens.find(({ id, door }) => id === selectedDoor && door)
   const attackDoor = door?.doorDurability && door
+  const guideRounds = Math.max(0, ...target?.effects?.filter(e => e.name.startsWith('guide:') && e.name.endsWith(':timed'))
+    .map(e => e.remaining ?? 0) ?? [])
   const movement = marker && leagueParticipantMovement(battle.encounter, marker, hero)
   const mode: GmMovementMode = movement && movement.movementMode || 'walk'
   const moves = useMemo(() => leagueBattleMoves(battle, hero?.id ?? 0, mode), [battle, hero?.id, mode])
@@ -856,6 +883,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, point: { x, y }, mode })
       return moved && advanceLeagueBattle(moved, { kind: 'weapon', hero: hero.id, request })
     })
+  const [focusResult, setFocusResult] = useState<string>()
   const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
   const submit: Submit = (command) => {
     let next = advanceLeagueBattle(battle, command)
@@ -869,8 +897,17 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       && !next.pending.attack.damage?.groups.some(group => group.dice.length)) {
       next = advanceLeagueBattle(next, { kind: 'weapon-apply' }) ?? next
     }
+    if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && next.pending.cast.request.spell === 'guide') {
+      next = advanceLeagueBattle(next, { kind: 'cast-apply' }) ?? next
+    }
     if (!next || !save(next)) return false
     setReroll(rerollReceipt(command, battle.pending, next.pending))
+    if (maintaining?.spell === 'guide' && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+      const maintained = next.focus?.[command.caster]?.some(entry => entry.spell === 'guide')
+      const extended = command.kind === 'freeze-upkeep-accept' && command.guideCrit && maintaining.enemies.some(id => guided(next.encounter, id))
+      setFocusResult(extended ? t('Marca Mística · 1 minuto', 'Guide · 1 minute')
+        : maintained ? t('Marca Mística mantida', 'Guide maintained') : t('Marca Mística encerrada', 'Guide ended'))
+    } else setFocusResult(undefined)
     if (command.kind === 'cast') {
       setSpellOpen(false)
       if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -959,6 +996,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
       turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
   </div>
+  const impactPenalty = landing?.pending?.kind === 'cast' && !allTargetsDisplaced(landing.pending.cast) ? undefined : inFlight?.displacement
   const shownBattle = landing ?? battle
   const shot = landing?.pending?.kind === 'weapon' ? landing.pending.attack.request : undefined
   const impactTarget = shot && (shot.ice || shot.door || shot.web ? shot.target
@@ -1029,7 +1067,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       {landing && <div className="league-combat-side">
         {inFlight && <div className="league-combat-controls">
           <h3>{inFlight.hero.choices.name} · {'weapon' in inFlight.request ? t('Ataque', 'Attack') : t('Conjuração', 'Cast')}</h3>
-          {inFlight.check && <DiceResults result={inFlight.check} />}
+          {inFlight.check && <DiceResults result={inFlight.check} penaltyDie={impactPenalty
+            ? { label: t('Deslocamento', 'Displacement'), face: impactPenalty, sides: 4 } : undefined} />}
           {inFlight.damage && <LeagueDamageDice roll={inFlight.damage} />}
         </div>}
         <Button variant="outlined" onClick={() => setLanding(undefined)}>{t('Mostrar resultado', 'Show result')}</Button>
@@ -1037,13 +1076,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       <div className="league-combat-side" ref={actionPane} style={landing ? { display: 'none' } : undefined}>
         <DefenseControls battle={battle} submit={submit} />
         <WardUpkeep battle={battle} submit={submit} />
-        <FreezeUpkeep battle={battle} submit={submit} />
+        <HostileUpkeep battle={battle} submit={submit} />
         <AttackControls battle={battle} submit={submit} />
         {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
           : <LeagueSpellResolution battle={battle} targets={targets} submit={submit} />}
         {reroll && reroll.pending === battle.pending && <div className="league-receipt" role="status">
           {t('Nova rolagem', 'Reroll')} · {reroll.text} · {t('−1 Sorte', '−1 Luck')}
         </div>}
+        {focusResult && <div className="league-receipt" role="status">{focusResult}</div>}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
         {outOfActions && endTurn}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
@@ -1150,7 +1190,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 setDoor(value.startsWith('door-') ? Number(value.slice(5)) : undefined)
                 if (!isSurface && !value.startsWith('door-')) setTarget(Number(value))
               }}>
-                {targets.map((entry) => <option key={entry.id} value={entry.id}>#{entry.id} · {entry.name}</option>)}
+                {targets.map((entry) => <option key={entry.id} value={entry.id}>#{entry.id} · {entry.name}{guided(battle.encounter, entry.id) && t(' · Marca Mística', ' · Guide')}</option>)}
                 {surfaces.map(({ id, x, y, spellIce, spiderWeb }) => <option key={`surface-${id}`} value={`${spiderWeb ? 'web' : 'ice'}-${id}`}>
                   {spiderWeb ? t('Teia', 'Web') : t('Gelo', 'Ice')} · {x + 1}, {y + 1} · {spiderWeb?.hp ?? spellIce?.hp} {t('PV', 'HP')}</option>)}
                 {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
@@ -1158,6 +1198,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               </select></label>
               {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
+              </small>}
+              {target && !attackDoor && !attackSurface && guided(battle.encounter, target.id) && <small>
+                {t('Vantagem nos testes de visão', 'Favor on sight-based Checks')}
+                {guideRounds > 1 ? t(` · ${guideRounds} rodadas`, ` · ${guideRounds} Rounds`) : t(' · nesta rodada', ' · this Round')}
               </small>}
               {(supply || reason) && <p className="quiet" role="status" id="league-attack-status">
                 {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
@@ -1292,10 +1336,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             const { spell, targets } = effect
             const name = displayName(language, spellById.get(spell)!)
             const recipients = targets.map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
-            if (effect.spell === 'freeze') {
+            if (effect.spell === 'freeze' || effect.spell === 'guide') {
               recipients.push(...map.enemies.filter(({ id }) => effect.enemies.includes(id) && linkedToken(map, { type: 'creature', id }))
                 .map(({ name }) => name))
-              if (effect.ice.length) recipients.push(t('Água congelada', 'Frozen water'))
+              if (effect.spell === 'freeze' && effect.ice.length) recipients.push(t('Água congelada', 'Frozen water'))
             }
             return <div key={`${caster.id}-${spell}`} className="league-party-actions">
               <span>{caster.name} · {name}{recipients.length > 0 && ` · ${recipients.join(', ')}`}

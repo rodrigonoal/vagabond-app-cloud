@@ -170,6 +170,44 @@ for (const width of [1440, 390]) {
   })
 }
 
+test('mantém Marca Mística após recarregar e encerra sem gastar outra ação', async ({ page }) => {
+  const save = reinforcementBattle('skeleton', 11000)
+  const enemy = save.battle.encounter.enemies[0]
+  enemy.conditions = ['paralyzed']
+  enemy.morale = null
+  await page.addInitScript(initial => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Selecionar Lia').click()
+  const setup = page.locator('.league-cast-setup')
+  await setup.getByText('Conjurar', { exact: true }).click()
+  await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('guide')
+  await setup.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await page.reload()
+  await button('Confirmar teste').click()
+  await expect(page.locator('.league-target option:checked')).toContainText('Marca Mística')
+  await button('Encerrar turno dos heróis').click()
+  await page.reload()
+  const upkeep = page.getByRole('region', { name: 'Manutenção de Marca mística' })
+  await expect(upkeep.getByRole('button', { name: 'Encerrar Marca mística' })).toBeVisible()
+  await upkeep.getByRole('button', { name: 'Manter · 1 Mana' }).click()
+  await page.reload()
+  await expect(upkeep).toContainText('Sucesso · efeito mantido')
+  await button('Confirmar teste').click()
+  await expect(page.getByText('Marca Mística mantida', { exact: true })).toBeVisible()
+  await expect(page.locator('.league-party-roster')).toContainText(/3\s*\/\s*4 Mana/)
+  await page.reload()
+  await button('Encerrar Concentração · Marca Mística').click()
+  await expect(page.locator('.league-target option:checked')).toHaveText('#1 · Esqueleto')
+  await button('Selecionar Lia').click()
+  await expect(button('Atacar')).toBeEnabled()
+})
+
 test('mantém o d4 de Deslocamento ao retomar e rerrola só o dado escolhido', async ({ page }) => {
   await page.addInitScript(initial => {
     if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
