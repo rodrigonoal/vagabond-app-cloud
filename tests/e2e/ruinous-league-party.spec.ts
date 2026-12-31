@@ -3521,6 +3521,34 @@ test('retoma Hidrocinese sobre espaço ocupado e seca a água temporária offlin
   expect(dry.random).toBe(wet.random)
 })
 
+test('troca o comprador e entrega uma gazua com os dois saldos preservados', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: 'Revisar grupo pronto' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: /Preparar em Llerirell/ }).click()
+  await page.getByRole('button', { name: 'Comprar suprimentos para Bento' }).click()
+  const buyer = dialog.getByRole('combobox', { name: 'Quem compra e carrega?' })
+  await buyer.selectOption('2')
+  await buyer.selectOption('3')
+  await expect(dialog.locator('[data-item-id=lockpick]')).toContainText('10 → 11/16')
+  await dialog.getByRole('button', { name: 'Comprar Gazua' }).click()
+  await expect(dialog.getByRole('status')).toContainText('Compra registrada')
+  await dialog.getByRole('button', { name: 'Concluir' }).click()
+  await page.getByRole('button', { name: 'Entregar item · Nilo' }).click()
+  await dialog.getByRole('combobox', { name: 'Destinatário' }).selectOption('2')
+  await dialog.getByRole('combobox', { name: 'Item' }).selectOption('lockpick')
+  await expect(dialog.getByRole('status')).toContainText('Iara · 1 → 2')
+  await dialog.getByRole('button', { name: 'Entregar a Iara' }).click()
+  await page.reload()
+  const party = page.getByRole('list', { name: 'Heróis do grupo' })
+  for (const [name, balance] of [['Bento', '1 o 65 p'], ['Iara', '2 o 10 p'], ['Nilo', '1 o 80 p']]) {
+    await expect(party.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) })).toContainText(balance)
+  }
+  await party.getByRole('button', { name: 'Equipamento de Iara' }).click()
+  await expect(dialog).toContainText('Gazua ×2')
+})
+
 test('revisa o grupo pronto no telefone sem tocar na ficha original', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true })
   try {
@@ -4899,7 +4927,8 @@ for (const width of [1440, 390]) {
     const equipment = picker.getByRole('checkbox', { name: 'Equipar · Adaga · Mão esquerda' })
     const wasEquipped = await equipment.isChecked()
     await equipment.setChecked(!wasEquipped)
-    await picker.getByRole('button', { name: 'Fechar' }).click()
+    await expect(picker.getByRole('status')).toContainText('Mãos')
+    await picker.getByRole('button', { name: 'Aplicar equipamento' }).click()
     await party.getByRole('button', { name: 'Avançar Lia' }).click()
     await expect(picker.getByRole('status')).toContainText('10 XP. Disponível: 10 XP.')
     await expect(picker.getByRole('button', { name: 'Confirmar avanço' })).toBeDisabled()

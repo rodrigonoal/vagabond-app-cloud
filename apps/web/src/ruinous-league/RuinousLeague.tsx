@@ -1,3 +1,4 @@
+import { PartyTransfer } from './PartyTransfer'
 import { ReadyParty } from './ReadyParty'
 import { Toast } from '../sheet/Toast'
 import { routePath } from '../navigation'
@@ -13,11 +14,11 @@ import { characterName } from '@vagabond/rulebook/character-names'
 import { titleCase } from '@vagabond/rulebook/editorial-names'
 import { ImportBackup } from '../sheet/ImportBackup'
 import { GeneralCraft } from '../sheet/GeneralCraft'
-import { InventoryItemGroups, InventoryItemRow } from '../sheet/InventoryEquipControls'
-import { InventoryShop } from '../sheet/InventoryShop'
+import { TownEquipment } from './TownEquipment'
+import { TownSupplies } from './TownSupplies'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { AdvanceEditor } from '../sheet/PlayProgress'
-import { displayName, useLanguage, useT } from '../sheet/language'
+import { useLanguage, useT } from '../sheet/language'
 import { advanceLeagueHero, leagueAdvancement, leagueMaxLevel, withLeagueProgress } from './advancement'
 import { usePartyAntitoxin } from './antitoxin'
 import { leaguePoison } from './combat-conditions'
@@ -36,7 +37,6 @@ import { returnFromCollapse } from './exploration-clock'
 import { reuniteDungeonCasualties } from './dungeon-resurrection'
 import './ruinous-league.css'
 
-const preparationSupplies = ['rations', 'waterskin', 'torch-basic', 'lockpick', 'materials', 'antitoxin', 'potion-healing-i', 'potion-mana-i', 'potion-regeneration-i']
 const LeagueDungeon = lazy(() => import('./LeagueDungeon'))
 
 export const leagueSheetPath = routePath('ficha')
@@ -52,7 +52,6 @@ export function RuinousLeague({ draft, title, offline }: {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [writeIssue, setWriteIssue] = useState(false)
   const [equipmentId, setEquipmentId] = useState<number>()
-  const [equipmentIssue, setEquipmentIssue] = useState(false)
   const [advancingId, setAdvancingId] = useState<number>()
   const [restOpen, setRestOpen] = useState(false)
   const source = useMemo(() => draft && deriveCharacter(draft), [draft])
@@ -189,7 +188,8 @@ export function RuinousLeague({ draft, title, offline }: {
           'The local save is unreadable or uses a different version.') : t('O armazenamento local está indisponível.', 'Local storage is unavailable.')}</p>
         <Button variant="outlined" onClick={() => setSaved(readPartySave())}>{t('Tentar ler novamente', 'Retry loading')}</Button>
         {saved.raw && <Button component="a" download="liga-ruinosa.json"
-          href={'data:application/json;charset=utf-8,' + encodeURIComponent(saved.raw)}>{t('Baixar cópia original', 'Download original copy')}</Button>}
+          href={'data:application/json;charset=utf-8,' + encodeURIComponent(saved.raw.replace(/[\uD800-\uDFFF]/gu,
+            unit => '\\u' + unit.charCodeAt(0).toString(16)))}>{t('Baixar cópia original', 'Download original copy')}</Button>}
       </div>}
       {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A alteração não foi salva. Confira o armazenamento e tente novamente.',
         'The change was not saved. Check local storage and try again.')}</Toast>}
@@ -215,6 +215,7 @@ export function RuinousLeague({ draft, title, offline }: {
               {current.maxMana !== null && <div><dt>Mana</dt><dd>{current.mana} / {current.maxMana}</dd></div>}
               <div><dt>{t('Sorte', 'Luck')}</dt><dd>{current.luck ?? '—'} / {sheet.luck ?? '—'}</dd></div>
               <div><dt>{t('Saldo', 'Balance')}</dt><dd>{money(current.currency, english)}</dd></div>
+              <div><dt>{t('Carga', 'Load')}</dt><dd>{sheet.gear.occupied} / {sheet.gear.capacity}</dd></div>
               <div><dt>XP</dt><dd>{choices.progress?.xp ?? 0}{sheet.level < leagueMaxLevel && ` / ${leagueAdvancement(choices).cost}`}</dd></div>
               {current.fatigue > 0 && <div><dt>{t('Fadiga', 'Fatigue')}</dt><dd>{current.fatigue}</dd></div>}
               {(choices.tracking?.counters?.study ?? 0) > 0 && <div><dt>{t('Dados de Estudo', 'Studied Dice')}</dt>
@@ -228,15 +229,14 @@ export function RuinousLeague({ draft, title, offline }: {
                 return !!next && commit(next)
               }} />}
               {atTown && <>
-                <InventoryShop state={choices} sheet={sheet} stock={preparationSupplies}
-                  label={t(`Comprar suprimentos para ${name}`, `Buy supplies for ${name}`)} change={(patch) => reviseHero(id, patch)} />
+                <TownSupplies owner={id} heroes={heroes} change={reviseHero} />
                 <TownMarket state={choices} sheet={sheet} change={(patch) => reviseHero(id, patch)} />
                 <TownStudy party={party} hero={hero} sheet={sheet} save={commit} />
                 {crafts.length > 0 && <GeneralCraft state={choices} sheet={sheet} items={crafts}
                   change={(patch) => reviseHero(id, patch)} schedule={(patch, shifts) => reviseHero(id, patch, shifts)} />}
               </>}
+              {!pendingRoad && <PartyTransfer party={party} sender={id} save={commit} />}
               {!pendingRoad && <Button aria-haspopup="dialog" aria-label={t(`Equipamento de ${name}`, `${name}’s equipment`)} onClick={() => {
-                setEquipmentIssue(false)
                 setEquipmentId(id)
               }}>{t('Equipamento', 'Equipment')}</Button>}
               {atTown && sheet.level < leagueMaxLevel && <Button aria-haspopup="dialog" aria-label={t(`Avançar ${name}`, `Advance ${name}`)}
@@ -281,18 +281,8 @@ export function RuinousLeague({ draft, title, offline }: {
         if (updated === advancingHero.choices || !reviseHero(advancingHero.id, updated)) setWriteIssue(true)
         setAdvancingId(undefined)
       }} />}
-    {equippedHero && <PlayDialog title={t('Equipamento do herói', 'Hero equipment')} open onClose={() => setEquipmentId(undefined)} wide>
-      {equipmentIssue && <Toast severity="error" onDismiss={() => setEquipmentIssue(false)}>{t('A troca deixou o equipamento ou a carga inválidos.',
-        'The change would leave the equipment or load invalid.')}</Toast>}
-      {writeIssue && <Toast severity="error" onDismiss={() => setWriteIssue(false)}>{t('A troca não foi salva.', 'The change was not saved.')}</Toast>}
-      <InventoryItemGroups gear={equippedHero.sheet.gear} hideEmpty>{(line) => <InventoryItemRow key={line.key}
-        state={equippedHero.choices} sheet={equippedHero.sheet} change={(patch) => {
-          setEquipmentIssue(!reviseHero(equippedHero.id, patch))
-        }} line={line}>
-        <span>{displayName(language, line.item)}{line.metal && ` · ${displayName(language, line.metal)}`}
-          {line.carried === line.quantity ? ` ×${line.quantity}` : ` · ${line.carried}/${line.quantity} ${t('na carga', 'carried')}`}</span>
-      </InventoryItemRow>}</InventoryItemGroups>
-    </PlayDialog>}
+    {equippedHero && <TownEquipment key={equippedHero.id} state={equippedHero.choices} close={() => setEquipmentId(undefined)}
+      save={patch => reviseHero(equippedHero.id, patch)} />}
     <PlayDialog title={t('Excluir partida local?', 'Delete local save?')} critical open={confirmDelete} onClose={() => setConfirmDelete(false)} footer={<>
       <Button onClick={() => setConfirmDelete(false)}>{t('Cancelar', 'Cancel')}</Button>
       <Button variant="contained" onClick={() => { if (commit()) setConfirmDelete(false) }}>{t('Excluir partida', 'Delete save')}</Button>

@@ -1,3 +1,4 @@
+import { PartyTransfer } from './PartyTransfer'
 import { Toast } from '../sheet/Toast'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { leagueDoorCanReach } from './doors'
@@ -298,6 +299,7 @@ export default function LeagueExploration({ exploration, party, save, writeIssue
           {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
             turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
         </div>
+        {member && pendingHero === undefined && <PartyTransfer key={member.id} party={party} sender={member.id} save={save} />}
         {member && pendingHero === undefined && <LeagueImbue key={`imbue-${member.id}`} hero={member}
           valid={(weapon, spell, steps) => !!advanceExploration(party, { kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })}
           prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })} />}

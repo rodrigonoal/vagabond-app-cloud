@@ -375,3 +375,14 @@
 .league-arrival ~ .league-party-actions { margin-block-start: .65rem; }
 .league-arrival ~ .league-party-actions :is(a,button) { min-height: 44px; }
 .league-review { margin-block-start: .75rem; }
+
+.league-buyer { grid-column: 1 / -1; }
+.league-buyer select { font: inherit; color: inherit; background: var(--paper); min-height: 44px; width: 100%; }
+.inventory-shop-item .league-offer { color: inherit; font-weight: 600; white-space: normal; }
+
+.league-transfer { display: grid; gap: .65rem; }
+.league-transfer :is(select,input) { width: 100%; font: inherit; color: inherit; background: var(--paper); min-height: 44px; }
+
+.league-equipment .inventory-equip-check { min-width: 44px; min-height: 44px; }
+.league-equipment-summary { position: sticky; inset-block-start: 0; z-index: 1; background: var(--paper); padding-block: .35rem; }
+.league-equipment-summary p { margin: 0; }
