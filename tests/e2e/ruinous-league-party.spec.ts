@@ -4997,6 +4997,7 @@ test('preserva desvio e teste pendente ao recarregar e gasta Sorte uma única ve
   await page.reload()
   await expect(resolution.getByRole('status')).toHaveText('Falha')
   await expect(resolution.locator('.quick-dice-result-die')).toHaveText('1')
+  await expect(page.getByText('Última viagem · Ida · Lia · Normal')).toBeVisible()
   await page.screenshot({ path: info.outputPath('desvio.png'), animations: 'disabled', fullPage: true })
   await resolution.getByRole('button', { name: 'Rerrolar d20 · 1 Sorte' }).click()
   await expect(resolution.getByRole('status')).toHaveText('Sucesso')
@@ -5027,6 +5028,25 @@ test('separa o desvio resolvido da coleta do batedor', async ({ page }) => {
   await expect(page.getByText('Navegação resolvida.')).toBeVisible()
   await expect(page.getByRole('heading', { name: /Coleta · Nilo · Sobrevivência/ })).toBeVisible()
   await expect(page.getByText(/Desvio\. Se o navegador/)).toHaveCount(0)
+})
+
+test('mantém os dois seletores de coleta e a opção de deixar o achado em 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const heroes = leagueReferenceParty().map((choices, i) => ({ id: i + 1, choices }))
+  const road = { random: 501, weather: {}, pending: { destination: 8, checks: [], find: { hero: 3, face: 2, doubled: false } } }
+  await page.addInitScript((save) => localStorage.setItem('vagabond-ruinous-league', save),
+    JSON.stringify({ version: 1, elapsedShifts: 1, heroes, road }))
+  await page.goto('/liga-ruinosa/index.html')
+  const find = page.getByRole('region', { name: 'Achado da coleta' })
+  await selectChoice(find.getByRole('combobox', { name: /Quantidade a levar/ }), '1')
+  await expect(find.getByRole('combobox', { name: /Quem vai carregar/ })).toBeInViewport({ ratio: 1 })
+  await expect(find.getByRole('button', { name: 'Deixar achado' })).toBeInViewport({ ratio: 1 })
+  await find.getByRole('button', { name: 'Levar materiais · 5 pratas' }).click()
+  await expect(page.getByText('Nilo · Materiais · 5 pratas')).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Voltar a Llerirell' }).click()
+  const navigator = page.getByRole('combobox', { name: /Navegador/ }).locator('.choice-trigger-label')
+  await expect(navigator).toContainText('Sobrevivência')
+  expect(await navigator.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
 test('mantém a coleta e o achado crítico offline e permite levar só uma parte', async ({ page }, info) => {
@@ -5087,6 +5107,8 @@ test('registra uma falha no questionário, entrega XP no retorno e preserva o to
   await travel('Rumo às ruínas')
   await travel('Voltar a Llerirell')
   const summary = page.getByText('Última expedição · +1 XP por herói')
+  await expect(page.getByText('Resolveu um teste que falhou · +1 XP')).toBeVisible()
+  await expect(page.getByText('Recolheu pelo menos 50 ouros em tesouro · 0 XP')).toBeHidden()
   await summary.click()
   await expect(page.getByText('Resolveu um teste que falhou · +1 XP')).toBeVisible()
   await expect(page.locator('.league-expedition-summary li')).toHaveCount(6)

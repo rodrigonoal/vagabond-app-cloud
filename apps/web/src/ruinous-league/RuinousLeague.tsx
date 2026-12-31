@@ -161,13 +161,13 @@ export function RuinousLeague({ draft, title, offline }: {
           <div>
             <h3>{t('Tesouro coletado', 'Treasure collected')} · {lastExpedition.collectedValue === undefined && lastExpedition.marks.includes('treasure') && '≥ '}
               {money(lastExpedition.collectedValue ?? lastExpedition.treasureValue ?? 0, english)}</h3>
-            {!lastExpedition.marks.includes('treasure') && <p className="quiet">{t(
-              'O tesouro rende 1 XP ao atingir 50 ouros numa expedição.',
-              'Treasure earns 1 XP at 50 gold in a single expedition.')}</p>}
+            {lastExpedition.marks.length > 0 && <ul>{lastExpedition.marks.map(mark =>
+              <li key={mark} data-earned="true">{accomplishments[mark]} · +1 XP</li>)}</ul>}
+            {!lastExpedition.marks.length && <p className="quiet">{t('Nenhuma meta de XP cumprida.', 'No XP goals met.')}</p>}
             <details>
               <summary>{t(`Última expedição · +${lastExpedition.marks.length} XP por herói`, `Last expedition · +${lastExpedition.marks.length} XP per Hero`)}</summary>
-              <ul>{xpAccomplishments.map((mark) => <li key={mark} data-earned={lastExpedition.marks.includes(mark)}>
-                {accomplishments[mark]} · {lastExpedition.marks.includes(mark) ? '+1 XP' : '0 XP'}
+              <ul>{xpAccomplishments.filter(mark => !lastExpedition.marks.includes(mark)).map(mark => <li key={mark}>
+                {accomplishments[mark]} · 0 XP
               </li>)}</ul>
               <p>{t('Cada meta vale uma vez por expedição. Só o resultado final de um teste conta após rerrolagens.',
                 'Each goal counts once per expedition. After rerolls, only the final check counts.')}</p>
@@ -184,7 +184,7 @@ export function RuinousLeague({ draft, title, offline }: {
           </div>
         </div>}
       </section>}
-      <LeagueRoad party={party} save={commit} />
+      <LeagueRoad party={party} save={commit} equip={setEquipmentId} />
       {party.lastRecovery && <LeagueRecoveryResult receipt={party.lastRecovery}
         name={heroes?.find(({ id }) => id === party.lastRecovery?.hero)?.choices.name.trim() || `#${party.lastRecovery.hero}`} />}
       {party.lastRegeneration && <p role="status">{t('Regeneração', 'Regeneration')} · {party.lastRegeneration.healing.map(({ name, restored }) =>
@@ -237,7 +237,7 @@ export function RuinousLeague({ draft, title, offline }: {
             <dl className="reference-facts league-hero-resources">
               <div><dt>{t('PV', 'HP')}</dt><dd>{current.hp ?? '—'} / {current.maxHp ?? '—'}</dd></div>
               {current.maxMana !== null && <div><dt>Mana</dt><dd>{current.mana} / {current.maxMana}</dd></div>}
-              <div><dt>{t('Sorte', 'Luck')}</dt><dd>{current.luck ?? '—'} / {sheet.luck ?? '—'}</dd></div>
+              <div><dt>{t('Sorte', 'Luck')}</dt><dd>{current.luck ?? '—'} <small>({t('base', 'base')} {sheet.luck ?? '—'})</small></dd></div>
               <div><dt>{t('Saldo', 'Balance')}</dt><dd>{money(current.currency, english)}</dd></div>
               <div><dt>{t('Carga', 'Load')}</dt><dd>{sheet.gear.occupied} / {sheet.gear.capacity}</dd></div>
               <div><dt>XP</dt><dd>{choices.progress?.xp ?? 0}{sheet.level < leagueMaxLevel && ` / ${leagueAdvancement(choices).cost}`}</dd></div>

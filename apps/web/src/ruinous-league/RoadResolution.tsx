@@ -34,8 +34,10 @@ function FoundSupplies({ party, save, find }: RoadResolutionProps & { find: Road
     if (next) save(next)
   }
   return <section className="league-road-check" aria-label={t('Achado da coleta', 'Foraged supplies')}>
-    <h3>{t('Achado da coleta', 'Foraged supplies')}</h3>
-    <DiceResults result={{ capped: false, groups: [{ sides: 6, dice: [[find.face]] }] }} />
+    <div className="league-party-actions">
+      <h3>{t('Achado da coleta', 'Foraged supplies')}</h3>
+      <DiceResults result={{ capped: false, groups: [{ sides: 6, dice: [[find.face]] }] }} />
+    </div>
     <p>{t(`${total} ${total === 1 ? 'ração' : 'rações'} ou materiais no valor de ${total * 5} pratas.`,
       `${total} ${total === 1 ? 'ration' : 'rations'} or materials worth ${total * 5} silver.`)} {find.doubled && t('Achado dobrado pelo crítico.', 'Critical doubled the find.')}</p>
     <div className="league-find-fields">

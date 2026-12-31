@@ -75,7 +75,7 @@ describe('complicações na estrada da Liga Ruinosa', () => {
   it('uses the two highest dice in slow travel and the two lowest in fast travel, keeping their order', () => {
     const before = party()
     const after = advanceTownTime(before, 1)!
-    expect(startRoadComplication(before, after, 1, 6, 21, 'slow').road?.last).toMatchObject({ faces: [2, 1], discarded: 1 })
+    expect(startRoadComplication(before, after, 1, 6, 21, 'slow').road?.last).toMatchObject({ faces: [2, 1], discarded: 1, journey: { origin: 0, destination: 6, pace: 'slow', navigator: before.heroes[0].choices.name.trim() } })
     expect(startRoadComplication(before, after, 1, 6, 21, 'fast').road?.last).toMatchObject({ faces: [1, 1], discarded: 2 })
   })
 

@@ -113,7 +113,9 @@ export function startRoadComplication(before: PartySave, advanced: PartySave, na
     delete weather.cold
     weather[dice.roll(6)[0] <= 3 ? 'cold' : 'heat'] = 6
   }
-  const last = { faces: [first, second] as [number, number], discarded, ...(code === 11 && { harm: dice.roll(6)[0] }) }
+  const journey = { origin: before.distanceFromTown, destination, pace,
+    navigator: before.heroes.find(({ id }) => id === navigator)?.choices.name.trim() ?? '' }
+  const last = { journey, faces: [first, second] as [number, number], discarded, ...(code === 11 && { harm: dice.roll(6)[0] }) }
   const pending = checks.length ? { destination, checks } : undefined
   const traveled = beginExpedition({ ...advanced, road: { random: dice.state, weather, last, pending } }, before.elapsedShifts)
   return pending ? traveled : arriveFromExpedition(traveled, destination)
