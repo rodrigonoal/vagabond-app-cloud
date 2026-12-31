@@ -581,8 +581,25 @@
 .league-attack-choice .check-field input { accent-color: var(--league-brass); }
 .league-decision h3, .league-decision > strong { color: var(--league-brass); }
 
+.league-cast-roll { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.league-cast-roll > strong { color: var(--league-brass); }
+.league-cast-roll .quick-dice-chips { width: auto; max-width: 100%; }
 .league-decision-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; }
 .league-decision-heading p { font-size: .92rem; }
+.league-room .league-cast-review {
+  display: grid;
+  gap: .3rem;
+  padding: .5rem;
+  background: var(--league-water);
+  color: #f0f5f7;
+  border-radius: .45rem;
+  font-size: .9rem;
+}
+.league-cast-review strong { color: var(--league-brass); }
+.league-cast-review .warning { color: #ffaba1; }
+.league-cast-review .quiet { color: #c1d9e3; }
+.league-cast-review .MuiButton-root:disabled { color: #c1d9e3; background: var(--league-deep); }
+.league-room .league-cast-setup .league-combat-fields:empty { display: none; }
 
 .league-party-summary { display: none; }
 @media (max-width: 42rem) and (orientation: portrait) {

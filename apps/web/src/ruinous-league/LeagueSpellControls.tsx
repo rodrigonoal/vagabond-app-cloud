@@ -13,7 +13,7 @@ import type { GmEnemy } from '@vagabond/domain/gm-table'
 import type { SpellMode } from '@vagabond/domain/spell-calculator'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueBattleWards } from './combat-round'
-import { leagueCastDamagesIce, leagueSpellCritical, leagueSpellHasCriticalEffect, leagueSpellProfile, leagueSpellResolutionProfile,
+import { leagueCastDamagesIce, leagueSpellCritical, leagueSpellCriticalBonus, leagueSpellHasCriticalEffect, leagueSpellProfile, leagueSpellResolutionProfile,
   isLeagueMissile, rollLeagueSpellCheck, supportsLeagueSpellModes } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell, leagueRestorationCandidates } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
@@ -133,6 +133,21 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
     return actor !== undefined && targetIds.includes(actor) || iceTargets.includes(token.id) ? [token.id] : []
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
+  const direct = !area && !multi && !selectAlly && !water && !pushing && !bolts
+  const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
+  const review = <div className="league-cast-review">
+    {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</strong>}
+    {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
+      : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
+      {mana} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
+    {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet">{profile && mana !== undefined && mana > (profile.resources.mana ?? 0)
+      ? t(`Mana insuficiente · disponível ${profile.resources.mana ?? 0}`, `Not enough Mana · available ${profile.resources.mana ?? 0}`)
+      : direct && !profile && delivery === 'touch' ? t('Tente a entrega Remota ou aproxime-se do alvo.', 'Try Remote delivery or move closer to the target.')
+      : t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
+    {!!profile?.cost.hp && <p className="warning">{t(`−${profile.cost.hp} PV máximos até o Descanso.`, `−${profile.cost.hp} maximum HP until Rest.`)}</p>}
+    <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
+      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
+  </div>
   return <details className="league-combat-controls league-cast-setup" onToggle={(event) => {
     onOpen(event.currentTarget.open)
     if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' })
@@ -177,6 +192,9 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
           aura: t('Aura', 'Aura'), cone: t('Cone', 'Cone'), cube: t('Cubo', 'Cube'), line: t('Linha', 'Line'), sphere: t('Esfera', 'Sphere'),
         })[id]}</option>)}
       </select></label>
+    </div>
+    {direct && review}
+    <div className="league-combat-fields">
       {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
         <select value={source} onChange={(event) => setSource(Number(event.target.value))}>
           {spell.casts.map((option, index) => <option key={index} value={index} disabled={option.difficulty === null}>
@@ -264,7 +282,6 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
         ? t('Linha de visão bloqueada. Escolha um centro visível ou mova o conjurador.', 'Line of sight blocked. Choose a visible center or move the caster.')
         : t('Escolha uma direção fora da posição do conjurador.', 'Aim away from the caster’s position.')}</p>}
     {!!areaTargets.length && <p role="status">{t('Na área', 'In area')} · {areaTargets.join(', ')}</p>}
-    {!!profile?.cost.hp && <p className="warning">{t(`−${profile.cost.hp} PV máximos até o Descanso.`, `−${profile.cost.hp} maximum HP until Rest.`)}</p>}
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
@@ -280,7 +297,7 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
         {!candidates.length && <option value="">—</option>}
         {candidates.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select>
-    </label> : !area && <p>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</p>)}
+    </label> : !area && !direct && <p>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</p>)}
     {bolts && <>
       <p className="quiet">{t('Sem teste. Cada dado diminui uma categoria e gera um projétil.', 'No Check. Each die steps down once and creates a bolt.')}</p>
       <p role="status">{t('Projéteis distribuídos', 'Bolts assigned')} · {bolts.reduce((sum, n) => sum + n, 0)} / {damageSteps + 1}</p>
@@ -293,18 +310,11 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
     </>}
     {area && delivery !== 'aura' && profile?.kind === 'damage' && profile.targets.some(({ kind }) => kind === 'hero')
       && <p className="warning">{t('A área também atinge heróis do grupo.', 'The area also hits party Heroes.')}</p>}
-    {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
-      : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
-      {profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}</p>}
-    {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet">{profile && profile.cost.mana > (profile.resources.mana ?? 0)
-      ? t(`Mana insuficiente · disponível ${profile.resources.mana ?? 0}`, `Not enough Mana · available ${profile.resources.mana ?? 0}`)
-      : t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')}</p>}
-    <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
-      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
+    {!direct && review}
   </details>
 }
 
-export function LeagueSpellResolution({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+export function LeagueSpellResolution({ battle, targets, submit }: { battle: LeagueBattle; targets: GmEnemy[]; submit: Submit }) {
   const t = useT()
   const language = useLanguage()
   if (battle.pending?.kind !== 'cast') return null
@@ -313,49 +323,61 @@ export function LeagueSpellResolution({ battle, submit }: { battle: LeagueBattle
   if (!profile) return null
   const luck = profile.resources.luck ?? 0
   const crit = leagueSpellCritical(cast)
-  return <section className="league-combat-controls" aria-label={t('Conjuração pendente', 'Pending Cast')}>
-    <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{displayName(language, profile.known.entry)}</h3>
-    <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {cast.maintenance ? 1 + cast.request.damageSteps
-      : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana
-      {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{cast.request.focus && ` · ${t('Concentração', 'Focus')}`}</p>
-    {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
-    {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.kind === 'hero'
-      ? battle.heroes.find(hero => hero.id === target.id)?.choices.name : target.kind === 'ice' ? t('Gelo', 'Ice') : `#${target.id}`).join(', ')}</p>}
-    {cast.check && <DiceResults result={cast.check} />}
-    {cast.check && profile.kind !== 'restoration' && <strong role="status">{profile.antimagic
-      || edgedTotal(cast.check.groups[0].dice[0], cast.check.groups[0].edge, 0) < profile.source.difficulty!
-      ? t('Falha', 'Failure') : crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success')}</strong>}
-    {cast.damage && <LeagueDamageDice roll={cast.damage} />}
+  const edge = profile.kind === 'restoration' ? 0 : profile.edgeBalance + Number(!!cast.valor)
+  return <section className="league-combat-controls league-decision" aria-label={t('Conjuração pendente', 'Pending Cast')}>
+    <div className="league-decision-heading">
+      <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{displayName(language, profile.known.entry)}</h3>
+      <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {cast.maintenance ? 1 + cast.request.damageSteps
+        : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana
+        {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{!cast.check && !cast.outcome && edge !== 0 && (edge > 0 ? t(' · Vantagem', ' · Favor') : t(' · Desvantagem', ' · Hinder'))}
+        {cast.request.focus && ` · ${t('Concentração', 'Focus')}`}</p>
+      {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
+      {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.flatMap(target => {
+        if (target.kind === 'hero') return battle.heroes.find(hero => hero.id === target.id)?.choices.name ?? []
+        if (target.kind === 'ice') return t('Gelo', 'Ice')
+        const enemy = targets.find(enemy => enemy.id === target.id)
+        return enemy ? `#${target.id} · ${enemy.name}` : []
+      }).join(', ') || '—'}</p>}
+    </div>
+    {(cast.check || cast.damage) && <div className="league-cast-roll">
+      {cast.check && <DiceResults result={cast.check} />}
+      {cast.check && profile.kind !== 'restoration' && <strong role="status">{profile.antimagic
+        || edgedTotal(cast.check.groups[0].dice[0], cast.check.groups[0].edge, 0) < profile.source.difficulty!
+        ? t('Falha', 'Failure') : crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success')}</strong>}
+      {cast.damage && <LeagueDamageDice roll={cast.damage} />}
+    </div>}
     <div className="league-party-actions">
       {cast.outcome ? <>
+        <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{t('Aplicar Conjuração', 'Apply Cast')}</Button>
         {cast.damage?.groups.flatMap((group, groupIndex) => group.dice.flatMap((chain, die) => chain.map((face, link) =>
           <Button key={`${groupIndex}-${die}-${link}`} disabled={!luck}
             onClick={() => submit({ kind: 'cast-reroll-damage', group: groupIndex, die, face: link })}>
             {t(`Rerrolar d${group.sides} (${face}) · 1 Sorte`, `Reroll d${group.sides} (${face}) · 1 Luck`)}
           </Button>)))}
-        <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{t('Aplicar Conjuração', 'Apply Cast')}</Button>
         {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{t('Cancelar Conjuração', 'Cancel Cast')}</Button>}
       </> : !cast.check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
-        {profile.kind !== 'restoration' && !profile.antimagic && <StudyRoll hero={cast.hero} edge={profile.edgeBalance + Number(!!cast.valor)} roll={() => submit({ kind: 'cast-roll', choice: 'study' })} />}
-        <Button disabled={!rollLeagueSpellCheck(cast, 'favor')} onClick={() => submit({ kind: 'cast-roll', choice: 'favor' })}>
-          {t('Usar Sorte · 1', 'Spend Luck · 1')}
-        </Button>
+        {profile.kind !== 'restoration' && !profile.antimagic && <StudyRoll hero={cast.hero} edge={edge} roll={() => submit({ kind: 'cast-roll', choice: 'study' })} />}
+        {edge >= -1 && edge <= 0 && <Button disabled={!rollLeagueSpellCheck(cast, 'favor')} onClick={() => submit({ kind: 'cast-roll', choice: 'favor' })}>
+          {edge < 0
+            ? t('Usar Sorte · 1 · Cancelar Desvantagem', 'Spend Luck · 1 · Cancel Hinder')
+            : t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}
+        </Button>}
         <Button onClick={() => submit({ kind: 'cast-cancel' })}>{t('Cancelar Conjuração', 'Cancel Cast')}</Button>
       </> : <>
-        {profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
-        {profile.kind !== 'restoration' && !profile.antimagic && cast.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d6' })}>
-          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
-        </Button>}
         {crit ? <>
           <Button onClick={() => submit({ kind: 'cast-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
           {profile.kind === 'damage' && profile.damage && <Button variant="contained" onClick={() => submit({ kind: 'cast-accept', benefit: 'damage' })}>
-            {t('Somar atributo ao dano', 'Add Stat to damage')}</Button>}
+            {t('Somar atributo ao dano', 'Add Stat to damage')} · +{leagueSpellCriticalBonus(cast, profile)}</Button>}
           {profile.kind === 'damage' && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(cast.request.spell)
             && <Button variant="contained" onClick={() => submit({ kind: 'cast-accept', benefit: 'effect' })}>
             {cast.request.spell === 'burn' ? t('Começar as chamas em Cd6', 'Start Burning at Cd6')
               : t('Paralisar em vez de atordoar', 'Paralyze instead of dazing')}</Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'cast-accept' })}>{t('Confirmar teste', 'Confirm Check')}</Button>}
+        {profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
+        {profile.kind !== 'restoration' && !profile.antimagic && cast.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d6' })}>
+          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
+        </Button>}
       </>}
     </div>
   </section>

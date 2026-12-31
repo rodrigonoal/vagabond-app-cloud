@@ -332,10 +332,25 @@ export function acceptLeagueSpellCheck(state: LeagueSpellCast, benefit?: CastBen
   return profile.kind === 'water' ? accepted : rollLeagueSpellDamage(accepted, profile, margin)
 }
 
-function rollLeagueSpellDamage(state: LeagueSpellCast, profile: Extract<CastProfile, { kind: 'damage' }>, margin: number) {
-  const { damage, frightened, source, targets } = profile
-  if (state.outcome === 'fail' || !damage || !targets.some(({ immune, weak, ward }) => (weak || !immune) && margin >= ward)) return state
-  const stat = profile.sheet.stats.find(({ id }) => id === skills[source.id].stat)?.value ?? 0
+type DamageProfile = Extract<CastProfile, { kind: 'damage' }>
+
+function spellDamageConnects(profile: DamageProfile, margin: number) {
+  return profile.targets.some(({ immune, weak, ward }) => (weak || !immune) && margin >= ward)
+}
+
+function damageStat(profile: DamageProfile) {
+  return profile.sheet.stats.find(({ id }) => id === skills[profile.source.id].stat)?.value ?? 0
+}
+
+export function leagueSpellCriticalBonus(state: LeagueSpellCast, profile: DamageProfile) {
+  const margin = checkTotal(state) - profile.source.difficulty!
+  return margin >= 0 && spellDamageConnects(profile, margin) ? damageStat(profile) : 0
+}
+
+function rollLeagueSpellDamage(state: LeagueSpellCast, profile: DamageProfile, margin: number) {
+  const { damage, frightened, targets } = profile
+  if (state.outcome === 'fail' || !damage || !spellDamageConnects(profile, margin)) return state
+  const stat = damageStat(profile)
   const shared = { ...damage, bonus: (damage.bonus ?? 0) + (state.benefit === 'damage' ? stat : 0), bonusPerDie: frightened ? -2 : 0 }
   const pool = [...spellDamageDicePool(shared), ...targets.some(({ weak, ward }) => weak && margin >= ward)
     ? spellDamageDicePool({ ...shared, count: 1, bonus: 0 }) : []]

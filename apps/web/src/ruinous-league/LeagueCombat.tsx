@@ -524,8 +524,10 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
         <Button variant="contained" onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
           {object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
         {!object && preview && <StudyRoll hero={attack.hero} edge={preview.edge} roll={() => submit({ kind: 'weapon-roll', choice: 'study' })} />}
-        {!object && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
-          onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>{t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}</Button>}
+        {!object && preview && preview.edge >= -1 && preview.edge <= 0 && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
+          onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>
+          {preview.edge < 0 ? t('Usar Sorte · 1 · Cancelar Desvantagem', 'Spend Luck · 1 · Cancel Hinder')
+            : t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}</Button>}
         <Button onClick={() => submit({ kind: 'weapon-cancel' })}>{t('Cancelar ataque', 'Cancel attack')}</Button>
       </> : <>
         {crit ? <>
@@ -848,7 +850,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
-  }, [battle.phase, battle.encounter.time.round, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage])
+  }, [battle.phase, battle.encounter.time.round, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
@@ -947,7 +949,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         }} />
     </header>
 
-      <LeagueMap hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
+      <LeagueMap aimAtCell={aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
         selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
         movementCells={pickingSpell || landing ? undefined : moves}
         rangeTargets={landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
@@ -994,7 +996,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <FreezeUpkeep battle={battle} submit={submit} />
         <AttackControls battle={battle} submit={submit} />
         {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
-          : <LeagueSpellResolution battle={battle} submit={submit} />}
+          : <LeagueSpellResolution battle={battle} targets={targets} submit={submit} />}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
           {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',

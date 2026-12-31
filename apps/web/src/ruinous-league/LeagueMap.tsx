@@ -24,7 +24,7 @@ type Props = Pick<
   | 'highlights'
   | 'concealedCells'
   | 'onPreviewCell'
-> & { outdoors: boolean; hunterMarks?: Record<number, number>; merchants?: ExplorationMerchant[] }
+> & { aimAtCell?: boolean; outdoors: boolean; hunterMarks?: Record<number, number>; merchants?: ExplorationMerchant[] }
 const noop = () => {}
 const saveMap = () => false
 const key = 'vagabond-league-view'
@@ -76,7 +76,7 @@ export function LeagueMap(props: Props) {
   return null
 }
 
-function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, ...play }: Props & { live: boolean }) {
+function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, aimAtCell, ...play }: Props & { live: boolean }) {
   const t = useT(),
     en = useLanguage() === 'en'
   const [diorama, setDiorama] = useState(readView)
@@ -172,7 +172,7 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
       npcPortraits={leagueMerchants(board, merchants)}
       enemyHealthBars
       previewOnly
-      previewProjection={encounter.underlay ? undefined : { diorama, change, controls, hint, live, hunterMarks }}
+      previewProjection={encounter.underlay ? undefined : { diorama, change, controls, hint, live, hunterMarks, aimAtCell }}
       edit={noop}
       saveUnderlay={saveMap}
       onSelect={noop}

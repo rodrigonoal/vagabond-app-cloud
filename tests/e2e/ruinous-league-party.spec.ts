@@ -3070,7 +3070,10 @@ test('combina dano e Congelar água, e derrete o gelo com Fogo após recarregar 
   await setup.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('line')
   await setup.getByRole('combobox', { name: 'Modo de Conjuração', exact: true }).selectOption('freeze-water-both')
   const grid = page.locator('.gm-grid')
+  // Iara's head overlaps the pond. A line aimed through the pond
+  // should hit the archer to the east, never the friendly caster below.
   await clickLeagueCell(grid, 2.5, 1.5)
+  await expect(setup).toContainText('Na área · #4')
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
@@ -5384,6 +5387,19 @@ test('a 360 px o grupo, o alvo e as escolhas de ataque ficam em vista', async ({
   for (const { choices } of heroes) {
     await expect(roster.getByRole('button', { name: 'Selecionar ' + choices.name })).toBeInViewport({ ratio: 1 })
   }
+  await roster.getByRole('button', { name: 'Selecionar Cora' }).click()
+  const setup = page.locator('.league-cast-setup')
+  await setup.getByText('Conjurar', { exact: true }).click()
+  await setup.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('remote')
+  const prepare = setup.getByRole('button', { name: 'Preparar Conjuração' })
+  await expect(setup.getByText(/Alvo · Sentinela/)).toBeInViewport({ ratio: 1 })
+  await expect(setup.getByText(/1d6 · 0 Mana · Dificuldade 8/)).toBeInViewport({ ratio: 1 })
+  await expect(prepare).toBeInViewport({ ratio: 1 })
+  await prepare.click()
+  const pending = page.getByRole('region', { name: 'Conjuração pendente' })
+  await expect(pending.getByText(/Alvos · #4 · Sentinela/)).toBeInViewport({ ratio: 1 })
+  await expect(pending.getByRole('button', { name: /Usar Sorte · 1 · Vantagem/ })).toBeInViewport({ ratio: 1 })
+  await pending.getByRole('button', { name: 'Cancelar Conjuração' }).click()
   await roster.getByRole('button', { name: 'Selecionar Nilo' }).click()
   const actions = page.getByRole('region', { name: 'Ações do herói' })
   const attack = actions.getByRole('button', { name: 'Atacar', exact: true })

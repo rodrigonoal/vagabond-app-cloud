@@ -138,7 +138,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
   turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, publicTurn, castPreview, onCastPoint, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetingTools, targetMarker, targetMarkers,
   highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, previewHealthBefore, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
-  previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: string; live?: boolean; hunterMarks?: Record<number, number> }
+  previewProjection?: { aimAtCell?: boolean; diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: string; live?: boolean; hunterMarks?: Record<number, number> }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
   enemyHealthBars?: boolean
   previewHealthBefore?: GmEncounter['enemies']
@@ -1900,10 +1900,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         if (!board || !previewProjection || !onPreviewCell || tool === 'pan' || !event.detail ||
             !(event.target instanceof Element) || !event.currentTarget.contains(event.target) ||
             event.target.closest('.gm-map-conditions') || board.querySelector('[data-context=lost]')) return
+        // An area spell points at the ground, including the square behind
+        // a tall figure. Keep portrait picking for individual targets.
+        if (previewProjection.aimAtCell) return
         const hit = pickFigure(board, event.clientX, event.clientY)
         let token = hit && markerById.get(Number(hit.dataset.token))
-        const base = event.target.closest<HTMLElement>('button.gm-marker:not([data-kind=object])')
-        if (base && hit !== base) {
+        const base = event.target.closest<HTMLElement>('button.gm-marker')
+        if (base && hit && hit !== base) {
           // A nearer head can cover the entire centre of another actor's
           // base. Keep that base selectable, with the overhang still live.
           const rect = base.getBoundingClientRect()
