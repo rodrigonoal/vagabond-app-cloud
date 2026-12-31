@@ -4890,6 +4890,27 @@ test('preserva desvio e teste pendente ao recarregar e gasta Sorte uma única ve
   expect(saved.heroes[0].choices.tracking.luck).toBe(3)
 })
 
+test('separa o desvio resolvido da coleta do batedor', async ({ page }) => {
+  const heroes = [
+    { id: 1, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara' } },
+    { id: 2, choices: leagueReferenceParty()[2] },
+  ]
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+  }, JSON.stringify({ version: 1, heroes, road: { random: 21, weather: {} } }))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: 'Rumo às ruínas' }).click()
+  await page.getByRole('checkbox', { name: /Nilo/ }).check()
+  await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+  await expect(page.getByText(/Desvio\. Se o navegador/)).toBeVisible()
+  await page.getByRole('button', { name: 'Gastar 1 Sorte para obter Vantagem' }).click()
+  await page.getByRole('button', { name: 'Rerrolar d20 · 1 Sorte' }).click()
+  await page.getByRole('button', { name: 'Aplicar resultado' }).click()
+  await expect(page.getByText('Navegação resolvida.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Coleta · Nilo · Sobrevivência/ })).toBeVisible()
+  await expect(page.getByText(/Desvio\. Se o navegador/)).toHaveCount(0)
+})
+
 test('mantém a coleta e o achado crítico offline e permite levar só uma parte', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const choices = { ...advancedPlayClass('vanguard', 1), name: 'Lia' }
@@ -4919,9 +4940,12 @@ test('mantém a coleta e o achado crítico offline e permite levar só uma parte
   await find.scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath('coleta-390.png'), animations: 'disabled', fullPage: true })
   await selectChoice(find.getByRole('combobox', { name: /Quantidade a levar/ }), '3')
+  await expect(find.getByText(/Com rações.*Com materiais/)).toBeVisible()
   await find.getByRole('button', { name: 'Levar materiais · 15 pratas' }).click()
+  await expect(page.getByText('Lia · Materiais · 15 pratas')).toBeVisible()
   await page.reload()
   await expect(find).toHaveCount(0)
+  await expect(page.getByText('Lia · Materiais · 15 pratas')).toBeVisible()
   const result = await saved()
   expect(result).toMatchObject({ elapsedShifts: 2, distanceFromTown: position, heroes: [{ travelShifts: 1 }] })
   expect(result.heroes[0].choices.tracking.inventory).toContainEqual(expect.objectContaining({ id: 'materials', quantity: 3, materialValue: 500 }))

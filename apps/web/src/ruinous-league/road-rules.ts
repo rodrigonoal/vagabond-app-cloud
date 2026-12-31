@@ -74,7 +74,7 @@ export function startRoadForaging(before: PartySave, advanced: PartySave, forage
   const prior = before.road ?? { random: seed || 1, weather: {} }
   const exposure = advanced.heroes.flatMap((hero) => exposureCheck(hero, prior.weather) ?? [])
   const checks = [...exposure, ...selected.map((hero) => roadCheck(hero, 'forage', !!prior.weather.fog))]
-  return { ...advanced, road: { ...advanced.road ?? prior, pending: { destination: before.distanceFromTown, checks } } }
+  return { ...advanced, road: { ...advanced.road ?? prior, last: undefined, receipts: undefined, pending: { destination: before.distanceFromTown, checks } } }
 }
 
 export function startRoadComplication(before: PartySave, advanced: PartySave, navigator: number, destination: number, seed: number,
@@ -179,7 +179,10 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const updated = { ...party, heroes }
   const resolved = !passes ? markExpedition(updated, 'failed')
     : passedCheck && check.edge === -1 ? markExpedition(updated, 'hindered') : updated
-  return finishRoadStep(resolved, { ...road, random: dice.state }, { destination, checks, find })
+  const effect = check.kind === 'reflex' ? { kind: 'hp' as const, amount: (current.hp ?? 0) - hp }
+    : check.kind === 'endure' ? { kind: 'fatigue' as const, amount: fatigue - current.fatigue } : undefined
+  const receipts = effect ? [...road.receipts ?? [], { name: hero.choices.name, ...effect }] : road.receipts
+  return finishRoadStep(resolved, { ...road, random: dice.state, receipts }, { destination, checks, find })
 }
 
 function finishRoadStep(party: PartySave, road: RoadState, pending: NonNullable<RoadState['pending']>): PartySave {
@@ -206,5 +209,6 @@ export function claimRoadFind(party: PartySave, claim?: { hero: number; kind: 'r
   if ('error' in receipt) return
   return finishRoadStep({ ...party, heroes: party.heroes.map((hero) => hero.id === recipient.id
     ? { ...hero, choices: { ...choices, ...receipt.patch } } : hero) },
-    road, { ...pending, find: undefined })
+    { ...road, receipts: [...road.receipts ?? [], { name: choices.name, kind: claim.kind, amount: claim.quantity }] },
+    { ...pending, find: undefined })
 }

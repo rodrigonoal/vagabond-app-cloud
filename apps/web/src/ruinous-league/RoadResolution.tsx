@@ -1,6 +1,7 @@
 import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
+import { deriveCharacter } from '@vagabond/domain/character'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { DiceResults } from '../sheet/DiceResults'
 import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
@@ -21,6 +22,13 @@ function FoundSupplies({ party, save, find }: RoadResolutionProps & { find: Road
   const recipients = party.heroes.filter((entry) => canForage(entry))
   const rations = claimRoadFind(party, { hero, kind: 'rations', quantity })
   const materials = claimRoadFind(party, { hero, kind: 'materials', quantity })
+  const recipient = recipients.find(entry => entry.id === hero)
+  const load = (state?: PartySave) => {
+    const member = state?.heroes.find(entry => entry.id === hero)
+    if (!member) return '—'
+    const gear = deriveCharacter(member.choices).gear
+    return (gear.occupied ?? '—') + '/' + (gear.capacity ?? '—')
+  }
   const leave = () => {
     const next = claimRoadFind(party)
     if (next) save(next)
@@ -44,6 +52,8 @@ function FoundSupplies({ party, save, find }: RoadResolutionProps & { find: Road
         </Selection>
       </ChoiceField>}
     </div>
+    <p>{recipient?.choices.name} · {t('Carga', 'Load')} {load(party)}<br />
+      {t('Com rações', 'With rations')} {load(rations)} · {t('Com materiais', 'With materials')} {load(materials)}</p>
     {(!rations || !materials) && <p className="quiet">{t('Escolha um herói com espaço ou leve uma quantidade menor.', 'Choose a Hero with space or take a smaller amount.')}</p>}
     {quantity < total && <p className="quiet">{t('O restante fica na estrada.', 'The rest stays behind.')}</p>}
     <div className="league-party-actions">
@@ -81,7 +91,9 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
   const passed = roadCheckPasses(check, difficulty)
   return <section className="league-road-check" aria-label={check.kind === 'forage' ? t('Coleta em resolução', 'Resolving a forage')
     : t('Complicação em resolução', 'Resolving a complication')}>
-    <h3>{name} · {label} {difficulty ?? '—'}</h3>
+    <h3>{check.kind === 'forage' && t('Coleta · ', 'Forage · ')}{name} · {label} {difficulty ?? '—'} · {t('Sorte', 'Luck')} {luck}</h3>
+    {check.kind === 'reflex' && <p>{t('Perigo', 'Hazard')} {party.road?.last?.harm ?? '—'} · {t('Armadura', 'Armor')} {sheet.gear.armorRating ?? '—'}
+      {' · '}{t('PV', 'HP')} {currentResources(sheet, hero.choices.tracking).hp ?? '—'}</p>}
     <p>{check.kind === 'forage' ? t('Sucesso: encontre rações ou materiais.', 'Success: find rations or materials.')
       : check.kind === 'survival' ? t('Falha: o grupo volta ao ponto de partida desta Jornada.', 'Failure: the party returns to the start of this Shift.')
       : check.kind === 'reflex' ? t('Falha: dano ambiental de Contusão.', 'Failure: environmental Blunt damage.')

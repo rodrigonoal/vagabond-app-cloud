@@ -42,7 +42,7 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
   const atRuins = here === ruinsDistance
   const reshaped = atRuins && dungeonWillReshape(party)
   const canEnter = atRuins && (party.exploration ? party.exploration.outside && (!party.exploration.collapse || reshaped) : !!startingLayouts)
-  const heading = atTown ? t('Rota até as ruínas', 'Road to the ruins')
+  const heading = pending ? t('Na estrada', 'On the road') : atTown ? t('Rota até as ruínas', 'Road to the ruins')
     : atRuins ? t('Exterior das ruínas', 'Ruins exterior') : t('Na estrada', 'On the road')
   const travelers = party.heroes.filter(({ dungeonDeathDawn }) => dungeonDeathDawn === undefined).map((hero) => {
     const { sheet, difficulty, favor, hinder } = roadCheckData(hero, 'survival')
@@ -64,6 +64,7 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
   const end = leagueDate(party.elapsedShifts + 1)
   const date = leagueDate(party.elapsedShifts)
   const foragers = travelers.filter(({ hero }) => canForage(hero, direction ? pace : undefined))
+  const scouts = travelers.filter(({ scout }) => scout).map(({ name }) => name)
   const selected = foragers.filter(({ hero }) => selectedForagers.includes(hero.id)).map(({ hero }) => hero.id)
   const seed = () => party.road?.random ?? crypto.getRandomValues(new Uint32Array(1))[0]
 
@@ -93,15 +94,17 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
   const open = (next: 1 | -1) => { setError(false); setSelectedForagers([]); setDirection(next) }
   const foragerChoices = foragers.length > 0 && <fieldset className="league-foragers">
     <legend>{direction ? t('Coletar durante a viagem', 'Forage while traveling') : t('Quem vai coletar?', 'Who will forage?')}</legend>
-    {foragers.map(({ hero, name }) => <FormControlLabel key={hero.id} label={name} control={<Checkbox size="small"
+    {foragers.map(({ hero, name, scout }) => <FormControlLabel key={hero.id}
+      label={direction && pace !== 'slow' ? name + ' · ' + (scout ? t('Batedor', 'Scout') : t('Mestre da sobrevivência', 'Survivalist')) : name} control={<Checkbox size="small"
       checked={selected.includes(hero.id)} onChange={(_, checked) => setSelectedForagers((ids) => checked
         ? [...ids, hero.id] : ids.filter((id) => id !== hero.id))} />} />)}
   </fieldset>
   return <section className="league-town" aria-labelledby="league-road-heading">
     <h2 id="league-road-heading">{heading}</h2>
-    {!atTown && <p className="quiet">{t(`Dia ${date.day} · Jornada ${date.shift}`, `Day ${date.day} · Shift ${date.shift}`)}</p>}
+    {(!atTown || pending) && <p className="quiet">{t(`Dia ${date.day} · Jornada ${date.shift}`, `Day ${date.day} · Shift ${date.shift}`)}</p>}
     <label className="league-road-progress">
       {t('Distância desde Llerirell', 'Distance from Llerirell')} · {formatTravelDistance(here, english)} / {formatTravelDistance(ruinsDistance, english)}
+      {pending && pending.destination !== here && <span>{t('Destino após os testes', 'Destination after checks')} · {formatTravelDistance(pending.destination, english)}</span>}
       <progress value={here} max={ruinsDistance} />
     </label>
     {!pending && <div className="league-party-actions">
@@ -132,11 +135,18 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
     </ul>}
     {faces && <div className="league-road-result">
       <DiceResults result={{ capped: false, groups: [{ sides: 66, dice: [faces] }] }} />
-      <p>{roadResult(faces[0] * 10 + faces[1])?.result[english ? 1 : 0]}</p>
+      <p>{faces[0] === 1 && faces[1] === 1 && !pending?.checks.some(check => check.kind === 'reflex') ? t('Perigo resolvido.', 'Hazard resolved.')
+        : faces[0] === 1 && faces[1] === 2 && !pending?.checks.some(check => check.kind === 'survival') ? t('Navegação resolvida.', 'Navigation resolved.')
+          : roadResult(faces[0] * 10 + faces[1])?.result[english ? 1 : 0]}</p>
       {previousRoll?.discarded !== undefined && <small className="quiet">{t(`Dado descartado: ${previousRoll.discarded}`, `Discarded die: ${previousRoll.discarded}`)}</small>}
       {!pending && previousRoll?.harm !== undefined && <small className="quiet">{t(`Dano ambiental antes da Armadura: ${previousRoll.harm}`, `Environmental damage before Armor: ${previousRoll.harm}`)}</small>}
     </div>}
     {pending && <RoadResolution party={party} save={save} />}
+    {!!party.road?.receipts?.length && <div role="status" className="league-receipt">{party.road.receipts.map(({ name, kind, amount }, index) =>
+      <div key={index}>{name} · {kind === 'hp' ? amount ? t('−' + amount + ' PV', '−' + amount + ' HP') : t('Sem dano', 'No damage')
+        : kind === 'fatigue' ? amount ? t('+1 Fadiga', '+1 Fatigue') : t('Sem Fadiga adicional', 'No extra Fatigue')
+          : kind === 'rations' ? t('Rações +' + amount, 'Rations +' + amount)
+            : t('Materiais · ' + amount * 5 + ' pratas', 'Materials · ' + amount * 5 + ' silver')}</div>)}</div>}
     {direction && !pending && <PlayDialog title={direction === 1 ? t('Viajar até as ruínas', 'Travel toward the ruins')
       : t('Voltar a Llerirell', 'Return to Llerirell')} open onClose={() => setDirection(undefined)} footer={<>
       <Button onClick={() => setDirection(undefined)}>{t('Cancelar', 'Cancel')}</Button>
@@ -158,9 +168,11 @@ export function LeagueRoad({ party, save }: { party: PartySave; save: (party: Pa
           <ChoiceOption value="fast">{t('Rápido · dobro da distância', 'Fast · double distance')}</ChoiceOption>
         </Selection>
       </ChoiceField>
-      <p className="quiet">{pace === 'normal' ? t('Complicações em d66. O ritmo lento permite coletar.', 'Roll d66 for complications. Slow travel allows foraging.')
+      <p className="quiet">{pace === 'normal' ? t('Complicações em d66. Em ritmo lento, todos podem coletar.', 'Roll d66 for complications. At Slow pace, everyone can forage.')
         : pace === 'fast' ? t('Mais risco de complicações. Descarte o maior de 3d6.', 'Higher risk of complications. Discard the highest of 3d6.')
           : t('Menos risco de complicações. Descarte o menor de 3d6.', 'Lower risk of complications. Discard the lowest of 3d6.')}</p>
+      {!!scouts.length && <p>{scouts.join(', ')} · {t('Batedor · coleta em qualquer ritmo e ganha 1 Dado de Estudo por Jornada de viagem.',
+        'Scout · forage at any pace and gain 1 Studied Die per travel Shift.')}</p>}
       {foragerChoices}
       <p>{t(`Percurso: ${formatTravelDistance(distance, english)}. Término no dia ${end.day}, Jornada ${end.shift}.`,
         `Travel: ${formatTravelDistance(distance, english)}. Ends on Day ${end.day}, Shift ${end.shift}.`)}{' '}

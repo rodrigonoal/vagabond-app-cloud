@@ -5,6 +5,7 @@ export type RoadCheck = { hero: number; kind: RoadCheckKind; edge: -1 | 0 | 1; f
 export type RoadFind = { hero: number; face: number; doubled: boolean }
 export type RoadState = {
   random: number
+  receipts?: { name: string; kind: 'rations' | 'materials' | 'hp' | 'fatigue'; amount: number }[]
   weather: Partial<Record<RoadWeather, 4 | 6>>
   last?: { faces: [number, number]; discarded?: number; harm?: number }
   pending?: { destination: number; checks: RoadCheck[]; find?: RoadFind }
@@ -25,7 +26,10 @@ function roadCheck(value: unknown): value is RoadCheck {
 export function isRoadState(value: unknown, heroes: readonly number[], maxDistance: number): value is RoadState {
   if (!object(value) || !integer(value.random, 1, 0xffff_ffff) || !object(value.weather)
     || !Object.entries(value.weather).every(([key, die]) => ['fog', 'storm', 'heat', 'cold'].includes(key) && (die === 4 || die === 6))) return false
-  const { last, pending } = value
+  const { last, pending, receipts } = value
+  if (receipts !== undefined && (!Array.isArray(receipts) || !receipts.every(entry => object(entry) && typeof entry.name === 'string'
+    && (entry.kind === 'rations' || entry.kind === 'materials' || entry.kind === 'hp' || entry.kind === 'fatigue')
+    && integer(entry.amount, 0, 12)))) return false
   if (last !== undefined && (!object(last) || !Array.isArray(last.faces) || last.faces.length !== 2
     || !last.faces.every((face: unknown) => integer(face, 1, 6)) || (last.harm !== undefined && !integer(last.harm, 1, 6))
     || (last.discarded !== undefined && !integer(last.discarded, 1, 6)))) return false
