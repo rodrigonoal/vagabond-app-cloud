@@ -1,12 +1,12 @@
 import { recordLeagueTravel } from './league-travel'
-import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { gmMoveTo, gmTokenFacing } from '@vagabond/domain/gm-facing'
 import { hasVerticalPoses } from '../art/monster-render'
 import { leaguePerceived } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
-import { gmFootprintCells } from '@vagabond/domain/gm-grid'
+import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmImmobile, gmMovementCells, gmSquareVisibility, newGmMovement } from '@vagabond/domain/gm-movement'
@@ -17,7 +17,7 @@ import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmEnemy, GmHero, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import { planLeagueArea } from './enemy-area'
 import { aimLeagueAntimagic, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
-import { leagueDailyLimit, leagueEnemyActions, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
+import { leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import { leagueRustContact } from './combat-corrosion'
 import type { RustContact } from './combat-corrosion'
 import type { PartyHero } from './party-save'
@@ -86,7 +86,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   const antimagic = leagueAntimagicCoverage(board, token.id)
   const castingPositions = antimagic ? positions.filter((position) => !gmFootprintCells(at(token, position)).some(antimagic)) : positions
   const actions = leagueEnemyActions(enemy).filter(({ id, names }) =>
-    id !== 'manual' && (!enemy.reinforcementTable || names[1].toLowerCase() !== 'spawn')).map(weaponRange)
+    id !== 'manual' && !(enemy.profileId === 'mimic' && names[1] === 'Mimic') && (!enemy.reinforcementTable || names[1].toLowerCase() !== 'spawn')).map(weaponRange)
   const usesLeft = (action: GmTacticalAction) => leagueDailyLimit(action)
     - (enemy.dailyUses?.find(({ action: id }) => id === action.id)?.spent ?? 0)
   const available = actions.filter((action) => gmEnemyActionAvailable(enemy, action) && usesLeft(action) > 0)
@@ -94,6 +94,14 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
 
   const canStrike = (actor: GmToken, target: Target, action: GmTacticalAction) => {
     if (leagueWebShot(action) && heroes.some(({ id, effects }) => id === target.token.heroId && effects?.some(({ webSource }) => webSource !== undefined))) return false
+    if (enemy.profileId === 'basilisk' && action.names[1] === 'Gaze') {
+      if (target.conditions.includes('blinded') || gmImmobile(target.conditions) || enemy.conditions.includes('invisible')) return false
+      const facing = gmTokenFacing(target.token)
+      const dx = actor.x - target.token.x
+      const dy = actor.y - target.token.y
+      const forward = facing === 'north' ? -dy : facing === 'south' ? dy : facing === 'east' ? dx : -dx
+      if (forward <= 0 || forward < Math.max(Math.abs(dx), Math.abs(dy))) return false
+    }
     const range = action.range?.feet
     const origins = gmFootprintCells(actor)
     return gmEnemyActionCanTarget(action, target.conditions) && gmFootprintCells(target.token).some((cell) =>
@@ -153,12 +161,12 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
         const area = areaAction && aim && { ...aim, action: areaAction }
         return targets.filter((target) => (!contacts || contacts.has(target.token.heroId ?? 0))
           && directStrikes.every((strike) => canStrike(actor, target, strike.action)))
-          .map(({ token: target }) => ({ from, target: target.id, distance: gmActionDistance(actor, target), separation: orderFrom(from),
+          .map(({ token: target }) => ({ from, target: target.id, overlap: leagueEngulf(action) && gmFootprintsOverlap(actor, target), distance: gmActionDistance(actor, target), separation: orderFrom(from),
             area, rustContact: contacts?.get(target.heroId ?? 0) }))
       })
       candidates.sort((a, b) => {
         const stance = zone === 'Backline' ? Number(b.separation > rangeLimits.near) - Number(a.separation > rangeLimits.near) : 0
-        return (b.area?.score ?? 0) - (a.area?.score ?? 0) || stance
+        return Number(b.overlap) - Number(a.overlap) || (b.area?.score ?? 0) - (a.area?.score ?? 0) || stance
           || positionOrder(a.from, b.from) || a.distance - b.distance || a.target - b.target
       })
       const first = candidates[0]

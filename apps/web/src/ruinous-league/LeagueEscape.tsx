@@ -1,3 +1,4 @@
+import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
@@ -18,12 +19,14 @@ export function LeagueEscape({ battle, hero, submit }: {
   const profile = id === undefined ? undefined : leagueEscapeProfile(battle, id, save)
   if (!profile || id === undefined) return null
   const group = pending?.check.groups[0]
+  const hindered = group ? group.edge?.kind === 'hinder' : profile.edgeBalance < 0
+  const passed = group && edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
   const label = (choice: EscapeSave) => choice === 'fortitude' ? t('Fortitude', 'Endure') : t('Reflexo', 'Reflex')
   const roll = (choice: EscapeCommand & { kind: 'escape-roll' }) => submit(choice)
   const title = t('Soltar-se · 1 Ação', 'Escape · 1 Action')
-  return <section className="league-combat-controls" aria-label={title}>
+  return <section className="league-combat-controls league-decision" aria-label={title}>
     <h3>{title}</h3>
-    <p>{profile.actor.name} · {profile.web ? t('Teia', 'Web') : profile.enemy?.name}{profile.edgeBalance < 0 && ` · ${t('Desvantagem', 'Hinder')}`}</p>
+    <p>{profile.actor.name} · {profile.web ? t('Teia', 'Web') : profile.enemy?.name}{hindered && ` · ${t('Desvantagem', 'Hinder')}`}</p>
     {pending ? <p>{label(save)} {profile.difficulty}</p> : <label className="field">{t('Resistência', 'Save')}
       <select value={save} onChange={(event) => setPicked(event.target.value as EscapeSave)}>
         {(['fortitude', 'reflex'] as const).map((choice) => {
@@ -32,7 +35,11 @@ export function LeagueEscape({ battle, hero, submit }: {
         })}
       </select>
     </label>}
-    {pending && <DiceResults result={pending.check} />}
+    {pending && <>
+      <DiceResults result={pending.check} />
+      <strong role="status">{passed ? t('Sucesso · sai com metade do movimento', 'Success · escape with half movement')
+        : t('Falha · continua contido', 'Failure · still restrained')}</strong>
+    </>}
     <div className="league-party-actions">
       {group ? <>
         <Button disabled={!profile.luck} onClick={() => roll({ kind: 'escape-roll', hero: id, save, choice: 'reroll-d20' })}>

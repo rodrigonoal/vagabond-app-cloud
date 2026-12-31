@@ -408,6 +408,11 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    {enemy?.profileId === 'gelatinous-cube' && <p>{t('Falha prende. Dentro do cubo, sofra 2d4 no início do turno. Escapar tem Desvantagem.',
+      'Failure restrains you. Inside the cube take 2d4 at turn start. Escape has Hinder.')}</p>}
+    {enemy?.profileId === 'basilisk' && <p>{action?.names[1] === 'Bite' && !check?.secondary
+      ? t('Mordida · d10 e Fortitude contra petrificação.', 'Bite · d10 and Endure against petrification.')
+      : t('Falha petrifica até desfazer a maldição. Encarnar reverte o efeito.', 'Failure turns you to stone until the curse ends. Enflesh reverses it.')}</p>}
     {defender && exchange.reaction === undefined && battle.holds?.some(hold => hold.hero === defender.id)
       && advanceLeagueBattle(battle, { kind: 'hold-defense', hero: defender.id }) &&
       <Button onClick={() => submit({ kind: 'hold-defense', hero: defender.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
@@ -1069,8 +1074,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />
         {battle.lastEscape && <p role="status">{heroes.find(({ id }) => id === battle.lastEscape?.hero)?.name}
           {battle.lastEscape.passed ? t(' se soltou.', ' escaped.') : t(' continua contido.', ' remains restrained.')}</p>}
-        {battle.lastBurn && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage }) =>
-          `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
+        {battle.lastBurn && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage, cube }) =>
+          `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`
+          + (cube ? ` · ${t('Cubo', 'Cube')} 2d4 (${cube.join(' + ')})` : '')).join(' · ')}</p>}
         {!!battle.lastEnemyBurn?.hits.length && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastEnemyBurn.hits.map(({ enemy, damage }) =>
           `${map.enemies.find(({ id }) => id === enemy)?.name ?? `#${enemy}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
         {battle.lastReinforcements?.rolls.map(({ summoner, faces, spawned }) => {

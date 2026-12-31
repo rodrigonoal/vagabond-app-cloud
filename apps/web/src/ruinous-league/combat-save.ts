@@ -316,7 +316,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || encounter.tokens.some(({ id, spellIce }) => spellIce?.concentrated && !focusedIce.includes(id))) return
   const statusDamage = (log: unknown) => record(log) && log.round === encounter.time.round && Array.isArray(log.hits)
     && log.hits.length > 0 && log.hits.length <= ids.length && new Set(log.hits.map((hit) => record(hit) && hit.hero)).size === log.hits.length
-    && log.hits.every((hit) => record(hit) && heroId(hit.hero) && integer(hit.damage, 1))
+    && log.hits.every((hit) => record(hit) && heroId(hit.hero) && integer(hit.damage, 1)
+      && optional(hit.cube, faces => Array.isArray(faces) && faces.length === 2 && faces.every(face => integer(face, 1, 4))))
   const enemyId = (id: unknown) => encounter.enemies.some((enemy) => enemy.id === id)
   const reinforcements = (log: unknown) => record(log) && integer(log.round, Math.max(1, encounter.time.round - 1), encounter.time.round)
     && Array.isArray(log.rolls) && log.rolls.length > 0

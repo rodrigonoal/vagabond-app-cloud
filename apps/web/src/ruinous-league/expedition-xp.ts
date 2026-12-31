@@ -62,7 +62,8 @@ export function leaveEncounter(party: PartySave): PartySave | undefined {
     const effects = battle.effects[hero.id]
     const doused = endLeagueRage(leagueBurns(effects).length ? recordLeagueCombatHero(hero, douseLeagueBurns(leagueCombatHero(hero, effects)), effects) : hero)
     const sickness = leagueSickness(effects)
-    return sickness.length ? { ...doused, sickness } : doused
+    const curse = effects?.find(effect => effect.name === 'petrification' && effect.timing === 'manual')
+    return { ...doused, ...(sickness.length && { sickness }), ...(curse && { stoneCurse: { endsCondition: !!curse.endsCondition } }) }
   })
   return (battle.checkMarks ?? []).reduce<PartySave>(markExpedition, {
     ...party, battle: undefined, heroes, lastEncounter: battle.encounter,

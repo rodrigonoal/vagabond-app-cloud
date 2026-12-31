@@ -1,0 +1,211 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { classFeaturesAt } from '@vagabond/domain/character'
+import { skills } from '@vagabond/domain/choices'
+import { reinforcementBattle } from './fixtures/league-reinforcements'
+import { advanceLeagueBattle, beginLeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
+import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
+import { leaveEncounter } from '../apps/web/src/ruinous-league/expedition-xp'
+import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
+import { leagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
+import { newEncounter } from '@vagabond/domain/gm-table'
+import { rollQuickDice } from '@vagabond/domain/quick-roll'
+import { itemById } from '@vagabond/domain/gear'
+import { classes, ancestries, perks } from '@vagabond/rulebook/people'
+import { spells } from '@vagabond/rulebook/magic'
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import layouts from '../apps/web/src/ruinous-league/dungeon-layouts.json'
+import { validRoomEncounterTable } from '../apps/web/src/ruinous-league/exploration-room-encounters'
+import { rollLeagueTreasure } from '../apps/web/src/ruinous-league/exploration-room-treasure'
+import { placeLeagueRoomContainer } from '../apps/web/src/ruinous-league/exploration-room-containers'
+import { placeLeagueRoomWares } from '../apps/web/src/ruinous-league/exploration-room-wares'
+import { rollLeagueTrap } from '../apps/web/src/ruinous-league/exploration-room-traps'
+import { validExpeditionStock } from '../apps/web/src/ruinous-league/expedition-stock'
+import { placeLeagueEnemy } from '../apps/web/src/ruinous-league/enemy-placement'
+import { leagueEnemyActions, leagueSupportsStrike } from '../apps/web/src/ruinous-league/enemy-procedures'
+import { xpAccomplishments } from '../apps/web/src/ruinous-league/expedition-xp'
+import { supportsLeagueSpellModes } from '../apps/web/src/ruinous-league/hero-spell'
+import { isLeaguePushSpell } from '../apps/web/src/ruinous-league/spell-push'
+import { isLeagueSupportSpell } from '../apps/web/src/ruinous-league/spell-restoration'
+import type { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
+
+const room = { ...newEncounter(1), tokens: [], columns: 12, rows: 12 }
+const table = layouts[0].generatedEncounters
+if (!validRoomEncounterTable(table)) throw Error('Invalid encounter table')
+const roster = new Map<string, { profile: string; goblinRole?: 'warrior' | 'mage' }>()
+for (const band of table) {
+  for (const entry of band.enemies) roster.set([entry.profile, entry.goblinRole].filter(Boolean).join('/'), entry)
+  if (band.finale) for (const profile of [band.finale.profile, ...band.finale.reinforcements ?? []]) roster.set(profile, { profile })
+}
+roster.set('mimic', { profile: 'mimic' })
+
+function placed(key: string) {
+  const { profile, goblinRole } = roster.get(key)!
+  return placeLeagueEnemy(room, { ...layouts[0].rooms[0].tokens[0], kind: 'object', symbol: 'door', color: 'ink' }, profile, undefined, goblinRole)!.enemy
+}
+
+// Enumerate branches of the real d66 resolver. Remaining rolls are quantities, covered at both extremes.
+function dice(faces: number[], high = false, record?: (sides: number) => void): ReturnType<typeof leagueDice> {
+  return { state: 1, roll: pool => rollQuickDice(pool, sides => {
+    record?.(sides)
+    const face = faces.shift() ?? (high ? sides : 1)
+    if (face < 1 || face > sides) throw Error('Invalid test face')
+    return face
+  }) }
+}
+const d66 = Array.from({ length: 36 }, (_, i) => 11 + 10 * Math.floor(i / 6) + i % 6)
+function treasures(id: number) {
+  const prefix = [Math.floor(id / 10), id % 10]
+  const rolls: number[] = []
+  rollLeagueTreasure(dice([...prefix], false, sides => rolls.push(sides)))
+  return Array.from({ length: rolls[2] ?? 1 }, (_, index) =>
+    [false, true].map(high => rollLeagueTreasure(dice([...prefix, index + 1], high)))).flat()
+}
+it.each(d66)('resolves every subtable face at %i to coins or serializable, registered stock', id => {
+  for (const result of treasures(id)) {
+    expect(result.unresolved).toBeUndefined()
+    expect(result.coins ?? result.items.length).toBeGreaterThan(0)
+    expect(validExpeditionStock(JSON.parse(JSON.stringify(result.items)))).toBe(true)
+  }
+})
+const totals = Array.from({ length: 11 }, (_, i) => i + 2)
+const pair = (total: number) => [Math.min(total - 1, 6), Math.max(1, total - 6)]
+const container = (total: number, lock = 1) => placeLeagueRoomContainer(room, 'league', dice([lock, ...pair(total)]))!.container
+const wares = (total: number, high = false, left = false) => placeLeagueRoomWares(room, 'league', dice(pair(total), high), left)!
+it.each(totals)('keeps 2d6 result %i valid for containers, merchants and abandoned stock', total => {
+  const box = container(total)
+  expect(box.locked).toBe(true)
+  expect(container(total, 6).locked).toBeUndefined()
+  expect(validExpeditionStock(box.items)).toBe(true)
+  expect(box.ambush || box.trap || box.coins || box.items.length).toBeTruthy()
+  for (const high of [false, true]) {
+    const merchant = wares(total, high).merchant!
+    expect(validExpeditionStock(merchant.stock)).toBe(true)
+    expect(wares(total, high, true).container!.items).toEqual(merchant.stock)
+    expect(merchant.stock.some(item => item.id === 'league-longsword-plus-one')).toBe(total === 12)
+  }
+})
+it.each([...roster.keys()])('places %s from the actual encounter or ambush table', key => {
+  const enemy = placed(key)
+  expect(enemy.profileId).toBe(roster.get(key)!.profile)
+  expect(enemy.hp).toBeGreaterThan(0)
+  expect(gmReferenceProfileById.has(enemy.profileId!)).toBe(true)
+})
+
+function resume(battle: LeagueBattle) {
+  const snapshot = JSON.parse(JSON.stringify(battle))
+  const restored = readLeagueBattle(snapshot, battle.heroes, actor => actor as LeagueBattle['heroes'][number])
+  expect(restored).toBeDefined()
+  return restored!
+}
+
+function save(state: LeagueBattle, stat: string) {
+  if (state.pending?.kind !== 'defense') throw Error('Expected a defense')
+  const { exchange } = state.pending
+  const key = exchange.queue[0].key
+  expect(leagueEnemySave(exchange, key)?.save).toBe(stat)
+  const rolled = advanceLeagueBattle(state, { kind: 'save-roll', key, choice: 'roll' })!
+  const accepted = advanceLeagueBattle(resume(rolled), { kind: 'save-accept', key })!
+  return advanceLeagueBattle(accepted, { kind: 'save-apply', key }) ?? accepted
+}
+
+it.each([...roster.keys()])('has a playable first response to %s at melee and long range', key => {
+  const entry = roster.get(key)!
+  for (const x of [3, 10]) {
+    const { battle } = reinforcementBattle(entry.profile)
+    const enemy = battle.encounter.enemies[0]
+    enemy.goblinRole = entry.goblinRole
+    if (entry.profile === 'dungeonheart') enemy.reinforcementTable = table.at(-1)!.finale!.reinforcements
+    battle.encounter.columns = 14
+    battle.encounter.tokens.find(token => token.enemyId === enemy.id)!.x = x
+    const response = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+    expect(response.pending?.kind).not.toBe('context')
+    expect(response.phase !== 'enemies' || response.pending?.kind === 'defense').toBe(true)
+    resume(response)
+  }
+})
+it('carries a continual Gaze curse across rounds and encounters', () => {
+  const party = reinforcementBattle('basilisk')
+  const defense = advanceLeagueBattle(party.battle, { kind: 'end-turn' })!
+  const result = resume(save(defense, 'fortitude'))
+  expect(result.effects[2]).toMatchObject([{ condition: 'incapacitated', name: 'petrification', timing: 'manual' }])
+  expect(result.heroes[1].choices.tracking?.hp).toBe(4)
+  const after = leaveEncounter({ ...party, battle: { ...result, phase: 'withdrawn' } })!
+  expect(after.heroes[1].stoneCurse?.endsCondition).toBe(true)
+  const next = beginLeagueBattle(party.battle.encounter, after.heroes, 4)!
+  expect(next.effects[2]).toEqual(result.effects[2])
+})
+it('uses Bite against averted eyes and offers Endure after failing Reflex', () => {
+  const { battle } = reinforcementBattle('basilisk')
+  for (const token of battle.encounter.tokens) if (token.heroId) token.facing = 'west'
+  battle.encounter.tokens.push({ id: 8, name: 'Wall', x: 1, y: 0, height: battle.encounter.rows,
+    kind: 'object', symbol: 'wall', terrain: 'wall', color: 'ink' })
+  const defense = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+  const secondary = save(defense, 'reflex')
+  expect(secondary.pending).toMatchObject({ kind: 'defense', exchange: { queue: [{ action: 'creature-1' }] } })
+  expect(save(secondary, 'fortitude').lastDefense?.receipt.action).toBe('creature-1')
+})
+it('engulfs once, debits two d4 on overlap and allows a hindered escape', () => {
+  const { battle } = reinforcementBattle('gelatinous-cube')
+  const defense = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+  const result = resume(save(defense, 'reflex'))
+  expect(result.lastBurn?.hits).toEqual([{ hero: 1, damage: 5, cube: [4, 1] }])
+  expect(result.heroes[0].choices.tracking?.hp).toBe(2)
+  expect(result.effects[1]).toMatchObject([{ restraintSource: { enemy: 1 }, endsCondition: true }])
+  const escape = advanceLeagueBattle(result, { kind: 'escape-roll', hero: 1, save: 'fortitude', choice: 'roll' })!
+  expect(escape.pending).toMatchObject({ kind: 'escape', check: { groups: [{ edge: { kind: 'hinder' } }] } })
+  expect(resume(escape).random).toBe(escape.random)
+})
+
+function ledger() {
+  const rows: string[] = []
+  function row(name: string, ids: string[]) {
+    rows.push('| ' + name + ' | ' + ids.length + ' | ' + ids.join(' · ').replaceAll('|', '\\|') + ' |')
+  }
+  function section(title: string, note: string) {
+    rows.push('', '## ' + title, '', note, '', '| Source | Count | IDs or outcomes |', '| --- | ---: | --- |')
+  }
+  rows.push('# League content register', '', 'Generated by tests/ruinous-league-content.test.ts. Set LEAGUE_REGISTER=write to regenerate. The register is a superset including imported equipment, optional material and conditional unlocks. Counts are per row and overlap. Registration alone leaves selection, resolution and persistence open. See [play evidence](progress.md).')
+  section('Builds', 'Creation or copy through eligiblePartyHero, then advancement through level 4. Each class lists the features active at the cap.')
+  for (const hero of classes) row(hero.id, classFeaturesAt(hero, 4).map(feature => feature.id))
+  for (const ancestry of ancestries) row('Ancestry / ' + ancestry.id, ancestry.features.map(feature => feature.id))
+  row('Training', Object.keys(skills))
+  row('Perks', perks.map(perk => perk.id))
+  section('Spells', 'Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock targets doors separately.')
+  const spellGroups = Map.groupBy(spells, spell => supportsLeagueSpellModes(spell.id) ? 'Mode selector'
+    : isLeagueSupportSpell(spell.id) ? 'Support' : isLeaguePushSpell(spell.id) ? 'Push and water'
+    : spell.damageBase ? 'Damage only' : spell.id === 'knock' ? 'Exploration' : 'Missing combat path')
+  for (const [label, group] of spellGroups) row(label, group.map(spell => spell.id))
+  section('Encounters', 'Enemy placement exercised for every row including reinforcements and mimic. ? marks an action requiring separate handling outside leagueSupportsStrike. Traits come from profile text and need independent review.')
+  for (const [key, { profile }] of roster) {
+    const actions = leagueEnemyActions(placed(key)).filter(action => action.id !== 'manual')
+    const facts = gmReferenceProfileById.get(profile)!
+    row(key, actions.map(action => action.names[1] + (leagueSupportsStrike(action) ? '' : ' ?')))
+    const traits = facts.actions.slice(facts.actions.indexOf('ABILITIES') < 0 ? facts.actions.length : facts.actions.indexOf('ABILITIES') + 1)
+      .filter(line => /^[A-Za-z -]+:/.test(line)).map(line => line.split(':')[0])
+    if (traits.length) row(key + ' traits', traits)
+  }
+  section('Generation', 'exploration.ts dispatches room events. Tests exercise every d66 subtable face and both extremes of quantity dice. Wares below show the minimum extra random roll when applicable.')
+  row('Doors', ['open', 'closed', 'locked', 'exterior'])
+  row('Events', ['2–4 trap', '5–7 distracted', '8–9 merchant', '10 respite', '11 container', '12 abandoned', 'salvage'])
+  row('Hazards', [1, 2, 3, 4].map(face => JSON.stringify(rollLeagueTrap(dice([face])))))
+  for (const total of totals) {
+    const box = container(total)
+    row('Container ' + total, [box.ambush, box.trap && 'trap', box.coins && 'coins', ...box.items.map(item => item.id), total === 5 && 'd66'].filter(Boolean) as string[])
+    row('Wares ' + total, [...wares(total).merchant!.stock.map(item => item.id), ...total >= 6 ? ['d4 × d66'] : []])
+  }
+  for (const id of d66) row('d66 ' + id, [...new Set(treasures(id).map(result => result.coins ? 'coins' : result.items.map(item => item.id).join(' + ')))])
+  section('Stock and outcomes', 'itemById includes special adventure IDs and all permanent +1 weapon variants. Town preparation and dungeon trading have separate stock.')
+  for (const [category, entries] of Map.groupBy([...itemById.values()], item => item.id.startsWith('league-') ? 'League' : item.category))
+    row(category, entries.map(item => item.id))
+  row('Services', ['buy', 'sell', 'craft', 'study', 'lodging', 'rest', 'trade', 'transfer'])
+  row('XP', [...xpAccomplishments])
+  row('Returns', ['extraction', 'partial retreat', 'defeat', 'collapse', 'final victory and return'])
+  return rows.join('\n') + '\n'
+}
+it('tracks the current content register', () => {
+  const file = 'docs/ruinous-league/content.md'
+  const output = ledger()
+  if (process.env.LEAGUE_REGISTER === 'write') writeFileSync(file, output)
+  expect(readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).toBe(output)
+})

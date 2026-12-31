@@ -85,7 +85,7 @@ export function leagueEscapeProfile(state: LeagueBattle, id: number, save: Escap
   const difficulty = actor.saves[save]
   if (!marker || !actor.hp || difficulty == null || !actor.conditions.includes('restrained') || gmImmobile(actor.conditions)
     || actor.conditions.includes('berserk') || actor.conditions.includes('dazed') && !!marker.movement?.spent) return
-  const hinder = enemy?.profileId === 'mimic' || actor.conditions.includes('confused')
+  const hinder = enemy?.profileId === 'mimic' || enemy?.profileId === 'gelatinous-cube' || actor.conditions.includes('confused')
   return { hero, actor, enemy, web, binding, difficulty, edgeBalance: -Number(hinder), luck: actor.combat?.luck ?? 0 }
 }
 

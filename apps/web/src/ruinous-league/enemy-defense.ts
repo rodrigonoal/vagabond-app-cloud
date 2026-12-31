@@ -11,7 +11,7 @@ import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { gmIsAttack, gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
 import { gmFlankVulnerable, gmFlankers, gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
-import { gmSizes, linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
+import { gmLimits, gmSizes, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmHero } from '@vagabond/domain/gm-table'
 import { edgedTotal, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceEdge, QuickDiceResult } from '@vagabond/domain/quick-roll'
@@ -19,7 +19,7 @@ import { checkAccomplishment } from './combat-dice'
 import { recordLeagueBurn, recordLeagueSickness, recordLeagueSpiderVenom } from './combat-conditions'
 import { recordLeagueRestraint, recordLeagueWeb } from './combat-restraints'
 import { leagueVirtuoso } from './hero-features'
-import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueSpiderBite, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
+import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueStoneCurse, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueSpiderBite, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import type { ComboFollowThrough } from './enemy-procedures'
 import { prepareLeagueEnemyAction } from './enemy-turn'
 import { leagueDice } from './league-dice'
@@ -86,7 +86,7 @@ function currentStrike(state: EnemyExchange, key: string) {
   else delete draft.flankingBonus
   const preview = gmResolutionPreview(draft, action, enemy, target)
   return { draft, enemy, action, target, hero, exposed, preview, choices, fatigue: leagueStrikeFatigue(base),
-    petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
+    engulf: leagueEngulf(base), stoneCurse: leagueStoneCurse(base), petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
 
 export const leagueWardIncomingDamage = (state: EnemyExchange, key: string) => currentStrike(state, key)?.preview.damage
@@ -120,7 +120,7 @@ export function selectLeagueEnemySave(state: EnemyExchange, key: string, save: G
 export function leagueGuardOptions(state: EnemyExchange, key: string, hero: PartyHero | undefined, held: string[] = []) {
   const strike = currentStrike(state, key)
   if (!strike || !hero || hero.id !== strike.hero?.id || hero.choices.tracking?.wildShape || gmImmobile(strike.hero.conditions)) return []
-  if (leagueWebShot(strike.action)) return []
+  if (strike.engulf || leagueWebShot(strike.action)) return []
   const check = pendingSave(strike)
   if (check?.save !== 'reflex' || check.secondary || check.unable) return []
   const actor = linkedToken(state.encounter, { type: 'creature', id: strike.enemy.id })
@@ -273,6 +273,19 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     receipt = { ...receipt, confirmedCondition: 'restrained' }
   }
   let petrified = false
+  if (affected?.hp && strike.stoneCurse && mitigated.condition !== 'none'
+    && (action.kind === 'cast' ? receipt.confirmedOutcome === 'fail' : draft.secondary === 'fail')
+    && !gmRecipientImmune(target, 'incapacitated')) {
+    const effects = affected.effects ?? []
+    if (effects.length < gmLimits.counters && !effects.some(effect => effect.name === 'petrification' && effect.timing === 'manual')) {
+      const endsCondition = !affected.conditions.includes('incapacitated')
+        || effects.some(effect => effect.condition === 'incapacitated' && effect.endsCondition)
+      affected = { ...affected, conditions: [...new Set([...affected.conditions, 'incapacitated' as const])],
+        effects: [...effects, { id: nextGmId(effects), condition: 'incapacitated', endsCondition, name: 'petrification', timing: 'manual' }] }
+      receipt = { ...receipt, confirmedCondition: 'incapacitated' }
+      petrified = true
+    }
+  }
   if (affected && enemy.profileId === 'floating-eye' && (receipt.confirmedCondition === 'confused' || receipt.confirmedCondition === 'berserk')) {
     const name = receipt.confirmedCondition === 'confused' ? 'muddle' : 'enrage'
     affected = { ...affected, effects: affected.effects?.map((effect) => effect.condition === receipt.confirmedCondition
@@ -291,13 +304,13 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   }
   const reach = action.range?.feet
   const doubleClaw = state.combo?.firstHit && state.combo.second === key && 'restrain' in state.combo.followUp
-  if (affected && reach != null && target.token && (doubleClaw || leagueSmallerTargetRestraint(action))
+  if (affected && reach != null && target.token && (strike.engulf || doubleClaw || leagueSmallerTargetRestraint(action))
     && mitigated.condition !== 'none' && (receipt.confirmedOutcome === 'fail' || draft.defense === 'guard' && receipt.confirmedDamage > 0)
     && !gmRecipientImmune(target, 'restrained')) {
     const attacker = linkedToken(state.encounter, { type: 'creature', id: enemy.id })
     const formSize = gmProfileSize(target.form)
     const targetSize = formSize ? gmSizes.indexOf(formSize) : gmTokenSize(target.token, state.encounter.enemies, state.heroes)
-    if (attacker && (doubleClaw || targetSize < gmTokenSize(attacker, state.encounter.enemies, state.heroes))) {
+    if (attacker && (strike.engulf || doubleClaw || targetSize < gmTokenSize(attacker, state.encounter.enemies, state.heroes))) {
       const grabbed = recordLeagueRestraint(affected, { enemy: enemy.id, reach })
       if (grabbed !== affected) receipt = { ...receipt, confirmedCondition: 'restrained' }
       affected = grabbed

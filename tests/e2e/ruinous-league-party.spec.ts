@@ -8,6 +8,7 @@ import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { serializeSheet } from '../../apps/web/src/export/sheet'
 import { advanceLeagueBattle, beginLeagueBattle } from '../../apps/web/src/ruinous-league/combat-round'
 import { advancedPlayClass } from '../fixtures/class-play'
+import { reinforcementBattle } from '../fixtures/league-reinforcements'
 import { leagueReferenceParty } from '../fixtures/league-reference-party'
 import { savedAcidTrapExploration, savedArrivalTrapExploration, savedContainerExploration, savedDailyExploration, savedExploration, savedFinaleExploration, savedFloorTrapExploration, savedFogExploration, savedFrontierExploration, savedGasTrapExploration, savedMerchantExploration, savedPatrolExploration, savedPitfallExploration, savedProceduralEncounterExploration, savedProceduralEventExploration, savedProceduralFinaleExploration, savedProceduralTrapExploration, savedSearchExploration, savedTrappedContainerExploration } from '../fixtures/league-exploration'
 import { selectChoice } from './selection'
@@ -166,6 +167,42 @@ for (const width of [1440, 390]) {
     await expect(round).toBeVisible()
     expect(await stored()).toEqual(after)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
+}
+
+for (const profile of ['gelatinous-cube', 'basilisk']) {
+  test(`retoma uma invocação bloqueada de ${profile} e aplica a defesa uma vez`, async ({ page }) => {
+    const save = reinforcementBattle(profile)
+    const battle = save.battle
+    battle.phase = 'enemies'
+    battle.pending = { kind: 'context', enemy: battle.encounter.enemies[0].id, action: 'creature-0' }
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    await page.getByRole('button', { name: 'Continuar turno inimigo', exact: true }).click()
+    const defense = page.getByRole('region', { name: 'Resistência pendente' })
+    await expect(defense).toContainText(profile === 'basilisk' ? 'Lia · Fortitude 12' : 'Bento · Reflexo 11')
+    await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
+    await page.reload()
+    await expect(defense.locator('.quick-dice-result-die').first()).toHaveText('1')
+    await defense.getByRole('button', { name: 'Confirmar Resistência' }).click()
+    await expect(page.getByText('Rodada 2 · Turno dos heróis')).toBeVisible()
+    await page.reload()
+    if (profile === 'basilisk') {
+      await expect(page.getByText(/Incapacitado.*Petrificado/).first()).toBeVisible()
+    } else {
+      await expect(page.getByText(/Bento −5 PV · Cubo 2d4/)).toBeVisible()
+      const escape = page.getByRole('region', { name: 'Soltar-se · 1 Ação' })
+      await escape.getByRole('button', { name: 'Cancelar Desvantagem · 1 Sorte' }).click()
+      await expect(escape).not.toContainText('Desvantagem')
+      await expect(escape).toContainText('Falha · continua contido')
+      await escape.getByRole('button', { name: 'Rerrolar d20 · 1 Sorte' }).click()
+      await expect(escape).toContainText('Sucesso · sai com metade do movimento')
+      await escape.getByRole('button', { name: 'Confirmar tentativa' }).click()
+      await expect(page.getByText('Bento se soltou.')).toBeVisible()
+    }
   })
 }
 
@@ -3027,7 +3064,9 @@ test('mantém gelo e redução de Velocidade com Concentração após recarregar
   await clickLeagueCell(grid, 1.5, 3.5)
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
-  await actions.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  const endTurn = page.getByRole('button', { name: 'Encerrar turno dos heróis', exact: true })
+  await expect(endTurn).toBeInViewport({ ratio: 1 })
+  await endTurn.click()
   const upkeep = page.getByRole('region', { name: 'Manutenção de Congelar' })
   const ice = grid.getByRole('button', { name: 'Gelo · 2, 4 · 4 PV' })
   await expect(ice).toBeVisible()
@@ -4809,7 +4848,9 @@ test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', 
     } else await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
     expect((await saved()).battle.encounter.enemies[0].hp).toBe(hp)
     if (hp > 0) {
-      await actions.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+      const endTurn = page.getByRole('button', { name: 'Encerrar turno dos heróis', exact: true })
+      await expect(endTurn).toBeInViewport({ ratio: 1 })
+      await endTurn.click()
       await expect(page.getByText(`Rodada ${index + 2} · Turno dos heróis`)).toBeVisible()
     }
   }

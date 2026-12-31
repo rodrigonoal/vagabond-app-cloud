@@ -82,7 +82,7 @@ type Pending =
   | DoorCheck
 
 type Hold = { hero: number; kind: 'action' | 'move'; round: number; expires: number }
-type StatusDamageLog = { round: number; hits: { hero: number; damage: number }[] }
+type StatusDamageLog = { round: number; hits: { hero: number; damage: number; cube?: [number, number] }[] }
 type EnemyBurnLog = { round: number; hits: { enemy: number; damage: number }[]; doused?: number[] }
 
 export type LeagueBattle = {
@@ -237,12 +237,18 @@ export function beginLeagueBattle(encounter: GmEncounter, heroes: PartyHero[], r
   if (encounter.grid?.mode === 'hex' || !heroes.length || !encounter.enemies.some((enemy) => hostile(encounter, enemy))
     || heroes.some(({ id }) => !encounter.heroIds.includes(id) || !linkedToken(encounter, { type: 'hero', id }))
     || surprised.some((id) => !heroes.some((hero) => hero.id === id))) return
-  const effects = Object.fromEntries(heroes.flatMap((hero) => hero.sickness && leagueCombatHero(hero).conditions.includes('sickened')
-    ? [[hero.id, hero.sickness]] : []))
+  const effects: LeagueBattle['effects'] = {}
+  for (const hero of heroes) {
+    const active = leagueCombatHero(hero).conditions
+    const entries = hero.sickness && active.includes('sickened') ? [...hero.sickness] : []
+    if (hero.stoneCurse && active.includes('incapacitated')) entries.push({ id: nextGmId(entries), name: 'petrification',
+      condition: 'incapacitated', endsCondition: hero.stoneCurse.endsCondition, timing: 'manual' })
+    if (entries.length) effects[hero.id] = entries
+  }
   encounter = aimLeagueAntimagic(encounter, heroes.map((hero) => leagueCombatHero(hero)))
   const opened = finishIfDecided({ encounter: { ...encounter, moraleRecords: undefined, acted: { heroIds: [], enemyIds: [] }, time: { ...encounter.time, round: 1 },
     tokens: encounter.tokens.map((token) => ({ ...token, movement: undefined })) },
-    heroes: heroes.map((hero) => hero.sickness ? { ...hero, sickness: undefined } : hero),
+    heroes: heroes.map((hero) => hero.sickness || hero.stoneCurse ? { ...hero, sickness: undefined, stoneCurse: undefined } : hero),
     random: (random >>> 0) || 1, phase: 'heroes', effects, skippedMoves: [], damagedGroups: [],
     ...(surpriseEnemies && { surprisedEnemies: true as const }) })
   if (opened.phase !== 'heroes') return opened
@@ -594,9 +600,24 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   })
   const restored = members.map(({ actor }) => actor)
   const afterEnemyCounters = { ...encounter, enemies }
-  const burns = withdrawn ? [] : restored.map((actor) => startLeagueBurnTurn(actor, dice, leagueHeroInAntimagic(afterEnemyCounters, actor.id)))
+  const cubes = enemies.flatMap(enemy => {
+    if (!enemy.hp || enemy.profileId !== 'gelatinous-cube') return []
+    const token = linkedToken(afterEnemyCounters, { type: 'creature', id: enemy.id })
+    return token ? [token] : []
+  })
+  const burns = withdrawn ? [] : restored.map(hero => {
+    const burn = startLeagueBurnTurn(hero, dice, leagueHeroInAntimagic(afterEnemyCounters, hero.id))
+    const { actor } = burn
+    const token = linkedToken(afterEnemyCounters, { type: 'hero', id: hero.id })
+    if (!actor.hp || !token || !cubes.some(cube => gmFootprintsOverlap(cube, token))) return burn
+    // Engulfer lasts only while sharing the space. The printed 2d4 is not a countdown.
+    const [[a], [b]] = dice.roll([{ sides: 4, count: 2 }]).groups[0].dice
+    const lost = Math.min(actor.hp, a + b)
+    return { actor: { ...actor, hp: actor.hp - lost }, damage: burn.damage + lost, cube: [a, b] as [number, number] }
+  })
   const standing = withdrawn ? restored : burns.map(({ actor }) => actor)
-  const hits = burns.flatMap(({ actor, damage }) => damage > 0 ? [{ hero: actor.id, damage }] : [])
+  const hits = burns.flatMap(burn => burn.damage > 0
+    ? [{ hero: burn.actor.id, damage: burn.damage, ...('cube' in burn && { cube: burn.cube }) }] : [])
   const sickHits = sickness.flatMap(({ actor, damage }) => damage > 0 ? [{ hero: actor.id, damage }] : [])
   const afterDamage = members.map(({ hero }, index) => {
     const updated = recordLeagueCombatHero(hero, standing[index], state.effects[hero.id])
@@ -1069,7 +1090,9 @@ export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'en
   if (phase !== 'enemies' || pending?.kind !== 'context') return false
   const enemy = encounter.enemies.find(({ id }) => id === pending.enemy)
   return !!enemy && (pending.action === 'manual'
-    || enemy.profileId === 'spider-giant' && ['creature-0', 'creature-1'].includes(pending.action)
+    || enemy.profileId === 'gelatinous-cube' && pending.action === 'creature-0'
+    || enemy.profileId === 'mimic' && pending.action === 'creature-1'
+    || (enemy.profileId === 'spider-giant' || enemy.profileId === 'basilisk') && ['creature-0', 'creature-1'].includes(pending.action)
     || enemy.profileId === 'dungeonheart' && !!enemy.reinforcementTable && pending.action === 'creature-1')
 }
 

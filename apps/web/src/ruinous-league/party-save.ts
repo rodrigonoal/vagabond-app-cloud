@@ -16,13 +16,13 @@ import type { RecoveryReceipt } from './recovery-potions'
 import { readExploration, restoreLeagueEncounterTables } from './exploration'
 import type { Exploration } from './exploration'
 import { leagueDate, nextLeagueDawn } from './town-time'
-import packagedDungeons from './dungeon-layouts.json'
+import packagedDungeons from './dungeon-layouts.json' with { type: 'json' }
 
 export const partySaveKey = 'vagabond-ruinous-league'
 const recoveryKey = partySaveKey + '-recovery'
 export type StudiedBatch = { count: number; expiresAt: number }
 export type PartyHero = { id: number; choices: Decisions; lodgingDay?: number; studied?: StudiedBatch[]; travelShifts?: number; fallen?: true;
-  sickness?: GmTimedEffect[]; dungeonDeathDawn?: number; lastBreatherShift?: number }
+  stoneCurse?: { endsCondition: boolean }; sickness?: GmTimedEffect[]; dungeonDeathDawn?: number; lastBreatherShift?: number }
 export type ExpeditionSickness = { shift: number; hits: { hero: number; name: string; damage: number; fallen: boolean }[] }
 export type ExpeditionRegeneration = { shift: number; healing: { hero: number; name: string; restored: number }[] }
 export const ruinsDistance = 8
@@ -52,6 +52,9 @@ function readHero(value: unknown): PartyHero | undefined {
   const dungeonDeathDawn = 'dungeonDeathDawn' in value ? value.dungeonDeathDawn : undefined
   if (dungeonDeathDawn !== undefined && (fallen !== true || typeof dungeonDeathDawn !== 'number'
     || !Number.isSafeInteger(dungeonDeathDawn) || dungeonDeathDawn < 1 || nextLeagueDawn(dungeonDeathDawn - 1) !== dungeonDeathDawn)) return
+  const stoneCurse = 'stoneCurse' in value ? value.stoneCurse : undefined
+  if (stoneCurse !== undefined && (!stoneCurse || typeof stoneCurse !== 'object'
+    || !('endsCondition' in stoneCurse) || typeof stoneCurse.endsCondition !== 'boolean')) return
   const sickness = 'sickness' in value ? value.sickness : undefined
   const ailments = sickness === undefined ? [] : Array.isArray(sickness) ? sickness : [sickness]
   if (!isGmTimedEffects(ailments) || ailments.some((effect) => !effect.sicknessDamage)
@@ -63,6 +66,7 @@ function readHero(value: unknown): PartyHero | undefined {
   if (studied !== undefined && (!Array.isArray(studied) || !studied.every(studiedBatch)
     || studied.reduce((sum, batch) => sum + batch.count, 0) !== (choices.tracking?.counters?.study ?? 0))) return
   return { id: value.id, choices: withLeagueProgress(choices), lodgingDay, studied, travelShifts, lastBreatherShift, fallen, dungeonDeathDawn,
+    ...(stoneCurse && { stoneCurse: { endsCondition: !!stoneCurse.endsCondition } }),
     sickness: ailments.length ? ailments : undefined }
 }
 

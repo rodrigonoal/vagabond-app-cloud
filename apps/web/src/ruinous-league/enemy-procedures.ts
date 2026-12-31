@@ -7,6 +7,10 @@ import type { GmEnemy } from '@vagabond/domain/gm-table'
 
 export function leagueEnemyActions(enemy?: GmEnemy) {
   const actions = gmCreatureActions(enemy)
+  if (enemy?.profileId === 'basilisk') {
+    // Sight, with no printed distance limit. Facing and obstructions are checked in enemy-turn.
+    return actions.map(action => action.names[1] === 'Gaze' ? { ...action, range: { feet: null } } : action)
+  }
   if (enemy?.profileId === 'dragon-turtle') {
     // Burning is part of the failed Save, as for other damage-with-condition strikes.
     return actions.map((action) => action.names[1] === 'Steam Breath'
@@ -44,6 +48,10 @@ export const leagueSpiderBite = (action?: GmTacticalAction) => action?.names[1] 
   && /^4 \(d8\) and pass \[Endure\] against Sickened or take another 4 \(d8\) damage and be Sickened \(Cd8, Paralyzed\)[.!]?$/i.test(action.procedure ?? '')
 export const leagueRustTouch = (action?: GmTacticalAction) =>
   action?.kind === 'cast' && action.range?.feet != null && /^Rust Touch[.!]?$/i.test(action.procedure ?? '')
+export const leagueEngulf = (action: GmTacticalAction) =>
+  action.names[1] === 'Engulf' && action.procedure === 'Restrained'
+export const leagueStoneCurse = (action: GmTacticalAction) =>
+  !!action.procedure?.endsWith('Cursed (Continual, turned to stone)')
 const stoneStatue = /^Transformed into a stone statue \((Cd\d+)\)[.!]?$/i
 export const leaguePetrifyingStrike = (action: GmTacticalAction) =>
   !!action.save && stoneStatue.test(action.procedure ?? '')
@@ -70,6 +78,8 @@ export function leagueStrikeFatigue(action: GmTacticalAction) {
 }
 
 export function leagueStrikeProcedure(action: GmTacticalAction, draft?: GmResolutionDraft) {
+  // Engulf has a source-bound restraint. Avoid also recording a permanent, unowned condition.
+  if (leagueEngulf(action)) return { ...action, procedure: undefined }
   if (leagueSpiderBite(action)) return { ...action, procedure: '4 (d8) and pass [Endure] or be Sickened (Cd8)' }
   const fatigue = leagueStrikeFatigue(action)
   if (fatigue) return { ...action, procedure: fatigue.damage }
@@ -92,6 +102,7 @@ function conditionalDamage(action: GmTacticalAction) {
 }
 
 export function leagueSupportsStrike(action: GmTacticalAction) {
+  if (leagueEngulf(action) || leagueStoneCurse(action)) return true
   if (leagueRustTouch(action) || leagueStrikeFatigue(action) || leaguePetrifyingStrike(action) || leagueWebShot(action)) return true
   action = leagueStrikeProcedure(action)
   const procedure = action.procedure ?? ''
