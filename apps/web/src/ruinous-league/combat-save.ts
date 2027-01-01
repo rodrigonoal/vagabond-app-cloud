@@ -7,6 +7,7 @@ import { leagueBlessed } from './spell-bless'
 import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
 import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { isGlow } from './spell-radiance'
+import { launching } from './spell-kinesis'
 import { gearSpell, validPieces } from './spell-items'
 import { earthPoint, validEarth } from './spell-earth'
 import { validTempo, validLift } from './spell-tempo'
@@ -262,6 +263,8 @@ function castLog(value: unknown, board: GmEncounter) {
       && g.copies.every(n => integer(n, g.spell === 'mend' ? 0 : 1))
       && g.metals.every(id => typeof id === 'string' && (!id || metalById.has(id)))
       && g.items.length > 0 && g.items.length <= 19 && g.items.every(id => typeof id === 'string' && itemById.has(id)))
+    && optional(value.launch, l => record(l) && integer(l.target, 1) && earthPoint(l.to, board)
+      && optional(l.struck, id => integer(id, 1)) && optional(l.damage, n => integer(n, 0)))
     && optional(value.earth, e => record(e) && validEarth(e, board) && Array.isArray(e.cells)
       && e.cells.length > 0 && e.cells.length <= board.rows * board.columns && e.cells.every(p => earthPoint(p, board)))
     && optional(value.shrinkCountdown, flag => flag === true && Array.isArray(value.shrunk))
@@ -660,10 +663,11 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       const iceTargets = Array.isArray(request.iceTargets) ? request.iceTargets : []
       const restoration = pending.kind === 'cast' && typeof request.spell === 'string' && (request.willing === true || !request.hostile && isLeagueSupportSpell(request.spell, request.mode))
       const enflesh = pending.kind === 'cast' && isLeagueEnfleshEffect(request.spell, request.mode)
+      const throwing = pending.kind === 'cast' && launching(request.spell, request.mode)
       const pushing = pending.kind === 'cast' && typeof request.spell === 'string' && isLeaguePushSpell(request.spell)
       const water = pending.kind === 'cast' && isLeagueWaterOperation(request.spell, request.water)
       const combinedFreeze = water && combinesLeagueFreezeDamage(request.spell, request.water, request.mode)
-      const warded = pending.kind === 'cast' && !restoration && (!water || combinedFreeze) && (isAreaDelivery(request.delivery) || !!maintained)
+      const warded = pending.kind === 'cast' && !restoration && (!water || combinedFreeze) && (throwing || isAreaDelivery(request.delivery) || !!maintained)
         ? ids.filter((id) => leagueWarded(activeLeagueWards(value.wards as LeagueWard[] | undefined, focus, encounter.time.round), id, encounter)) : []
       if (warded.length ? !Array.isArray(attack.wardedAllies) || attack.wardedAllies.length !== warded.length
         || !warded.every((id) => (attack.wardedAllies as unknown[]).includes(id)) : attack.wardedAllies !== undefined) return
@@ -712,7 +716,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           ? heroId(target) : encounter.enemies.some(({ id }) => id === target))
         || !optional(request.aim, (cell) => record(cell) && integer(cell.x, 0, encounter.columns - 1) && integer(cell.y, 0, encounter.rows - 1))
         || ![request.areaSteps, request.lineWidthSteps, request.lineHeightSteps].every((steps) => optional(steps, (n) => integer(n, 0, 18)))
-        || (restoration || pushing || water || maintained || isAreaDelivery(request.delivery)) && !Array.isArray(attack.allies)
+        || (throwing || restoration || pushing || water || maintained || isAreaDelivery(request.delivery)) && !Array.isArray(attack.allies)
         || !optional(attack.allies, (allies) => Array.isArray(allies) && allies.length === ids.length
           && new Set(allies.map((ally) => record(ally) && ally.id)).size === allies.length
           && allies.every((ally) => record(ally) && heroId(ally.id) && !!readHero(ally)))
@@ -729,7 +733,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.hostile, flag => request.spell === 'polymorph' && flag === true)
         || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
         || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
-        || !optional(request.effectSteps, (steps) => (typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
+        || !optional(request.effectSteps, (steps) => (throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -746,6 +750,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (attack.displacement !== undefined && (!integer(attack.displacement, 1, 4) || !attack.check
         || (pending.kind === 'weapon' ? attackIce || attackDoor || attackWeb || !displacedTarget(encounter, Number(request.target))
           : !displacedCast(encounter, request as CastRequest)))) return
+      if (throwing ? !earthPoint(request.destination, encounter) || !leagueSpellProfile(encounter,
+        readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, heroes)?.available
+        : request.destination !== undefined) return
       if (pending.kind === 'cast' && typeof request.spell === 'string' && gearSpell(request.spell, request.mode)
         ? !record(request.gear) || !heroId(request.gear.owner) || !Array.isArray(request.gear.items) || request.gear.items.length > 19
           || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,

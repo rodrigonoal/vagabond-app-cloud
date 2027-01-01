@@ -74,6 +74,49 @@ function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
   return { version: 1, heroes: [hero], elapsedShifts: 2, distanceFromTown: 8, battle }
 }
 
+test.describe('Telecinese · trajetória no celular', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+  test('arremessa até a primeira colisão, conserva a mira e o dado offline', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'kinesis' }
+    const board = save.battle.encounter
+    board.enemies[0].profileId = 'goblin'
+    board.enemies.push({ ...board.enemies[0], id: 5, name: 'Guarda', profileId: 'archer' })
+    board.tokens.push({ id: 8, enemyId: 5, name: 'Guarda', x: 2, y: 4, kind: 'enemy', symbol: 'skull', color: 'red' })
+    save.battle = beginLeagueBattle(board, [hero], 10492)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).tap()
+    await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('kinesis')
+    await page.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+    const box = (await grid.boundingBox())!
+    const point = (x: number, y: number) => page.touchscreen.tap(box.x + box.width * (x - .5) / 12, box.y + box.height * (y - .5) / 9)
+    await point(6, 2)
+    await expect(button('Preparar Conjuração')).toBeDisabled()
+    await page.getByRole('combobox', { name: 'Limite do arremesso' }).selectOption('1')
+    await expect(page.getByText('#4 → 4, 2 · Impacto com parede')).toBeInViewport()
+    await expect(button('Preparar Conjuração')).toBeInViewport({ ratio: 1 })
+    await point(3, 5)
+    await expect(page.getByText('#4 → 3, 4 · Impacto com #5')).toBeInViewport()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Confirmar teste').tap()
+    await expect(button('Aplicar Conjuração')).toBeInViewport()
+    await page.reload()
+    await expect(page.getByText('1d6 · #4 → 3, 4 · Impacto')).toBeVisible()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('#4, #5 · 4 de dano por alvo')).toBeInViewport()
+  })
+})
+
 test('Desfazer · mantém a cópia ao ampliar e mostra a prata nos materiais após reabrir', async ({ page }) => {
   const save = savedCombatFixture('wizard')
   const hero = save.heroes[0]

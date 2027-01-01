@@ -68,11 +68,12 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Push | 1 | gust |
 | Hold (creatures) | 1 | hold |
 | Inventory | 2 | junk · mend |
-| Damage only | 3 | kinesis · rust · hand |
+| Launch and collision | 1 | kinesis |
 | Exploration | 1 | knock |
 | Levitate (beings) | 1 | levitate |
 | Polymorph (willing or unwilling) | 1 | polymorph |
 | Linked portals | 1 | portal |
+| Damage only | 2 | rust · hand |
 | Mobile darkness | 1 | shade |
 | Shrink (beings) | 1 | shrink |
 | Sleep | 1 | sleep |

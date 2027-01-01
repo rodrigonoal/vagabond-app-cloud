@@ -1347,7 +1347,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   }, damage))
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
-  const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.pushed?.length || receipt.water || slowed?.length
+  const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.launch || receipt.pushed?.length || receipt.water || slowed?.length
     || receipt.iceDamage?.some(({ broken }) => broken) : receipt.split || (receipt.ice || receipt.door) && receipt.defeated)
   if (resume?.offeredHolds?.length && (geometryChanged || resume.rustContact || board.tokens.length !== updated.encounter.tokens.length)) {
     resume = { ...resume, movedDuringHold: true }

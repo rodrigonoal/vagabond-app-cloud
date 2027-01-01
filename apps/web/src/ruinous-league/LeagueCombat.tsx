@@ -718,7 +718,7 @@ function SpellResult({ result, heroes, map }: {
   result.damage.forEach(({ target, kind, immune, hpLost, defeated }, index) => {
     const label = kind === 'hero' ? heroes.find(hero => hero.id === target)?.name
       : map.tokens.some(token => token.enemyId === target) ? `#${target}` : undefined
-    if (!label || (result.cloud || result.glow) && !result.damageSummary && !immune) return
+    if (!label || (result.launch || result.cloud || result.glow) && !result.damageSummary && !immune) return
     if (!immune && !hpLost && !result.damageSummary && result.conditions?.some(effect =>
       effect.kind === (kind ?? 'enemy') && effect.target === target)) return
     const outcome = (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))
@@ -728,8 +728,11 @@ function SpellResult({ result, heroes, map }: {
     else groups.set(key, { labels: [label], outcome, index })
   })
   const conditions = result.conditions?.filter(effect => effect.kind === 'hero' || map.tokens.some(token => token.enemyId === effect.target))
-  if (!groups.size && !conditions?.length && !result.glow && !result.cloud) return null
+  if (!groups.size && !conditions?.length && !result.glow && !result.launch && !result.cloud) return null
   return <div role="status">
+    {result.launch && <p>#{result.launch.target} → {result.launch.to.x + 1}, {result.launch.to.y + 1}
+      {result.launch.struck && t(' · Impacto', ' · Collision')}
+      {result.launch.damage !== undefined && t(' · Porta −', ' · Door −') + result.launch.damage + t(' PV', ' HP')}</p>}
     {result.glow && <p>{displayName(language, spellById.get(result.glow.spell)!)} · {gmFormatMovement(result.glow.spell === 'shade' ? rangeLimits.close : rangeLimits.near, language === 'en')}
       {' · '}{result.glow.recipients.flatMap(({ target, kind }) => kind === 'hero' ? heroes.find(h => h.id === target)?.name ?? []
         : map.tokens.some(token => token.enemyId === target) ? ['#' + target] : []).join(', ')}
@@ -1065,7 +1068,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
@@ -1340,7 +1343,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (!next || !save(next)) return false
     if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
@@ -1470,7 +1473,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : leagueWaterCells(battle.encounter, waterCaster.id, waterGeometry)) : undefined
   const waterAndDamage = cast ? combinesLeagueFreezeDamage(cast.request.spell, cast.request.water, cast.request.mode) : castPreview.waterAndDamage
   const antimagic = leagueAntimagicCoverage(battle.encounter)
-  const openings = cast?.request.portal ? [cast.request.portal.first, cast.request.portal.exit] : pickingSpell ? castPreview.openings : undefined
+  const openings = confirmed?.kind === 'damage' && 'launch' in confirmed && confirmed.launch ? [confirmed.launch.landing] : cast?.request.portal ? [cast.request.portal.first, cast.request.portal.exit] : pickingSpell ? castPreview.openings : undefined
   const highlighted = excavation ? [...excavation.focus.ground.map(p => ({ ...p, tone: 'spell-target' as const })),
     ...(deposit ? [deposit] : deposits).map(p => ({ ...p, tone: 'reachable' as const }))]
     : passage ? destinations.map(p => ({ ...p, tone: p.x === passage.point?.x && p.y === passage.point.y ? 'reachable' as const : 'spell-target' as const }))

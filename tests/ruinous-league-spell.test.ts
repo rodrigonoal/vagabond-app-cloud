@@ -1092,6 +1092,74 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(released.focus).toBeUndefined()
   })
 
+  it('Kinesis · a single paid launch hits the first obstacle, keeps both defenses and survives both reloads', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'kinesis' }
+    encounter.enemies[0].profileId = 'goblin'
+    encounter.enemies[1].armor = 0
+    Object.assign(encounter.tokens[2], { x: 2, y: 4 })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const launch = { spell: 'kinesis', delivery: 'touch', targets: [4], mode: 'effect', source: 0, effectSteps: 1,
+      damageSteps: 0, tap: 0, destination: { x: 2, y: 6 } } satisfies CastRequest
+    const cast = (request: CastRequest) => advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })
+    expect(cast({ ...launch, effectSteps: 0 })).toBeUndefined()
+    expect(cast({ ...launch, destination: { x: 2, y: 1 } })).toBeUndefined()
+    expect(cast({ ...launch, destination: { x: 2, y: 8 } })).toBeUndefined()
+    expect(cast({ ...launch, destination: { x: 2, y: 1.5 } })).toBeUndefined()
+    expect(cast({ ...launch, mode: 'damage' })).toBeUndefined()
+    const ready = restore(cast(launch)!)
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(active.encounter.tokens[1]).toMatchObject({ x: 2, y: 3 })
+    expect(active.encounter.tokens[2]).toMatchObject({ x: 2, y: 4 })
+    expect(active.lastCast).toMatchObject({ mana: 1, launch: { target: 4, to: { x: 2, y: 3 }, struck: 3 } })
+    const [one, two] = active.lastCast!.damage
+    expect(one.hpLost + 1).toBe(two.hpLost)
+    expect(active.encounter.enemies.map(e => e.hp)).toEqual([18 - one.hpLost, 18 - two.hpLost])
+    expect(advanceLeagueBattle(active, { kind: 'cast-apply' })).toBeUndefined()
+  })
+
+  it('Kinesis · empty landings, Both, doors, the caster in the way, restraints and failed rolls', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'kinesis' }
+    encounter.enemies[0].profileId = 'goblin'
+    encounter.tokens[1].size = 'small'
+    encounter.enemies[0].armor = 0
+    const cast = (destination: { x: number; y: number }, mode: 'effect' | 'both' = 'effect', success = true) => {
+      const request = { spell: 'kinesis', delivery: 'touch', targets: [4], mode, source: 0, damageSteps: 0, tap: 0, destination } satisfies CastRequest
+      const ready = beginLeagueSpellCast(encounter, hero, request, 10492, undefined, [hero])
+      if (!ready) return
+      const rolled = rollLeagueSpellCheck(ready, 'roll')!
+      const check = { capped: false, groups: [{ sides: 20 as const, dice: [[success ? 19 : 2]] }] }
+      return applyLeagueSpellCast(acceptLeagueSpellCheck({ ...rolled, check })!)
+    }
+    const clear = { x: 2, y: 3 }
+    const moved = cast(clear)!
+    expect(moved.encounter.tokens[1]).toMatchObject(clear)
+    expect(moved.damage).toBeUndefined()
+    expect(moved.receipt).toMatchObject({ mana: 0, damage: [{ hpLost: 0 }] })
+    const both = cast(clear, 'both')!
+    expect(both.encounter.enemies[0].hp).toBeLessThan(18)
+    expect(both.receipt?.mana).toBe(1)
+    const friendly = cast({ x: 0, y: 1 })!
+    expect(friendly.receipt!.damage[1]).toMatchObject({ kind: 'hero', target: 1 })
+    expect(friendly.encounter.tokens[1]).toMatchObject({ x: 2, y: 1 })
+    encounter.tokens.push({ id: 8, name: 'Door', x: 4, y: 1, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall',
+      door: 'closed', doorDurability: { hp: 1, armor: 0 } })
+    const wall = { x: 5, y: 1 }
+    const hit = cast(wall)!
+    expect(hit.encounter.tokens[1]).toMatchObject({ x: 3, y: 1 })
+    expect(hit.encounter.tokens[3].door).toBe('open')
+    const miss = cast(wall, 'effect', false)!
+    expect(miss.receipt?.launch).toBeUndefined()
+    expect(miss.encounter.tokens).toEqual(encounter.tokens)
+    expect(miss.encounter.enemies[0].hp).toBe(18)
+    encounter.enemies[0].conditions.push('restrained')
+    expect(cast(clear)).toBeUndefined()
+  })
+
   it('Junk · quotes individual copies, spends Mana once, preserves the other rope and rejects repeats', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'junk' }
