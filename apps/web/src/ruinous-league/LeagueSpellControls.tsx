@@ -1,3 +1,4 @@
+import { planSleep, sleepTarget } from './spell-sleep'
 import { StickyWarning } from './LeagueEscape'
 import { statusRules } from '@vagabond/rulebook/status'
 import { linkedToken } from '@vagabond/domain/gm-table'
@@ -82,6 +83,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     ?? spells.find(({ entry }) => entry.id !== 'life' || leagueRecentDeaths(battle, battle.heroes).length) ?? spells[0]
   const fire = leagueCastDamagesIce(spell?.entry.id, mode)
   const freezing = spell?.entry.id === 'freeze'
+  const sleeping = spell?.entry.id === 'sleep'
   const guidance = spell?.entry.id === 'guide'
   const waterAndDamage = freezing && geometry.water === 'freeze' && mode === 'both'
   if (!spell) return null
@@ -109,7 +111,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const checked = chosen?.filter((id) => candidates.some((target) => target.id === id))
   const aim = area ? leagueSpellArea(battle.encounter, hero.id, geometry, fire) : undefined
   const missile = isLeagueMissile(spell.entry.id, mode)
-  const selectiveArea = delivery === 'aura' || area && missile
+  const selectiveArea = delivery === 'aura' || area && (missile || sleeping)
   const eligible = !selectAlly && selectiveArea ? candidates.filter(({ id }) => aim?.tokens.some(({ enemyId }) => enemyId === id)) : candidates
   const ice = fire ? (delivery === 'aura' ? aim?.tokens ?? [] : leagueCombatTerrain(battle.encounter).tokens)
     .filter(({ spellIce, publication }) => spellIce && publication?.visible !== false) : []
@@ -119,7 +121,18 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const targetIds = water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
   const bolts = missile ? targetIds.map(id => targetIds.length === 1 ? damageSteps + 1 : Math.min(allocations[id] ?? 1, damageSteps + 1)) : undefined
-  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || gust || guidance || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const sleep = sleeping ? planSleep(battle.encounter, targetIds, sheet.level + damageSteps) : undefined
+  const hd = t('DV', 'HD')
+  function sleepLabel(id: number) {
+    const value = sleepTarget(targets.find(enemy => enemy.id === id))
+    if (typeof value === 'number') return value + ' ' + hd
+    if (value === 'asleep') return t('Já inconsciente', 'Already unconscious')
+    if (value === 'undead') return t('Morto-vivo', 'Undead')
+    if (value === 'immune') return t('Imune a Sono', 'Immune to Sleep')
+    return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
+  }
+  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || gust || guidance || sleeping || selectMode && mode === 'effect' ? 0 : damageSteps,
+    ...(sleeping && { effectSteps: damageSteps }),
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { ...(aqua && { pushSizeSteps }), pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
@@ -147,7 +160,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
   const direct = !area && !multi && !selectAlly && !water && !bolts
-  function revealPush(select: HTMLSelectElement) {
+  function revealReview(select: HTMLSelectElement) {
     if (!direct) return
     const panel = select.closest('details')
     requestAnimationFrame(() => {
@@ -184,6 +197,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         }
       }
     }
+    if (sleep?.blocked) return '#' + sleep.blocked.id + ' · ' + sleepLabel(sleep.blocked.id)
+    if (sleep && sleep.total > sleep.critical) return t('DV demais. Amplie Sono ou escolha outro alvo.', 'Too many HD. Upcast Sleep or change targets.')
     if (pushing) {
       const oversized = battle.encounter.tokens.find(token => markers.includes(token.id)
         && gmTokenSize(token, battle.encounter.enemies, battle.heroes.map(member => leagueCombatHero(member))) > pushSizeLimit(request))
@@ -215,6 +230,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {profile?.available && !selectAlly && delivery === 'touch' && targetIds.length > 0 &&
       <StickyWarning battle={battle} hero={hero.id} target={targetIds[0]} />}
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}</strong>}
+    {sleep && !sleep.blocked && targetIds.length > 0 && <small>{sleep.total}/{sleep.limit} {hd} · {t('Sono por 1 min', 'Asleep for 1 min')}</small>}
+    {sleep?.valid && sleep.total > sleep.limit && <p className="warning">{t('Exige crítico', 'Crit required')} · {targetIds
+      .filter(id => !sleep.affected(false).includes(id)).map(id => '#' + id).join(', ')}</p>}
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
       {mana} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}
@@ -267,6 +285,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
+        if (event.target.value === 'sleep') revealReview(event.currentTarget)
         setSpell(event.target.value); setSource(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -292,7 +311,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         })[id]}</option>)}
       </select></label>
     </div>
-    {direct && !pushing && review}
+    {direct && !pushing && !sleeping && review}
     <div className="league-combat-fields">
       {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
         <select value={source} onChange={(event) => setSource(Number(event.target.value))}>
@@ -316,16 +335,22 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
         </select>
       </label>}
-      {(!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {sleeping && <label className="field">{t('Limite de DV', 'HD limit')}
+        <select value={damageSteps} onChange={(event) => { setDamageSteps(Number(event.target.value)); revealReview(event.currentTarget) }}>
+          {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>
+            {1 + sheet.level + step} {hd} · +{step} Mana</option>)}
+        </select>
+      </label>}
+      {!sleeping && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
       {pushing && <>
-        {aqua && <label className="field">{t('Tamanho máximo', 'Maximum size')}<select value={pushSizeSteps} onChange={(event) => { setPushSize(Number(event.target.value)); revealPush(event.currentTarget) }}>
+        {aqua && <label className="field">{t('Tamanho máximo', 'Maximum size')}<select value={pushSizeSteps} onChange={(event) => { setPushSize(Number(event.target.value)); revealReview(event.currentTarget) }}>
           {sizes.slice(0, maxSteps + 1).map((name, step) => <option key={name} value={step}>{name}</option>)}
         </select></label>}
         <label className="field">{gust ? t('Tamanho e alcance', 'Size and push limit') : t('Alcance do empurrão', 'Push limit')}<select value={pushDistanceSteps} onChange={(event) => {
-          setPushDistance(Number(event.target.value)); setPushLength(undefined); revealPush(event.currentTarget)
+          setPushDistance(Number(event.target.value)); setPushLength(undefined); revealReview(event.currentTarget)
         }}>
           {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>
             {gust && sizes[Math.min(step, 5)] + ' · '}{gmFormatMovement((step + 1) * feetPerSquare, language === 'en')}</option>)}
@@ -344,7 +369,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         </select>
       </label>}
     </div>
-    {direct && pushing && review}
+    {direct && (pushing || sleeping) && review}
     {water === 'fill' && <label className="check-field"><input type="checkbox" checked={temporaryWater}
       onChange={(event) => setTemporaryWater(event.target.checked)} />{t('Secar a água ao fim da rodada', 'Dry up the water at the end of the Round')}</label>}
     {canPushAlly && (!area || delivery === 'aura') && <label className="check-field"><input type="checkbox" checked={pushAllies}
@@ -360,6 +385,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       : spell.entry.id === 'burn'
       ? t('Deixa o alvo Em Chamas (Cd4). No crítico, pode começar em Cd6.', 'Leaves the Target Burning (Cd4). On a Crit, it can start at Cd6.')
       : t('Atordoa até o fim da rodada. No crítico, pode paralisar.', 'Dazes through the end of the Round. On a Crit, you can paralyze instead.')}</p>}
+    {sleep && <p className="quiet">{t('Sem Concentração. Dano ou um sacudão acorda o alvo.', 'No Focus. Damage or a shake wakes the target.')}
+      {multi && t(' Prioridade por ordem de seleção.', ' Priority follows selection order.')}
+      {t(' No crítico, até ', ' On a Crit, up to ')}{sleep.critical} {hd}.</p>}
     {guidance && <p className="quiet">{t('Testes que dependem da visão contra o alvo têm Vantagem até o fim da rodada. No crítico, pode durar 1 minuto sem Concentração.',
       'Sight-based Checks against the target have Favor this round. On a Crit, this can last 1 minute without Focus.')}</p>}
     {fade && <p className="quiet">{t('Invisível até o fim da rodada. Concentração prolonga a duração. Atacar ou conjurar encerra o efeito para aquele alvo.',
@@ -392,7 +420,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {(!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
-        onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{!selectAlly && <span aria-hidden="true">#{id} · </span>}{name}</label>)}
+        onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{!selectAlly && <span aria-hidden="true">#{id} · </span>}{name}{sleeping && ' · ' + sleepLabel(id)}</label>)}
       {ice.map(({ id, x, y }) => <label key={`ice-${id}`} className="check-field"><input type="checkbox" checked={iceTargets.includes(id)}
         onChange={(event) => setChosenIce(event.target.checked ? [...iceTargets, id] : iceTargets.filter((target) => target !== id))} />
         {t('Gelo', 'Ice')} · {x + 1}, {y + 1}</label>)}
@@ -427,6 +455,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   if (!profile) return null
   const luck = profile.resources.luck ?? 0
   const crit = leagueSpellCritical(cast)
+  const sleep = cast.request.spell === 'sleep'
+    ? planSleep(cast.encounter, cast.request.targets, profile.sheet.level + (cast.request.effectSteps ?? 0)) : undefined
   const edge = profile.kind === 'restoration' ? 0 : profile.edgeBalance + Number(!!cast.valor)
   return <section className="league-combat-controls league-decision" aria-label={t('Conjuração pendente', 'Pending Cast')}>
     <div className="league-decision-heading">
@@ -441,9 +471,12 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
           : profile.mode !== 'damage' && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
+          : sleep ? t('Sono por 1 min', 'Asleep for 1 min') + ' · ' + sleep.total + '/' + sleep.limit + t(' DV', ' HD')
           : cast.request.spell === 'guide' ? t('Vantagem nos testes de visão', 'Favor on sight-based Checks')
           : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}
       </small>}
+      {sleep && sleep.total > sleep.limit && <p className="warning">{t('Exige crítico', 'Crit required')} · {cast.request.targets
+        .filter(id => !sleep.affected(false).includes(id)).map(id => '#' + id).join(', ')}</p>}
       <ConditionRelief spell={cast.request.spell} />
       {profile.kind === 'damage' && cast.request.delivery === 'touch' && profile.targets.map(target => target.kind === 'enemy' &&
         <StickyWarning key={target.id} battle={battle} hero={cast.hero.id} target={target.id} />)}
@@ -486,7 +519,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
             {t('Somar atributo ao dano', 'Add Stat to damage')} · +{leagueSpellCriticalBonus(cast, profile)}</Button>}
           {profile.kind === 'damage' && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(cast.request.spell)
             && <Button variant="contained" onClick={() => submit({ kind: 'cast-accept', benefit: 'effect' })}>
-            {cast.request.spell === 'guide' ? t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')
+            {sleep ? t('Dobrar o nível', 'Double level') + ' · ' + sleep.critical + t(' DV', ' HD')
+              : cast.request.spell === 'guide' ? t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')
               : cast.request.spell === 'burn' ? t('Começar as chamas em Cd6', 'Start Burning at Cd6')
               : t('Paralisar em vez de atordoar', 'Paralyze instead of dazing')}</Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'cast-accept' })}>{t('Confirmar teste', 'Confirm Check')}</Button>}

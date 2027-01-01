@@ -1918,31 +1918,49 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         const board = grid.current
         if (!board || !previewProjection || !onPreviewCell || tool === 'pan' || !event.detail ||
             !(event.target instanceof Element) || !event.currentTarget.contains(event.target) ||
-            event.target.closest('.gm-map-conditions') || board.querySelector('[data-context=lost]')) return
+            board.querySelector('[data-context=lost]')) return
+        // Reuse the GM's original touch point if Chromium sent a nearby
+        // miniature tap to the condition badge instead.
+        const badge = event.target.closest('.gm-map-conditions')
+        const touch = badge && adjustedTouch.current
+        if (badge && !touch) return
+        const contact = touch || event
+        const picked = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : event.target
         // An area spell points at the ground, including the square behind
         // a tall figure. Keep portrait picking for individual targets.
-        if (previewProjection.aimAtCell) return
-        const hit = pickFigure(board, event.clientX, event.clientY)
+        if (previewProjection.aimAtCell) {
+          if (touch) {
+            event.stopPropagation()
+            inspectPoint(cellAt(touch))
+          }
+          return
+        }
+        const hit = pickFigure(board, contact.clientX, contact.clientY)
         let token = hit && markerById.get(Number(hit.dataset.token))
-        const base = event.target.closest<HTMLElement>('button.gm-marker')
+        const base = picked?.closest<HTMLElement>('button.gm-marker')
         if (base && hit && hit !== base) {
           // A nearer head can cover the entire centre of another actor's
           // base. Keep that base selectable, with the overhang still live.
           const rect = base.getBoundingClientRect()
-          if (Math.abs(event.clientX - rect.x - rect.width / 2) <= rect.width * .3 &&
-              Math.abs(event.clientY - rect.y - rect.height / 2) <= rect.height * .3) {
+          if (Math.abs(contact.clientX - rect.x - rect.width / 2) <= rect.width * .3 &&
+              Math.abs(contact.clientY - rect.y - rect.height / 2) <= rect.height * .3) {
             token = markerById.get(Number(base.dataset.token))
           }
         }
-        const point = pointAt(event)
+        const point = pointAt(contact)
         if (!token && diorama && !base) {
-          const id = pickDoor(board, event.clientX, event.clientY)
+          const id = pickDoor(board, contact.clientX, contact.clientY)
           const door = id !== undefined && markerById.get(id)
           if (door && door.door) token = door
         }
         if (!token && diorama && point.y < 0 && point.y >= 1 - 1.6 / pitch) {
           // A north door's face continues up into the non-playable gutter.
           token = encounter.tokens.find(t => t.door && t.y === 0 && t.x <= point.x && point.x < t.x + (t.width ?? 1))
+        }
+        if (!token && touch) {
+          event.stopPropagation()
+          inspectPoint(cellAt(touch))
+          return
         }
         if (!token || token.publication?.visible === false) return
         const cell = gmCellAt(point, hex)

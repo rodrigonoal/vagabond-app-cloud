@@ -3898,6 +3898,48 @@ test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offlin
 test.describe('opções por toque', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 
+  test('adormece a sentinela, recarrega e acorda com um crítico por toque', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const battle = beginLeagueBattle(save.battle.encounter, save.heroes, 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('sleep')
+    await expect(setup.getByText(/1\/2 DV/)).toBeInViewport()
+    await expect(button('Preparar Conjuração')).toBeInViewport()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await expect(button('Confirmar teste')).toBeInViewport()
+    await page.reload()
+    await button('Confirmar teste').tap()
+    await expect(page.getByText(/Adormeceu por 1 minuto/)).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText(/Rodada 2 · Turno dos heróis/)).toBeInViewport()
+    await page.reload()
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const marker = grid.locator('.gm-marker[data-token="2"]')
+    await marker.locator('.gm-map-conditions').tap()
+    await expect(page.locator('.gm-condition-tip')).toContainText('Inconsciente')
+    await page.keyboard.press('Escape')
+    const box = (await marker.boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * .25)
+    await expect(page.locator('.gm-condition-tip')).toHaveCount(0)
+    await expect(page.getByText(/5 rodadas · Dano acorda o alvo/)).toBeInViewport()
+    await expect(button('Atacar')).toBeInViewport()
+    await button('Atacar').tap()
+    await button('Rolar ataque').tap()
+    await button(/Somar atributo ao dano/).tap()
+    await expect(page.getByText(/−4 PV · Acordou/)).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(button('Rolar Resistência')).toBeInViewport()
+  })
+
   test('amplia Brisa com toque e mantém o custo e o alvo à vista', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const caster = save.heroes[0]

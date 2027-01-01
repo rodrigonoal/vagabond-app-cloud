@@ -31,6 +31,7 @@ import { useGoldenNeedle } from './petrification'
 import { drinkLeagueAntitoxin } from './antitoxin'
 import { drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
+import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { douseLeagueBurns, expireLeagueCombatConditions, finishLeagueSicknessRound, igniteLeagueSpell, leagueBurns, recordLeagueFreeze, recordLeagueRoundCondition, startLeagueBurnTurn } from './combat-conditions'
 import { endPetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
@@ -113,6 +114,7 @@ export type LeagueBattle = {
   wards?: LeagueWard[]
   lastBurn?: StatusDamageLog
   lastEnemyBurn?: EnemyBurnLog
+  shakenAwake?: { by: number; target: number }[]
   lastReinforcements?: { round: number; rolls: ReinforcementRoll[] }
   lastSickness?: StatusDamageLog
   lastEscape?: { hero: number; passed: boolean }
@@ -721,7 +723,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
     if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length) continue
     const { actor, damage } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id))
-    board = patchGmEnemy(board, enemy.id, () => resolveEnemyDeath(enemy, actor, 'fire'))
+    board = patchGmEnemy(board, enemy.id, () => resolveEnemyDeath(enemy, damage ? wakeSleeper(actor) : actor, 'fire'))
     if (damage > 0) hits.push({ enemy: enemy.id, damage })
   }
   const rolls: ReinforcementRoll[] = []
@@ -738,16 +740,30 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined,
     rageAttacks: undefined, rageDamage: undefined,
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
-    lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
+    shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
   return advanceEnemies(hits.length ? resolveMorale(turn) : turn)
+}
+
+// A foe with no attack in reach can spend its action shaking a nearby
+// companion awake. No free attack or second turn for either creature.
+function sleepingAlly(encounter: GmEncounter, enemy: GmEnemy) {
+  if (gmImmobile(enemy.conditions) || enemy.conditions.includes('berserk') || enemy.conditions.includes('blinded')) return
+  const actor = linkedToken(encounter, { type: 'creature', id: enemy.id })
+  if (!actor) return
+  return encounter.enemies.find(other => {
+    if (!other.hp || !sleepRounds(other) || !hostile(encounter, other) || other.conditions.includes('invisible')) return false
+    const token = linkedToken(encounter, { type: 'creature', id: other.id })
+    return token && !leagueShotBlock(leagueCombatTerrain(encounter), actor, token, rangeLimits.close)
+  })
 }
 
 function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): LeagueBattle {
   let state = finishIfDecided(initial)
   if (state.phase !== 'enemies') return state
   const withdrawing = state.withdrawal?.round === state.encounter.time.round
-  for (const enemy of state.surprisedEnemies ? [] : [...state.encounter.enemies].sort((a, b) => a.id - b.id)) {
+  for (const { id } of state.surprisedEnemies ? [] : [...state.encounter.enemies].sort((a, b) => a.id - b.id)) {
     const { encounter } = state
+    const enemy = encounter.enemies.find(entry => entry.id === id)!
     if (enemy.hp <= 0 || !hostile(encounter, enemy) || encounter.acted?.enemyIds.includes(enemy.id)) continue
     const heroes = leagueBattleHeroes(state)
     const antimagic = leagueEnemyInAntimagic(encounter, enemy.id)
@@ -772,10 +788,13 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
     }
     if (plan.kind === 'context' && enemy.id !== replanningEnemy) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.action.id } }
     const move = plan.kind === 'move' ? plan.to : plan.kind === 'context' ? planLeaguePursuitMove(encounter, enemy, heroes) : undefined
-    const moved = douse ? patchGmEnemy(encounter, enemy.id, (actor) => douseLeagueBurns(actor, antimagic))
+    const ally = !douse && (plan.kind === 'move' || plan.kind === 'pass') ? sleepingAlly(encounter, enemy) : undefined
+    const moved = ally ? patchGmEnemy(encounter, ally.id, wakeSleeper)
+      : douse ? patchGmEnemy(encounter, enemy.id, (actor) => douseLeagueBurns(actor, antimagic))
       : move?.mode ? applyLeagueEnemyMove(encounter, enemy, heroes, move.point, move.mode) : aimLeagueAntimagic(encounter, heroes, enemy.id)
     const last = state.lastEnemyBurn
     state = { ...state, encounter: markActed(moved, 'enemyIds', enemy.id),
+      ...(ally && { shakenAwake: [...state.shakenAwake ?? [], { by: enemy.id, target: ally.id }] }),
       ...(douse && { lastEnemyBurn: { round: encounter.time.round, hits: last?.hits ?? [], doused: [...last?.doused ?? [], enemy.id] } }) }
     if (enemy.id !== replanningEnemy && state.holds?.length) {
       const offered = offerHeld(state, { encounter: state.encounter, heroes: moved === encounter ? heroes : leagueBattleHeroes(state),

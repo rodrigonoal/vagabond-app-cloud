@@ -1,4 +1,5 @@
 import { isLeaguePushSpell } from './spell-push'
+import { sleepRounds } from './spell-sleep'
 import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
@@ -523,6 +524,12 @@ function SpellResult({ result, heroes, map }: {
       {t(' · Empurrão de ', ' · Pushed ')}{gmFormatMovement(feet, language === 'en')}
     </p>) : t('Nenhum alvo foi deslocado.', 'No target was moved.')}<small>{result.mana - result.refund} Mana</small></div>
   }
+  if (result.asleep) {
+    return <div role="status">{result.damage.map(({ target }) => map.tokens.some(token => token.enemyId === target)
+      && <p key={target}>#{target} · {result.asleep?.includes(target) ? t('Adormeceu por 1 minuto', 'Fell asleep for 1 minute')
+        : t('Continuou acordado', 'Stayed awake')}</p>)}
+      <small>{result.mana - result.refund} Mana</small></div>
+  }
   if (result.guided) {
     const visible = result.guided.filter(id => map.tokens.some(token => token.enemyId === id))
     return <p role="status">{t('Marca mística', 'Guide')} · {visible.length
@@ -541,7 +548,7 @@ function SpellResult({ result, heroes, map }: {
     if (!immune && !hpLost && !result.damageSummary && result.conditions?.some(effect =>
       effect.kind === (kind ?? 'enemy') && effect.target === target)) return
     const outcome = (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))
-    const key = JSON.stringify([outcome, defeated, result.damageSummary?.[index]])
+    const key = JSON.stringify([outcome, result.damage[index].woke, defeated, result.damageSummary?.[index]])
     const group = groups.get(key)
     if (group) group.labels.push(label)
     else groups.set(key, { labels: [label], outcome, index })
@@ -551,7 +558,7 @@ function SpellResult({ result, heroes, map }: {
   return <div role="status">
     {[...groups.values()].map(({ labels, outcome, index }) => <div key={index}>
       <p>{labels.join(', ')} · {outcome}{labels.length > 1 && !result.damage[index].immune && t(' por alvo', ' each')}
-        {result.damage[index].defeated && (labels.length > 1 ? t(' · Derrotados', ' · Defeated') : t(' · Derrotado', ' · Defeated'))}</p>
+        {result.damage[index].woke && t(' · Acordou', ' · Woke up')}{result.damage[index].defeated && (labels.length > 1 ? t(' · Derrotados', ' · Defeated') : t(' · Derrotado', ' · Defeated'))}</p>
       {!result.damage[index].immune && <DamageAccount result={result.damageSummary?.[index]} lost={result.damage[index].hpLost} />}
     </div>)}
     {conditions?.map(effect => <p key={`${effect.kind}-${effect.target}-${effect.condition}`}>
@@ -782,7 +789,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const partyHero = member && leagueBattlePartyHero(battle, member)
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
-  const projected = landing && landing.lastCast !== battle.lastCast && battle.lastCast?.pushed?.length ? landing.encounter : battle.encounter
+  const delayCast = landing && landing.lastCast !== battle.lastCast &&
+    (battle.lastCast?.pushed?.length || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke))
+  const delayWake = landing && landing.lastAttack !== battle.lastAttack && battle.lastAttack?.woke
+  const projected = landing && (delayCast || delayWake) ? landing.encounter : battle.encounter
   const map = useMemo(() => {
     const terrain = leagueRoomLabels(leagueCombatTerrain(projected), english, true)
     const loot = new Set(room?.containers?.filter(({ room: id }) => id === room.current).map(({ token }) => token))
@@ -972,14 +982,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
-      && (next.pending.cast.request.spell === 'guide'
+      && (next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail'
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
       next = advanceLeagueBattle(next, { kind: 'cast-apply' }) ?? next
     }
     if (!next || !save(next)) return false
-    if (next.lastCast !== battle.lastCast && next.lastCast?.pushed?.length) setLanding(battle)
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke))
+      || next.lastAttack !== battle.lastAttack && next.lastAttack?.woke) setLanding(battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'sticky-accept' && battle.pending?.kind === 'sticky') {
       const source = battle.pending.enemy
@@ -1080,7 +1091,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     <p>{heroes.find(({ id }) => id === strike.hero)?.name} → #{strike.target} · {!strike.hit ? t('Errou', 'Miss')
       : battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP')
         : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
-      {battle.lastAttack.defeated && t(' · Derrotado', ' · Defeated')}</p>
+      {battle.lastAttack.woke && t(' · Acordou', ' · Woke up')}{battle.lastAttack.defeated && t(' · Derrotado', ' · Defeated')}</p>
     {battle.lastAttack.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
@@ -1164,7 +1175,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             setTarget(item.enemyId)
             setSurface(undefined)
             setDoor(undefined)
-            if (actionPane.current) actionPane.current.scrollTop = 0
+            requestAnimationFrame(() => {
+              const pane = actionPane.current
+              const turn = pane?.querySelector('.league-turn')
+              if (pane && turn && pane.scrollHeight > pane.clientHeight)
+                pane.scrollTop += turn.getBoundingClientRect().top - pane.getBoundingClientRect().top
+            })
             return true
           }
           if (item?.spellIce || item?.spiderWeb) { setSurface(item.id); setDoor(undefined); return true }
@@ -1251,6 +1267,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           ? t('Início do turno · Em chamas', 'Turn start · Burning') : t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage, cube }) =>
           `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`
           + (cube ? ` · ${t('Cubo', 'Cube')} 2d4 (${cube.join(' + ')})` : '')).join(' · ')}</p>}
+        {battle.shakenAwake?.map(({ by, target }) => map.tokens.some(token => token.enemyId === target)
+          && <p key={target} role="status">{map.tokens.some(token => token.enemyId === by)
+            ? t(`#${by} acordou #${target}.`, `#${by} shook #${target} awake.`) : t(`#${target} acordou.`, `#${target} woke up.`)}</p>)}
         {!!battle.lastEnemyBurn?.hits.length && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastEnemyBurn.hits.map(({ enemy, damage }) =>
           `${map.enemies.find(({ id }) => id === enemy)?.name ?? `#${enemy}`} −${damage} ${t('PV', 'HP')}`).join(' · ')}</p>}
         {battle.lastReinforcements?.rolls.map(({ summoner, faces, spawned }) => {
@@ -1323,7 +1342,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 setDoor(value.startsWith('door-') ? Number(value.slice(5)) : undefined)
                 if (!isSurface && !value.startsWith('door-')) setTarget(Number(value))
               }}>
-                {targets.map((entry) => <option key={entry.id} value={entry.id}>#{entry.id} · {entry.name}{guided(battle.encounter, entry.id) && t(' · Marca Mística', ' · Guide')}</option>)}
+                {targets.map((entry) => <option key={entry.id} value={entry.id}>#{entry.id} · {entry.name}{sleepRounds(entry) > 0 && t(' · Sono', ' · Sleep')}{guided(battle.encounter, entry.id) && t(' · Marca Mística', ' · Guide')}</option>)}
                 {surfaces.map(({ id, x, y, spellIce, spiderWeb }) => <option key={`surface-${id}`} value={`${spiderWeb ? 'web' : 'ice'}-${id}`}>
                   {spiderWeb ? t('Teia', 'Web') : t('Gelo', 'Ice')} · {x + 1}, {y + 1} · {spiderWeb?.hp ?? spellIce?.hp} {t('PV', 'HP')}</option>)}
                 {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
@@ -1332,6 +1351,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
               {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
+              </small>}
+              {target && !attackDoor && !attackSurface && sleepRounds(target) > 0 && <small>
+                {t('Sono', 'Sleep')} · {sleepRounds(target) === 1 ? t('1 rodada', '1 Round')
+                  : sleepRounds(target) + t(' rodadas', ' Rounds')}{t(' · Dano acorda o alvo.', ' · Damage wakes the target.')}
               </small>}
               {target && !attackDoor && !attackSurface && guided(battle.encounter, target.id) && <small>
                 {t('Vantagem nos testes de visão', 'Favor on sight-based Checks')}

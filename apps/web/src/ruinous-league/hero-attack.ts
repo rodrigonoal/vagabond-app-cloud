@@ -1,4 +1,5 @@
 import { damageSummary, type DamageSummary } from './damage-summary'
+import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { leagueSensesInvisible } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
@@ -51,7 +52,7 @@ export type LeagueWeaponAttack = {
   flanked?: true
   valor?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
-  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
+  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { woke?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }
@@ -353,7 +354,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       : state.request.web ? { ...state.encounter, tokens: state.encounter.tokens.flatMap((token) => token.id !== foe.id || !token.spiderWeb
         ? [token] : hp > 0 ? [{ ...token, spiderWeb: { ...token.spiderWeb, hp } }] : []) }
       : patchGmEnemy(state.encounter, foe.id, (enemy) => {
-        const updated = resolveEnemyDeath(enemy, { ...enemy, hp }, state.request.source)
+        const updated = resolveEnemyDeath(enemy, { ...(hp < enemy.hp ? wakeSleeper(enemy) : enemy), hp }, state.request.source)
         return dazed && !gmRecipientImmune({ type: 'creature', id: enemy.id, name: enemy.name, participant: enemy }, 'dazed')
           ? recordLeagueRoundCondition(updated, 'dazed', 'haymaker') : updated
       })
@@ -384,6 +385,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       ...(state.damage && { damageSummary: { ...damageSummary(total, total - dealt, damage),
         ...(state.damage.groups.every(group => !group.dice.length) && { fixed: true as const }) } }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(!state.request.door && !state.request.ice && !state.request.web && {
+        ...(hp > 0 && hp < foe.hp && sleepRounds(state.encounter.enemies.find(enemy => enemy.id === foe.id)) && { woke: true as const }),
         strike: { hero: hero.id, target: foe.id, hit: passed, immune: !!defense.immune && !defense.weak,
           ...(passed && defense.immune && !defense.weak && { source: state.request.source }) },
       }),

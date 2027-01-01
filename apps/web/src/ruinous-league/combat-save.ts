@@ -139,7 +139,8 @@ const validDamageSummary = (value: unknown) => record(value) && integer(value.ro
   && optional(value.blocked, flag => flag === true)
 
 function attackLog(value: unknown) {
-  return record(value) && integer(value.hpLost, 0) && bool(value.defeated) && optional(value.mark, combatMark)
+  return record(value) && integer(value.hpLost, 0) && bool(value.defeated)
+    && optional(value.woke, flag => flag === true && !value.defeated && integer(value.hpLost, 1)) && optional(value.mark, combatMark)
     && optional(value.damageSummary, validDamageSummary)
     && optional(value.ice, (ice) => ice === true && integer(value.hpLost, 0, 4))
     && optional(value.door, (door) => door === true && value.ice === undefined && integer(value.hpLost, 0, 1000))
@@ -161,6 +162,8 @@ function castLog(value: unknown) {
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
     && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0))
+    && optional(value.asleep, ids => Array.isArray(ids) && ids.length <= 20 && new Set(ids).size === ids.length
+      && ids.every(id => integer(id, 1)))
     && (value.guided === undefined ? value.guideRounds === undefined : Array.isArray(value.guided)
       && value.guided.length <= gmLimits.tokens && value.guided.every(id => integer(id, 1))
       && (value.guideRounds === 1 || value.guideRounds === 6))
@@ -171,6 +174,7 @@ function castLog(value: unknown) {
       && entries.length === value.damage.length && entries.every(validDamageSummary))
     && value.damage.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hpLost, 0)
       && optional(hit.immune, (flag) => flag === true && hit.hpLost === 0)
+      && optional(hit.woke, flag => flag === true && !hit.defeated && hit.kind === undefined && integer(hit.hpLost, 1))
       && optional(hit.defeated, flag => flag === true && hit.kind === undefined && integer(hit.hpLost, 1))
       && optional(hit.kind, (kind) => kind === 'hero'))
     && optional(value.splits, (splits) => Array.isArray(splits) && splits.length > 0 && new Set(splits).size === splits.length
@@ -196,7 +200,8 @@ function castLog(value: unknown) {
       && conditions.every((condition) => record(condition) && integer(condition.target, 1)
         && (condition.kind === 'hero' || condition.kind === 'enemy')
         && (condition.condition === 'burning' ? condition.die === 4 || condition.die === 6
-          : (condition.condition === 'dazed' || condition.condition === 'paralyzed') && condition.die === undefined)))
+          : (condition.condition === 'dazed' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
+            && condition.kind === 'enemy' && Array.isArray(value.asleep) && value.asleep.includes(condition.target)) && condition.die === undefined)))
     && optional(value.wards, (wards) => Array.isArray(wards) && wards.length <= 200
       && new Set(wards.map((item) => record(item) && item.target)).size === wards.length
       && wards.every((item) => record(item) && integer(item.target, 1) && wardReduction(item.reduction)))
@@ -408,6 +413,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
       && enemies.every((id) => integer(id, 1) && neutralEnemies.has(id) && encounter.enemies.some((enemy) => enemy.id === id)))
     || !optional(value.checkMarks, combatMarks)
+    || !optional(value.shakenAwake, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
+      && entries.every(entry => record(entry) && enemyId(entry.by) && enemyId(entry.target) && entry.by !== entry.target))
     || !optional(value.lastBurn, statusDamage) || !optional(value.lastEnemyBurn, enemyBurn) || !optional(value.lastSickness, statusDamage)
     || !optional(value.lastEscape, (escape) => record(escape) && heroId(escape.hero) && bool(escape.passed))
     || !optional(value.lastReinforcements, reinforcements)
@@ -540,6 +547,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.water, () => water && (request.mode === undefined || request.mode === 'effect'
           || combinedFreeze && request.delivery !== 'touch'))
         || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
+        || !optional(request.effectSteps, (steps) => request.spell === 'sleep' && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -558,6 +566,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined,
             heroes, undefined, [], petrified)?.available) return
       } else if (attack.petrified !== undefined) return
+      if (pending.kind === 'cast' && request.spell === 'sleep' && (attack.damage || attack.benefit === 'damage'
+        || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined,
+          attack.allies as PartyHero[] | undefined)?.available)) return
       const missile = pending.kind === 'cast' && isLeagueMissile(request.spell, request.mode)
       if (missile) {
         const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
@@ -581,7 +592,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       }
       if (!optional(attack.check, checkRoll) || !optional(attack.damage, roll) || !optional(attack.pool, dicePool)
         || !optional(attack.outcome, outcome) || !optional(attack.benefit, (choice) => choice === 'luck' || choice === 'damage'
-          || choice === 'effect' && pending.kind === 'cast' && (request.mode === 'both' || request.mode === 'effect' || request.spell === 'guide'))
+          || choice === 'effect' && pending.kind === 'cast' && (request.mode === 'both' || request.mode === 'effect' || request.spell === 'guide' || request.spell === 'sleep'))
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
           : !missile && attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
         || (attackIce || attackDoor || attackWeb) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return

@@ -1438,3 +1438,122 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(applied.encounter.acted?.heroIds).toEqual([])
   })
 })
+
+describe('Sleep', () => {
+  const sleep: CastRequest = { ...request, spell: 'sleep', damageSteps: 0 }
+  function cast(seed = 10492, spell = sleep, profileId = 'archer', armor = 0, benefit?: 'effect' | 'luck') {
+    const { encounter, hero } = fixture()
+    // Keep the encounter active even when one member is disabled.
+    encounter.enemies = encounter.enemies.map(enemy => ({ ...enemy, morale: 12 }))
+    encounter.enemies[0] = { ...encounter.enemies[0], profileId, armor }
+    const battle = beginLeagueBattle(encounter, [hero], seed)!
+    const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: spell })!
+    const checked = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(checked, { kind: 'cast-accept', benefit })!
+    const saved = readLeagueBattle(JSON.parse(JSON.stringify(accepted)), accepted.heroes, () => hero)!
+    expect(saved?.pending).toMatchObject({ kind: 'cast', cast: { outcome: benefit ? 'critical' : 'pass' } })
+    const applied = advanceLeagueBattle(saved, { kind: 'cast-apply' })!
+    expect(advanceLeagueBattle(applied, { kind: 'cast-apply' })).toBeUndefined()
+    const result = readLeagueBattle(JSON.parse(JSON.stringify(applied)), applied.heroes, () => applied.heroes[0])!
+    expect(result?.lastCast).toEqual(applied.lastCast)
+    return result
+  }
+
+  it.each(['skeleton', 'gelatinous-cube'])('excludes %s even with enough HD', profile => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].profileId = profile
+    expect(leagueSpellProfile(encounter, hero, { ...sleep, targets: [4], effectSteps: 2 })).toBeUndefined()
+  })
+
+  it('only affects selected eligible targets within the delivery and rejects excessive HD or costs', () => {
+    const { encounter, hero } = fixture()
+    const area = { ...sleep, delivery: 'cube' as const, aim: { x: 2, y: 1 } }
+    expect(leagueSpellProfile(encounter, hero, area)).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...area, targets: [4] })?.available).toBe(true)
+    for (const extra of [{ effectSteps: -1 }, { focus: true as const }, { damageSteps: 1 }, { targets: [5, 5] }]) {
+      expect(leagueSpellProfile(encounter, hero, { ...sleep, ...extra })).toBeUndefined()
+    }
+    encounter.enemies[0].profileId = 'bear'
+    expect(leagueSpellProfile(encounter, hero, sleep)).toBeUndefined()
+  })
+
+  it('spends once for Remote, skips six enemy turns without Focus and wakes naturally', () => {
+    let battle = cast()
+    expect(battle.lastCast).toMatchObject({ mana: 1, asleep: [4, 5] })
+    expect(battle.focus).toBeUndefined()
+    for (let remaining = 6; remaining > 0; remaining--) {
+      expect(battle.encounter.enemies[0].effects).toContainEqual(expect.objectContaining({ name: 'sleep', remaining }))
+      expect(battle.encounter.enemies[1].conditions).toContain('unconscious')
+      const next = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+      expect(next.pending).toBeUndefined()
+      battle = next
+    }
+    expect(battle.encounter.enemies[0].conditions).not.toContain('unconscious')
+    expect(advanceLeagueBattle(battle, { kind: 'end-turn' })?.pending?.kind).toBe('defense')
+  })
+
+  it('lets the caster prioritize targets and choose double effective level or Luck on a critical', () => {
+    expect(cast(15500, sleep, 'wolf', 0, 'effect').lastCast?.asleep).toEqual([4, 5])
+    expect(cast(15500, sleep, 'wolf', 0, 'luck').lastCast?.asleep).toEqual([4])
+    expect(cast(10492, { ...sleep, targets: [5, 4] }, 'wolf').lastCast?.asleep).toEqual([5])
+    expect(cast(10492, { ...sleep, effectSteps: 1 }, 'wolf').lastCast).toMatchObject({ mana: 2, asleep: [4, 5] })
+    expect(cast(15500, { ...sleep, targets: [4], effectSteps: 1 }, 'bear', 0, 'effect').lastCast).toMatchObject({ mana: 1, asleep: [4] })
+  })
+
+  it('lets an adjacent ally spend its action waking a sleeper without giving the sleeper a second turn', () => {
+    const state = cast(10492, { ...sleep, targets: [4] })
+    const ally = state.encounter.enemies[1]
+    ally.profileId = 'wolf'
+    state.encounter.columns = 16
+    state.encounter.tokens[0].x = 14
+    state.encounter.tokens[0].y = 7
+    const next = advanceLeagueBattle(state, { kind: 'end-turn' })!
+    expect(next.shakenAwake).toEqual([{ by: 5, target: 4 }])
+    expect(next.encounter.enemies[0].conditions).not.toContain('unconscious')
+    expect(next.encounter.time.round).toBe(2)
+    expect(next.pending).toBeUndefined()
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(next)), next.heroes, () => next.heroes[0])?.shakenAwake).toEqual(next.shakenAwake)
+  })
+
+  it('keeps the path home open and expires Sleep when withdrawing', () => {
+    const next = advanceLeagueBattle(cast(), { kind: 'end-turn' })!
+    next.encounter.tokens.push({ id: 8, name: 'Exit', kind: 'object', symbol: 'flag', color: 'ink', mapRole: 'start', x: 1, y: 1 })
+    const left = advanceLeagueBattle(next, { kind: 'withdraw' })!
+    expect(left.phase).toBe('withdrawn')
+    expect(left.encounter.enemies.every(enemy => !enemy.conditions.includes('unconscious'))).toBe(true)
+  })
+
+  it('spell damage wakes only the affected enemy and reports the change', () => {
+    const next = advanceLeagueBattle(cast(), { kind: 'end-turn' })!
+    const direct = beginLeagueSpellCast(next.encounter, next.heroes[0], { ...request, targets: [4] }, 10492)!
+    const accepted = acceptLeagueSpellCheck(rollLeagueSpellCheck(direct, 'roll')!)!
+    const result = applyLeagueSpellCast(accepted)!
+    expect(result.receipt?.damage).toMatchObject([{ target: 4, woke: true }])
+    expect(result.encounter.enemies[0].conditions).not.toContain('unconscious')
+    expect(result.encounter.enemies[1].conditions).toContain('unconscious')
+  })
+
+  it('wakes on burning before choosing an attack', () => {
+    const state = cast()
+    const enemy = state.encounter.enemies[0]
+    state.encounter.enemies[0] = igniteLeagueSpell(enemy, 1, 4)
+    const next = advanceLeagueBattle(state, { kind: 'end-turn' })!
+    expect(next.encounter.enemies[0].conditions).not.toContain('unconscious')
+    expect(next.encounter.enemies[1].conditions).toContain('unconscious')
+    expect(next.pending?.kind).toBe('defense')
+  })
+
+  it.each([0, 20])('auto-crits a sleeping target and wakes only on HP loss at armor %i', armor => {
+    const state = advanceLeagueBattle(cast(10492, sleep, 'archer', armor), { kind: 'end-turn' })!
+    const request = { weapon: 'unarmed', skill: 'brawl', source: 'blunt', target: 4 } as const
+    const prepared = advanceLeagueBattle(state, { kind: 'weapon', hero: 1, request })!
+    const rolled = advanceLeagueBattle(prepared, { kind: 'weapon-roll', choice: 'roll' })!
+    expect(advanceLeagueBattle(rolled, { kind: 'weapon-accept' })).toBeUndefined()
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit: 'damage' })!
+    const result = advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
+    expect(!!result.lastAttack?.woke).toBe(!armor)
+    expect(result.encounter.enemies[0].hp === 18).toBe(!!armor)
+    expect(result.encounter.enemies[0].conditions.includes('unconscious')).toBe(!!armor)
+    expect(result.encounter.enemies[1].conditions).toContain('unconscious')
+  })
+})

@@ -1,3 +1,4 @@
+import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmCountdownFace, GmEnemy, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
@@ -22,7 +23,10 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
     effects[hero.id] = actor.effects ?? []
     return recordLeagueCombatHero(hero, actor, active)
   })
-  return { ...state, effects, heroes }
+  // A scene outside the encounter always outlasts the minute of Sleep.
+  const { encounter } = state
+  return { ...state, effects, heroes, encounter: encounter.enemies.some(sleepRounds)
+    ? { ...encounter, enemies: encounter.enemies.map(wakeSleeper) } : encounter }
 }
 
 export function recordLeagueFreeze(effects: GmTimedEffect[] = [], name: 'freeze' | 'freeze-focus' = 'freeze'): GmTimedEffect[] {
@@ -36,7 +40,7 @@ export function recordLeagueRoundCondition<T extends GmHero | GmEnemy>(actor: T,
   const endsCondition = !actor.conditions.includes(condition) || effects.some((entry) => entry.condition === condition && entry.endsCondition
     || condition === 'paralyzed' && entry.sicknessDamage?.paralysis === true)
   return { ...actor, conditions: [...new Set([...actor.conditions, condition])],
-    effects: [...effects, { id: nextGmId(effects), condition, name, timing: 'round', remaining: 1, endsCondition }] }
+    effects: [...effects, { id: nextGmId(effects), condition, name, timing: 'round', remaining: name === 'sleep' ? 6 : 1, endsCondition }] }
 }
 
 export function recordLeagueBurn<T extends GmHero | GmEnemy>(hero: T, prior: readonly GmTimedEffect[], source: number, die: GmCountdownFace, caster?: true): T {
