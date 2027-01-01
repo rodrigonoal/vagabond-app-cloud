@@ -1,3 +1,4 @@
+import { nearestLure } from './spell-mirage'
 import { recordLeagueTravel } from './league-travel'
 import { gmMoveTo, gmTokenFacing } from '@vagabond/domain/gm-facing'
 import { hasVerticalPoses } from '../art/monster-render'
@@ -24,7 +25,7 @@ import type { PartyHero } from './party-save'
 import type { FixedArea } from './spell-area'
 
 type Target = { token: GmToken; conditions: readonly GmCondition[] }
-type Position = { point: GmPoint; cost: number; mode?: GmMovementMode }
+type Position = { lure?: GmPoint; point: GmPoint; cost: number; mode?: GmMovementMode }
 type Strike = { action: GmTacticalAction; count: number }
 type AreaStrike = { action: GmTacticalAction; geometry: FixedArea; targets: number[] }
 type EnemyTurn =
@@ -97,7 +98,12 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   const current: Position = { point: { x: token.x, y: token.y }, cost: 0 }
   const moves = movementPositions(board, token, enemy, heroes)
   const sticky = leagueGround(leagueCombatTerrain(board), token).stuck
-  const positions = dazed || sticky ? [current] : [current, ...moves]
+  const lure = !sticky && !dazed && nearestLure(board, token)
+  const distance = (pos: Position) => lure ? gmActionCellDistance(gmFootprintCells(at(token, pos)), lure) : Infinity
+  const step = lure && moves.filter(move => distance(move) < distance(current))
+    .sort((a, b) => distance(a) - distance(b) || positionOrder(a, b))[0]
+  const investigate = lure && step && { ...step, lure }
+  const positions = investigate ? [investigate] : dazed || sticky ? [current] : [current, ...moves]
   const antimagic = leagueAntimagicCoverage(board, token.id)
   const castingPositions = antimagic ? positions.filter((position) => !gmFootprintCells(at(token, position)).some(antimagic)) : positions
   const actions = leagueEnemyActions(enemy).filter(({ id, names }) =>
@@ -195,6 +201,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
     if (needsContext) return { kind: 'context', action }
   }
 
+  if (investigate) return { kind: 'move', to: investigate }
   if (context) return { kind: 'context', action: context }
   const currentDistance = orderFrom(current)
   const best = moves.map((to) => ({ to, distance: orderFrom(to) }))

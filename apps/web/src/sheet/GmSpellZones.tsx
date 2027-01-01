@@ -41,7 +41,7 @@ function CloudEdge({ cells, pitch, shift, kind }: Projection & { cells: GmPoint[
   return shape
 }
 
-type Zone = NonNullable<import('@vagabond/domain/gm-presentation').GmPublicScene['spellZones']>[number]
+type Zone = Pick<import('@vagabond/domain/gm-table').GmSpellZone, 'kind' | 'cells' | 'side'>
 export function groundSpells(zones?: readonly Zone[], concealed?: readonly GmPoint[]): import('../battlefield/tactical').Guides['surfaces'] {
   if (!zones?.length) return
   const hidden = new Set(concealed?.map(p => p.x + ',' + p.y))
@@ -55,7 +55,7 @@ export function groundSpells(zones?: readonly Zone[], concealed?: readonly GmPoi
 export function GmSpellZones({ zones,pitch,shift,concealed,native }: Projection & {
   native?: boolean
   concealed?: readonly GmPoint[]
-  zones?: readonly { kind: 'gas' | 'shade' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
+  zones?: readonly Zone[]
 }) {
   const visible = useMemo(() => {
     if (!concealed?.length || !zones?.length) return zones
@@ -65,7 +65,8 @@ export function GmSpellZones({ zones,pitch,shift,concealed,native }: Projection 
       return cells.length === zone.cells.length ? zone : { ...zone, cells }
     })
   }, [zones, concealed])
-  const overlays = native ? visible?.filter(({kind}) => kind === 'water' || kind === 'gas' || kind === 'fog') : visible
+  const overlays = visible?.filter((zone): zone is Zone & { kind: Exclude<Zone['kind'], 'mirage'> } =>
+    zone.kind !== 'mirage' && (!native || zone.kind === 'water' || zone.kind === 'gas' || zone.kind === 'fog'))
   if (!overlays?.length) return null
   return <div className="gm-spell-zones" aria-hidden="true">
     {overlays.map(({kind,cells,side=1},index)=>kind==='portal' ? cells.map((cell,end)=>

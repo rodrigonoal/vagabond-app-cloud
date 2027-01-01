@@ -1,3 +1,5 @@
+import { MirageControls } from './MirageControls'
+import type { GmMirage } from '@vagabond/domain/gm-table'
 import { visibleDisguises } from './spell-morph'
 import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { amplified, soundSpell, muted, relayVoices, understandsOpposition, voiceSpell, truthOptions } from './spell-speech'
@@ -342,6 +344,7 @@ function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }
 function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
   const t = useT()
   const language = useLanguage()
+  const [redesign, setRedesign] = useState<{ battle: LeagueBattle; image: GmMirage }>()
   const [pickedSteps, setPickedSteps] = useState(0)
   if (battle.pending?.kind !== 'freeze-focus') return null
   const { struggle } = battle.pending
@@ -354,6 +357,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const { luck } = currentResources(sheet, hero.choices.tracking)
   const { check, displacement } = battle.pending
   const { pass, retained, displaced, ordinary } = upkeepTargets(battle.encounter, upkeep, battle.pending, difficulty ?? Infinity)
+  const image = upkeep.spell === 'mirage' && battle.encounter.spellZones?.find(z => z.id === upkeep.zone)?.mirage
+  const mirage = image && (redesign?.battle === battle ? redesign.image : image)
   const limit = upkeep.damage ? leagueFreezeUpkeepDamageLimit(hero) : 0
   const damageSteps = Math.min(pickedSteps, limit)
   const mana = struggle ? 0 : hostileMana(upkeep, hero) + damageSteps
@@ -361,7 +366,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const critical = !antimagic && check?.groups[0].dice[0][0] === 20
   const edge = leagueLeylineFavor(battle.encounter, caster.id) - Number(caster.conditions.includes('confused')) - Number(caster.conditions.includes('blinded'))
   const roll = (choice: TargetRoll) => {
-    if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
+    if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && mirage && { mirage }), ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
   }
   const recipients = [
     ...upkeep.targets.flatMap(id => battle.heroes.find(hero => hero.id === id)?.choices.name ?? []),
@@ -388,11 +393,14 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const hold = upkeep.spell === 'hold'
   return <section className="league-combat-controls league-decision" aria-label={spellName ? t('Manutenção de ' + spellName, spellName + ' upkeep') : hold ? t('Manutenção de Imobilizar', 'Hold upkeep') : guide
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
+    <div className="league-decision-heading">
     <h3>{struggle ? t('Tentativa de fuga · Brotar', 'Escape attempt · Sprout') : spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
+    </div>
     {struggle && <small>{t('O inimigo gastou a Ação. Se você falhar, ele se solta e recupera metade do movimento.',
       'The foe spent its Action. If you fail, it escapes and regains half its Move.')}</small>}
-    {'waiting' in upkeep && upkeep.waiting && <small>{ground || upkeep.spell === 'sprout' ? t('Primeira entrada na área nesta rodada', 'First entry into the area this Round')
+    {mirage && <MirageControls value={mirage} change={check ? undefined : image => setRedesign({ battle, image })} />}
+    {'waiting' in upkeep && upkeep.waiting && <small>{mirage ? t('Primeira interação na rodada', 'First interaction this Round') : ground || upkeep.spell === 'sprout' ? t('Primeira entrada na área nesta rodada', 'First entry into the area this Round')
       : t('Primeira entrada na nuvem nesta rodada', 'First entry into the cloud this Round')}</small>}
     {upkeep.spell === 'doom' && <small>{t('Sem recuperação de PV', 'Cannot regain HP')}{upkeep.vulnerable && t(' · Vulnerável', ' · Vulnerable')}</small>}
     {upkeep.spell === 'shrink' && <small>{t('Tamanho e dados de ataque −1 passo', 'Size and attack dice −1 step')}</small>}
@@ -407,7 +415,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
         {Array.from({ length: limit + 1 }, (_, step) => <option key={step} value={step}>{step + 1}d6 · {step + 1} Mana</option>)}
       </select> : <strong>{1 + (battle.pending.damageSteps ?? 0)}d6</strong>}
     </div>}
-    {check && <>
+    {check && <div className="league-cast-roll">
       <DiceResults result={check} penaltyDie={displacement && !ordinary
         ? { label: t('Deslocamento', 'Displacement'), face: displacement, sides: 4 } : undefined} />
       {displacement && ordinary && <p>{t('Deslocamento', 'Displacement')} −{displacement} (d4) · {targetTotal(battle.pending)}</p>}
@@ -415,7 +423,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
         ? t('Mantido exceto contra Deslocamento', 'Maintained except against Displacement') : pass
         ? t('Sucesso · efeito mantido', 'Success · effect maintained') : struggle ? t('Falha · o inimigo se solta', 'Failure · the foe escapes')
         : t('Falha · confirmar encerra o efeito', 'Failure · confirmation ends the effect')}</strong>
-    </>}
+    </div>}
     <div className="league-party-actions">
       {check ? <>
         <Button disabled={!luck || antimagic} onClick={() => roll('reroll-d20')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
@@ -1419,7 +1427,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && !hexChoicesForCast(next, next.pending.cast).length
-      && ((next.pending.cast.request.spell === 'disintegrate' || next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.spell === 'morph' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'dispel' || voiceSpell(next.pending.cast.request.spell) || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && ((next.pending.cast.request.spell === 'disintegrate' || next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.mirage || next.pending.cast.request.spell === 'morph' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'dispel' || voiceSpell(next.pending.cast.request.spell) || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail' && !next.pending.cast.damage
@@ -1428,7 +1436,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     }
     // No Check or roll intervenes for a willing target. Keep the
     // prepared state for the casting animation and persist only the outcome.
-    const prepared = command.kind === 'cast' && (command.request.summons || command.request.gear || command.request.willing || command.request.beast || (command.request.spell === 'rust' || command.request.earth) && command.request.mode === 'effect') && next?.pending?.kind === 'cast'
+    const prepared = command.kind === 'cast' && (command.request.mirage || command.request.summons || command.request.gear || command.request.willing || command.request.beast || (command.request.spell === 'rust' || command.request.earth) && command.request.mode === 'effect') && next?.pending?.kind === 'cast'
       && next.pending.cast.outcome === 'pass' ? next : undefined
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
@@ -1912,6 +1920,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </div>}
         {focusResult && <div className="league-receipt" role="status">{focusResult}</div>}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
+        {battle.investigations?.map(({ enemy, point }) => map.tokens.some(token => token.enemyId === enemy && token.publication?.visible !== false) &&
+          <small key={'lure' + enemy} role="status">#{enemy}{t(' foi investigar a miragem em ', ' went to investigate the mirage at ')}{portalLabel(point)}</small>)}
+        {map.spellZones?.map(z => z.mirage && <small key={z.id}>{t('Miragem', 'Mirage')} · <MirageControls value={z.mirage} /> · {portalLabel(z.cells[0])}</small>)}
         {(!feedback || recent !== battle.lastCast || !battle.lastCast?.disguises) && visibleDisguises(map, heroes).map(({ kind, target, profile }) =>
           <small key={kind + target}>{t('Disfarce', 'Morph')} · {kind === 'hero' ? heroes.find(h => h.id === target)?.name : '#' + target}
             {' → '}{displayName(language, gmCreatureById.get(profile)!)}</small>)}

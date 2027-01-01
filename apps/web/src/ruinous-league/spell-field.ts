@@ -1,3 +1,4 @@
+import { observers } from './spell-mirage'
 import { gmFootprintCells, gmFootprintsOverlap, type GmPoint } from '@vagabond/domain/gm-grid'
 import { gmRecipientImmune, gmResolutionRecipients } from '@vagabond/domain/gm-resolution'
 import { syncShade } from './spell-radiance'
@@ -10,9 +11,9 @@ import type { CastRequest } from './hero-spell'
 import type { PartySave } from './party-save'
 import { isAreaDelivery, leagueSpellArea } from './spell-area'
 
-export type SpellField = 'portal' | 'adhere' | 'sprout' | 'gas' | 'fog' | 'erupt' | 'goop'
+export type SpellField = 'mirage' | 'portal' | 'adhere' | 'sprout' | 'gas' | 'fog' | 'erupt' | 'goop'
 export const isHazardousGround = (spell: unknown): spell is 'erupt' | 'goop' => spell === 'erupt' || spell === 'goop'
-export const isSpellField = (spell: unknown): spell is SpellField => spell === 'portal' || spell === 'gas' || spell === 'fog' || spell === 'adhere' || spell === 'sprout' || isHazardousGround(spell)
+export const isSpellField = (spell: unknown): spell is SpellField => spell === 'mirage' || spell === 'portal' || spell === 'gas' || spell === 'fog' || spell === 'adhere' || spell === 'sprout' || isHazardousGround(spell)
 export type FieldFocus = { spell: SpellField; zone: number; waiting?: true; source: number; paidThrough: number; targets: number[]; enemies: number[]; damage?: true }
 export type FieldReceipt = { spell: SpellField; zone: number; cells: number; hour?: true; critical?: true }
 
@@ -28,6 +29,7 @@ export function fogHindersCast(board: GmEncounter, hero: number, targets: readon
 }
 
 export function fieldFootprint(board: GmEncounter, caster: number, request: CastRequest) {
+  if (request.spell === 'mirage') return request.aim ? [request.aim] : []
   if (isAreaDelivery(request.delivery) && request.delivery !== 'aura') return leagueSpellArea(board, caster, request)?.cells ?? []
   // Direct delivery covers a chosen creature. Areas use their actual footprint.
   return request.targets.flatMap(id => {
@@ -37,11 +39,11 @@ export function fieldFootprint(board: GmEncounter, caster: number, request: Cast
   })
 }
 
-export function castField(board: GmEncounter, caster: number, spell: SpellField, cells: GmPoint[], focus: boolean, benefit: boolean, source: number, level: number) {
+export function castField(board: GmEncounter, caster: number, spell: SpellField, cells: GmPoint[], focus: boolean, benefit: boolean, source: number, level: number, mirage?: GmSpellZone['mirage']) {
   const hour = spell === 'gas' && benefit
   const critical = isHazardousGround(spell) && benefit
   const prior = board.spellZones ?? []
-  const zone: GmSpellZone = { id: nextGmId(prior), kind: spell, caster, cells, ...(critical && { critical: true }),
+  const zone: GmSpellZone = { id: nextGmId(prior), kind: spell, caster, cells, ...(mirage && { mirage }), ...(critical && { critical: true }),
     ...(spell === 'adhere' && { adhesiveLevel: level * (benefit ? 2 : 1), ...(benefit && { critical: true as const }) }),
     ...(spell === 'sprout' && { vines: { source, escaped: [] } }),
     duration: hour ? 'hour' : focus ? 'focus' : 'round', ...(hour && { scenes: 6 }) }
@@ -83,6 +85,7 @@ export function sproutContest(board: GmEncounter, enemy: number): (FieldFocus & 
 
 export function fieldOccupants(board: GmEncounter, zone: GmSpellZone, living: Set<number>, damage = false) {
   // Portal occupants are charged per passage, never for standing on an opening.
+  if (zone.mirage) return { targets: [], enemies: observers(board, zone.cells[0], zone.mirage).map(t => t.enemyId!) }
   if (zone.kind === 'portal') return { targets: [], enemies: [] }
   // Partial overlap can still hurt a large target. Only the grapple needs half coverage.
   const inside = (token: GmToken) => damage && zone.kind === 'sprout'

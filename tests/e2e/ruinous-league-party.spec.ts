@@ -272,6 +272,81 @@ for (const spell of ['babble', 'mute', 'amplify']) test('Voz · ' + spell, async
   }
 })
 
+test('Miragem · o arqueiro ainda atira e a manutenção cabe no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'mirage' }
+  Object.assign(save.battle.encounter.tokens[1], { x: 10, y: 6 })
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const grid = page.locator('.gm-grid')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Entrega' }).selectOption('remote')
+  await clickLeagueCell(grid, 2.5, 4.5)
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await button('Confirmar teste').click()
+  await button('Encerrar turno dos heróis').click()
+  await expect(page.getByText('#4 · Sentinela · Arco longo')).toBeInViewport()
+  await button('Rolar Resistência').click()
+  await button('Confirmar Resistência').click()
+  await page.getByRole('combobox', { name: 'Imagem' }).selectOption('barrel')
+  await page.getByRole('combobox', { name: 'Som ilusório' }).selectOption('knocking')
+  await button('Manter com Vantagem · 1 Mana e 1 Sorte').click()
+  await expect(button('Confirmar teste')).toBeInViewport({ ratio: .99 })
+  await page.reload()
+  await expect(button('Confirmar teste')).toBeInViewport({ ratio: .99 })
+  await button('Confirmar teste').click()
+  await expect(page.getByText('Miragem · Barril · Batidas · 3, 5')).toBeInViewport()
+  await expect(page.locator('.league-party-roster')).toContainText(/3 *\/ *4 Mana/)
+})
+
+test('Miragem · conserva a mira, identifica a isca e explica a investigação antes da rendição', async ({ page }) => {
+  await page.setViewportSize({ width: 1030, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'mirage' }
+  Object.assign(save.battle.encounter.enemies[0], { profileId: 'wolf', name: 'Lobo', hp: 6, maxHp: 6, armor: 0, morale: 7 })
+  Object.assign(save.battle.encounter.tokens[1], { x: 7, y: 4, name: 'Lobo' })
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const grid = page.locator('.gm-grid')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('mirage')
+  await clickLeagueCell(grid, 9.5, 1.5)
+  await expect(page.getByText('Fora do alcance de Toque. Tente a entrega Remota.')).toBeInViewport()
+  await page.getByRole('combobox', { name: 'Entrega' }).selectOption('remote')
+  await expect(page.getByText('Linha de visão bloqueada. Mire uma casa visível.')).toBeInViewport()
+  await clickLeagueCell(grid, 2.5, 4.5)
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await expect(page.getByText('3, 5 · Atrair #4')).toBeInViewport()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await page.reload()
+  await button('Confirmar teste').click()
+  await expect(page.getByText('Miragem · Baú · Moedas · 3, 5')).toBeInViewport()
+  await page.reload()
+  await expect(grid.locator('.gm-marker[data-token="-1"]')).toHaveAttribute('data-x', '2')
+  await button('Encerrar turno dos heróis').click()
+  await expect(page.getByText('#4 foi investigar a miragem em 3, 5')).toBeInViewport()
+  await expect(grid.locator('.gm-marker[data-token="2"]')).toHaveAttribute('data-x', '2')
+  await expect(grid.locator('.gm-marker[data-token="-1"]')).toHaveCount(0)
+})
+
 for (const willing of [false, true]) test('Disfarce · ' + (willing ? 'grupo' : 'mago hostil'), async ({ page }) => {
   await page.setViewportSize(willing ? { width: 360, height: 800 } : { width: 1024, height: 710 })
   const save = savedCombatFixture('wizard')

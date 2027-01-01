@@ -6,6 +6,7 @@ import { dispelPlan, endMagic } from './spell-dispel'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { escapePlants, sproutContest, expireRoundFields, upgradeField, isHazardousGround, isSpellField, syncSpellFields } from './spell-field'
+import { validMirage, type GmMirage } from '@vagabond/domain/gm-table'
 import { soundSpell, amplified, muted, relayVoices, grantSpeech, understandsOpposition, compelAnswer, voiceSpell, type Answer, type Inquiry } from './spell-speech'
 import { doomActive, recordDoom } from './spell-doom'
 import { blindByLight, recordGlow, moonExposure } from './spell-radiance'
@@ -155,6 +156,7 @@ export type LeagueBattle = {
   lastEnemyBurn?: EnemyBurnLog
   webHits?: { enemy: number; rolled: number; hp: number }[]
   passedEnemies?: { enemy: number; reason: 'adhere' | NonNullable<ReturnType<typeof enemyPassReason>> }[]
+  investigations?: { enemy: number; point: GmPoint }[]
   shakenAwake?: { by: number; target: number }[]
   lastReinforcements?: { round: number; rolls: ReinforcementRoll[] }
   lastSickness?: StatusDamageLog
@@ -223,7 +225,7 @@ export type LeagueBattleCommand = Inquiry | BeingOrder | PortalCommand | EscapeC
   | { kind: 'dismiss-continual'; name: string }
   | { kind: 'drop-focus'; hero: number; spell: string }
   | { kind: 'ward-upkeep'; caster: number; maintain: boolean }
-  | { kind: 'freeze-upkeep-roll'; caster: number; choice: TargetRoll; damageSteps?: number }
+  | { kind: 'freeze-upkeep-roll'; caster: number; choice: TargetRoll; damageSteps?: number; mirage?: GmMirage }
   | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true; guideCrit?: true; shrinkCrit?: true; continual?: true; paralyze?: true; intense?: true; hour?: true; groundCrit?: true; blind?: true; vulnerable?: true }
   | { kind: 'freeze-upkeep-decline'; caster: number }
   | { kind: 'save-select'; key: string; save: GmSave }
@@ -925,7 +927,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined, beastCombos: undefined,
     rageAttacks: undefined, rageDamage: undefined,
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
-    webHits: undefined, passedEnemies: undefined, shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
+    webHits: undefined, passedEnemies: undefined, investigations: undefined, shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
   return advanceEnemies(hits.length ? resolveMorale(breakCharms(turn, burned)) : turn)
 }
 
@@ -976,6 +978,9 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
     const douse = burns.length > 0 && !enemy.conditions.includes('berserk') && !gmImmobile(enemy.conditions)
       && enemy.hp <= burns.reduce((maximum, effect) => maximum + (effect.die ?? 0), 0)
     const plan = douse ? { kind: 'pass' as const } : planLeagueEnemyTurn(encounter, enemy, heroes, state.heroes)
+    const lure = plan.kind === 'act' || plan.kind === 'area' ? plan.from.lure : plan.kind === 'move' ? plan.to.lure : undefined
+    if (lure && !state.investigations?.some(entry => entry.enemy === id))
+      state = { ...state, investigations: [...state.investigations ?? [], { enemy: id, point: lure }] }
     if (plan.kind === 'act' || plan.kind === 'area') {
       const exchange = beginLeagueEnemyExchange(encounter, heroes, enemy.id, state.random, state.heroes)
       if (withdrawing && state.withdrawal) state = { ...state, withdrawal: { ...state.withdrawal, pursued: true } }
@@ -994,7 +999,7 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
       state = endFearTurn({ ...cut, encounter: markActed(cut.encounter, 'enemyIds', id) }, id)
       continue
     }
-    if (withdrawing && state.withdrawal && !douse) {
+    if (withdrawing && state.withdrawal && !douse && !lure) {
       const pursuit = planLeaguePursuitMove(encounter, enemy, heroes)
       const moved = pursuit?.mode ? applyLeagueEnemyMove(encounter, enemy, heroes, pursuit.point, pursuit.mode) : encounter
       state = { ...state, encounter: markActed(moved, 'enemyIds', enemy.id),
@@ -1004,7 +1009,7 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
     }
     if (plan.kind === 'context' && enemy.id !== replanningEnemy) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.action.id } }
     const move = plan.kind === 'move' ? plan.to : plan.kind === 'context' ? planLeaguePursuitMove(encounter, enemy, heroes) : undefined
-    const ally = !douse && (plan.kind === 'move' || plan.kind === 'pass') ? sleepingAlly(encounter, enemy) : undefined
+    const ally = !lure && !douse && (plan.kind === 'move' || plan.kind === 'pass') ? sleepingAlly(encounter, enemy) : undefined
     const origin = move && linkedToken(encounter, { type: 'creature', id })
     const reason = !ally && !douse && (origin && leagueGround(leagueCombatTerrain(encounter), origin).stuck
       ? 'adhere' as const : plan.kind === 'pass' && enemyPassReason(encounter, enemy, heroes))
@@ -1521,6 +1526,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   const withCaster = (hero: PartyHero) => state.heroes.map((entry) => entry.id === hero.id ? hero : entry)
   const upkeepMana = struggle ? 0 : hostileMana(upkeep, caster)
   if (command.kind === 'freeze-upkeep-roll') {
+    if (command.mirage !== undefined && (pending.check || upkeep.spell !== 'mirage' || !validMirage(command.mirage))) return
     const steps = command.damageSteps ?? 0
     if (!Number.isInteger(steps) || steps < 0 || (pending.check || !upkeep.damage ? steps !== 0 : steps > leagueFreezeUpkeepDamageLimit(caster))
       || !pending.check && mana < upkeepMana || antimagic && command.choice !== 'roll') return
@@ -1531,7 +1537,9 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     if (!rolled) return
     const hero = pending.check ? rolled.hero : { ...rolled.hero, choices: { ...rolled.hero.choices,
       tracking: { ...rolled.hero.choices.tracking, mana: mana - upkeepMana - steps } } }
-    return { ...state, random: rolled.random, heroes: withCaster(hero), pending: { ...pending, check: rolled.check,
+    const encounter = command.mirage && upkeep.spell === 'mirage' ? { ...state.encounter,
+      spellZones: state.encounter.spellZones?.map(z => z.id === upkeep.zone && command.mirage ? { ...z, mirage: { ...command.mirage, witnesses: [] } } : z) } : state.encounter
+    return { ...state, encounter, random: rolled.random, heroes: withCaster(hero), pending: { ...pending, check: rolled.check,
       ...('displacement' in rolled && { displacement: rolled.displacement }), ...(steps > 0 && { damageSteps: steps }) } }
   }
   const roll = pending.check?.groups[0]
@@ -1598,6 +1606,8 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   const effects = { ...state.effects }
   let heroes = withCaster(hero)
   const spell = upkeep.spell
+  if (upkeep.spell === 'mirage' && pass) encounter = { ...encounter, spellZones: encounter.spellZones?.map(z =>
+    z.id === upkeep.zone && z.mirage ? { ...z, mirage: { ...z.mirage, witnesses: retained } } : z) }
   if ('zone' in upkeep && pass && command.kind === 'freeze-upkeep-accept' && (command.hour || command.groundCrit))
     encounter = upgradeField(encounter, upkeep.zone)
   else if (pass && command.kind === 'freeze-upkeep-accept' && command.blind) {

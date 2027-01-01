@@ -612,6 +612,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       && entries.every(entry => record(entry) && enemyId(entry.enemy) && integer(entry.rolled, 1) && integer(entry.hp, 0, 4)))
     || !optional(value.passedEnemies, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.enemy) && ['unseen', 'immobile', 'charmed', 'adhere'].some(r => entry.reason === r)))
+    || !optional(value.investigations, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
+      && entries.every(entry => record(entry) && enemyId(entry.enemy) && earthPoint(entry.point, encounter)))
     || !optional(value.shakenAwake, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.by) && enemyId(entry.target) && entry.by !== entry.target))
     || !optional(value.lastLanding, log => Array.isArray(log) && log.length > 0 && log.length <= gmLimits.tokens &&
@@ -753,7 +755,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.ammunition, (item) => typeof item === 'string')) return
       } else if (typeof request.spell !== 'string' || request.delivery !== 'touch' && request.delivery !== 'remote' && !isAreaDelivery(request.delivery)
         || !Array.isArray(request.targets) || (water && !combinedFreeze ? request.targets.length > 0
-          : !castBeing(request.spell, request.mode) && request.spell !== 'portal' && !(request.spell === 'terraform' && request.mode === 'effect') && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
+          : !castBeing(request.spell, request.mode) && request.spell !== 'portal' && request.spell !== 'mirage' && !(request.spell === 'terraform' && request.mode === 'effect') && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
         || request.targets.length + iceTargets.length > (request.delivery === 'touch' ? 1 : combinedFreeze && request.delivery === 'remote' ? 19 : 20)
         || !optional(request.iceTargets, (targets) => Array.isArray(targets) && targets.length > 0
           && leagueCastDamagesIce(request.spell, request.mode) && !water
@@ -779,6 +781,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
         || (request.spell === 'fear' ? !integer(request.fearOf, 1) : request.fearOf !== undefined)
         || !optional(request.faster, value => request.spell === 'tempo' && value === true)
+        || (request.spell === 'mirage' ? attack.damage ||
+          !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, heroes)?.available
+          : request.mirage !== undefined)
         || (request.spell === 'morph' ? !validGuise(request.guise) || attack.damage ||
           !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, heroes)?.available
           : request.guise !== undefined)

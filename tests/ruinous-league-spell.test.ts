@@ -1,3 +1,5 @@
+import { projectMirages, mirageBlock } from '../apps/web/src/ruinous-league/spell-mirage'
+import { planLeagueEnemyTurn } from '../apps/web/src/ruinous-league/enemy-turn'
 import { projectDisguises, visibleDisguises } from '../apps/web/src/ruinous-league/spell-morph'
 import { leagueSensesInvisible } from '../apps/web/src/ruinous-league/enemy-perception'
 import { amplified, muted, relayVoices } from '../apps/web/src/ruinous-league/spell-speech'
@@ -2076,6 +2078,43 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(lit.encounter.enemies[0].conditions).toContain('blinded')
     expect(withGlow(lit.encounter, leagueBattleHeroes(lit)).tokens[1].lights?.[0]?.id).toBe('light')
     expect(leagueBattleHeroes(lit)[0].mana).toBe(leagueBattleHeroes(state)[0].mana! - 1)
+  })
+
+  it('Mirage · checks witnesses, preserves an intangible projection and still allows a shot', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'mirage' }
+    const aim = { x: 7, y: 1 }
+    Object.assign(encounter.tokens[1], { x: 6, y: 1 })
+    Object.assign(encounter.tokens[2], { x: 8, y: 1, publication: { visible: false } })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell: 'mirage', delivery: 'remote', mirage: { image: 'barrel', sound: 'silent' },
+      targets: [], aim, source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    expect(mirageBlock(encounter, 1, { ...request, delivery: 'touch' })).toBe('range')
+    expect(leagueSpellProfile(encounter, hero, { ...request, targets: [4] })).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...request, aim: undefined })).toBeUndefined()
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const rolled = restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    const board = active.encounter
+    const party = leagueBattleHeroes(active)
+    expect(board.spellZones?.[0]).toMatchObject({ kind: 'mirage', cells: [aim], mirage: { ...request.mirage, witnesses: [4] } })
+    expect(projectMirages(board, 'Lure').tokens.at(-1)).toMatchObject({ ...aim, scenery: 'barrel' })
+    expect(board.tokens).toHaveLength(3)
+    const revealed = { ...board, tokens: board.tokens.map(t => ({ ...t, publication: undefined })) }
+    expect(planLeagueEnemyTurn(revealed, board.enemies[1], party)).not.toMatchObject({ from: { lure: aim } })
+    const exchange = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(exchange.encounter.tokens[1]).toMatchObject(aim)
+    expect(exchange.investigations).toEqual([{ enemy: 4, point: aim }])
+    expect(exchange.pending?.kind).toBe('defense')
+    const dismissed = restore(advanceLeagueBattle(active, { kind: 'drop-focus', hero: 1, spell: 'mirage' })!)
+    expect(dismissed.encounter.spellZones).toEqual([])
+    expect(projectMirages(dismissed.encounter, 'Lure')).toBe(dismissed.encounter)
   })
 
   it('Portal · links both openings, charges only the traveler and saves the unwilling Cast Check once', () => {

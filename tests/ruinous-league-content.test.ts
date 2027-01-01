@@ -337,6 +337,7 @@ function ledger() {
   section('Spells', 'Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock and Mute target doors in LeagueKnock. See the Mute cases in the combat round suite and probe-mute-final9. Mute also blocks creature replies and echolocation in combat.')
   const spellGroups = Map.groupBy(spells, spell => combatSpellPath(spell)
     ?? (spell.id === 'knock' || spell.id === 'mute' ? 'Exploration' : 'Missing combat path'))
+  expect(spellGroups.get('Missing combat path')?.map(s => s.id) ?? []).toEqual([])
   for (const [label, group] of spellGroups) row(label, group.map(spell => spell.id))
   section('Beast and Raise', 'summonPlan, orderBeing and syncSummons. The spell suite exercises placement, a first command, strike and reload by profile at an assumed HD budget, separate from Cast Max. Two bees share an order, a goblin rises from eligible remains. Probe journals probe-beast-orders9, probe-enemy-bee9 and probe-raise9.')
   const pack = summonOptions(newEncounter(1), 'beast')

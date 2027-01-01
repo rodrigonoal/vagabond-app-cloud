@@ -122,7 +122,12 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
-export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'shade' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; portalSource?: number; adhesiveLevel?: number; vines?: { source: number; escaped: number[] }; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
+export type GmMirage = { image: 'chest' | 'barrel' | 'crate'; sound: 'silent' | 'coins' | 'knocking' }
+export function validMirage(value: unknown): value is GmMirage {
+  return record(value) && (value.image === 'chest' || value.image === 'barrel' || value.image === 'crate')
+    && (value.sound === 'silent' || value.sound === 'coins' || value.sound === 'knocking')
+}
+export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'shade' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal' | 'mirage'; mirage?: GmMirage & { witnesses: number[] }; portalSource?: number; adhesiveLevel?: number; vines?: { source: number; escaped: number[] }; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
   cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
 export type GmTimedEffect = { id: number; castHD?: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
@@ -690,12 +695,15 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
     record(zone) && id(zone.id) && id(zone.caster) &&
       optional(zone.scenes, n => zone.kind === 'gas' && zone.duration === 'hour' && integer(n, 1, 6)) &&
+      (zone.kind === 'mirage' ? record(zone.mirage) && boundedList(zone.mirage.witnesses, gmLimits.enemies, id) &&
+        validMirage(zone.mirage) && Array.isArray(zone.cells) && zone.cells.length === 1 &&
+        (zone.duration === 'focus' || zone.duration === 'round') : zone.mirage === undefined) &&
       optional(zone.portalSource, s => zone.kind === 'portal' && integer(s, 0)) &&
       (zone.kind === 'adhere' ? integer(zone.adhesiveLevel, 1) && (zone.duration === 'focus' || zone.duration === 'round') : zone.adhesiveLevel === undefined) &&
       optional(zone.critical, flag => (zone.kind === 'adhere' || zone.kind === 'erupt' || zone.kind === 'goop') && flag === true) &&
       (zone.kind === 'sprout' ? record(zone.vines) && integer(zone.vines.source, 0) &&
         boundedList(zone.vines.escaped, gmLimits.tokens, id) && (zone.duration === 'round' || zone.duration === 'focus') : zone.vines === undefined) &&
-      (zone.kind === 'adhere' || zone.kind === 'sprout' || zone.kind === 'erupt' || zone.kind === 'goop' || zone.kind === 'shade' || zone.kind === 'fog' || zone.kind === 'gas' || zone.kind === 'water' ||
+      (zone.kind === 'mirage' || zone.kind === 'adhere' || zone.kind === 'sprout' || zone.kind === 'erupt' || zone.kind === 'goop' || zone.kind === 'shade' || zone.kind === 'fog' || zone.kind === 'gas' || zone.kind === 'water' ||
       zone.kind === 'portal' && Array.isArray(zone.cells) && zone.cells.length===2 && integer(zone.side,1,Math.min(columns,height)) &&
       zone.cells.every(cell=>record(cell) && integer(cell.x,0,columns-Number(zone.side)) && integer(cell.y,0,height-Number(zone.side))) &&
       (zone.duration==='focus' || zone.duration==='round')) &&

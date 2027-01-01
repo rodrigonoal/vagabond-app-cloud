@@ -1,3 +1,6 @@
+import { mirageBlock } from './spell-mirage'
+import { MirageControls } from './MirageControls'
+import type { GmMirage } from '@vagabond/domain/gm-table'
 import { soundSpell, voiceSpell } from './spell-speech'
 import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { money, coin } from '@vagabond/domain/choices'
@@ -139,6 +142,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     const bottom = review.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 8
     if (bottom > 0) pane.scrollTop += bottom
   }, [chosenGeometry?.aim, gates.exit, landing, power, powers, focus, items])
+  const [illusion, setIllusion] = useState<GmMirage>({ image: 'chest', sound: 'coins' })
   const [masks, setMasks] = useState<Record<number, string>>({})
   const [beast, setBeast] = useState('')
   const [id, setSpell] = useState('')
@@ -248,6 +252,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const granted = relic && powers.length ? powers : undefined
   const checked = chosen?.filter((id) => candidates.some((target) => target.id === id))
   const aim = area ? leagueSpellArea(battle.encounter, hero.id, geometry, fire) : undefined
+  const mirage = spell.entry.id === 'mirage'
   const portal = spell.entry.id === 'portal'
   const hand = spell.entry.id === 'hand'
   const summoning = castBeing(spell.entry.id, mode)
@@ -269,7 +274,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const destinations = limit ? launchPoints(battle.encounter, limit.subject) : []
   const aimingLaunch = throwing && (!area || delivery === 'aura' || !!aim)
   const placing = onFloor && (!area || delivery === 'aura' || !!aim)
-  const openings = placing || aimingLaunch ? landing ? [landing] : [] : earthAim ? [...aim?.cells ?? (geometry.aim ? [geometry.aim] : []), ...earth.to ? [earth.to] : []] : portal ? [first, gates.exit].flatMap(point => point
+  const openings = mirage ? geometry.aim ? [geometry.aim] : [] : placing || aimingLaunch ? landing ? [landing] : [] : earthAim ? [...aim?.cells ?? (geometry.aim ? [geometry.aim] : []), ...earth.to ? [earth.to] : []] : portal ? [first, gates.exit].flatMap(point => point
     ? gmFootprintCells({ ...point, width: side, height: side }).filter(p => p.x < battle.encounter.columns && p.y < battle.encounter.rows) : []) : undefined
   const missile = isLeagueMissile(spell.entry.id, mode)
   const selectiveArea = delivery === 'aura' || area && (missile || limited)
@@ -281,7 +286,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     ? chosenIce.filter((id) => ice.some((token) => token.id === id)) : []
   const underFoot = groundPick && geometry.aim ? battle.encounter.tokens.find(t => t.enemyId && t.publication?.visible !== false
     && gmFootprintCells(t).some(p => p.x === geometry.aim!.x && p.y === geometry.aim!.y)) : undefined
-  const targetIds = throwing ? projectile ? [projectile.id] : [] : owner ? !area || delivery === 'aura' ? [owner.id] : [] : groundPick ? underFoot?.enemyId ? [underFoot.enemyId] : [] : summonOnly || portal || water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
+  const targetIds = throwing ? projectile ? [projectile.id] : [] : owner ? !area || delivery === 'aura' ? [owner.id] : [] : groundPick ? underFoot?.enemyId ? [underFoot.enemyId] : [] : mirage || summonOnly || portal || water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
   const maskSizes = disguise ? [...new Set((area && delivery !== 'aura' ? aim?.tokens ?? [] : battle.encounter.tokens)
     .filter(token => token.publication?.visible !== false && (token.enemyId || token.heroId) && (area && delivery !== 'aura' ||
@@ -306,7 +311,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (value === 'immune') return hold ? t('Imune a Paralisia', 'Immune to Paralysis') : t('Imune a Sono', 'Immune to Sleep')
     return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
   }
-  const draft = { ...geometry, ...(disguise && { guise }), ...(partyMagic && { partyMagic: true as const }), ...(dispel && { effectSteps: damageSteps }), ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || dispel || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const draft = { ...geometry, ...(mirage && { mirage: illusion }), ...(disguise && { guise }), ...(partyMagic && { partyMagic: true as const }), ...(dispel && { effectSteps: damageSteps }), ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: mirage || summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || dispel || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
     ...(form && { beast: form.id, variant: chosenForm.variant }), ...((hostile || disarmOnly) && { hostile: true as const }), ...(disarm && { effectSteps: weaponSteps }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: forge ? forge.steps : enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
@@ -354,7 +359,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     return actor !== undefined && targetIds.includes(actor) || iceTargets.includes(token.id) ? [token.id] : []
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
-  const direct = !summonOnly && spell.entry.id !== 'kinesis' && spell.entry.id !== 'terraform' && !portal && !area && !multi && !selectAlly && !water && !bolts
+  const direct = !mirage && !summonOnly && spell.entry.id !== 'kinesis' && spell.entry.id !== 'terraform' && !portal && !area && !multi && !selectAlly && !water && !bolts
   const quickTouch = (partyMagic || morph && !hostile || allyCast || spell.entry.id === 'blink' || spell.entry.id === 'bless') && delivery === 'touch'
   const touchTarget = <label className="field">{t('Alvo', 'Target')}
       <select value={singleTarget?.id ?? ''} onChange={(event) => setChosen([Number(event.target.value)])}>
@@ -454,6 +459,16 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (shrink && !profile && aim && aim.tokens.some(t => t.publication?.visible !== false
       && (!selectiveArea || targetIds.includes((allyCast ? t.heroId : t.enemyId) ?? -1)) && !fitsDelivery(t, aim.cells)))
       return t('Cubra todo o alvo. Amplie a área ou escolha Toque ou Remoto.', 'Cover the whole target. Enlarge the area or choose Touch or Remote.')
+    if (mirage && !profile) {
+      switch (mirageBlock(battle.encounter, hero.id, draft)) {
+        case 'aim': return t('Toque no mapa para colocar a ilusão.', 'Tap the map to place the illusion.')
+        case 'range': return t('Fora do alcance de Toque. Tente a entrega Remota.', 'Out of Touch range. Try Remote delivery.')
+        case 'blocked': return t('Linha de visão bloqueada. Mire uma casa visível.', 'Line of sight blocked. Aim at a visible cell.')
+        case 'area': return t('Mire dentro da área da magia.', 'Aim within the spell area.')
+        case 'full': return t('Limite de áreas atingido.', 'Area limit reached.')
+        case 'antimagic': return t('Escolha uma casa fora de antimagia.', 'Choose a cell outside antimagic.')
+      }
+    }
     if (portal && !profile) {
       if (!first || !gates.exit) return t('Escolha as duas aberturas no mapa.', 'Choose both openings on the map.')
       if (first.x === gates.exit.x && first.y === gates.exit.y) return t('Separe as aberturas.', 'Separate the openings.')
@@ -639,6 +654,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         : dig ? t('Escavar', 'Excavate') : t('Limpar terreno', 'Clear terrain')}
       {' · '}{profile.earth.change.cells.length} {profile.earth.change.cells.length === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')}{focus && t(' · Repetir com Concentração', ' · Repeat with Focus')}
     </strong>}
+    {mirage && profile?.kind === 'damage' && <strong>{portalLabel(geometry.aim)} · {profile.targets.length
+      ? t('Atrair ', 'Lure ') + profile.targets.map(target => '#' + target.id).join(', ')
+      : t('Ninguém investigaria agora', 'No one would investigate now')}</strong>}
     {portal && <small>{focus ? t('Concentração', 'Focus') : t('Nesta rodada', 'This Round')}{t(' · 1 Mana por criatura · objetos grátis', ' · 1 Mana per being · free for objects')}</small>}
     {enemyStrikes && shape && <strong>{displayName(language, shape.profile)} · {enemyStrikes.join(' · ')}</strong>}
     <ConditionRelief spell={spell.entry.id} />
@@ -697,7 +715,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}
       {spell.entry.id === 'zap' && mode !== 'damage' && t(' · Atordoado', ' · Dazed')}</strong>}
 
-    {!portal && isSpellField(spell.entry.id) && geometry.aim && aim && <strong>{t('Área', 'Area')} · {geometry.aim.x + 1}, {geometry.aim.y + 1}
+    {!mirage && !portal && isSpellField(spell.entry.id) && geometry.aim && aim && <strong>{t('Área', 'Area')} · {geometry.aim.x + 1}, {geometry.aim.y + 1}
       {' · '}{areaTargets.join(', ') || t('Vazia', 'Empty')}</strong>}
     {spell.entry.id === 'adhere' && <small>{slime
       ? t('Limo até ', 'Slime up to ') + slimeLevel + ' ' + hd + t(' · mover custa 1 Ação', ' · moving costs 1 Action')
@@ -756,7 +774,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         }
       }}>{t('Voltar ao movimento', 'Back to movement')}</Button>}
     <Button className="league-cast-label" variant="contained" disabled={onFloor && !landing || !profile?.available || !!focusPlan && !focusPlan.next}
-      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{itemSpell
+      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{itemSpell || mirage && profile?.kind === 'damage' && !profile.targets.length
         ? displayName(language, spell.entry) + t(' · 1 Ação', ' · 1 Action') : shaping && profile?.kind === 'damage' && !profile.targets.length
         ? t('Remodelar · 1 Ação', 'Reshape · 1 Action') : form && !hostile
         ? t('Transformar', 'Transform') + ' · ' + displayName(language, form) : allyCast
@@ -775,6 +793,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
     <SpellSelection preview={{ openings: summonOnly || summoning && area ? profile && 'summons' in profile ? profile.summons?.cells : aim?.cells ?? [] : launch ? [launch.landing] : openings, iceSurface: fire, waterAndDamage, markers, position }} onPreview={onPreview} picker={picker} pick={(token, point) => {
+      if (mirage && point) { setGeometry({ ...geometry, aim: point }); return true }
       if ((placing || aimingLaunch) && point) { setLanding(point); return true }
       if (earthAim && point) {
         if (dig && (geometry.aim || delivery === 'aura' || mode === 'both' && !area) && !earth.to) setEarth({ operation: 'dig', to: point })
@@ -856,7 +875,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setChosenMagic([]); setSlimeSteps(0); setWeaponSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         setMinions([])
-        if (summoning || geometry.water || spell.entry.id === 'terraform' || portal || event.target.value === 'portal') setGeometry({ ...geometry, aim: undefined, water: undefined })
+        if (mirage || event.target.value === 'mirage' || summoning || geometry.water || spell.entry.id === 'terraform' || portal || event.target.value === 'portal') setGeometry({ ...geometry, aim: undefined, water: undefined })
       }}>{spells.map(({ entry }) => <option key={entry.id} value={entry.id}>{displayName(language, entry)}</option>)}</select></label>
       {aqua && <label className="field">{t('Efeito de Hidrocinese', 'Aqua effect')}
         <select value={water ?? 'push'} onChange={(event) => {
@@ -876,7 +895,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         if (value === 'touch' && waterAndDamage) setMode('effect')
         if (isAreaDelivery(value) && value !== 'aura') setWilling(false)
         setLanding(undefined)
-        setGeometry({ delivery: value === 'remote' || isAreaDelivery(value) ? value : 'touch', water }); setChosen(undefined); setChosenIce([])
+        setGeometry({ delivery: value === 'remote' || isAreaDelivery(value) ? value : 'touch', water, ...(mirage && { aim: geometry.aim }) }); setChosen(undefined); setChosenIce([])
       }}><option value="touch">{t('Toque', 'Touch')}</option><option value="remote">{t('Remota', 'Remote')}</option>
         {areaDeliveries.map((id) => <option key={id} value={id}>{({
           aura: t('Aura', 'Aura'), cone: t('Cone', 'Cone'), cube: t('Cubo', 'Cube'), line: t('Linha', 'Line'), sphere: t('Esfera', 'Sphere'),
@@ -900,6 +919,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       </div>
       <small>{!hand && totalHD + t(' DV · ', ' HD · ')}+{extraHD} Mana · {t('Comande com Ação ou Movimento.', 'Command with Action or Move.')}{' '}</small>
       {spell.entry.id === 'beast' && delivery !== 'aura' && <small>{t('Mire no mapa ou conjure ao seu lado.', 'Aim on the map or summon beside you.')}</small>}
+    </>}
+    {mirage && <>
+      <MirageControls value={illusion} change={setIllusion} />
+      <small>{t('Toque no mapa. Imagem fixa e intangível. Sucesso atrai quem está mais perto dela que do grupo e a vê ou a ouve (até Perto). Ainda pode atacar.',
+        'Tap the map. One fixed, intangible image. Foes closer to it than the party investigate on success if they see it or hear it within Near. They can still attack.')}</small>
+      {focus && <small>{t(' Concentração · 1 Mana e novo teste por rodada com interação.', ' Focus · 1 Mana and a new Check each Round with interaction.')}</small>}
     </>}
     {portal && <>
       <div className="league-party-actions">
@@ -1124,7 +1149,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{isSpellField(spell.entry.id)
           ? t('Manter · 1 Mana', 'Upkeep · 1 Mana') : t('1 Mana/rodada extra', '1 Mana/extra Round')}</small></span>
       </label>}
-      {!summonOnly && !shade && !portal && !morph && !tempo && !limited && !dispel && !influence && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {!mirage && !summonOnly && !shade && !portal && !morph && !tempo && !limited && !dispel && !influence && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
@@ -1288,11 +1313,11 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         : t('Escolha uma direção fora da posição do conjurador.', 'Aim away from the caster’s position.')}</p>}
     {aim && <small className="quiet">{aim.cells.length === 1 ? t('1 casa', '1 cell') : t(`${aim.cells.length} casas`, `${aim.cells.length} cells`)}
       {delivery === 'cube' && t(' · a partir do canto selecionado', ' · from the selected corner')}</small>}
-    {!!areaTargets.length && <p role="status">{t('Na área', 'In area')} · {areaTargets.join(', ')}</p>}
+    {!mirage && !!areaTargets.length && <p role="status">{t('Na área', 'In area')} · {areaTargets.join(', ')}</p>}
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
-    {!throwing && !itemSpell && !groundPick && !summonOnly && !portal && !quickTouch && (!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
+    {!throwing && !itemSpell && !groundPick && !mirage && !summonOnly && !portal && !quickTouch && (!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
         onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{!selectAlly && <span aria-hidden="true">#{id} · </span>}{name}{limited && ' · ' + hitDiceLabel(id)}</label>)}
@@ -1369,6 +1394,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : isHazardousGround(cast.request.spell) ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
             (cast.benefit === 'effect' ? cast.request.spell === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
           : cast.request.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
+          : cast.request.mirage ? <><MirageControls value={cast.request.mirage} /> · {portalLabel(cast.request.aim)}</>
           : cast.request.guise ? t('Aparência · ', 'Appearance · ') + cast.request.guise.map(id => displayName(language, gmCreatureById.get(id)!)).join(', ')
           : cast.request.spell === 'shrink' ? t('Reduz tamanho e dados de ataque', 'Reduce size and attack dice')
           : cast.request.spell === 'levitate' ? t('Altura · ', 'Height · ') + gmFormatMovement(liftFeet(cast.request), language === 'en')
@@ -1411,7 +1437,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
       {cast.request.spell === 'gust' && disperseGas(cast.encounter, fieldFootprint(cast.encounter, cast.hero.id, cast.request)) !== cast.encounter &&
         <strong>{t('Dispersar gás', 'Disperse gas')}</strong>}
-      {(isSpellField(cast.request.spell) || cast.request.spell === 'gust') && cast.request.aim && <p>{t('Área', 'Area')} · {cast.request.aim.x + 1}, {cast.request.aim.y + 1}</p>}
+      {!cast.request.mirage && (isSpellField(cast.request.spell) || cast.request.spell === 'gust') && cast.request.aim && <p>{t('Área', 'Area')} · {cast.request.aim.x + 1}, {cast.request.aim.y + 1}</p>}
       {profile.kind === 'damage' && !!profile.targets.length && <p>{t('Alvos', 'Targets')} · {profile.targets.flatMap(target => {
         if (target.kind === 'hero') return battle.heroes.find(hero => hero.id === target.id)?.choices.name ?? []
         if (target.kind === 'ice') return t('Gelo', 'Ice')

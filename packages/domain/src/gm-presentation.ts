@@ -334,6 +334,7 @@ export function projectGmScene({ turn, cast, encounter, heroes, view, clocks = [
         })}}),
     ...(!hex && settings.overlays && encounter.spellZones?.length && {
       spellZones: encounter.spellZones.flatMap(zone => {
+        if (zone.kind === 'mirage') return [] // A League-only illusion is projected as scenery.
         const caster = encounter.tokens.find(t => t.heroId === zone.caster)
         if (!caster || !disclosed(caster) || heroById.get(zone.caster)?.conditions.includes('invisible')) return []
         const cells=(zone.visibleCells ?? zone.cells).map(({x,y})=>({x,y}))
