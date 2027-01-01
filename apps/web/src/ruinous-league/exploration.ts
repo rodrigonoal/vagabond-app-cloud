@@ -34,7 +34,7 @@ import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { hasLeagueOpposition, rollExplorationEncounter, validExplorationPatrol } from './exploration-encounters'
 import type { ExplorationEncounterRoll, ExplorationPatrol } from './exploration-encounters'
-import { advanceTownTime, dateCombatStudy, leagueDate, nextLeagueDawn } from './town-time'
+import { advanceTownTime, dateStudyGain, leagueDate, nextLeagueDawn } from './town-time'
 import { leagueDice } from './league-dice'
 import { explorationCellIndex, revealedExplorationCells } from './exploration-visibility'
 import { advanceExplorationContainer, containerLockBoard, containerRecipient, explorationContainer, validExplorationContainers } from './exploration-containers'
@@ -925,7 +925,7 @@ export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): P
   }
   const inside = party.exploration && !party.exploration.outside
   const heroes = battle.heroes.map((member) => {
-    let hero = dateCombatStudy(member, party.elapsedShifts)
+    let hero = dateStudyGain(member, party.elapsedShifts)
     if (!inside) return hero
     const mark = battle.hunterMarks?.[hero.id]
     if (mark !== undefined) {

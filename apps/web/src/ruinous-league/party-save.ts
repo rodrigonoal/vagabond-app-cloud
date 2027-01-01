@@ -16,7 +16,7 @@ import type { LeagueBattle } from './combat-round'
 import type { RecoveryReceipt } from './recovery-potions'
 import { readExploration, restoreLeagueEncounterTables } from './exploration'
 import type { Exploration } from './exploration'
-import { dateCombatStudy, leagueDate, nextLeagueDawn } from './town-time'
+import { dateStudyGain, leagueDate, nextLeagueDawn } from './town-time'
 import packagedDungeons from './dungeon-layouts.json' with { type: 'json' }
 
 export const partySaveKey = 'vagabond-ruinous-league'
@@ -77,7 +77,7 @@ function readHero(value: unknown, eureka?: { hero: unknown; shift: number }): Pa
     const missing = (choices.tracking?.counters?.study ?? 0) - studied.reduce((sum, batch) => sum + batch.count, 0)
     if (missing === 1 && eureka?.hero === value.id && sheet.heroClass?.id === 'alchemist' && sheet.level >= 2
       && Number.isSafeInteger(eureka.shift + 4)) {
-      studied = dateCombatStudy({ id: value.id, choices, studied }, eureka.shift).studied
+      studied = dateStudyGain({ id: value.id, choices, studied }, eureka.shift).studied
     } else if (missing !== 0) return
   }
   return { id: value.id, choices: withLeagueProgress(choices), lodgingDay, studied, travelShifts, lastBreatherShift, fallen, dungeonDeathDawn,

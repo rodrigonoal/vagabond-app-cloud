@@ -6,6 +6,7 @@ import { spellById } from '@vagabond/domain/abilities'
 import type { Character } from '@vagabond/domain/character'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { PlayDialog } from '../sheet/PlayDialog'
+import { useStudyChoice } from '../sheet/useStudyChoice'
 import { SpellPicker } from '../sheet/SpellPicker'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import type { PartyHero, PartySave } from './party-save'
@@ -17,6 +18,7 @@ export function TownStudy({ party, hero, sheet, save }: {
 }) {
   const t = useT()
   const language = useLanguage()
+  const [receipt, setReceipt] = useState<{ shift: number; summary: string }>()
   const [dialog, setDialog] = useState<'study' | 'spell'>()
   const [spell, setSpell] = useState('')
   const [error, setError] = useState(false)
@@ -26,11 +28,6 @@ export function TownStudy({ party, hero, sheet, save }: {
   const available = !!currentResources(sheet, tracking).hp && !sheetConditionEffects(sheet, tracking).active.has('incapacitated')
   const pageMaster = count > 0 && sheet.features.some(({ id }) => id === 'page-master')
   const canLearn = ({ id }: { id: string }) => !sheet.spells.some(({ entry }) => entry.id === id)
-  const end = leagueDate(party.elapsedShifts + 1)
-  const expires = leagueDate(party.elapsedShifts + 5)
-  const batches = heldStudy(hero, party.elapsedShifts)
-  const firstExpiry = batches[0] && leagueDate(batches[0].expiresAt)
-
   const open = (next: 'study' | 'spell') => {
     setError(false)
     setSpell('')
@@ -54,19 +51,14 @@ export function TownStudy({ party, hero, sheet, save }: {
     {pageMaster && <Button disabled={!available} aria-haspopup="dialog" onClick={() => open('spell')}>
       {t('Estudar feitiço', 'Study a spell')}
     </Button>}
-    {dialog === 'study' && <PlayDialog title={t('Estudar em Llerirell', 'Study in Llerirell')} open
-      onClose={() => setDialog(undefined)} footer={<Button variant="contained" disabled={!available}
-        onClick={() => commit(gainStudiedDie(party, hero.id))}>{t('Estudar por uma Jornada', 'Study for one Shift')}</Button>}>
-      <p>{t(`Ganhe um Dado de Estudo (d6). O estudo termina no dia ${end.day}, Jornada ${end.shift}.`,
-        `Gain a Studied Die (d6). Study ends on Day ${end.day}, Shift ${end.shift}.`)}</p>
-      <p>{t(`O dado dá Vantagem a uma rolagem de d20 e expira no dia ${expires.day}, Jornada ${expires.shift}.`,
-        `The die grants Favor on one d20 roll and expires on Day ${expires.day}, Shift ${expires.shift}.`)}</p>
-      {party.heroes.some(({ sickness, fallen }) => sickness && !fallen) && <p className="warning">
-        {t('O dano por enjoo continua durante o estudo.', 'Sickness damage continues during study.')}</p>}
-      {firstExpiry && <p className="quiet">{t(`Próximo dado a expirar: dia ${firstExpiry.day}, Jornada ${firstExpiry.shift}.`,
-        `Next die expires on Day ${firstExpiry.day}, Shift ${firstExpiry.shift}.`)}</p>}
-      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('O Estudo não foi salvo.', 'The Study was not saved.')}</Toast>}
-    </PlayDialog>}
+    {dialog === 'study' && <StudyDialog party={party} hero={hero} sheet={sheet} name={name} count={count} available={available}
+      close={() => setDialog(undefined)} save={(next, summary) => {
+        if (!save(next)) return false
+        setReceipt(summary ? { shift: next.elapsedShifts, summary } : undefined)
+        setDialog(undefined)
+        return true
+      }} />}
+    {receipt?.shift === party.elapsedShifts && <span role="status" className="league-receipt">{receipt.summary}</span>}
     {dialog === 'spell' && <PlayDialog title={t('Mestre dos Grimórios', 'Page Master')} open onClose={() => setDialog(undefined)}
       footer={<Button variant="contained" disabled={!available || !pageMaster || !spell} onClick={learn}>
         {t('Gastar 1 Dado de Estudo', 'Spend 1 Studied Die')}</Button>}>
@@ -79,4 +71,41 @@ export function TownStudy({ party, hero, sheet, save }: {
       return entry ? [<span key={id} className="league-studied-spell">{displayName(language, entry)} · {t('Esta Jornada', 'This Shift')}</span>] : []
     })}
   </>
+}
+
+function StudyDialog({ party, hero, sheet, name, count, available, close, save }: {
+  party: PartySave; hero: PartyHero; sheet: Character; name: string; count: number; available: boolean
+  close: () => void; save: (next: PartySave, summary?: string) => boolean
+}) {
+  const t = useT()
+  const [error, setError] = useState(false)
+  const end = leagueDate(party.elapsedShifts + 1)
+  const expires = leagueDate(party.elapsedShifts + 5)
+  const batches = heldStudy(hero, party.elapsedShifts)
+  const swap = useStudyChoice({ state: hero.choices, sheet }, 'study')
+  const bonus = sheet.countPerk('bookworm')
+  const expiring = batches.filter(batch => batch.expiresAt <= party.elapsedShifts + 1).reduce((n, batch) => n + batch.count, 0)
+  const firstExpiry = batches[0] && leagueDate(batches[0].expiresAt)
+
+  const commit = () => {
+    const next = gainStudiedDie(party, hero.id, swap.replacement)
+    const result = next?.heroes.find(member => member.id === hero.id)
+    if (!next || !result || !save(next, result.fallen ? undefined : swap.summary)) setError(true)
+  }
+  return <PlayDialog title={t('Estudar em Llerirell', 'Study in Llerirell')} open
+      onClose={close} footer={<Button variant="contained" disabled={!available || !swap.patch}
+        onClick={commit}>{t('Estudar por uma Jornada', 'Study for one Shift')}</Button>}>
+      <p><strong>{name} · {t('Dados de Estudo', 'Studied Dice')} {count} → {count - expiring + 1 + bonus}</strong></p>
+      <p>{t(`+1d6 no dia ${end.day}, Jornada ${end.shift}`, `+1d6 on Day ${end.day}, Shift ${end.shift}`)}
+        {bonus > 0 && <strong> · {t('Rato de biblioteca', 'Bookworm')} +{bonus}d6</strong>}
+        {expiring > 0 && <strong> · {t('Expiração', 'Expiry')} −{expiring}d6</strong>}</p>
+      <p>{t(`Use cada dado para obter Vantagem num d20. Expiração no dia ${expires.day}, Jornada ${expires.shift}.`,
+        `Each die grants Favor on one d20 roll. Expires on Day ${expires.day}, Shift ${expires.shift}.`)}</p>
+      {swap.fields}
+      {party.heroes.some(({ sickness, fallen }) => sickness && !fallen) && <p className="warning">
+        {t('O dano por enjoo continua durante o estudo.', 'Sickness damage continues during study.')}</p>}
+      {firstExpiry && <p className="quiet">{t(`Próximo dado a expirar: dia ${firstExpiry.day}, Jornada ${firstExpiry.shift}.`,
+        `Next die expires on Day ${firstExpiry.day}, Shift ${firstExpiry.shift}.`)}</p>}
+      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('O Estudo não foi salvo.', 'The Study was not saved.')}</Toast>}
+  </PlayDialog>
 }

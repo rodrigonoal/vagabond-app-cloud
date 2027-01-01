@@ -157,7 +157,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
           <span>{t(`Em Llerirell · +${expedition.marks.length} XP por herói`, `In Llerirell · +${expedition.marks.length} XP per Hero`)}</span>
         </div>}
         {!pending && !inTown && !bringHome && (!atRuins || canEnter) && <p className="league-depart">{atRuins
-          ? t('Entrem nas ruínas ou preparem o grupo aqui fora.', 'Enter the ruins or prepare the party outside.')
+          ? t('Entre ou prepare o grupo aqui fora.', 'Enter or prepare the party outside.')
           : t(`Faltam ${formatTravelDistance(ruinsDistance - here, english)} até as ruínas.`, `${formatTravelDistance(ruinsDistance - here, english)} to the ruins.`)}</p>}
         {!pending && <div className="league-party-actions">
           {canEnter && <Button variant={bringHome ? 'outlined' : 'contained'}

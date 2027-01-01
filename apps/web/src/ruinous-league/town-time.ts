@@ -1,3 +1,5 @@
+import { deriveCharacter } from '@vagabond/domain/character'
+import { planStudy, type StudyRequest } from '@vagabond/domain/sheet-study'
 import { advanceFieldTime } from './spell-field'
 import { advanceAge } from './spell-leech'
 import { endTemporarySpells } from '@vagabond/domain/sheet-tracking'
@@ -24,7 +26,7 @@ export function heldStudy(hero: PartyHero, elapsedShifts: number): StudiedBatch[
 
 // Combat spends dice before applying the attack. A Craft check may spend the
 // oldest die and earn another in the same action, leaving the total unchanged.
-export function dateCombatStudy(hero: PartyHero, elapsedShifts: number): PartyHero {
+export function dateStudyGain(hero: PartyHero, elapsedShifts: number): PartyHero {
   const count = hero.choices.tracking?.counters?.study ?? 0
   if (!count) return hero
   const studied = hero.studied ?? []
@@ -89,9 +91,16 @@ export function advanceTownTime(party: PartySave, shifts: number, traveling = fa
     lastRegeneration: healing.length ? { shift: elapsedShifts, healing } : undefined })
 }
 
-export function gainStudiedDie(party: PartySave, id: number): PartySave | undefined {
+export function gainStudiedDie(party: PartySave, id: number,
+  replacement?: Extract<StudyRequest, { method: 'study' }>['replacement']): PartySave | undefined {
   const next = advanceTownTime(party, 1)
-  return next && (next.heroes.find(({ id: hero }) => hero === id)?.fallen ? next : addStudiedDie(next, id))
+  const hero = next?.heroes.find(member => member.id === id)
+  if (!next || !hero) return
+  if (hero.fallen) return next
+  const patch = planStudy(hero.choices, deriveCharacter(hero.choices), { method: 'study', replacement })
+  if (!patch) return
+  const updated = dateStudyGain({ ...hero, choices: { ...hero.choices, ...patch } }, next.elapsedShifts)
+  return { ...next, heroes: next.heroes.map(member => member === hero ? updated : member) }
 }
 
 export function addStudiedDie(party: PartySave, id: number): PartySave | undefined {

@@ -63,6 +63,22 @@ describe('complicações na estrada da Liga Ruinosa', () => {
     expect(startRoadForaging(before, advanced, [1], 2690)).toEqual(advanced)
     expect(gainStudiedDie(sickParty(1, 4), 1)?.heroes[0].choices.tracking?.counters?.study ?? 0).toBe(0)
   })
+  it('applies Bookworm only to Study and keeps one valid feature revision through expiry', () => {
+    const before = party()
+    const swap = { method: 'study', location: { kind: 'spell', slot: 'class-4' }, before: 'light', after: 'knock' } as const
+    expect(gainStudiedDie(before, 2, { ...swap, after: 'burn' })).toBeUndefined()
+    const learned = gainStudiedDie(before, 2, swap)!
+    expect(before.heroes[1].choices.spells['class-4']).toBe('light')
+    expect(learned.heroes[1].choices.spells['class-4']).toBe('knock')
+    expect(learned.heroes[1].choices.progress?.revisions).toHaveLength(1)
+    expect(learned.heroes[1].studied).toEqual([{ count: 2, expiresAt: 5 }])
+    const later = addStudiedDie(advanceTownTime(learned, 2)!, 2)!
+    expect(later.heroes[1].choices.tracking?.counters?.study).toBe(3)
+    const after = gainStudiedDie(advanceTownTime(later, 1)!, 2)!
+    expect(after.heroes[1].studied).toEqual([{ count: 1, expiresAt: 7 }, { count: 2, expiresAt: 9 }])
+    expect(after.heroes[1].choices.spells['class-4']).toBe('knock')
+  })
+
   it('uses the native d66 branches and opens only the checks required by each complication', () => {
     expect(travel(1).road?.pending?.checks.map(({ hero, kind }) => [hero, kind])).toEqual([[1, 'reflex'], [2, 'reflex']])
     expect(travel(21).road?.pending?.checks.map(({ hero, kind }) => [hero, kind])).toEqual([[1, 'survival']])
