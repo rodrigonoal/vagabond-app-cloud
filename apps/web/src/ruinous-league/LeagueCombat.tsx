@@ -45,6 +45,7 @@ import { currentResources, virtuosoBenefits } from '@vagabond/domain/sheet-track
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
 import { itemById, metalById, leagueEnchantedId, preferredAttackSkill } from '@vagabond/domain/gear'
 import { handChoices, handLoadout } from '@vagabond/domain/gear-actions'
+import { counterOptions } from './spell-counter'
 import { leagueEnemyActions } from './enemy-procedures'
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
@@ -544,6 +545,11 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
     {check && !result && <TerrainRisk actor={check.actorTerrain} target={check.targetTerrain} />}
     {danger && <small>{danger}</small>}
+    {action?.kind === 'cast' && counterOptions(battle, exchange).map(o =>
+      <Button key={o.hero + ':' + o.request.source + ':' + o.request.tap} variant="outlined" disabled={!o.available}
+        onClick={() => submit({ kind: 'counterspell', hero: o.hero, source: o.request.source, tap: o.request.tap })}>
+        {t('Contramágica', 'Counterspell')} · {o.name} · {o.hd} {t('DV', 'HD')} · {o.mana} Mana{!!o.request.tap && t(` + ${o.request.tap} PV`, ` + ${o.request.tap} HP`)} · {o.difficulty}+
+      </Button>)}
     {enemy?.profileId === 'gelatinous-cube' && <p>{t('Falha prende. Mesmo com sucesso, começar o turno dentro do cubo causa 2d4 de dano. Escapar tem Desvantagem.',
       'Failure restrains you. Even on a success, starting your turn inside the cube deals 2d4 damage. Escape has Hinder.')}</p>}
     {enemy?.profileId === 'basilisk' && <p>{action?.names[1] === 'Bite' && !check?.secondary
@@ -644,6 +650,9 @@ function SpellResult({ result, heroes, map }: {
 }) {
   const language = useLanguage()
   const t = useT()
+  if (result.counter) return <p role="status">{t('Contramágica', 'Counterspell')} · #{result.counter.enemy}
+    {result.counter.stopped ? t(' · magia interrompida', ' · spell stopped') : t(' · falhou, feitiço em curso', ' · failed, spell continues')}
+    {' · '}{result.mana - result.refund} Mana</p>
   if (result.breath && result.mark === 'failed') return <p role="status">{t('Sopro falhou', 'Breath missed')} · {result.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
   if (result.beastArea && result.beastArea !== gasAttack && result.mark === 'failed') return <p role="status">{t('Ataque da fera falhou', 'Beast attack missed')}</p>
   if (!result.beastArea && result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
@@ -1103,7 +1112,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.counter || battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
@@ -1378,7 +1387,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (!next || !save(next)) return false
     if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.dispelled || next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.counter || next.lastCast?.dispelled || next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
@@ -1562,7 +1571,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.counter || battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -2312,7 +2321,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           <p role="status">{benefitNames[battle.lastPerformance.benefit]} · {battle.lastPerformance.passed ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</p>
           <DiceResults result={battle.lastPerformance.roll} />
         </section>}
-        {(battle.lastCast?.rust && !battle.lastCast.damageSummary || battle.lastCast?.gear || battle.lastCast?.shrunk || battle.lastCast?.earth && !battle.lastCast.damageSummary) && !battle.lastCast.hp && !battle.lastCast.antimagic ? null : battle.lastCast?.beastArea ? <p className="quiet">{t('Ação da fera', 'Beast Action')}</p>
+        {(battle.lastCast?.counter || battle.lastCast?.rust && !battle.lastCast.damageSummary || battle.lastCast?.gear || battle.lastCast?.shrunk || battle.lastCast?.earth && !battle.lastCast.damageSummary) && !battle.lastCast.hp && !battle.lastCast.antimagic ? null : battle.lastCast?.beastArea ? <p className="quiet">{t('Ação da fera', 'Beast Action')}</p>
           : battle.lastCast?.breath ? <p className="quiet">{t('Sopro', 'Breath')} · {battle.lastCast.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
           : battle.lastCast && <p className="quiet">{battle.lastCast.cloud?.spell === 'portal'
             ? t('Abertura do portal', 'Opened portal') : t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana

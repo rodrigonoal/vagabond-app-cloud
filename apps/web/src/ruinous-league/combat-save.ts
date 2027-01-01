@@ -1,4 +1,6 @@
 import { spellById } from '@vagabond/domain/abilities'
+import { counterOptions } from './spell-counter'
+import type { EnemyExchange } from './enemy-defense'
 import { dispelPlan } from './spell-dispel'
 import { beastRecharge, isBeastArea } from './beast-area'
 import { gmDruidProfile } from '@vagabond/domain/gm-druid'
@@ -286,6 +288,7 @@ function castLog(value: unknown, board: GmEncounter) {
     && optional(value.shrinkCountdown, flag => flag === true && Array.isArray(value.shrunk))
     && optional(value.shrunk, entries => Array.isArray(entries) && entries.length <= gmLimits.tokens
       && entries.every(item => record(item) && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')))
+    && optional(value.counter, c => record(c) && integer(c.enemy, 1) && typeof c.stopped === 'boolean')
     && optional(value.dispelled, list => Array.isArray(list) && list.length > 0 && list.every(v =>
       typeof v === 'string' && (v === 'petrification' || spellById.has(v))))
     && optional(value.ashes, entries => Array.isArray(entries) && entries.length > 0 && entries.length <= gmLimits.enemies
@@ -404,6 +407,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   const freezeDecision = record(pending) && (pending.kind === 'freeze-focus' || wardDecision || freezeDamage)
   const ids = heroes.map(({ id }) => id)
   const heroId = (id: unknown) => ids.some((hero) => hero === id)
+  if (value.countersUsed !== undefined && (!Array.isArray(value.countersUsed) || value.countersUsed.some(id => !heroId(id))
+    || new Set(value.countersUsed).size !== value.countersUsed.length)) return
   const { fallAfterTurn } = value
   if (!optional(value.wards, (wards) => (value.phase === 'heroes' || value.phase === 'enemies') && Array.isArray(wards)
     && wards.length <= ids.length && new Set(wards.map((ward) => record(ward) && ward.caster)).size === wards.length
@@ -786,7 +791,14 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             attack.reaction === true ? true : undefined, heroes)?.available
         : request.gear !== undefined) return
       if (attack.removedMagic !== undefined) return
-      if (pending.kind === 'cast' && request.spell === 'dispel') {
+      if (request.counter !== undefined) {
+        if (pending.kind !== 'cast' || request.spell !== 'dispel' || request.counter !== true || request.magic !== undefined ||
+          request.partyMagic !== undefined || request.damageSteps !== 0 || attack.damage || !exchange(resume, encounter) ||
+          !counterOptions({ ...value, heroes } as LeagueBattle, resume as EnemyExchange).some(o =>
+            o.available && o.hero === attacker && o.request.tap === request.tap && o.request.delivery === request.delivery && o.request.source === request.source
+            && o.request.effectSteps === request.effectSteps && Array.isArray(request.targets)
+            && request.targets.length === 1 && request.targets[0] === o.request.targets[0])) return
+      } else if (pending.kind === 'cast' && request.spell === 'dispel') {
         const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
           attack.reaction === true ? true : undefined, heroes)
         if (request.partyMagic !== undefined && request.partyMagic !== true || attack.damage || profile?.kind !== 'damage' ||
@@ -877,7 +889,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           && hold.round < encounter.time.round && hold.expires === encounter.time.round)
         if (resume !== undefined || attack.reaction !== undefined && (attack.reaction !== true || !carried && !second)) return
       } else if (attack.reaction !== true || !exchange(resume, encounter) || !record(resume)
-        || resume.reaction !== attack.hero.id || resume.held === 'move') return
+        || (request.counter ? resume.reaction !== undefined : resume.reaction !== attack.hero.id) || resume.held === 'move') return
     } else return
   } else if (value.phase === 'enemies') return
   const battle = { ...value, heroes } as LeagueBattle

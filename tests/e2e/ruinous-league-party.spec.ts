@@ -117,6 +117,42 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+for (const stopped of [true, false]) test('Contramágica · ' + (stopped ? 'interrompe a magia' : 'retoma a defesa'), async ({ page }) => {
+  await page.setViewportSize(stopped ? { width: 1030, height: 720 } : { width: 360, height: 800 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'dispel' }
+  hero.choices.perks = { initial: { id: 'counterspell' } }
+  Object.assign(save.battle.encounter.enemies[0], { profileId: 'goblin', goblinRole: 'mage', name: 'Goblin Mago', hp: 6, maxHp: 6, armor: 0, morale: 7 })
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], stopped ? 10492 : 21)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await button('Encerrar turno dos heróis').click()
+  const reaction = page.getByRole('button', { name: /Contramágica · Lia/ })
+  await expect(reaction).toBeInViewport()
+  await reaction.click()
+  await button('Cancelar Conjuração').click()
+  await reaction.click()
+  await button('Rolar Conjuração').click()
+  await page.reload()
+  await button('Confirmar teste').click()
+  await expect(page.getByText(stopped ? /magia interrompida/ : /falhou, feitiço em curso/).first()).toBeVisible()
+  await page.reload()
+  await expect(reaction).toHaveCount(0)
+  if (stopped) await expect(button('Rolar Resistência')).toHaveCount(0)
+  else {
+    await expect(button('Rolar Resistência')).toBeInViewport()
+    await button('Rolar Resistência').click()
+    await button('Confirmar Resistência').click()
+    await expect(page.getByText('Em Fúria', { exact: true }).first()).toBeVisible()
+  }
+})
+
 test('Quebrar Feitiço · mostra a resistência e preserva o alvo e o custo no telefone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const save = savedCombatFixture('wizard')

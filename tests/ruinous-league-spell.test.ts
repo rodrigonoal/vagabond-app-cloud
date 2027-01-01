@@ -1,4 +1,3 @@
-import { syncSummons } from '../apps/web/src/ruinous-league/spell-summon'
 import { checkBeastMorale, summonOptions, summonPlan, syncSummons } from '../apps/web/src/ruinous-league/spell-summon'
 import { beingOptions } from '../apps/web/src/ruinous-league/summon-turn'
 import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
@@ -1266,6 +1265,43 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(dismissed.packCheck).toMatchObject({ caster: 1, passed: false })
     expect(dismissed.encounter.enemies).toHaveLength(1)
     expect(dismissed.focus).toBeUndefined()
+  })
+
+  it.each([[10492, true], [21, false]] as const)('interrupts a Cast before the first Save, seed %s', (seed, stopped) => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'dispel' }
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'goblin', goblinRole: 'mage', hp: 6, maxHp: 6, morale: null, armor: 0 }]
+    encounter.tokens = encounter.tokens.filter(token => token.enemyId !== 5)
+    const counter = { kind: 'counterspell', hero: 1, source: 0 } as const
+    const attack = () => advanceLeagueBattle(beginLeagueBattle(encounter, [hero], seed)!, { kind: 'end-turn' })!
+    expect(advanceLeagueBattle(attack(), counter)).toBeUndefined()
+    hero.choices.perks = { initial: { id: 'counterspell' } }
+    const defense = attack()
+    const restore = (b: typeof defense) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(b)), b.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const reaction = restore(advanceLeagueBattle(defense, counter)!)
+    const cancelled = restore(advanceLeagueBattle(reaction, { kind: 'cast-cancel' })!)
+    expect(cancelled.pending).toEqual(defense.pending)
+    expect(cancelled.random).toBe(defense.random)
+    const rolled = restore(advanceLeagueBattle(advanceLeagueBattle(cancelled, counter)!, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const applied = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(applied.lastCast?.counter).toEqual({ enemy: 4, stopped })
+    expect(advanceLeagueBattle(applied, counter)).toBeUndefined()
+    if (stopped) {
+      expect(applied.encounter.enemies[0].dailyUses).toMatchObject([{ spent: 1 }])
+      expect(applied.phase).toBe('heroes')
+      expect(applied.countersUsed).toBeUndefined()
+    } else {
+      expect(applied.countersUsed).toEqual([1])
+      if (applied.pending?.kind !== 'defense') throw Error('missing defense')
+      const key = applied.pending.exchange.queue[0].key
+      expect(leagueEnemySave(applied.pending.exchange, key)?.difficulty).toBe(14)
+      expect(advanceLeagueBattle(applied, { kind: 'save-roll', key, choice: 'roll' })).toBeDefined()
+    }
   })
 
   describe('Dispel', () => {

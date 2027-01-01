@@ -1350,6 +1350,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : isGlow(cast.request.spell) ? t('luz de ', 'light radius ') + gmFormatMovement(rangeLimits.near, language === 'en') + (cast.benefit === 'effect' ? t(' · Cego Cd4', ' · Blinded Cd4') : '')
           : cast.request.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
           : 'weapons' in profile && profile.weapons ? t('Destruir ', 'Destroy ') + profile.weapons.map(w => displayName(language, itemById.get(w.item)!)).join(', ')
+          : cast.request.counter ? t('Contramágica · 1 por rodada', 'Counterspell · once per Round')
           : cast.request.spell === 'dispel' ? t('Dissipar · ', 'Dispel · ') + dispelPlan(battle, cast.hero.id, cast.request,
             profile.targets, profile.sheet.level + (cast.request.effectSteps ?? 0)).map(o => o.spell === 'petrification'
               ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(o.spell)!)).join(', ')

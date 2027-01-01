@@ -1,6 +1,7 @@
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
+import { counterOptions, stopEnemySpell } from './spell-counter'
 import { dispelPlan, endMagic } from './spell-dispel'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
@@ -141,6 +142,7 @@ export type LeagueBattle = {
   rageDamage?: number[]
   lastPerformance?: { hero: number; benefit: VirtuosoBenefit; difficulty: number; roll: QuickDiceResult; passed: boolean }
   actedBeforeRound?: number[]
+  countersUsed?: number[]
   surprisedEnemies?: true
   fallAfterTurn?: Record<number, number>
   focus?: LeagueFocus
@@ -206,6 +208,7 @@ export type LeagueBattleCommand = BeingOrder | PortalCommand | EscapeCommand | S
   | { kind: 'beast-area'; hero: number; aim?: GmPoint }
   | { kind: 'prepare-breath'; hero: number }
   | { kind: 'breath'; hero: number; aim: GmPoint; breath: Breath }
+  | { kind: 'counterspell'; hero: number; source: number; tap?: number }
   | { kind: 'cast'; hero: number; request: CastRequest }
   | { kind: 'cast-roll'; choice: Parameters<typeof rollLeagueSpellCheck>[1] }
   | { kind: 'cast-cancel' }
@@ -815,7 +818,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     lastRegeneration: regeneration.length ? regeneration : undefined,
     holds: withdrawn ? undefined : state.holds?.filter(({ expires }) => expires > encounter.time.round),
     focus: recovery?.focus,
-    surprisedEnemies: undefined,
+    countersUsed: undefined, surprisedEnemies: undefined,
     wards: undefined,
     lastRevival: recovery?.revivals.length ? recovery.revivals : undefined,
     heroes: resolvedHeroes, fallAfterTurn: recordLeagueFalls(state, state.heroes, resolvedHeroes),
@@ -1401,6 +1404,14 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const updated = resolveMorale(rust ? rollRust(heard, id, true) : heard)
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
+  if (resume && receipt && 'mana' in receipt && receipt.counter) {
+    const spent = { ...updated, countersUsed: [...updated.countersUsed ?? [], id] }
+    if (!receipt.counter.stopped) return resumeHeroAction(spent, resume)
+    const action = resume.queue[0]?.action
+    return resumeHeroAction(stopEnemySpell(spent, resume), { ...resume,
+      queue: resume.queue.filter(strike => strike.action !== action),
+      area: resume.area?.action === action ? undefined : resume.area })
+  }
   const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.launch || receipt.pushed?.length || receipt.water || slowed?.length
     || receipt.iceDamage?.some(({ broken }) => broken) : receipt.split || (receipt.ice || receipt.door) && receipt.defeated)
   if (resume?.offeredHolds?.length && (geometryChanged || resume.rustContact || board.tokens.length !== updated.encounter.tokens.length)) {
@@ -1967,7 +1978,17 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       withdrawal: { exit: ready.exit.id, round: encounter.time.round, pursued: false },
       encounter: { ...encounter, tokens: ready.tokens, acted: { heroIds: ready.heroes, enemyIds: encounter.acted?.enemyIds ?? [] } } })
   }
+  if (command.kind === 'counterspell') {
+    if (pending?.kind !== 'defense') return
+    const option = counterOptions(state, pending.exchange).find(o => o.hero === command.hero && o.request.source === command.source && o.request.tap === (command.tap ?? 0))
+    const hero = state.heroes.find(h => h.id === command.hero)
+    if (!hero || !option?.available) return
+    const cast = beginLeagueSpellCast(state.encounter, hero, option.request, state.random, true, state.heroes, undefined, undefined,
+      undefined, { valor: leagueVirtuoso(state.effects[hero.id], 'valor') })
+    return cast && { ...state, pending: { kind: 'cast', cast, resume: pending.exchange } }
+  }
   if (command.kind === 'weapon' || command.kind === 'cast') {
+    if (command.kind === 'cast' && command.request.counter !== undefined) return
     const resume = pending?.kind === 'defense' && pending.exchange.reaction === command.hero && pending.exchange.held !== 'move'
       ? pending.exchange : undefined
     if (!resume && (pending || state.phase !== 'heroes')) return

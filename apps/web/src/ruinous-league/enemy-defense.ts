@@ -311,6 +311,15 @@ export function leagueSaveRisk(state: EnemyExchange, key: string, acted?: readon
   }
 }
 
+export function spendLimitedAction(board: GmEncounter, enemy: number, action: import('@vagabond/domain/gm-action-range').GmTacticalAction) {
+  return Number.isFinite(leagueDailyLimit(action))
+    ? patchGmEnemy(board, enemy, (entry) => {
+      const previous = entry.dailyUses?.find(({ action: id }) => id === action.id)
+      const dailyUses = (entry.dailyUses ?? []).filter(({ action: id }) => id !== action.id)
+      return { ...entry, dailyUses: [...dailyUses, { action: action.id, spent: (previous?.spent ?? 0) + 1 }] }
+    }) : board
+}
+
 export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerWard = false,
   actedBeforeRound?: readonly number[], missedFirstTurn?: readonly number[]): EnemyExchange | undefined {
   const strike = currentStrike(state, key)
@@ -463,12 +472,7 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     const recovered = Math.min(receipt.confirmedDamage, strike.hero?.hp ?? 0)
     resolvedBoard = patchGmEnemy(resolvedBoard, enemy.id, row => ({ ...row, hp: Math.min(row.maxHp, row.hp + recovered) }))
   }
-  const board = !activeArea?.used && Number.isFinite(leagueDailyLimit(action))
-    ? patchGmEnemy(resolvedBoard, enemy.id, (entry) => {
-      const previous = entry.dailyUses?.find(({ action: id }) => id === action.id)
-      const dailyUses = (entry.dailyUses ?? []).filter(({ action: id }) => id !== action.id)
-      return { ...entry, dailyUses: [...dailyUses, { action: action.id, spent: (previous?.spent ?? 0) + 1 }] }
-    }) : resolvedBoard
+  const board = activeArea?.used ? resolvedBoard : spendLimitedAction(resolvedBoard, enemy.id, action)
   const encounter = queue.length ? board : { ...board, acted: {
     heroIds: board.acted?.heroIds ?? [], enemyIds: [...board.acted?.enemyIds ?? [], enemy.id],
   } }
