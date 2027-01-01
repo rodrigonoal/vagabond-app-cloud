@@ -2,7 +2,7 @@ import { StickyWarning } from './LeagueEscape'
 import { statusRules } from '@vagabond/rulebook/status'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import { targetTotal } from './displacement'
-import { combatSpellPath, allTargetsDisplaced, checkTotal, displacedCast } from './hero-spell'
+import { previewPush, combatSpellPath, allTargetsDisplaced, checkTotal, displacedCast } from './hero-spell'
 import { LeagueDamageDice, DamageRerolls } from './LeagueDamage'
 import { StudyRoll } from './StudyRoll'
 import { useLayoutEffect, useState, type RefObject } from 'react'
@@ -25,7 +25,9 @@ import { leagueCombatTerrain } from './enemy-antimagic'
 import { planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
 import { leagueWarded } from './spell-ward'
-import { isLeaguePushSpell } from './spell-push'
+import { gmTokenSize } from '@vagabond/domain/gm-size'
+import { leagueCombatHero } from './combat-hero'
+import { isLeaguePushSpell, pushSizeLimit } from './spell-push'
 import type { PartyHero } from './party-save'
 import { areaDeliveries, isAreaDelivery, leagueSpellArea } from './spell-area'
 import type { CastGeometry } from './spell-area'
@@ -86,11 +88,13 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
   const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
   const restorative = isLeagueSupportSpell(spell.entry.id, mode)
-  const aqua = isLeaguePushSpell(spell.entry.id)
+  const aqua = spell.entry.id === 'aqua'
+  const gust = spell.entry.id === 'gust'
   const water = freezing && geometry.water === 'freeze' || aqua && geometry.water !== 'freeze' ? geometry.water : undefined
-  const pushing = aqua && !water
+  const pushing = isLeaguePushSpell(spell.entry.id) && !water
   const area = isAreaDelivery(delivery)
-  const willingPush = pushing && pushAllies && (!area || delivery === 'aura')
+  const canPushAlly = pushing && battle.heroes.some(member => member.id !== hero.id && !member.fallen)
+  const willingPush = canPushAlly && pushAllies && (!area || delivery === 'aura')
   const selectAlly = restorative || willingPush
   const fade = spell.entry.id === 'fade'
   const ward = spell.entry.id === 'ward'
@@ -115,14 +119,16 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const targetIds = water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
   const bolts = missile ? targetIds.map(id => targetIds.length === 1 ? damageSteps + 1 : Math.min(allocations[id] ?? 1, damageSteps + 1)) : undefined
-  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || guidance || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: restorative || aqua || gust || guidance || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
-    ...(selectMode && { mode }), ...(pushing && { pushSizeSteps, pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
+    ...(selectMode && { mode }), ...(pushing && { ...(aqua && { pushSizeSteps }), pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
     ...(water === 'fill' && temporaryWater && { temporaryWater: true as const }), tap }
   const wards = leagueBattleWards(battle)
   const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
   const profile = leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const preview = profile && previewPush(battle.encounter, hero, battle.heroes, profile)
+  const sizes = language === 'en' ? ['Small', 'Medium', 'Large', 'Huge', 'Giant', 'Colossal'] : ['Pequeno', 'Médio', 'Grande', 'Enorme', 'Gigante', 'Colossal']
   const invalidAim = area && delivery !== 'aura' && !aim
   const areaTargets = area && profile?.kind === 'damage' ? profile.targets.flatMap(({ id, kind }) => {
     if (kind === 'hero') return battle.heroes.find((member) => member.id === id)?.choices.name || `#${id}`
@@ -140,7 +146,16 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     return actor !== undefined && targetIds.includes(actor) || iceTargets.includes(token.id) ? [token.id] : []
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
-  const direct = !area && !multi && !selectAlly && !water && !pushing && !bolts
+  const direct = !area && !multi && !selectAlly && !water && !bolts
+  function revealPush(select: HTMLSelectElement) {
+    if (!direct) return
+    const panel = select.closest('details')
+    requestAnimationFrame(() => {
+      const area = panel?.querySelector('.league-cast-review')
+      const pane = panel?.closest('.league-combat-side')
+      if (area && pane) pane.scrollTop += Math.max(0, area.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 8)
+    })
+  }
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
   function castBlock() {
     if (profile) {
@@ -168,6 +183,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           if (reason === 'distant') return t('Tente a entrega Remota ou aproxime-se do alvo.', 'Try Remote delivery or move closer to the target.')
         }
       }
+    }
+    if (pushing) {
+      const oversized = battle.encounter.tokens.find(token => markers.includes(token.id)
+        && gmTokenSize(token, battle.encounter.enemies, battle.heroes.map(member => leagueCombatHero(member))) > pushSizeLimit(request))
+      if (oversized) return gust ? t('Alvo grande demais. Amplie a Brisa.', 'Target too large. Upcast Gust.')
+        : t('Aumente o tamanho máximo do empurrão.', 'Increase the maximum push size.')
     }
     if (tap) return t('Reduza a Drenagem Vital. Ela não pode exceder o custo.', 'Reduce Tap. It cannot exceed the cost.')
     return t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')
@@ -202,6 +223,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {displacedCast(battle.encounter, request) && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>}
     {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet" role="status">{castBlock()}</p>}
     {!!profile?.cost.hp && <p className="warning">{t(`−${profile.cost.hp} PV máximos até o Descanso.`, `−${profile.cost.hp} maximum HP until Rest.`)}</p>}
+    {preview && (preview.length ? preview.map(({ target, kind, to, feet }) =>
+      <p key={kind + target}>{kind === 'hero' ? battle.heroes.find(h => h.id === target)?.choices.name : '#' + target}
+        {' → '}{to.x + 1}, {to.y + 1} · {gmFormatMovement(feet, language === 'en')}</p>)
+      : <p className="warning">{t('Sem espaço livre para empurrar.', 'No open space to push into.')}</p>)}
     {position && <Button variant="contained" onClick={() => submit({ kind: 'move', hero: hero.id,
       point: { x: position.x, y: position.y }, mode: movementMode })}>
       {t('Mover para conjurar', 'Move to cast')} · {position.x + 1}, {position.y + 1} · {gmFormatMovement(position.cost, language === 'en')}
@@ -267,7 +292,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         })[id]}</option>)}
       </select></label>
     </div>
-    {direct && review}
+    {direct && !pushing && review}
     <div className="league-combat-fields">
       {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
         <select value={source} onChange={(event) => setSource(Number(event.target.value))}>
@@ -291,19 +316,19 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
         </select>
       </label>}
-      {(!restorative || spell.entry.id === 'life') && !aqua && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {(!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
       {pushing && <>
-        <label className="field">{t('Tamanho máximo', 'Maximum size')}<select value={pushSizeSteps} onChange={(event) => setPushSize(Number(event.target.value))}>
-          {(language === 'en' ? ['Small', 'Medium', 'Large', 'Huge', 'Giant', 'Colossal'] : ['Pequeno', 'Médio', 'Grande', 'Enorme', 'Gigante', 'Colossal'])
-            .slice(0, maxSteps + 1).map((name, step) => <option key={name} value={step}>{name}</option>)}
-        </select></label>
-        <label className="field">{t('Alcance do empurrão', 'Push limit')}<select value={pushDistanceSteps} onChange={(event) => {
-          setPushDistance(Number(event.target.value)); setPushLength(undefined)
+        {aqua && <label className="field">{t('Tamanho máximo', 'Maximum size')}<select value={pushSizeSteps} onChange={(event) => { setPushSize(Number(event.target.value)); revealPush(event.currentTarget) }}>
+          {sizes.slice(0, maxSteps + 1).map((name, step) => <option key={name} value={step}>{name}</option>)}
+        </select></label>}
+        <label className="field">{gust ? t('Tamanho e alcance', 'Size and push limit') : t('Alcance do empurrão', 'Push limit')}<select value={pushDistanceSteps} onChange={(event) => {
+          setPushDistance(Number(event.target.value)); setPushLength(undefined); revealPush(event.currentTarget)
         }}>
-          {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{gmFormatMovement((step + 1) * feetPerSquare, language === 'en')}</option>)}
+          {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>
+            {gust && sizes[Math.min(step, 5)] + ' · '}{gmFormatMovement((step + 1) * feetPerSquare, language === 'en')}</option>)}
         </select></label>
         {pushDistanceSteps > 0 && <label className="field">{t('Distância escolhida', 'Chosen distance')}
           <select value={pushLength ?? pushDistanceSteps + 1} onChange={(event) => setPushLength(Number(event.target.value))}>
@@ -319,9 +344,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         </select>
       </label>}
     </div>
+    {direct && pushing && review}
     {water === 'fill' && <label className="check-field"><input type="checkbox" checked={temporaryWater}
       onChange={(event) => setTemporaryWater(event.target.checked)} />{t('Secar a água ao fim da rodada', 'Dry up the water at the end of the Round')}</label>}
-    {pushing && (!area || delivery === 'aura') && <label className="check-field"><input type="checkbox" checked={pushAllies}
+    {canPushAlly && (!area || delivery === 'aura') && <label className="check-field"><input type="checkbox" checked={pushAllies}
       onChange={(event) => { setPushAllies(event.target.checked); setChosen(undefined) }} />{t('Empurrar aliados dispostos', 'Push willing allies')}</label>}
     {pushing && <p className="quiet">{t('Afasta os alvos do conjurador. O empurrão para diante de bloqueios.',
       'Pushes targets away from the caster. The push stops at obstacles.')}</p>}
@@ -412,7 +438,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         {cast.request.focus && ` · ${t('Concentração', 'Focus')}`}</p>
       {profile.kind === 'damage' && <small>
         {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}
-        {profile.mode !== 'damage' && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
+        {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
+          : profile.mode !== 'damage' && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
           : cast.request.spell === 'guide' ? t('Vantagem nos testes de visão', 'Favor on sight-based Checks')
           : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}

@@ -637,6 +637,37 @@
 .league-room .league-cast-setup .league-foragers { margin-block: .4rem; }
 .league-room .league-cast-setup select { font-size: .95rem; box-sizing: border-box; max-width: 100%; }
 .league-room .league-cast-setup summary { color: var(--metricMana); }
+@supports (appearance: base-select) {
+  @media (pointer: coarse) {
+    .ruinous-league select:not([multiple]), .league-hero-sheet select,
+    .ruinous-league select:not([multiple])::picker(select), .league-hero-sheet select::picker(select) {
+      appearance: base-select;
+    }
+    :is(.ruinous-league, .league-hero-sheet) select:not([multiple]) {
+      align-items: center;
+      padding-inline: .5rem;
+      min-width: 0;
+      max-width: 100%;
+    }
+    :is(.ruinous-league, .league-hero-sheet) select::picker(select) {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: .45rem;
+      max-height: 55dvh;
+    }
+    :is(.ruinous-league, .league-hero-sheet) select option {
+      padding: .5rem;
+      box-sizing: border-box;
+      min-height: 44px;
+      white-space: normal;
+    }
+    :is(.ruinous-league, .league-hero-sheet) select option:checked {
+      background: var(--league-water, #183541);
+      color: #fff;
+    }
+  }
+}
 [data-color-mode=dark] .league-room .league-combat-controls { background-color: var(--league-water); border-color: var(--league-edge); }
 @media (min-width: 56rem) and (max-width: 68rem) {
   .league-party-roster li { flex-basis: 20%; grid-template-columns: 1.9rem minmax(0,1fr); padding-inline: .35rem; gap: .12rem .3rem; }
@@ -675,6 +706,17 @@
   border-radius: .35rem;
 }
 .league-hero-sheet .field { margin-block: .4rem; }
+.league-hero-sheet summary {
+  box-sizing: border-box;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: .6rem;
+  font-weight: 650;
+  border-bottom: 1px solid var(--rule);
+}
+.league-hero-sheet details details { margin-inline-start: .9rem; }
+.league-hero-sheet details details > summary { color: var(--metricMana); }
+.league-hero-sheet .spell-text { margin-block: .5rem; }
 .league-hero-sheet .league-swap { width: 100%; padding-inline: .5rem; overflow-wrap: anywhere; }
 .league-swap p { font-size: .9rem; margin: .2rem 0; }
 .league-swap .league-party-actions { margin-top: .5rem; }

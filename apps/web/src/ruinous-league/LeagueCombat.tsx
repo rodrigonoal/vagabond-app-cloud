@@ -1,3 +1,4 @@
+import { isLeaguePushSpell } from './spell-push'
 import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
@@ -515,6 +516,13 @@ function SpellResult({ result, heroes, map }: {
   if (result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
+  if (result.pushed) {
+    const visible = result.pushed.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
+    return <div role="status">{visible.length ? visible.map(({ target, kind, feet }) => <p key={kind + target}>
+      {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}
+      {t(' · Empurrão de ', ' · Pushed ')}{gmFormatMovement(feet, language === 'en')}
+    </p>) : t('Nenhum alvo foi deslocado.', 'No target was moved.')}<small>{result.mana - result.refund} Mana</small></div>
+  }
   if (result.guided) {
     const visible = result.guided.filter(id => map.tokens.some(token => token.enemyId === id))
     return <p role="status">{t('Marca mística', 'Guide')} · {visible.length
@@ -772,8 +780,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const hero = living.find(({ id }) => id === acting) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
+  // Keep the target under the incoming wave until contact. The committed
+  // position and path then go through the normal GM movement player.
+  const projected = landing && landing.lastCast !== battle.lastCast && battle.lastCast?.pushed?.length ? landing.encounter : battle.encounter
   const map = useMemo(() => {
-    const terrain = leagueRoomLabels(leagueCombatTerrain(battle.encounter), english, true)
+    const terrain = leagueRoomLabels(leagueCombatTerrain(projected), english, true)
     const loot = new Set(room?.containers?.filter(({ room: id }) => id === room.current).map(({ token }) => token))
     return { ...terrain, tokens: terrain.tokens.filter((token) => token.publication?.visible !== false
       && (token.door || token.terrain || !loot.has(token.id))).map(token => loot.has(token.id) ? token : leagueScenery(token)),
@@ -783,7 +794,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         return battle.surrendered?.includes(enemy.id) ? { ...shown, symbol: 'flag' as const, color: 'steel' as const } : shown
       }),
     }
-  }, [battle.encounter, battle.surrendered, room?.current, room?.containers, english])
+  }, [projected, battle.encounter, battle.surrendered, room?.current, room?.containers, english])
   const sheet = partyHero && deriveCharacter(partyHero.choices)
   const weapons = sheet?.gear.attacks.map((attack, index) => ({ id: attack.id, attack,
     label: english ? hero?.combat?.attacks[index]?.names[1] ?? attack.name : attack.name, thrown: false })) ?? []
@@ -961,11 +972,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
-      && (next.pending.cast.request.spell === 'guide' || next.pending.cast.outcome === 'fail'
+      && (next.pending.cast.request.spell === 'guide'
+        || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
+        || next.pending.cast.outcome === 'fail'
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
       next = advanceLeagueBattle(next, { kind: 'cast-apply' }) ?? next
     }
     if (!next || !save(next)) return false
+    if (next.lastCast !== battle.lastCast && next.lastCast?.pushed?.length) setLanding(battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'sticky-accept' && battle.pending?.kind === 'sticky') {
       const source = battle.pending.enemy
@@ -1100,7 +1114,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       <div className="league-room-line">
         <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact?.passage || canPassPeacefully(battle) || battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
         ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
-        <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
+        <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing?.pending?.kind === 'cast'
+          ? t('Conjurando…', 'Casting…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion && !(landing && room.finale?.room === room.current && landing.encounter.enemies.some(e => e.id === room.finale?.enemy && e.hp))} />}
       </div>
       <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
@@ -1530,12 +1545,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {battle.lastCast.concentrated ? t(' · Concentração', ' · Focus')
             : (battle.lastCast.water.temporary || battle.lastCast.water.operation === 'freeze') && t(' · Até o fim da rodada', ' · Until the end of the Round')}
         </p>}
-        {battle.lastCast?.pushed?.length === 0 && <p className="quiet" role="status">{t('Nenhum alvo foi deslocado.', 'No target was moved.')}</p>}
-        {battle.lastCast?.pushed?.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
-          .map(({ target, kind, feet }) => <p key={`${kind}-${target}`} className="quiet" role="status">
-            {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}
-            {t(' · Empurrão de ', ' · Pushed ')}{gmFormatMovement(feet, english)}
-          </p>)}
         {battle.lastCast?.slowed?.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
           .map(({ target, kind }) => <p key={`${kind}-${target}`} className="quiet" role="status">
             {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}

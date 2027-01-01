@@ -7,7 +7,11 @@ import { canPlaceToken } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { leagueCombatTerrain } from './enemy-antimagic'
 
-export const isLeaguePushSpell = (spell: string) => spell === 'aqua'
+export const isLeaguePushSpell = (spell: string) => spell === 'aqua' || spell === 'gust'
+
+// Gust increases both limits with each Mana. Aqua buys them separately.
+export const pushSizeLimit = (request: { spell: string; pushSizeSteps?: number; pushDistanceSteps?: number }) =>
+  Math.min(5, (request.spell === 'gust' ? request.pushDistanceSteps : request.pushSizeSteps) ?? 0)
 
 export type SpellPush = { target: number; kind: 'hero' | 'enemy'; to: GmPoint; feet: number }
 

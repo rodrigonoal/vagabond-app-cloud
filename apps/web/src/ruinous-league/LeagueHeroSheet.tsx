@@ -1,3 +1,4 @@
+import { SpellText } from '../sheet/SpellText'
 import { Toast } from '../sheet/Toast'
 import { useRef, useState } from 'react'
 import Button from '@mui/material/Button'
@@ -14,6 +15,10 @@ import { PlayDialog } from '../sheet/PlayDialog'
 import { LeagueArmor } from './LeagueArmor'
 import { LeagueEnchantment } from './LeagueEnchantment'
 import type { PartyHero } from './party-save'
+
+function showSection({ currentTarget, target }: React.SyntheticEvent<HTMLDetailsElement>) {
+  if (target === currentTarget && currentTarget.open) currentTarget.scrollIntoView({ block: 'nearest' })
+}
 
 export function LeagueHeroSheet({ member, hero, close, change, combat, read, conclusion, armor }: {
   member: PartyHero; hero: GmHero; close: () => void
@@ -122,14 +127,17 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
     {!draft && <LeagueEnchantment state={choices} sheet={sheet} mode={combat ? 'combat' : conclusion ? 'conclusion' : 'ruins'} read={read} />}
     <h3>{t('Resistências', 'Saves')}</h3>
     <dl className="reference-facts">{saves.map(([label, value]) => <div key={label ?? ''}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
-    <details><summary>{t('Perícias', 'Skills')}</summary>
+    {!!sheet.spells.length && <details onToggle={showSection}><summary>{t('Feitiços', 'Spells')}</summary>
+      {sheet.spells.map(({ entry }) => <details key={entry.id} onToggle={showSection}>
+        <summary>{displayName(language, entry)}</summary>
+        <SpellText entry={entry} />
+      </details>)}
+    </details>}
+    <details onToggle={showSection}><summary>{t('Perícias', 'Skills')}</summary>
       <dl className="reference-facts">{localizedSkillList(language, sheet.skillList).map(({ id, name, difficulty }) =>
         <div key={id}><dt>{language === 'en' ? englishSkills[id] : name}</dt><dd>{difficulty ?? '—'}</dd></div>)}</dl>
     </details>
-    {!!sheet.spells.length && <details><summary>{t('Feitiços', 'Spells')}</summary>
-      <ul>{sheet.spells.map(({ entry }) => <li key={entry.id}>{displayName(language, entry)}</li>)}</ul>
-    </details>}
-    <details><summary>{t('Carga', 'Carried gear')} · {sheet.gear.occupied ?? '—'}/{sheet.gear.capacity ?? '—'}</summary>
+    <details onToggle={showSection}><summary>{t('Carga', 'Carried gear')} · {sheet.gear.occupied ?? '—'}/{sheet.gear.capacity ?? '—'}</summary>
       {carried.length ? <ul>{carried.map(({ key, item, carried, metal }) => <li key={key}>
         {displayName(language, item)}{metal && ` · ${displayName(language, metal)}`} ×{carried}
       </li>)}</ul> : <p>{t('Nenhum item na carga.', 'No carried items.')}</p>}

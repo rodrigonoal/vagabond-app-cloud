@@ -12,6 +12,13 @@ export function recordLeagueTravel(from: GmToken, moved: GmToken, anchors: GmPoi
   return moved
 }
 
+export function withTravelLabel(token: GmToken, name: string) {
+  const labeled = { ...token, name }
+  const path = routes.get(token)
+  if (path) routes.set(labeled, path)
+  return labeled
+}
+
 export function leagueTravel(token: GmToken) {
   return routes.get(token)
 }

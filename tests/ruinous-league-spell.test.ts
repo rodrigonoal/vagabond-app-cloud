@@ -1087,23 +1087,28 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(immune.receipt?.conditions).toBeUndefined()
   })
 
-  it('uses separate Aqua upcasts for size and reach of the push, and stops at a wall', () => {
+  it.each(['aqua', 'gust'])('charges %s for the correct size and reach and stops at a wall', spell => {
+    const mana = spell === 'gust' ? 1 : 2
     const { encounter, hero } = fixture()
-    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
     encounter.tokens.push({ id: 8, name: 'Parede', x: 4, y: 1, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
     encounter.tokens[1].movement = { enabled: true, origin: { x: 2, y: 1 }, spent: 5, traveled: 5, extra: 0, displacement: 'tactical' }
     const battle = beginLeagueBattle(encounter, [hero], 10492)!
     battle.encounter.tokens[1].movement = encounter.tokens[1].movement
-    const request = { spell: 'aqua', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const request = { spell, delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
     expect(advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })).toBeUndefined()
-    const sized = { ...request, pushSizeSteps: 1, pushDistanceSteps: 1 }
-    expect(leagueSpellProfile(battle.encounter, hero, sized)).toMatchObject({ push: 10, cost: { mana: 2 }, available: true })
+    const sized = { ...request, ...(spell === 'aqua' && { pushSizeSteps: 1 }), pushDistanceSteps: 1 }
+    if (spell === 'gust') {
+      expect(leagueSpellProfile(battle.encounter, hero, { ...sized, pushSizeSteps: 2 })).toBeUndefined()
+      expect(leagueSpellProfile(battle.encounter, hero, { ...request, water: 'fill', targets: [], aim: { x: 1, y: 1 } })).toBeUndefined()
+    }
+    expect(leagueSpellProfile(battle.encounter, hero, sized)).toMatchObject({ push: 10, cost: { mana }, available: true })
     const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: sized })!
     const tested = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
     const cast = advanceLeagueBattle(tested, { kind: 'cast-accept' })!
     const applied = advanceLeagueBattle(JSON.parse(JSON.stringify(cast)), { kind: 'cast-apply' })!
     expect(applied.lastCast?.pushed).toEqual([{ target: 4, kind: 'enemy', to: { x: 3, y: 1 }, feet: 5 }])
-    expect(applied.lastCast?.mana).toBe(2)
+    expect(applied.lastCast?.mana).toBe(mana)
     expect(applied.encounter.enemies[0].hp).toBe(18)
     expect(applied.encounter.tokens[1]).toMatchObject({ x: 3, y: 1, movement: { spent: 5, traveled: 5 } })
     expect(applied.encounter.acted?.heroIds).toEqual([1])

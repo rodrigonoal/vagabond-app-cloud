@@ -3895,11 +3895,64 @@ test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offlin
   expect(next.pending).toBeUndefined()
 })
 
-test('retoma o empurrão de Hidrocinese offline e para na parede sem gastar Movimento do alvo', async ({ page }) => {
+test.describe('opções por toque', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  test('amplia Brisa com toque e mantém o custo e o alvo à vista', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const caster = save.heroes[0]
+    caster.choices.spells = { ...caster.choices.spells, 'class-1': 'gust' }
+    const battle = beginLeagueBattle(save.battle.encounter, [caster], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await expect(setup.getByText(/Amplie a Brisa/)).toBeInViewport()
+    const size = setup.getByRole('combobox', { name: 'Tamanho e alcance' })
+    if (await page.evaluate(() => CSS.supports('appearance', 'base-select'))) {
+      await size.tap()
+      await size.locator('option[value="1"]').tap()
+    } else await size.selectOption('1')
+    await expect(size).toHaveValue('1')
+    await expect(size).toBeInViewport()
+    await expect(setup.getByText(/1 Mana · Dificuldade/)).toBeInViewport()
+    await expect(setup.getByText('Alvo · Sentinela #4')).toBeInViewport()
+    await expect(setup.getByRole('button', { name: 'Preparar Conjuração' })).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+})
+
+test('consulta Brisa na ficha em tela estreita e volta ao mapa sem usar a ação', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const save = savedCombatFixture('wizard')
+  const caster = save.heroes[0]
+  caster.choices.spells = { ...caster.choices.spells, 'class-1': 'gust' }
+  const battle = beginLeagueBattle(save.battle.encounter, [caster], 10492)!
+  await page.addInitScript(initial => localStorage.setItem('vagabond-ruinous-league', initial), JSON.stringify({ ...save, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const sheet = page.getByRole('button', { name: 'Ficha do herói', exact: true })
+  await sheet.click()
+  const modal = page.getByRole('dialog')
+  await modal.getByText('Feitiços', { exact: true }).click()
+  const gust = modal.getByText('Brisa', { exact: true })
+  await expect(gust).toBeInViewport()
+  expect((await gust.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await gust.click()
+  await expect(modal.getByText(/Uma rajada amortece/)).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Atacar', exact: true })).toBeEnabled()
+})
+
+for (const spell of ['aqua', 'gust']) test(`retoma o empurrão de ${spell === 'gust' ? 'Brisa' : 'Hidrocinese'} offline e para na parede sem gastar Movimento do alvo`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture('wizard')
   const caster = save.heroes[0]
-  caster.choices.spells = { ...caster.choices.spells, 'class-1': 'aqua' }
+  caster.choices.spells = { ...caster.choices.spells, 'class-1': spell }
   const battle = beginLeagueBattle(save.battle.encounter, [caster], 10492)!
   battle.encounter.tokens[1].movement = { enabled: true, origin: { x: 2, y: 1 }, spent: 5, traveled: 5, extra: 0, displacement: 'tactical' }
   await page.addInitScript((initial) => {
@@ -3909,18 +3962,27 @@ test('retoma o empurrão de Hidrocinese offline e para na parede sem gastar Movi
   await disconnectInstalledLeague(page)
   const setup = page.locator('.league-cast-setup')
   await setup.getByText('Conjurar', { exact: true }).click()
-  await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('aqua')
+  await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption(spell)
   const prepare = setup.getByRole('button', { name: 'Preparar Conjuração' })
   await expect(prepare).toBeDisabled()
-  await setup.getByRole('combobox', { name: 'Tamanho máximo', exact: true }).selectOption('1')
-  await setup.getByRole('combobox', { name: 'Alcance do empurrão', exact: true }).selectOption('1')
-  await expect(setup.getByText(/2 Mana · Dificuldade/)).toBeVisible()
+  if (spell === 'aqua') {
+    await setup.getByRole('combobox', { name: 'Tamanho máximo', exact: true }).selectOption('1')
+    await setup.getByRole('combobox', { name: 'Alcance do empurrão', exact: true }).selectOption('1')
+    await expect(setup.getByText(/2 Mana · Dificuldade/)).toBeVisible()
+  } else {
+    await expect(setup.getByText(/Amplie a Brisa/)).toBeVisible()
+    await setup.getByRole('combobox', { name: 'Tamanho e alcance', exact: true }).selectOption('1')
+    await expect(setup.getByText(/1 Mana · Dificuldade/)).toBeVisible()
+    await expect(prepare).toBeInViewport()
+  }
+  await expect(setup.getByText('#4 → 4, 2 · 2 m')).toBeVisible()
   await prepare.click()
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
-  await cast.getByRole('button', { name: 'Confirmar teste' }).click()
   await page.reload()
-  await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  await expect(cast).toContainText('Sucesso')
+  await cast.getByRole('button', { name: 'Confirmar teste' }).click()
+  await expect(page.getByText('Sentinela · Empurrão de 2 m')).toBeVisible()
   await page.reload()
   await expect(page.getByText('Sentinela · Empurrão de 2 m')).toBeVisible()
   const resolved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
@@ -3928,7 +3990,7 @@ test('retoma o empurrão de Hidrocinese offline e para na parede sem gastar Movi
     x: 3, y: 1, movement: { spent: 5, traveled: 5 },
   })
   expect(resolved.encounter.enemies[0].hp).toBe(12)
-  expect(resolved.heroes[0].choices.tracking.mana).toBe(2)
+  expect(resolved.heroes[0].choices.tracking.mana).toBe(spell === 'aqua' ? 2 : 3)
   expect(resolved.encounter.acted.heroIds).toEqual([1])
 })
 

@@ -1,3 +1,4 @@
+import { recordLeagueTravel } from './league-travel'
 import { guided } from './spell-guide'
 import { damageSummary, type DamageSummary } from './damage-summary'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
@@ -38,7 +39,7 @@ import type { FreezeFocus, LifeFocus } from './spell-focus'
 import { resolveLeagueLife } from './revival'
 import { leagueWardReduction } from './spell-ward'
 import type { WardReduction } from './spell-ward'
-import { isLeaguePushSpell, leaguePushDestination } from './spell-push'
+import { isLeaguePushSpell, leaguePushDestination, pushSizeLimit } from './spell-push'
 import type { SpellPush } from './spell-push'
 import { feetPerSquare } from '@vagabond/domain/distance'
 import { damageLeagueIce, isLeagueWaterOperation, leagueIceArmor, planLeagueWater } from './spell-water'
@@ -72,7 +73,7 @@ export type LeagueSpellCast = {
 export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (supportsLeagueSpellModes(spell.id)) return 'Mode selector'
   if (isLeagueSupportSpell(spell.id)) return 'Support'
-  if (isLeaguePushSpell(spell.id)) return 'Push and water'
+  if (isLeaguePushSpell(spell.id)) return spell.id === 'gust' ? 'Push' : 'Push and water'
   if (spell.id === 'guide') return 'Guide'
   if (spell.damageBase) return 'Damage only'
 }
@@ -136,7 +137,7 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
       ? token.heroId === undefined || !targets.includes(token.heroId)
       : !gmOpposingTokens(actor, token) || token.enemyId === undefined || !targets.includes(token.enemyId)))
   })
-  const results = spellTokenTargets(encounter, hero, selected, damageType, allies, wardedAllies, pushing ? request.pushSizeSteps ?? 0 : undefined)
+  const results = spellTokenTargets(encounter, hero, selected, damageType, allies, wardedAllies, pushing ? pushSizeLimit(request) : undefined)
   return results.length && (!selective || results.length === count) ? results : undefined
 }
 
@@ -214,6 +215,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
       handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp }
   }
   if (!pushing && [pushSizeSteps, pushDistanceSteps, pushLength, pushAllies].some((value) => value !== undefined)) return
+  if (pushing && (request.damageSteps || request.spell === 'gust' && pushSizeSteps !== undefined)) return
   if (pushing && (![pushSizeSteps ?? 0, pushDistanceSteps ?? 0].every((steps) => Number.isSafeInteger(steps) && steps >= 0 && steps <= 18)
     || pushSizeSteps !== undefined && pushSizeSteps > 5
     || pushLength !== undefined && (!Number.isSafeInteger(pushLength) || pushLength < 1 || pushLength > 1 + (pushDistanceSteps ?? 0))
@@ -257,7 +259,8 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: request.delivery, mode,
     deliverySteps: request.delivery === 'remote' ? targets.length - Number(!combined) : request.areaSteps,
     lineWidthSteps: request.lineWidthSteps, lineHeightSteps: request.lineHeightSteps,
-    damageSteps: request.damageSteps, effectSteps: pushSizeSteps, pushDistanceSteps, hpPayment: request.tap, elvenDiscount: !!source.discount,
+    damageSteps: request.damageSteps, hpPayment: request.tap, elvenDiscount: !!source.discount,
+    ...(request.spell === 'gust' ? { effectSteps: pushDistanceSteps } : { effectSteps: pushSizeSteps, pushDistanceSteps }),
   }, { currentMana: resources.mana, maximumMana: resources.maxMana, currentHp: resources.hp,
     castMaxModifier: modifierTotal(tracking, 'cast-max'), conditionIds: [...active] })
   if (!estimate || (estimate.damageDice?.count ?? 0) > 19) return
@@ -439,7 +442,15 @@ export function leagueSpellWardImpacts(state: LeagueSpellCast) {
     kind === 'hero' && hp > 0 && damage > 0 && state.wardedAllies?.includes(target)) }
 }
 
-function pushSpellTargets(state: LeagueSpellCast, targets: ReturnType<typeof spellImpacts>, maximum: number) {
+export function previewPush(encounter: GmEncounter, hero: PartyHero, allies: PartyHero[], profile: CastProfile) {
+  if (profile.kind !== 'damage' || !profile.push) return
+  const visible = { ...encounter, tokens: encounter.tokens.filter(token => token.publication?.visible !== false) }
+  return pushSpellTargets({ encounter: visible, hero, allies }, profile.targets.map(({ kind, id }) =>
+    ({ target: id, kind, affected: true })), profile.push).pushed
+}
+
+function pushSpellTargets(state: Pick<LeagueSpellCast, 'encounter' | 'hero' | 'allies'>,
+  targets: Pick<ReturnType<typeof spellImpacts>[number], 'target' | 'kind' | 'affected'>[], maximum: number) {
   let encounter = state.encounter
   const pushed: SpellPush[] = []
   const origin = linkedToken(encounter, { type: 'hero', id: state.hero.id })
@@ -485,6 +496,12 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const guide = state.request.spell === 'guide'
   const guidedTargets = guide ? impacts.filter(hit => hit.affected && hit.kind === 'enemy').map(hit => hit.target) : []
   const moved = profile.push ? pushSpellTargets(state, impacts, profile.push) : undefined
+  for (const { target, kind, to } of moved?.pushed ?? []) {
+    const participant = { id: target, type: kind === 'hero' ? 'hero' as const : 'creature' as const }
+    const before = linkedToken(state.encounter, participant)
+    const after = linkedToken(moved!.encounter, participant)
+    if (before && after) recordLeagueTravel(before, after, [to])
+  }
   const iceDamage = impacts.flatMap(({ target, kind, hp, damage }) => kind === 'ice' && damage > 0
     ? [{ target, hpLost: Math.min(hp, damage), broken: damage >= hp }] : [])
   const summaries: DamageSummary[] = []

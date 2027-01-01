@@ -8,7 +8,6 @@ import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import type { PartyHero } from './party-save'
 import { isAreaDelivery, leagueSpellArea } from './spell-area'
 import type { CastGeometry } from './spell-area'
-import { isLeaguePushSpell } from './spell-push'
 import { leagueCombatTerrain } from './enemy-antimagic'
 
 export type WaterChange = { operation: NonNullable<CastGeometry['water']>; cells: number; temporary?: true }
@@ -25,7 +24,7 @@ export function damageLeagueIce(encounter: GmEncounter, hits: ReadonlyMap<number
 }
 export function isLeagueWaterOperation(spell: unknown, operation: unknown) {
   return typeof spell === 'string' && (operation === 'freeze' ? spell === 'freeze'
-    : isLeaguePushSpell(spell) && (operation === 'fill' || operation === 'drain'))
+    : spell === 'aqua' && (operation === 'fill' || operation === 'drain'))
 }
 
 export function expireLeagueWater(encounter: GmEncounter, battleEnded = false): GmEncounter {
