@@ -1,3 +1,4 @@
+import { criticalCast } from './combat-dice'
 import { gainLuckLabel, knackLabel } from './critical-label'
 import { LeagueLayHands, handsResult } from './LeagueLayHands'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
@@ -431,7 +432,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const damageSteps = Math.min(pickedSteps, limit)
   const mana = struggle ? 0 : hostileMana(upkeep, hero) + damageSteps
   const antimagic = leagueHeroInAntimagic(battle.encounter, caster.id)
-  const critical = !antimagic && check?.groups[0].dice[0][0] === 20
+  const critical = !antimagic && criticalCast(hero, check?.groups[0].dice[0][0])
   const edge = leagueLeylineFavor(battle.encounter, caster.id) - Number(caster.conditions.includes('confused')) - Number(caster.conditions.includes('blinded'))
   const roll = (choice: TargetRoll) => {
     if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && mirage && { mirage }), ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
@@ -576,7 +577,7 @@ function WardReaction({ ward, options, name, incoming, friendlyCast, submit, str
       {check ? <>
         <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('reroll-d20')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
         {check.groups[0].edge && <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('reroll-d6')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
-        {!caster?.antimagic && check.groups[0].dice[0][0] === 20 && <Button onClick={() => submit({ kind: 'ward-confirm', key: strike, takeLuck: true })}>
+        {caster && !caster.antimagic && criticalCast(caster.hero, check.groups[0].dice[0][0]) && <Button onClick={() => submit({ kind: 'ward-confirm', key: strike, takeLuck: true })}>
           {friendlyCast ? gainLuckLabel(t, caster?.hero) + t(' e confirmar reação', ' and confirm reaction')
             : gainLuckLabel(t, caster?.hero) + t(' e aplicar ataque', ' and apply attack')}</Button>}
         <Button variant="contained" onClick={() => submit({ kind: 'ward-confirm', key: strike })}>{t('Confirmar reação', 'Confirm reaction')}</Button>

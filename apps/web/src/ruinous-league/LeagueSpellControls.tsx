@@ -1,3 +1,4 @@
+import { spellSlingerThreshold } from '@vagabond/domain/class-modifiers'
 import { gainLuckLabel, knackLabel } from './critical-label'
 import { perceptionFor } from './hero-senses'
 import { potionInvisible } from './potion-time'
@@ -1537,7 +1538,9 @@ function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellResolu
     return t(skill.name, englishSkills[skill.id]) + ' ' + skill.difficulty
   }
   if (!profile.known) return (profile.source.id === 'fortitude' ? t('Fortitude', 'Endure') : t('Vontade', 'Will')) + ' ' + profile.source.difficulty
+  const threshold = spellSlingerThreshold(profile.sheet.heroClass?.id, profile.sheet.level)
   const difficulty = `${t('Dificuldade', 'Difficulty')} ${profile.source.difficulty}`
+    + (threshold < 20 ? t(' · Crítico ', ' · Critical ') + threshold + '+' : '')
   if (profile.kind !== 'restoration' && profile.antimagic) return t('Falha por antimagia', 'Fails in antimagic')
   if (profile.kind === 'water') return profile.water.occupied ? difficulty : t('Sem teste', 'No Check')
   if (profile.kind === 'damage' && (profile.bolts || profile.targets.every(({ kind }) => kind === 'ice'))) return t('Sem teste', 'No Check')

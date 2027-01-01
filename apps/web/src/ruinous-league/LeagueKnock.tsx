@@ -1,3 +1,4 @@
+import { criticalCast } from './combat-dice'
 import { gainLuckLabel } from './critical-label'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { StudyRoll } from './StudyRoll'
@@ -56,7 +57,7 @@ export function LeagueKnock({ party, hero, door, submit }: {
   if (!profile) return null
   const check = pending.check
   const total = check && edgedTotal(check.groups[0].dice[0], check.groups[0].edge, 0)
-  const critical = !profile.blocked && check?.groups[0].dice[0][0] === 20
+  const critical = !profile.blocked && criticalCast(profile.hero, check?.groups[0].dice[0][0])
   return <section className="league-combat-controls" aria-label={label}>
     <h3>{label}</h3>
     <p>{t('Dificuldade', 'Difficulty')} {profile.difficulty} · {profile.cost} Mana · {t('1 Cena', '1 Scene')}</p>

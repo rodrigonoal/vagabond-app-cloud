@@ -1,3 +1,4 @@
+import { valorReduction } from './class-modifiers'
 import { perkTitles } from '@vagabond/rulebook/editorial-names'
 import { customGearItem } from './custom-gear'
 import { glossary } from '@vagabond/rulebook/glossary'
@@ -684,7 +685,7 @@ function describeAttack(id: string, name: string, profile: WeaponProfile, grip: 
   if (abilities.countPerk('knife-juggler') && profile.grip === '1h' && active.includes('thrown')) notes.push({ id: 'knife-juggler', pt: `${perkTitles['knife-juggler']}: arremessar esta arma a alcance Distante não causa Desvantagem por distância.`, en: 'Knife Juggler: throwing this weapon out to Far is not Hindered by range.' })
   const maximumRange = profile.range === 'far' ? null : rangeLimits[profile.range] * (active.includes('long') ? 2 : 1)
   const criticalParts = { keen: Number(active.includes('keen')),
-    valor: abilities.heroClass?.id === 'fighter' ? Math.floor((abilities.level + 2) / 4) : 0 }
+    valor: valorReduction(abilities.heroClass?.id, abilities.level) }
   return {
     id, name: ritualDagger?.item.name ?? name, ...(ritualDagger && { ritualDagger: { bound: ritualDagger.bound } }),
     damage: damageRollText(normal), alternativeDamage: alternative ? damageRollText(alternative) : null,

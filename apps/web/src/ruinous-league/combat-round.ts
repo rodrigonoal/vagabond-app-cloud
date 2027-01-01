@@ -50,7 +50,7 @@ import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, modifierTotal, sheetConditionEffects, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
 import { spendLeagueStudy } from './study'
-import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { criticalCast, awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import { leagueLeylineFavor, restoreLeagueLeylineMana } from './combat-leyline'
 import { rollLeagueReinforcement } from './enemy-reinforcements'
 import type { ReinforcementRoll } from './enemy-reinforcements'
@@ -1789,7 +1789,8 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
       ...('displacement' in rolled && { displacement: rolled.displacement }), ...(steps > 0 && { damageSteps: steps }) } }
   }
   const roll = pending.check?.groups[0]
-  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.shrinkCrit || command.continual || command.paralyze || command.intense || command.hour || command.groundCrit || command.blind || command.vulnerable) && (antimagic || roll.dice[0][0] !== 20)
+  const critical = !antimagic && criticalCast(caster, roll?.dice[0][0])
+  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.shrinkCrit || command.continual || command.paralyze || command.intense || command.hour || command.groundCrit || command.blind || command.vulnerable) && !critical
     || command.groundCrit && (!('zone' in upkeep) || !isHazardousGround(upkeep.spell) && upkeep.spell !== 'adhere' || command.damageCrit || command.takeLuck
       || state.encounter.spellZones?.some(zone => zone.id === upkeep.zone && zone.critical))
     || command.hour && (upkeep.spell !== 'gas' || command.damageCrit || command.takeLuck)
@@ -1807,7 +1808,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   if (struggle && 'zone' in upkeep) {
     const held = pass && command.kind === 'freeze-upkeep-accept'
     const mark = checkAccomplishment(pending.check, held)
-    const hero = awardCritical(caster, !antimagic && roll?.dice[0][0] === 20, command.kind === 'freeze-upkeep-accept' && command.takeLuck)
+    const hero = awardCritical(caster, critical, command.kind === 'freeze-upkeep-accept' && command.takeLuck)
     const token = linkedToken(state.encounter, { type: 'creature', id: struggle })
     const released = !held && token ? escapePlants(state.encounter, token.id, upkeep.zone) : state.encounter
     const updated = syncLeagueSpells({ ...state, pending: undefined, encounter: released, heroes: withCaster(hero),
@@ -1831,7 +1832,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     return accepted && { ...state, focus: remaining, pending: { kind: 'cast', cast: accepted } }
   }
   const mark = checkAccomplishment(pending.check, pass)
-  const hero = awardCritical(caster, !antimagic && roll?.dice[0][0] === 20, command.kind === 'freeze-upkeep-accept' && command.takeLuck)
+  const hero = awardCritical(caster, critical, command.kind === 'freeze-upkeep-accept' && command.takeLuck)
   const extend = pass && command.kind === 'freeze-upkeep-accept' && (command.guideCrit || command.shrinkCrit || command.continual || command.hour)
   let encounter = state.encounter
   const effects = { ...state.effects }

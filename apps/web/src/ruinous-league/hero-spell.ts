@@ -53,7 +53,7 @@ import { leagueLeylineFavor } from './combat-leyline'
 import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
 import type { SpellMode } from '@vagabond/domain/spell-calculator'
 import { rangeLimits } from '@vagabond/domain/gear'
-import { awardCritical, checkAccomplishment, rerollCombatDamage } from './combat-dice'
+import { criticalCast, awardCritical, checkAccomplishment, rerollCombatDamage } from './combat-dice'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import type { CombatAccomplishment } from './expedition-xp'
 import { leagueDice } from './league-dice'
@@ -582,8 +582,12 @@ export function checkTotal(state: LeagueSpellCast) {
   return targetTotal(state.displacement && !allTargetsDisplaced(state) ? { check: state.check } : state) + (state.blessing ?? 0)
 }
 
-export const leagueSpellCritical = (state: LeagueSpellCast) => state.check?.groups[0].dice[0][0] === 20
-  && (!!state.request.breath || !leagueHeroInAntimagic(state.encounter, state.hero.id))
+export function leagueSpellCritical(state: LeagueSpellCast) {
+  const face = state.check?.groups[0].dice[0][0]
+  if (state.request.breath) return face === 20
+  if (leagueHeroInAntimagic(state.encounter, state.hero.id)) return false
+  return isBeastArea(state.request.spell) ? face === 20 : criticalCast(state.hero, face)
+}
 
 export function acceptLeagueSpellCheck(state: LeagueSpellCast, benefit?: CastBenefit): LeagueSpellCast | undefined {
   const profile = leagueSpellResolutionProfile(state)

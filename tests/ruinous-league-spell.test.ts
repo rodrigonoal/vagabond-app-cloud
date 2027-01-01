@@ -61,6 +61,26 @@ function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
 const request: CastRequest = { spell: 'burn', delivery: 'remote', targets: [4, 5], source: 0, damageSteps: 1, tap: 0 }
 
 describe('conjuração direta da Liga Ruinosa', () => {
+  it.each([1, 2, 3, 4])('checks the natural 19 Cast boundary at Sorcerer level %i', level => {
+    const { hero, encounter } = fixture('sorcerer')
+    hero.choices = { ...advancedPlayClass('sorcerer', level), name: 'Lia' }
+    const selected = beginLeagueSpellCast(encounter, hero, { ...request, delivery: 'touch', targets: [4], damageSteps: 0 }, 15260)!
+    const rolled = rollLeagueSpellCheck(selected, 'roll')!
+    expect(rolled.check?.groups[0].dice[0][0]).toBe(19)
+    if (level < 4) {
+      expect(acceptLeagueSpellCheck(rolled, 'damage')).toBeUndefined()
+      expect(acceptLeagueSpellCheck(rolled)?.outcome).toBe('pass')
+      return
+    }
+    expect(acceptLeagueSpellCheck(rolled)).toBeUndefined()
+    expect(acceptLeagueSpellCheck(rolled, 'luck')?.hero.choices.tracking?.luck).toBe(5)
+    expect(acceptLeagueSpellCheck(rolled, 'damage')?.damage?.groups[0].sides).toBe(8)
+    const normal = rollLeagueSpellCheck({ ...selected, random: 14800 }, 'roll')!
+    expect(normal.check?.groups[0].dice[0][0]).toBe(18)
+    expect(acceptLeagueSpellCheck(normal, 'luck')).toBeUndefined()
+    expect(acceptLeagueSpellCheck(normal)?.outcome).toBe('pass')
+  })
+
   it('applies Focus to the same invisible beings during preview, roll and reload', () => {
     const { encounter, hero } = fixture()
     encounter.enemies[0].conditions.push('invisible')

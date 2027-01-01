@@ -1,4 +1,4 @@
-import { criticalLuck } from './combat-dice'
+import { criticalCast, criticalLuck } from './combat-dice'
 import Button from '@mui/material/Button'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmHero, GmToken } from '@vagabond/domain/gm-table'
@@ -94,7 +94,7 @@ export function PortalRoll({ battle, heroes, submit }: Props & { submit: Submit 
   const { check, displacement } = pending
   const token = battle.encounter.tokens.find(item => item.id === pending.token)!
   const pass = targetTotal(pending) >= difficulty
-  const critical = check.groups[0].dice[0][0] === 20
+  const critical = criticalCast(route.hero, check.groups[0].dice[0][0])
   return <section className="league-combat-controls league-decision">
     <strong>Portal · {traveler(token)} → {portalLabel(pending.point)}</strong>
     <span>{caster.name} · {t('Conjuração', 'Cast')} {difficulty} · −1 Mana</span>

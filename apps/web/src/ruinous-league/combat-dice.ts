@@ -1,3 +1,4 @@
+import { spellSlingerThreshold } from '@vagabond/domain/class-modifiers'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { quickDiceExplosionLimit, quickDieExplodes } from '@vagabond/domain/quick-roll'
 import type { QuickDiceEdge, QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
@@ -14,6 +15,11 @@ export function checkAccomplishment(check: QuickDiceResult | undefined, passed: 
   if (!check) return
   if (!passed) return 'failed'
   return check.groups[0].edge?.kind === 'hinder' ? 'hindered' : undefined
+}
+
+export function criticalCast(hero: PartyHero, face?: number) {
+  if (!face || face === 20 || hero.choices.heroClass !== 'sorcerer') return face === 20
+  return face >= spellSlingerThreshold(hero.choices.heroClass, deriveCharacter(hero.choices).level)
 }
 
 // Knack adds Luck even when the player chooses a different Crit benefit.

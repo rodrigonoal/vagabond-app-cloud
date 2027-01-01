@@ -1,3 +1,4 @@
+import { spellSlingerThreshold, valorReduction } from './class-modifiers'
 import { damageHeld, grapplePair, wieldedBeing, reconcileGrapples } from './gm-grapple'
 import { resolveEnemyDeath } from './gm-remains'
 import { shieldmasterDefenseBonus } from './attack-dice'
@@ -96,8 +97,12 @@ function gmGenerallyVulnerable(conditions: readonly GmCondition[]) {
 
 export function gmResistanceHints(actor: GmEnemy, target: GmResolutionRecipient | undefined, action: GmTacticalAction | undefined, save = action?.save) {
   const conditions = target?.participant?.conditions ?? []
-  const combat = target?.type === 'hero' ? (target.participant as GmHero).combat : undefined
+  const hero = target?.type === 'hero' ? target.participant as GmHero : undefined
+  const combat = hero?.combat
   const attack = gmIsAttack(action)
+  const base = save === 'reflex' ? combat?.reflexCrit ?? 20 : 20
+  const classThreshold = action?.kind === 'cast' ? spellSlingerThreshold(combat?.classId, hero?.level ?? 1)
+    : attack ? 20 - valorReduction(combat?.classId, hero?.level ?? 1) : 20
   const check = {
     ward: conditions.includes('confused'),
     exposed: attack && (gmGenerallyVulnerable(conditions) || action?.kind === 'melee' && conditions.includes('prone'))
@@ -107,7 +112,7 @@ export function gmResistanceHints(actor: GmEnemy, target: GmResolutionRecipient 
     confusedActor: actor.conditions.includes('confused'),
     saveNotes: combat?.saveNotes ?? [],
     ignoresReflexHinder: !!combat?.ignoresReflexHinder && save === 'reflex',
-    criticalAt: save === 'reflex' ? combat?.reflexCrit ?? 20 : 20,
+    criticalAt: Math.min(base, classThreshold),
   }
   return check
 }

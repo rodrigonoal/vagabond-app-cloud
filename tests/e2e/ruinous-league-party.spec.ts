@@ -3542,6 +3542,34 @@ for (const passed of [true, false]) {
   })
 }
 
+test('Conjurador · crítico de Feiticeira com 19 persiste até a escolha', async ({ page }) => {
+  const save = savedCombatFixture()
+  save.heroes[0].choices = { ...advancedPlayClass('sorcerer', 4), name: 'Iara', weapons: [] }
+  const map = save.battle.encounter
+  map.tokens[0].name = 'Iara'
+  map.enemies[0].profileId = 'wolf'
+  save.battle = beginLeagueBattle(map, save.heroes, 15260)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.getByText('Conjurar', { exact: true }).first().click()
+  await expect(page.getByText(/Dificuldade 14 · Crítico 19/).first()).toBeInViewport()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  const check = page.locator('.league-cast-roll')
+  await expect(check).toContainText('19')
+  await expect(check).toContainText('Crítico')
+  await page.reload()
+  await expect(check).toContainText('19')
+  await expect(page.getByRole('button', { name: /Somar atributo ao dano/ })).toBeVisible()
+  await button('Ganhar 1 Sorte').click()
+  await button('Aplicar Conjuração').click()
+  await expect(page.getByText('Sorte 5', { exact: true })).toBeVisible()
+})
+
 test.describe('Knack e benefícios de crítico', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 

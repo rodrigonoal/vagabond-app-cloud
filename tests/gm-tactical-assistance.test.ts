@@ -236,6 +236,24 @@ describe('assistência tática Vagabond', () => {
     expect(gmFinishEffect(first, first.effects![0], 1)).toMatchObject({ conditions: [], effects: [] })
   })
 
+  it.each(['fighter', 'sorcerer'])('limits the %s critical Save bonus to its own trigger', classId => {
+    const { table, encounter, actor } = encounterFixture()
+    const bite = gmCreatureActions(actor)[0]
+    const magic = { ...bite, kind: 'cast' as const, header: 'Cast' }
+    const unlock = classId === 'fighter' ? 2 : 4
+    for (const level of [unlock - 1, unlock]) {
+      table.heroes[0] = { ...hero, level, combat: { ...hero.combat!, classId } }
+      const target = gmMatchingRecipient(gmResolutionRecipients(encounter, table.heroes, 1), { type: 'hero', id: 1, name: 'Iara' })!
+      expect(gmResistanceHints(actor, target, undefined, 'reflex').criticalAt).toBe(20)
+      for (const action of [bite, magic]) {
+        const applies = (action === bite) === (classId === 'fighter') && level >= unlock
+        const draft = { ...newGmResolution(action, 'save-19'), roll: 19 }
+        expect(gmResistanceHints(actor, target, action).criticalAt).toBe(applies ? 19 : 20)
+        expect(gmResolutionPreview(draft, action, actor, target).outcome).toBe(applies ? 'critical' : 'pass')
+      }
+    }
+  })
+
   it('reconhece incapacidade, imunidade, críticos da ficha e dano reduzido por Amedrontado', () => {
     const { table, encounter, actor } = encounterFixture()
     const bite = gmCreatureActions(actor)[0]
