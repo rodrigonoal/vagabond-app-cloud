@@ -16,7 +16,7 @@ test('all starter builds survive the creator codec with paid gear and no advance
   }
 })
 
-import { planPartyTransfer, wallet } from '../apps/web/src/ruinous-league/party-transfer'
+import { planPartyTransfer, planSharedPurchase, wallet } from '../apps/web/src/ruinous-league/party-transfer'
 import type { PartySave } from '../apps/web/src/ruinous-league/party-save'
 
 function team(): PartySave {
@@ -60,6 +60,26 @@ test('Bento can give Lia enough silver for a potion without creating currency or
   expect(after.expedition).toBeUndefined()
   expect(planPartyTransfer(after, 1, 4, 'coin:gold', 2)?.error).toBe('funds')
   expect(planPartyTransfer(after, 4, 1, 'coin:copper', -1)).toBeUndefined()
+})
+
+test('shared purchases charge only the shortfall and require a living pair, available funds and room', () => {
+  const town = team()
+  const item = { id: 'potion-healing-i', quantity: 1 }
+  const purses = (party: PartySave) => party.heroes.slice(0, 2).map(hero => wallet(hero.choices))
+  const sale = planSharedPurchase(town, 1, 2, item)
+  expect(sale?.shortfall).toBe(8500)
+  expect(purses(sale!.party!)).toEqual([0, 12500])
+  expect(sale?.sheet?.gear.lines.find(line => line.key === item.id)?.carried).toBe(1)
+  expect(sale!.party!.heroes[0].choices.progress).toEqual(town.heroes[0].choices.progress)
+  expect(planSharedPurchase(sale!.party!, 1, 2, item)).toBeUndefined()
+  expect(planSharedPurchase(town, 1, 1, item)).toBeUndefined()
+  expect(planSharedPurchase(town, 1, 2, { ...item, quantity: 2 })).toBeUndefined()
+  expect(planSharedPurchase({ ...town, distanceFromTown: 1 }, 1, 2, item)).toBeUndefined()
+  town.heroes[1].choices.tracking = { fatigue: 4 }
+  expect(planSharedPurchase(town, 2, 1, item)?.error).toBe('capacity')
+  town.heroes[1].fallen = true
+  expect(planSharedPurchase(town, 1, 2, item)).toBeUndefined()
+  expect(purses(town)).toEqual([16500, 21000])
 })
 
 import layouts from '../apps/web/src/ruinous-league/dungeon-layouts.json'

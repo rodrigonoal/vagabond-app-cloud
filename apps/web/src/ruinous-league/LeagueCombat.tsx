@@ -1368,7 +1368,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
             {!(second && actionWindow) && (heroTurn || actionWindow) && !!leaguePoison(hero.effects).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'antitoxin', hero: hero.id })}
               onClick={() => submit({ kind: 'antitoxin', hero: hero.id })}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
-            {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery key={`recovery-${partyHero.id}`} hero={partyHero}
+            {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery combat inspiration={leagueVirtuoso(hero.effects, 'inspiration')} key={`recovery-${partyHero.id}`} hero={partyHero}
               enabled={actionWindow || !!carriedAction || !battle.encounter.acted?.heroIds.includes(hero.id)}
               drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
             {(held || reserved) && !second && partyHero && partyHero.choices.weapons.length > 0 &&

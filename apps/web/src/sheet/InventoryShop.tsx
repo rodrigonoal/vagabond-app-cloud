@@ -34,8 +34,9 @@ export function InventoryShop(props: Omit<SheetProps, 'change'> & {
   </>
 }
 
-export function InventoryShopCatalog({ state, sheet, change, close, title, shopper, preview, creation = false, receive = false, stock }: Omit<SheetProps, 'change'> & {
+export function InventoryShopCatalog({ state, sheet, change, close, title, shopper, preview, funding, creation = false, receive = false, stock }: Omit<SheetProps, 'change'> & {
   change: (patch: Parameters<SheetProps['change']>[0]) => void | boolean | Promise<boolean>
+  funding?: (choice: Parameters<typeof planInventoryPurchase>[2], shortfall: number, purchased: (summary: string) => void) => ReactNode
   preview?: (choice: Parameters<typeof planInventoryPurchase>[2], result: ReturnType<typeof planInventoryPurchase>) => ReactNode
   close: () => void; title?: string; shopper?: ReactNode; creation?: boolean; receive?: boolean; stock?: readonly string[]
 }) {
@@ -149,7 +150,7 @@ export function InventoryShopCatalog({ state, sheet, change, close, title, shopp
               setExpanded(selected ? '' : item.id)
               setMetal('')
               setQuantity('1')
-              setFeedback(null)
+              if (!funding || feedback?.tone !== 'success') setFeedback(null)
             }}><strong>{name}</strong><small>{metadata}</small>
               {offer && preview?.(purchase, offer)}
               {item.armor && (sheet.attributes.might ?? Infinity) < item.armor.might && <small className="warning">
@@ -164,6 +165,10 @@ export function InventoryShopCatalog({ state, sheet, change, close, title, shopp
                 }}>{receive ? t('Adicionar', 'Add') : t('Comprar', 'Buy')}</button>
             </div>
           </div>
+          {selected && offer?.error === 'funds' && total !== null && funding?.(purchase, total - currency, message => {
+            setExpanded('')
+            setFeedback({ tone: 'success', message })
+          })}
           {selected && <div className="inventory-shop-options">
             <EquipmentReference item={item} metal={metalById.get(metal)} />
             {item.metal && <SelectField id="shop-metal" label={t('Metal', 'Metal')} value={metal}

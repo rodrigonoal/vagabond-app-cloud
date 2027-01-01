@@ -1365,9 +1365,13 @@ test('salva a cura de uma poção com Enjoado e gasta a Ação offline', async (
   await page.getByRole('button', { name: 'Beber poção', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Beber poção' })
   await expect(dialog.getByRole('option', { name: 'Poção de Cura I · 1' })).toHaveCount(1)
+  await expect(dialog).toContainText('Enjoado · −2 por dado de cura')
+  await expect(dialog).toContainText('Na mochila 1 → 0 · 1 Ação')
   await dialog.getByRole('button', { name: 'Beber', exact: true }).click()
   await page.reload()
   await expect(page.getByText('Recuperação · Lia +2 PV')).toBeVisible()
+  await page.getByText('Rolagem da poção').click()
+  await expect(page.getByText('4 + 1 − 2 = 3 PV · Limite de PV')).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Beber poção', exact: true })).toHaveCount(0)
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect(state).toMatchObject({ lastRecovery: { restored: 2, penalty: 2, roll: { groups: [{ dice: [[4]] }] } },
@@ -3846,6 +3850,40 @@ test('retoma Hidrocinese sobre espaço ocupado e seca a água temporária offlin
   expect(dry.encounter.time.round).toBe(2)
   expect(dry.encounter.tokens.some((token: { terrain?: string }) => token.terrain === 'water')).toBe(false)
   expect(dry.random).toBe(wet.random)
+})
+
+test('compra a poção com ajuda de Iara em um toque sem cobrar duas vezes', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true })
+  try {
+    await page.goto('/liga-ruinosa/index.html')
+    await page.getByRole('button', { name: 'Revisar grupo pronto' }).tap()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: /Preparar em Llerirell/ }).tap()
+    await page.getByRole('button', { name: 'Comprar suprimentos para Bento' }).tap()
+    await dialog.getByRole('button', { name: 'Alquimia', exact: true }).tap()
+    const row = dialog.locator('[data-item-id=potion-healing-i]')
+    await expect(row).toContainText('d6 + 1 PV')
+    await expect(row).toContainText('Faltam 85 p')
+    await row.locator('.inventory-shop-item').tap()
+    const donor = row.getByRole('combobox', { name: 'Completar com' })
+    await donor.selectOption('3')
+    await expect(row.getByRole('button', { name: 'Comprar com 85 p de Nilo' })).toBeVisible()
+    await donor.selectOption('2')
+    await expect(row).toContainText('Iara · 2 o 10 p → 1 o 25 p')
+    await expect(row).toContainText('Carga 9 → 10/18')
+    const buy = row.getByRole('button', { name: 'Comprar com 85 p de Iara' })
+    await expect(buy).toBeInViewport({ ratio: 1 })
+    const rect = (await buy.boundingBox())!
+    for (let i = 0; i < 2; i++) await page.touchscreen.tap(rect.x + rect.width / 2, rect.y + rect.height / 2)
+    await expect(dialog.getByRole('status')).toContainText('Poção de Cura I · Iara −85 p')
+    await page.reload()
+    const party = page.getByRole('list', { name: 'Heróis do grupo' })
+    for (const [name, balance] of [['Bento', '0 c'], ['Iara', '1 o 25 p'], ['Nilo', '1 o 85 p']]) {
+      await expect(party.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) })).toContainText(balance)
+    }
+    await party.getByRole('button', { name: 'Equipamento de Bento' }).tap()
+    await expect(dialog).toContainText('Poção de Cura I ×1')
+  } finally { await page.close() }
 })
 
 test('troca o comprador e entrega uma gazua com os dois saldos preservados', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { PotionEffect } from './LeagueRecovery'
 import { StudyRoll } from './StudyRoll'
 import { useLayoutEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
@@ -100,6 +101,7 @@ export function LeagueMerchant({ merchant, name, party, active, submit }: {
             })}
           </select>
         </label>
+        {item && <PotionEffect id={item.id} sheet={buyer.sheet} />}
         {issue && <p role="status">{issue}</p>}
         {item && projected && nextCurrency !== undefined && <p className="quiet">{t('Após a compra', 'After purchase')} · {price(nextCurrency)}
           {' · '}{t('Carga', 'Load')} {projected.occupied ?? '—'}/{projected.capacity ?? '—'}</p>}

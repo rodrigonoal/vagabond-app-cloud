@@ -1,7 +1,7 @@
 import { deriveCharacter } from '@vagabond/domain/character'
-import { coin, type Decisions } from '@vagabond/domain/choices'
-import { leagueScrollId, outsideInventory } from '@vagabond/domain/gear'
-import { planInventoryChange, planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
+import { coin, type Decisions, type Purchase } from '@vagabond/domain/choices'
+import { leagueScrollId, outsideInventory, purchasePrice } from '@vagabond/domain/gear'
+import { planInventoryChange, planInventoryReceipt, planInventoryPurchase } from '@vagabond/domain/sheet-inventory'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { explorationActorAt } from './exploration-access'
 import { eligiblePartyHero, type PartySave } from './party-save'
@@ -80,4 +80,25 @@ export function planPartyTransfer(party: PartySave, sender: number, recipient: n
   if (!eligiblePartyHero(given, from) || !eligiblePartyHero(received, to)) return
   const heroes = party.heroes.map(hero => hero === source ? { ...hero, choices: given } : hero === target ? { ...hero, choices: received } : hero)
   return { party: { ...party, heroes }, from: from.gear, to: to.gear }
+}
+
+// A contribution is an ordinary transfer followed by a purchase in a single save.
+// Never move coins if the recipient cannot carry the item.
+export function planSharedPurchase(party: PartySave, buyer: number, donor: number, purchase: Purchase) {
+  if (party.distanceFromTown || party.exploration || party.battle || party.road) return
+  const recipient = party.heroes.find(hero => hero.id === buyer)
+  if (!recipient) return
+  const price = purchasePrice(purchase, recipient.choices.rulings)
+  if (!price) return
+  const shortfall = price * purchase.quantity - wallet(recipient.choices)
+  const transfer = planPartyTransfer(party, donor, buyer, 'coin:copper', shortfall)
+  if (!transfer?.party) return
+  const funded = transfer.party.heroes.find(hero => hero.id === buyer)!
+  const result = planInventoryPurchase(funded.choices, deriveCharacter(funded.choices), purchase)
+  if (!result.patch) return { error: result.error }
+  const choices = { ...funded.choices, ...result.patch }
+  const sheet = deriveCharacter(choices)
+  if (!eligiblePartyHero(choices, sheet)) return
+  const heroes = transfer.party.heroes.map(hero => hero === funded ? { ...hero, choices } : hero)
+  return { party: { ...party, heroes }, sheet, shortfall }
 }

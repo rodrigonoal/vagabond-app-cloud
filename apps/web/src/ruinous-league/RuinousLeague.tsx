@@ -310,7 +310,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
                 return !!next && commit(next)
               }} />}
               {atTown && <>
-                <TownSupplies owner={id} heroes={heroes} change={reviseHero} />
+                <TownSupplies owner={id} party={party} save={commit} heroes={heroes} change={reviseHero} />
                 <TownMarket state={choices} sheet={sheet} change={(patch) => reviseHero(id, patch)} />
                 <TownStudy party={party} hero={hero} sheet={sheet} save={commit} />
                 {crafts.length > 0 && <GeneralCraft state={choices} sheet={sheet} items={crafts}

@@ -33,6 +33,7 @@ export function TownEquipment({ state, close, save }: {
     </>}>
     <div className="league-equipment-summary">
       <p>{details(before)}</p>
+      <small>{t('E · Mão esquerda', 'L · Left hand')}　{t('D · Mão direita', 'R · Right hand')}</small>
       <strong role="status">{draft === original ? t('Escolha o que equipar.', 'Choose what to equip.') : '→ ' + details(gear)}</strong>
       {!valid && <p role="alert">{t('Confira a carga e libere as mãos antes de aplicar.', 'Check your load and free your hands before applying.')}</p>}
       {original !== state && <p role="alert">{t('A ficha mudou. Reabra para ver a versão atual.', 'Your sheet changed. Reopen to see the current version.')}</p>}
