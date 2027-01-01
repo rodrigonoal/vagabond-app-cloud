@@ -310,6 +310,34 @@ test.describe('Alquimia no celular', () => {
     await expect(button('Encerrar turno dos heróis')).toBeInViewport()
   })
 
+  test('Eureca · conserva o dado anterior e o novo prazo após recarregar', async ({ page }) => {
+    const save = alchemistFixture()
+    const hero = save.heroes[0]
+    hero.choices = { ...advancedPlayClass('alchemist', 4), name: 'Lia' }
+    hero.choices.tracking = { ...hero.choices.tracking, counters: { study: 1 }, inventory: [{ id: 'acid-basic', quantity: 1 }] }
+    Object.assign(hero, { studied: [{ count: 1, expiresAt: 3 }] })
+    save.battle = beginLeagueBattle(save.battle.encounter, save.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Mirar arremesso · Ácido básico').tap()
+    await expect(page.getByText('Eureca · +1 Dado de Estudo com total 24+')).toBeInViewport()
+    await expect(button('Arremessar')).toBeInViewport()
+    await button('Arremessar').tap()
+    await button('Usar Sorte · 1 · Vantagem').tap()
+    await button('Confirmar ataque').tap()
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText(/Em Chamas Cd4 · Eureca · \+1 Dado de Estudo/).first()).toBeInViewport()
+    await page.reload()
+    await button('Ficha do herói').tap()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('Dados de Estudo').locator('..')).toHaveText('Dados de Estudo2')
+    await expect(dialog.getByText('Expiração · 1d6 no dia 1, Jornada 4 · 1d6 no dia 2, Jornada 3')).toBeInViewport()
+  })
+
   test('Catalisar · troca Movimento, arremessa e recarrega o dano sem duplicar o frasco', async ({ page }) => {
     await page.addInitScript(raw => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)

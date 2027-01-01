@@ -34,7 +34,7 @@ import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { hasLeagueOpposition, rollExplorationEncounter, validExplorationPatrol } from './exploration-encounters'
 import type { ExplorationEncounterRoll, ExplorationPatrol } from './exploration-encounters'
-import { advanceTownTime, leagueDate, nextLeagueDawn } from './town-time'
+import { advanceTownTime, dateCombatStudy, leagueDate, nextLeagueDawn } from './town-time'
 import { leagueDice } from './league-dice'
 import { explorationCellIndex, revealedExplorationCells } from './exploration-visibility'
 import { advanceExplorationContainer, containerLockBoard, containerRecipient, explorationContainer, validExplorationContainers } from './exploration-containers'
@@ -924,7 +924,9 @@ export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): P
         ended.reduce((board, entry) => endHex(board, entry.hero, entry.spell), room)) } }
   }
   const inside = party.exploration && !party.exploration.outside
-  const heroes = inside ? battle.heroes.map((hero) => {
+  const heroes = battle.heroes.map((member) => {
+    let hero = dateCombatStudy(member, party.elapsedShifts)
+    if (!inside) return hero
     const mark = battle.hunterMarks?.[hero.id]
     if (mark !== undefined) {
       const { choices } = hero
@@ -936,7 +938,7 @@ export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): P
     const wasStanding = party.heroes.some((member) => member.id === hero.id && !member.fallen)
     if (!wasStanding && battle.fallAfterTurn?.[hero.id] === undefined) return hero
     return { ...hero, dungeonDeathDawn: nextLeagueDawn(party.elapsedShifts) }
-  }) : battle.heroes
+  })
   const next = recordDungeonConclusion({ ...party, battle: { ...battle, heroes }, heroes }, battle)
   const attempts = (battle.doorDamageAttempts ?? 0) - (party.battle?.doorDamageAttempts ?? 0)
   if (!party.exploration || attempts <= 0) return next

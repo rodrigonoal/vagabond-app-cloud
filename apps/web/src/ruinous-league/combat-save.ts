@@ -166,6 +166,13 @@ const validDamageSummary = (value: unknown) => record(value) && integer(value.ro
   && integer(value.armor, Number.MIN_SAFE_INTEGER) && integer(value.dealt, 0) && optional(value.fixed, flag => flag === true)
   && optional(value.blocked, flag => flag === true)
 
+// Early Eureka saves updated the sheet counter without dating the new die.
+export function savedEurekaHero(battle: unknown) {
+  const attack = record(battle) && battle.lastAttack
+  if (record(attack) && attackLog(attack) && attack.eureka && record(attack.strike) && attack.strike.hit && attack.dice)
+    return attack.strike.hero
+}
+
 function attackLog(value: unknown) {
   return record(value) && integer(value.hpLost, 0) && bool(value.defeated)
     && optional(value.dice, dice => record(value.strike) && record(dice) && checkRoll(dice.check)

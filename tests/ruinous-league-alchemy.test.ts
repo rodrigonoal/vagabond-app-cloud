@@ -2,7 +2,10 @@ import { leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-
 import { flaskContact, flaskSource, type Flask } from '../apps/web/src/ruinous-league/alchemy-flask'
 import { startLeagueBurnTurn, douseLeagueBurns } from '../apps/web/src/ruinous-league/combat-conditions'
 import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { readPartySave } from '../apps/web/src/ruinous-league/party-save'
+import { saveExplorationBattle } from '../apps/web/src/ruinous-league/exploration'
+import { advanceTownTime } from '../apps/web/src/ruinous-league/town-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import { advanceLeagueBattle, beginLeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
@@ -129,6 +132,44 @@ describe('Glass Bottle attacks', () => {
     const foe = encounter.enemies[0]
     const token = { ...encounter.tokens[1], speeds: { walk: 30 }, movement: { enabled: true, spent: 5 } }
     expect(leagueParticipantMovement(encounter, token, undefined, foe)).toMatchObject({ effective: 15, remaining: 10 })
+  })
+
+  it.each(['favor', 'study'] as const)('dates Eureka after paying with %s and recovers only a matching receipt', choice => {
+    const aimed = aim('acid-basic', 15260, 4)
+    if (aimed.pending?.kind !== 'weapon') throw Error('expected attack')
+    const old = { count: 1, expiresAt: 3 }
+    const fresh = { count: 1, expiresAt: 6 }
+    for (const hero of [aimed.heroes[0], aimed.pending.attack.hero]) {
+      hero.choices.tracking!.counters = { study: 1 }
+      hero.studied = [old]
+    }
+    const party = { version: 1 as const, heroes: aimed.heroes, elapsedShifts: 2, distanceFromTown: 8, battle: aimed }
+    const rolled = advanceLeagueBattle(aimed, { kind: 'weapon-roll', choice })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    const result = advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
+    let raw = ''
+    const read = (save: unknown) => {
+      raw = JSON.stringify(save)
+      return readPartySave()
+    }
+    vi.stubGlobal('localStorage', { getItem: () => raw })
+    try {
+      const expected = choice === 'favor' ? [old, fresh] : [fresh]
+      const saved = saveExplorationBattle(party, result)
+      const restored = read(saved).party!
+      expect(restored.heroes[0].studied).toEqual(expected)
+      expect(restored.battle!.heroes[0].studied).toEqual(expected)
+      expect(saveExplorationBattle(restored, restored.battle!).heroes[0].studied).toEqual(expected)
+      const after = advanceTownTime({ ...restored, battle: undefined }, 1)!
+      expect(after.heroes[0].studied).toEqual([fresh])
+      expect(after.heroes[0].choices.tracking?.counters?.study).toBe(1)
+      expect(advanceTownTime(after, 3)!.heroes[0].choices.tracking?.counters?.study).toBe(0)
+      const legacy = { ...party, battle: result, heroes: result.heroes }
+      expect(read(legacy).party?.heroes[0].studied).toEqual(expected)
+      expect(read({ ...legacy, battle: { ...result, lastAttack: undefined } }).error).toBe('invalid')
+      result.heroes[0].choices.tracking!.counters!.study!++
+      expect(read(legacy).error).toBe('invalid')
+    } finally { vi.unstubAllGlobals() }
   })
 
   it('awards Eureka once for Craft by 10 and applies Potency to the initial and ongoing damage', () => {

@@ -15,6 +15,7 @@ import { displayName, englishSkills, localizedSkillList, useLanguage, useT } fro
 import { PlayDialog } from '../sheet/PlayDialog'
 import { LeagueArmor } from './LeagueArmor'
 import { LeagueEnchantment } from './LeagueEnchantment'
+import { leagueDate } from './town-time'
 import type { PartyHero } from './party-save'
 
 function showSection({ currentTarget, target }: React.SyntheticEvent<HTMLDetailsElement>) {
@@ -49,6 +50,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
     [t('Sorte', 'Luck'), hero.combat?.luck ?? 0],
     [t('Saldo', 'Balance'), money(currentResources(sheet, choices.tracking).currency, language === 'en')],
     [t('Fadiga', 'Fatigue'), hero.combat?.fatigue ?? 0],
+    ...(choices.tracking?.counters?.study ? [[t('Dados de Estudo', 'Studied Dice'), choices.tracking.counters.study]] : []),
   ]
   const saves = [
     [t('Fortitude', 'Endure'), hero.saves.fortitude],
@@ -90,6 +92,10 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
     <p>{[sheet.ancestry && displayName(language, sheet.ancestry), sheet.heroClass && displayName(language, sheet.heroClass),
       t(`Nível ${sheet.level}`, `Level ${sheet.level}`)].filter(Boolean).join(' · ')}</p>
     <dl className="reference-facts">{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {!!member.studied?.length && <p className="quiet">{t('Expiração', 'Expiry')} · {member.studied.map(batch => {
+      const { day, shift } = leagueDate(batch.expiresAt)
+      return t(`${batch.count}d6 no dia ${day}, Jornada ${shift}`, `${batch.count}d6 on Day ${day}, Shift ${shift}`).replaceAll(' ', '\u00a0')
+    }).join(' · ')}</p>}
     {!!hero.conditions.length && <p>{hero.conditions.map((id) => statusRules[id]?.[language].name ?? id).join(' · ')}</p>}
     <h3>{t('Equipamento em mãos', 'Held equipment')}</h3>
     {receipt && <p role="status" className="league-receipt">{receipt}</p>}

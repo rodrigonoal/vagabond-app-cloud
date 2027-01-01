@@ -1120,7 +1120,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [selectedSurface, setSurface] = useState<number | undefined>(initialAttack?.ice || initialAttack?.web ? initialAttack.target : undefined)
   const [selectedDoor, setDoor] = useState<number | undefined>(initialAttack?.door ? initialAttack.target : undefined)
   const [preferredWeapons, setPreferredWeapons] = useState<Record<number, string>>({})
-  const [skillId, setSkill] = useState('')
+  const [skillChoice, setSkillChoice] = useState<{ key: string; id: string }>()
   const [sourceChoice, setSource] = useState<{ key: string; value: AttackRequest['source'] }>()
   const [markOnAttack, setMarkOnAttack] = useState(false)
   const [rageOnAttack, setRageOnAttack] = useState(false)
@@ -1311,7 +1311,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : beastAttack?.naturalSource ?? (
       ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
       : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const)
-  const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
+  const setSkill = (id: string) => setSkillChoice(id ? { key: sourceKey, id } : undefined)
+  const preferred = weapon && preferredAttackSkill(weapon.skills)
+  const eureka = sheet?.heroClass?.id === 'alchemist' && sheet.level >= 2
+  const craft = eureka && weapon?.skills.find(s => s.id === 'craft' && s.difficulty === preferred?.difficulty)
+  const skill = weapon && (weapon.skills.find(s => skillChoice?.key === sourceKey && skillChoice.id === s.id) ?? (craft || preferred))
   const targets = map.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
     return hp > 0 && token && gmTokenSide(token) === 'opposition'
@@ -1542,8 +1546,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(t('Teletransporte', 'Blink') + ' · ' + hero?.name + ' → ' + (command.point.x + 1) + ', ' + (command.point.y + 1)
         + t(' · Movimento gasto', ' · Move spent'))
     } else if (battle.pending?.kind === 'tar' && (command.kind === 'tar-accept' || command.kind === 'tar-release')) {
-      const enemy = battle.pending.enemy
-      setFocusResult('#' + enemy + (tarContest(next, enemy) ? t(' · Fuga impedida', ' · Escape stopped') : t(' · Livre', ' · Free')))
+      const { hero, enemy } = battle.pending
+      const dice = (state: LeagueBattle) => state.heroes.find(h => h.id === hero)?.choices.tracking?.counters?.study ?? 0
+      setFocusResult('#' + enemy + (tarContest(next, enemy) ? t(' · Fuga impedida', ' · Escape stopped') : t(' · Livre', ' · Free'))
+        + (dice(next) > dice(battle) ? t(' · Eureca · +1 Dado de Estudo', ' · Eureka · +1 Studied Die') : ''))
     } else if (command.kind === 'sticky-accept' && battle.pending?.kind === 'sticky') {
       const source = battle.pending.enemy
       const bound = next.effects[command.hero]?.some(effect => effect.restraintSource?.enemy === source)
@@ -2319,6 +2325,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 <small>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</small>}
               {strikePreview && <TerrainRisk actor={strikePreview.actorTerrain} target={strikePreview.targetTerrain} />}
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
+              {strikePreview && eureka && skill?.id === 'craft' && skill.difficulty != null && <small>
+                {t('Eureca · +1 Dado de Estudo com total ', 'Eureka · +1 Studied Die on a total of ')}{skill.difficulty + 10}+
+              </small>}
               {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
               </small>}

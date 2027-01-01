@@ -11,12 +11,12 @@ import { isRoadState } from './road-state'
 import type { RoadState } from './road-state'
 import { isExpedition, isExpeditionSummary } from './expedition-xp'
 import type { Expedition, ExpeditionSummary } from './expedition-xp'
-import { isLeagueRecovery, readLeagueBattle } from './combat-save'
+import { isLeagueRecovery, readLeagueBattle, savedEurekaHero } from './combat-save'
 import type { LeagueBattle } from './combat-round'
 import type { RecoveryReceipt } from './recovery-potions'
 import { readExploration, restoreLeagueEncounterTables } from './exploration'
 import type { Exploration } from './exploration'
-import { leagueDate, nextLeagueDawn } from './town-time'
+import { dateCombatStudy, leagueDate, nextLeagueDawn } from './town-time'
 import packagedDungeons from './dungeon-layouts.json' with { type: 'json' }
 
 export const partySaveKey = 'vagabond-ruinous-league'
@@ -39,7 +39,7 @@ export function eligiblePartyHero(choices: Decisions, sheet: Character) {
   return sheet.level >= 1 && sheet.level <= leagueMaxLevel && canBackUpCharacter(sheet, choices)
 }
 
-function readHero(value: unknown): PartyHero | undefined {
+function readHero(value: unknown, eureka?: { hero: unknown; shift: number }): PartyHero | undefined {
   if (!value || typeof value !== 'object' || !('id' in value) || typeof value.id !== 'number'
     || !Number.isSafeInteger(value.id) || value.id < 1 || !('choices' in value)) return
   const lodgingDay = 'lodgingDay' in value ? value.lodgingDay : undefined
@@ -66,11 +66,20 @@ function readHero(value: unknown): PartyHero | undefined {
   if (!isGmTimedEffects(ailments) || ailments.some((effect) => !effect.sicknessDamage)
     || new Set(ailments.map(({ sicknessDamage }) => sicknessDamage?.countdownOnly ? 'venom' : sicknessDamage?.poison === true)).size !== ailments.length) return
   const choices = decodeDraftChoices(value.choices, 2)
-  if (!choices || !eligiblePartyHero(choices, deriveCharacter(choices))
+  if (!choices) return
+  const sheet = deriveCharacter(choices)
+  if (!eligiblePartyHero(choices, sheet)
     || dungeonDeathDawn !== undefined && choices.tracking?.hp !== 0) return
-  const studied = 'studied' in value ? value.studied : undefined
-  if (studied !== undefined && (!Array.isArray(studied) || !studied.every(studiedBatch)
-    || studied.reduce((sum, batch) => sum + batch.count, 0) !== (choices.tracking?.counters?.study ?? 0))) return
+  let studied: StudiedBatch[] | undefined
+  if ('studied' in value && value.studied !== undefined) {
+    if (!Array.isArray(value.studied) || !value.studied.every(studiedBatch)) return
+    studied = value.studied
+    const missing = (choices.tracking?.counters?.study ?? 0) - studied.reduce((sum, batch) => sum + batch.count, 0)
+    if (missing === 1 && eureka?.hero === value.id && sheet.heroClass?.id === 'alchemist' && sheet.level >= 2
+      && Number.isSafeInteger(eureka.shift + 4)) {
+      studied = dateCombatStudy({ id: value.id, choices, studied }, eureka.shift).studied
+    } else if (missing !== 0) return
+  }
   return { id: value.id, choices: withLeagueProgress(choices), lodgingDay, studied, travelShifts, lastBreatherShift, fallen, dungeonDeathDawn,
     ...(stoneCurse && { stoneCurse: { endsCondition: !!stoneCurse.endsCondition, ...(castHD !== undefined && { castHD }) } }),
     ...(ageing && { ageing }), sickness: ailments.length ? ailments : undefined }
@@ -133,7 +142,8 @@ function readSlot(key: string): PartyRead {
       if (typeof distanceFromTown !== 'number' || !Number.isFinite(distanceFromTown) || distanceFromTown < 0 || distanceFromTown > ruinsDistance) {
         return { raw, error: 'invalid' }
       }
-      const heroes = saved.heroes.map(readHero)
+      const eureka = { hero: 'battle' in saved && savedEurekaHero(saved.battle), shift: elapsedShifts }
+      const heroes = saved.heroes.map(hero => readHero(hero, eureka))
       if (heroes.every((hero) => hero !== undefined) && heroes.every((hero) => (hero.travelShifts ?? 0) <= elapsedShifts
         && (hero.lastBreatherShift ?? 0) <= elapsedShifts
         && (hero.dungeonDeathDawn ?? 0) <= nextLeagueDawn(elapsedShifts))

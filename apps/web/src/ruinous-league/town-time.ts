@@ -22,6 +22,16 @@ export function heldStudy(hero: PartyHero, elapsedShifts: number): StudiedBatch[
   return hero.studied ?? (count > 0 ? [{ count, expiresAt: elapsedShifts + shiftsPerDay }] : [])
 }
 
+// Combat spends dice before applying the attack. A Craft check may spend the
+// oldest die and earn another in the same action, leaving the total unchanged.
+export function dateCombatStudy(hero: PartyHero, elapsedShifts: number): PartyHero {
+  const count = hero.choices.tracking?.counters?.study ?? 0
+  if (!count) return hero
+  const studied = hero.studied ?? []
+  const earned = count - studied.reduce((sum, batch) => sum + batch.count, 0)
+  return earned > 0 ? { ...hero, studied: [...studied, { count: earned, expiresAt: elapsedShifts + shiftsPerDay }] } : hero
+}
+
 export function advanceTownTime(party: PartySave, shifts: number, traveling = false): PartySave | undefined {
   const elapsedShifts = party.elapsedShifts + shifts
   if (!Number.isSafeInteger(shifts) || shifts < 1 || !Number.isSafeInteger(elapsedShifts + shiftsPerDay) || party.road?.pending) return
