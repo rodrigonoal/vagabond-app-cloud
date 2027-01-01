@@ -75,7 +75,7 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
   const hero = party.heroes.find(({ id }) => id === check?.hero)
   if (pending?.find) return <FoundSupplies key={pending.find.hero} party={party} save={save} find={pending.find} />
   if (!check || !hero) return null
-  const { sheet, difficulty } = roadCheckData(hero, check.kind)
+  const { sheet, difficulty, unable } = roadCheckData(hero, check.kind)
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
   const name = hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero')
   const label = check.kind === 'survival' || check.kind === 'forage' ? t('Sobrevivência', 'Survival')
@@ -102,8 +102,11 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
       : check.kind === 'survival' ? t('Falha: o grupo volta ao ponto de partida desta Jornada.', 'Failure: the party returns to the start of this Shift.')
       : check.kind === 'reflex' ? t('Falha: dano ambiental de Contusão.', 'Failure: environmental Blunt damage.')
         : t('Falha: 1 Fadiga pela temperatura extrema.', 'Failure: 1 Fatigue from extreme temperature.')}</p>
-    {face === undefined && check.edge !== 0 && <small className="quiet">{check.edge === 1 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</small>}
-    {face === undefined ? <div className="league-party-actions">
+    {!unable && face === undefined && check.edge !== 0 && <small className="quiet">{check.edge === 1 ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')}</small>}
+    {unable ? <>
+      <p>{t('Incapacitado · falha automática em Reflexo, sem rolagem.', 'Incapacitated · Reflex fails automatically without a roll.')}</p>
+      <Button variant="contained" onClick={() => resolve()}>{t('Aplicar consequência', 'Apply consequence')}</Button>
+    </> : face === undefined ? <div className="league-party-actions">
       <Button variant="contained" onClick={() => roll('none')}>{t('Rolar teste', 'Roll Check')}</Button>
       <StudyRoll hero={hero} edge={check.edge} roll={() => roll('study')} />
       <Button disabled={!luck || check.edge === 1} onClick={() => roll('favor')}>

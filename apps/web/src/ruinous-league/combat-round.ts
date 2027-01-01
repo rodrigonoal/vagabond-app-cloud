@@ -27,12 +27,13 @@ import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat
 import { leagueLeylineFavor, restoreLeagueLeylineMana } from './combat-leyline'
 import { rollLeagueReinforcement } from './enemy-reinforcements'
 import type { ReinforcementRoll } from './enemy-reinforcements'
+import { useGoldenNeedle } from './petrification'
 import { drinkLeagueAntitoxin } from './antitoxin'
 import { drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { douseLeagueBurns, expireLeagueCombatConditions, finishLeagueSicknessRound, igniteLeagueSpell, leagueBurns, recordLeagueFreeze, recordLeagueRoundCondition, startLeagueBurnTurn } from './combat-conditions'
-import { isLeaguePetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
+import { endPetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
   recordLeagueCombatHero, restoreLeagueMagicConditions, standLeagueHero } from './combat-hero'
 import { advanceLeagueEscape, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
@@ -141,6 +142,7 @@ export type LeagueBattleCommand = EscapeCommand
   | { kind: 'stand'; hero: number }
   | { kind: 'skip-move'; hero: number }
   | { kind: 'douse'; hero: number }
+  | { kind: 'golden-needle'; hero: number; target: number }
   | { kind: 'antitoxin'; hero: number }
   | { kind: 'recovery'; hero: number; key: string }
   | { kind: 'end-turn' }
@@ -887,11 +889,9 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   if (receipt && 'mana' in receipt && receipt.depetrified) {
     resolvedHeroes = resolvedHeroes.map((hero) => {
       if (!receipt.depetrified?.includes(hero.id)) return hero
-      const active = effects[hero.id] ?? []
-      const ended = active.filter(isLeaguePetrification)
-      const actor = ended.reduce((current, effect) => gmFinishEffect(current, effect, undefined, true), leagueCombatHero(hero, active))
-      effects[hero.id] = actor.effects ?? []
-      return recordLeagueCombatHero(hero, actor, ended)
+      const cured = endPetrification(hero, effects[hero.id] ?? [])
+      effects[hero.id] = cured.effects
+      return cured.hero
     })
   }
   let board = applied.encounter
@@ -1210,6 +1210,14 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     return encounter && syncLeagueRestraints({ ...state, encounter })
   }
   const pending = state.pending
+  if (command.kind === 'golden-needle') {
+    const { hero, target } = command
+    if (state.phase !== 'heroes' || pending || state.encounter.acted?.heroIds.includes(hero)
+      || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(hero)) return
+    const plan = useGoldenNeedle(state.heroes, hero, target, state.effects[target] ?? [], state.encounter)
+    return plan && { ...state, heroes: plan.heroes, effects: { ...state.effects, [target]: plan.effects },
+      encounter: markActed(state.encounter, 'heroIds', hero) }
+  }
   if (command.kind === 'read-scroll') {
     if (state.phase !== 'heroes' || pending || state.encounter.acted?.heroIds.includes(command.hero)
       || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(command.hero)

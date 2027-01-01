@@ -57,7 +57,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       const conditions = hero.conditions.filter((condition) => condition !== 'fatigued' || !combat?.fatigue)
         .map((condition) => statusRules[condition][language].name)
       if (status?.suspendedBurn) conditions.push(t('Chamas mágicas suspensas', 'Magical flames suspended'))
-      if (status?.petrified) conditions.push(t('Petrificado', 'Petrified'))
+      if (status?.petrified || member?.stoneCurse) conditions.push(t('Petrificado', 'Petrified'))
       if (hp && regeneration) conditions.push(`${t('Regeneração', 'Regeneration')} Cd${regeneration.die}`)
       if (member?.fallen) conditions.push(t('Caído', 'Fallen'))
       if (status?.missed) conditions.push(t('Perdeu o primeiro turno', 'Missed the first Turn'))

@@ -13,7 +13,7 @@ import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import type { LeagueBattle } from './combat-round'
 import { beginLeagueBattle, beginLeagueContact } from './combat-round'
 import { checkRoll } from './combat-save'
-import { leagueCombatHero, standLeagueHero } from './combat-hero'
+import { keepStoneCurse, leagueCombatHero, standLeagueHero } from './combat-hero'
 import { advanceLeagueDoor, leagueDoorCanReach, leagueDoorProfile } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 import { arriveFromExpedition, beginExpedition, markExpedition } from './expedition-xp'
@@ -21,6 +21,8 @@ import { ruinsDistance } from './party-save'
 import type { PartyHero, PartySave } from './party-save'
 import { advanceExplorationClock, advanceExplorationScene, collapseCauses, type CollapseCause, explorationClockLimit } from './exploration-clock'
 import { takeExplorationBreather } from './exploration-breather'
+import { planStoneRemedy } from './petrification'
+import type { StoneRemedy } from './petrification'
 import { advanceExplorationKnock, validExplorationKnock } from './exploration-knock'
 import type { ExplorationKnock, KnockCommand } from './exploration-knock'
 import { turnLeagueHero } from './hero-facing'
@@ -88,7 +90,7 @@ export type Exploration = {
   finale?: { room: number; enemy: number }
   conclusion?: { completedAt: number; heroes: { name: string; fallen: boolean }[] }
 }
-export type ExplorationCommand = DoorCommand | ContainerCommand | TrapCommand | SearchCommand | MerchantCommand | TrackCommand | KnockCommand
+export type ExplorationCommand = StoneRemedy | DoorCommand | ContainerCommand | TrapCommand | SearchCommand | MerchantCommand | TrackCommand | KnockCommand
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
   | { kind: 'explore-cure'; hero: number; target: number; delivery: 'touch' | 'remote'; steps: number }
@@ -584,7 +586,7 @@ export function dungeonWillReshape(party: PartySave) {
 
 export function enterExploration(party: PartySave, startingLayouts?: DungeonLayout[], seed?: number): PartySave | undefined {
   if (party.battle || party.road?.pending || party.distanceFromTown !== ruinsDistance
-    || !party.heroes.some((member) => !!leagueCombatHero(member).hp)) return
+    || !party.heroes.some((member) => !member.stoneCurse && !!leagueCombatHero(member).hp)) return
   let exploration = party.exploration
   if (!exploration && startingLayouts?.length) {
     const day = leagueDate(party.elapsedShifts).day
@@ -631,6 +633,7 @@ function openContainerAmbush(party: PartySave, hero: number, container: Explorat
 }
 
 export function advanceExploration(party: PartySave, command: ExplorationCommand): PartySave | undefined {
+  if ('hero' in command && party.heroes.some(member => member.id === command.hero && member.stoneCurse)) return
   if (command.kind === 'knock-start' || command.kind === 'knock-roll' || command.kind === 'knock-confirm' || command.kind === 'knock-cancel') {
     const result = advanceExplorationKnock(party, command)
     if (!result) return
@@ -662,6 +665,13 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   }
   const exploration = party.exploration
   if (!exploration || exploration.outside || exploration.collapse || party.battle || party.road?.pending) return
+  if (command.kind === 'end-stone') {
+    const plan = planStoneRemedy(party, command)
+    if (!plan) return
+    const next = { ...party, heroes: plan.heroes }
+    return command.method === 'needle' ? next
+      : advanceExplorationScene({ ...next, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1, 'enflesh')
+  }
   if (command.kind === 'explore-cure') {
     if (exploration.check || exploration.trap || exploration.tracking || !Number.isSafeInteger(command.steps) || command.steps < 0
       || command.delivery !== 'touch' && command.delivery !== 'remote') return
@@ -904,8 +914,11 @@ export function returnFromDungeonDefeat(party: PartySave): PartySave | undefined
   // Early saves can still identify combat deaths from the recorded turns.
   const hasDeathRecord = party.heroes.some(({ id, dungeonDeathDawn }) =>
     dungeonDeathDawn !== undefined || battle.fallAfterTurn?.[id] !== undefined)
-  const heroes = party.heroes.map((hero) => hero.dungeonDeathDawn === undefined
-    && (!hasDeathRecord || battle.fallAfterTurn?.[hero.id] !== undefined) ? { ...hero, dungeonDeathDawn: dawn } : hero)
+  const heroes = party.heroes.map((member) => {
+    const hero = keepStoneCurse(member, battle.effects[member.id])
+    return hero.dungeonDeathDawn === undefined && (!hasDeathRecord || battle.fallAfterTurn?.[hero.id] !== undefined)
+      ? { ...hero, dungeonDeathDawn: dawn } : hero
+  })
   const settled = settleExplorationBattle({ ...party, heroes, battle: undefined, lastEncounter: battle.encounter }, battle)
   if (!settled) return
   const elapsed = advanceTownTime(settled, dawn - party.elapsedShifts)

@@ -1,6 +1,7 @@
 import { deriveCharacter } from '@vagabond/domain/character'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
+import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { gmHeroAppearance } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
 import { currentResources, reconcileSheetConditions, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
@@ -8,6 +9,17 @@ import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import type { PartyHero } from './party-save'
 
 export const isLeaguePetrification = (effect: GmTimedEffect) => effect.name === 'petrification' && effect.condition === 'incapacitated'
+export function keepStoneCurse(hero: PartyHero, effects: GmTimedEffect[] = []): PartyHero {
+  const curse = effects.find(effect => isLeaguePetrification(effect) && effect.timing === 'manual')
+  return curse ? { ...hero, stoneCurse: { endsCondition: !!curse.endsCondition } } : hero
+}
+
+export function endPetrification(hero: PartyHero, effects: GmTimedEffect[]) {
+  const ended = effects.filter(isLeaguePetrification)
+  const actor = ended.reduce((current, effect) => gmFinishEffect(current, effect, undefined, true), leagueCombatHero(hero, effects))
+  return { hero: recordLeagueCombatHero(hero, actor, ended), effects: actor.effects ?? [] }
+}
+
 export const isLeagueRayEffect = (effect: GmTimedEffect) => isLeaguePetrification(effect)
   || effect.name === 'muddle' && effect.condition === 'confused' || effect.name === 'enrage' && effect.condition === 'berserk'
 
@@ -62,7 +74,7 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
     },
     conditions: [...conditions], combat: { ...combat, immunities }, effects,
     ...gmHeroAppearance(sheet.heroClass?.id, sheet.ancestry?.id),
-    ...(!suppressMagic && effects.some(isLeaguePetrification) && { color: 'steel' as const, symbol: 'mountain' as const }),
+    ...(!suppressMagic && (hero.stoneCurse || effects.some(isLeaguePetrification)) && { color: 'steel' as const, symbol: 'mountain' as const }),
   }
 }
 

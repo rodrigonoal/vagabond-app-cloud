@@ -23,6 +23,7 @@ export function collapseRisk(room: Exploration, command: ExplorationCommand) {
   // Once dice have been rolled the attempt cannot be cancelled. Warn before the first roll.
   switch (command.kind) {
     case 'travel-room': return passageInfo(room, command.door).advances
+    case 'end-stone': return command.method !== 'needle'
     case 'breather': return !room.respiteRooms?.includes(room.current)
     case 'knock-roll': return !room.knock?.check
     case 'track-roll': return !room.tracking?.check

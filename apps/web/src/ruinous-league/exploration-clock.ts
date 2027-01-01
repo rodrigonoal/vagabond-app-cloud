@@ -3,7 +3,7 @@ import type { Exploration } from './exploration'
 import type { PartySave } from './party-save'
 import { advanceTownTime, nextLeagueDawn } from './town-time'
 import { advanceLeagueSickness, expireLeagueCombatConditions, leagueSickness } from './combat-conditions'
-import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
+import { keepStoneCurse, leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { syncLeagueRestraints } from './combat-restraints'
 import { leagueDice } from './league-dice'
 
@@ -26,6 +26,7 @@ export const collapseCauses = {
   track: ['Rastrear', 'Track'],
   steal: ['Furtar', 'Pick pockets'],
   imbue: ['Imbuir arma', 'Imbue weapon'],
+  enflesh: ['Conjurar Encarnar', 'Cast Enflesh'],
   cure: ['Conjurar Restauração', 'Cast Cure'],
   armor: ['Vestir ou tirar armadura', 'Don or doff armor'],
   scroll: ['Ler pergaminho', 'Read scroll'],
@@ -62,8 +63,11 @@ export function advanceExplorationClock(party: PartySave, ticks: number, cause?:
   const dawn = nextLeagueDawn(party.elapsedShifts)
   const released = party.battle
     ? expireLeagueCombatConditions(syncLeagueRestraints({ ...party.battle, heroes: party.heroes, phase: 'defeat' })).heroes : party.heroes
-  const heroes = released.map((hero) => hero.fallen ? hero : { ...hero, fallen: true as const, dungeonDeathDawn: dawn,
-    sickness: undefined, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, hp: 0 } } })
+  const heroes = released.map((member) => {
+    const hero = keepStoneCurse(member, party.battle?.effects[member.id])
+    return hero.fallen ? hero : { ...hero, fallen: true as const, dungeonDeathDawn: dawn,
+      sickness: undefined, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, hp: 0 } } }
+  })
   return (party.battle?.checkMarks ?? []).reduce<PartySave>(markExpedition, {
     ...party, heroes, battle: undefined, exploration: { ...exploration, progress, check: undefined, trap: undefined, arrivalDoor: undefined,
       tracks: undefined, tracksRoom: undefined, tracking: undefined,

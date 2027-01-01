@@ -966,7 +966,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     }
     if (!next || !save(next)) return false
     setReroll(rerollReceipt(command, battle.pending, next.pending))
-    if (maintaining?.spell === 'guide' && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+    if (command.kind === 'golden-needle') {
+      const name = heroes.find(entry => entry.id === command.target)?.name
+      setFocusResult(t(`Petrificação desfeita · ${name} · −1 Agulha dourada`, `${name} restored to flesh · −1 Golden Needle`))
+    } else if (maintaining?.spell === 'guide' && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const maintained = next.focus?.[command.caster]?.some(entry => entry.spell === 'guide')
       const extended = command.kind === 'freeze-upkeep-accept' && command.guideCrit && maintaining.enemies.some(id => guided(next.encounter, id))
       setFocusResult(extended ? t('Marca Mística · 1 minuto', 'Guide · 1 minute')
@@ -1161,6 +1164,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <Button variant="outlined" onClick={() => setLanding(undefined)}>{t('Mostrar resultado', 'Show result')}</Button>
       </div>}
       <div className="league-combat-side" ref={actionPane} style={landing ? { display: 'none' } : undefined}>
+        {heroTurn && hero && sheet?.gear.lines.some(line => line.carried && line.item.id === 'golden-needle')
+          && living.filter(entry => entry.id !== hero.id && entry.effects?.some(isLeaguePetrification)).map(patient => {
+            const command = { kind: 'golden-needle', hero: hero.id, target: patient.id } as const
+            return <Button variant="outlined" key={patient.id} disabled={!advanceLeagueBattle(battle, command)} onClick={() => submit(command)}>
+              {patient.name} · {t('−1 Agulha dourada · 1 Ação', '−1 Golden Needle · 1 Action')}
+            </Button>
+          })}
         <DefenseControls battle={battle} submit={submit} />
         <WardUpkeep battle={battle} submit={submit} />
         <HostileUpkeep battle={battle} submit={submit} />

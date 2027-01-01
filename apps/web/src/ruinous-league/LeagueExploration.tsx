@@ -24,6 +24,7 @@ import { LeagueImbue } from './LeagueImbue'
 import { LeagueExplorationCure } from './LeagueExplorationCure'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { usePartyRecovery } from './recovery-potions'
+import { LeaguePetrification } from './LeaguePetrification'
 import { usePartyAntitoxin } from './antitoxin'
 import { leagueFrontier } from './exploration-rooms'
 import { LeagueMerchant } from './LeagueMerchant'
@@ -115,7 +116,8 @@ export default function LeagueExploration({ exploration, party, save }: {
       button?.focus({ preventScroll: true })
     }
   }, [selected, pendingHero, navigator, search, exploration.current])
-  const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
+  const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ id, hp }) => !!hp && !party.heroes.find(hero => hero.id === id)?.stoneCurse)
+    ?? heroes.find(({ hp }) => !!hp)
   const member = party.heroes.find(({ id }) => id === active?.id)
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
   const treated = active && pendingHero === undefined ? usePartyAntitoxin(party, active.id) : undefined
@@ -278,6 +280,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           return !!active && submit({ kind: 'explore-move', hero: active.id, point })
         }} />
       <div className="league-combat-side" ref={actions}>
+        {pendingHero === undefined && !search && <LeaguePetrification party={party} submit={command => submit(command)} />}
         {exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
           {search && <section className="league-combat-controls" aria-label={t('Área de busca', 'Search area')}>
             <label className="field">{t('Canto superior esquerdo', 'Upper-left corner')}

@@ -4,6 +4,7 @@ import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import { ExpeditionGoals, ExpeditionTreasure } from './ExpeditionGoals'
+import { LeaguePetrification } from './LeaguePetrification'
 import { JourneyMap } from './JourneyMap'
 import { LeaguePartyRoster } from './LeaguePartyRoster'
 import { Compass, Footprints, Coins, Tent, Leaf } from 'lucide-react'
@@ -58,9 +59,9 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
     const edge = Number(favor) - Number(hinder || !!weather?.fog)
     const tracking = hero.choices.tracking
     const speed = sheet.travel ?? 0
-    const able = speed > 0 && (currentResources(sheet, tracking).hp ?? 0) > 0
+    const able = !hero.stoneCurse && speed > 0 && (currentResources(sheet, tracking).hp ?? 0) > 0
       && !sheetConditionEffects(sheet, tracking).active.has('incapacitated')
-    return { hero, able, speed, difficulty, edge, scout: sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
+    return { hero, able, speed, difficulty, edge, scout: able && sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
   })
   const navigators = travelers.filter(({ able }) => able)
   // A dungeon visit remounts this view. Only infer the previous navigator if
@@ -69,6 +70,9 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
   const navigator = navigators.find(({ hero }) => hero.id === navigatorId)
     ?? (prior.length === 1 ? prior[0] : navigators[0])
   const allAble = travelers.every(({ able }) => able)
+  // As at room exits, a surviving companion can bring a statue home. No solo travel or scouting.
+  const canReturn = travelers.every(({ able, hero }) => able || hero.stoneCurse && !hero.fallen)
+  const canTravel = direction === -1 ? canReturn : allAble
   const fatigued = travelers.filter(({ hero }) => (hero.travelShifts ?? 0) >= 2).map(({ name }) => name)
   const destination = navigator && direction ? Math.min(ruinsDistance, Math.max(0,
     here + direction * navigator.speed * paceMultiplier[pace] * (weather?.storm ? .5 : 1))) : here
@@ -82,7 +86,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
   const seed = () => party.road?.random ?? crypto.getRandomValues(new Uint32Array(1))[0]
 
   const travel = () => {
-    if (!allAble || !navigator || !direction || distance <= 0 || pending) return
+    if (!canTravel || !navigator || !direction || distance <= 0 || pending) return
     const heroes = party.heroes.map((hero) => {
       if (hero.dungeonDeathDawn !== undefined) return hero
       const travelShifts = (hero.travelShifts ?? 0) + 1
@@ -139,8 +143,9 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
             `No ground gained. Leave and return to Llerirell to collect +${expedition.marks.length} XP per Hero.`)}</span>
           <ExpeditionGoals expedition={expedition} road />
         </div>}
-        {inTown && !expedition && !tired.length && <p className="league-depart">{t('Escolha o navegador e o ritmo. A entrada nas ruínas é opcional.',
+        {inTown && allAble && !expedition && !tired.length && <p className="league-depart">{t('Escolha o navegador e o ritmo. A entrada nas ruínas é opcional.',
           'Choose your navigator and pace. You decide when to enter the ruins.')}</p>}
+        {!pending && <LeaguePetrification party={party} submit={(_, heroes) => save({ ...party, heroes })} />}
         {pending && <RoadResolution party={party} save={save} />}
         {!pending && !inTown && expedition && bringHome && <div className="league-haul">
           <Coins size={18} aria-hidden="true" />
@@ -153,14 +158,14 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
           : t(`Faltam ${formatTravelDistance(ruinsDistance - here, english)} até as ruínas.`, `${formatTravelDistance(ruinsDistance - here, english)} to the ruins.`)}</p>}
         {!pending && <div className="league-party-actions">
           {canEnter && <Button variant={bringHome ? 'outlined' : 'contained'}
-            disabled={!party.heroes.some((hero) => !!leagueCombatHero(hero).hp)}
+            disabled={!party.heroes.some((hero) => !hero.stoneCurse && !!leagueCombatHero(hero).hp)}
             onClick={() => {
               const entered = enterExploration(party, startingLayouts)
               if (!entered || !save(entered)) setError(true)
             }}>{t('Entrar nas ruínas', 'Enter the ruins')}</Button>}
           {!atRuins && <Button disabled={!allAble || !navigator} variant={atTown || !bringHome ? 'contained' : 'outlined'} startIcon={<Compass size={16} aria-hidden="true" />}
             aria-haspopup="dialog" onClick={() => open(1)}>{t('Rumo às ruínas', 'Head to the ruins')}</Button>}
-          {!atTown && <Button disabled={!allAble || !navigator} variant={bringHome || !canEnter && atRuins ? 'contained' : 'outlined'} startIcon={<Footprints size={16} aria-hidden="true" />}
+          {!atTown && <Button disabled={!canReturn || !navigator} variant={bringHome || !canEnter && atRuins ? 'contained' : 'outlined'} startIcon={<Footprints size={16} aria-hidden="true" />}
             aria-haspopup="dialog" onClick={() => open(-1)}>{t('Voltar a Llerirell', 'Return to Llerirell')}</Button>}
           {!atTown && <Button startIcon={<Tent size={16} aria-hidden="true" />} aria-haspopup="dialog" onClick={() => setCamp(true)}>{t('Descansar na estrada', 'Rest on the road')}</Button>}
           {!atTown && <Button startIcon={<Leaf size={16} aria-hidden="true" />} disabled={!foragers.length} aria-haspopup="dialog" onClick={() => {
@@ -169,7 +174,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
         </div>}
         {!pending && (reshaped ? <p role="status">{t('As ruínas mudaram ao amanhecer.', 'The ruins shifted at dawn.')}</p>
           : atRuins && party.exploration?.collapse && <p className="quiet">{t('A masmorra desabou.', 'The dungeon collapsed.')}</p>)}
-        {(!allAble || !navigator) && <p className="quiet">{t('O grupo precisa conseguir viajar e ter um navegador com Velocidade de Viagem.',
+        {(!canReturn || !navigator) && <p className="quiet">{t('O grupo precisa conseguir viajar e ter um navegador com Velocidade de Viagem.',
           'The party must be able to travel and have a navigator with a Travel Speed.')}</p>}
         {(weather?.fog || weather?.storm || weather?.heat || weather?.cold) && <ul className="league-weather">
           {weather.fog && <li>{t('Visão prejudicada', 'Obscured sight')} · Cd{weather.fog}</li>}
@@ -193,7 +198,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
     {direction && !pending && <PlayDialog title={direction === 1 ? t('Viajar até as ruínas', 'Travel toward the ruins')
       : t('Voltar a Llerirell', 'Return to Llerirell')} open onClose={() => setDirection(undefined)} footer={<>
       <Button onClick={() => setDirection(undefined)}>{t('Cancelar', 'Cancel')}</Button>
-      <Button variant="contained" disabled={!allAble || distance === 0} onClick={travel}>{t('Viajar por uma Jornada', 'Travel one Shift')}</Button>
+      <Button variant="contained" disabled={!canTravel || distance === 0} onClick={travel}>{t('Viajar por uma Jornada', 'Travel one Shift')}</Button>
     </>}>
       <div className="league-road-forecast">
         <JourneyMap here={here}>
@@ -221,7 +226,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
           <ChoiceOption value="fast">{t('Rápido · dobro da distância', 'Fast · double distance')}</ChoiceOption>
         </Selection>
       </ChoiceField>
-      <p className="quiet">{pace === 'normal' ? t('Complicações em d66. Em ritmo lento, todos podem coletar.', 'Roll d66 for complications. At Slow pace, everyone can forage.')
+      <p className="quiet">{pace === 'normal' ? t('Complicações em d66. Em ritmo lento, heróis aptos podem coletar.', 'Roll d66 for complications. At Slow pace, able Heroes can forage.')
         : pace === 'fast' ? t('Mais risco de complicações. Descarte o maior de 3d6.', 'Higher risk of complications. Discard the highest of 3d6.')
           : t('Menos risco de complicações. Descarte o menor de 3d6.', 'Lower risk of complications. Discard the lowest of 3d6.')}</p>
       {!!scouts.length && <p>{scouts.join(', ')} · {t('Batedor · coleta em qualquer ritmo e ganha 1 Dado de Estudo por Jornada de viagem.',

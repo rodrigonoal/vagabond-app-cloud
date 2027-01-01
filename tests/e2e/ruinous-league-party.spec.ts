@@ -11,6 +11,7 @@ import { advancedPlayClass } from '../fixtures/class-play'
 import { readyParty } from '../../apps/web/src/ruinous-league/ready-party'
 import { enterExploration, readDungeonLayouts } from '../../apps/web/src/ruinous-league/exploration'
 import layouts from '../../apps/web/src/ruinous-league/dungeon-layouts.json' with { type: 'json' }
+import { stoneParty } from '../fixtures/league-stone'
 import { reinforcementBattle } from '../fixtures/league-reinforcements'
 import { leagueReferenceParty } from '../fixtures/league-reference-party'
 import { savedAcidTrapExploration, savedArrivalTrapExploration, savedContainerExploration, savedDailyExploration, savedExploration, savedFinaleExploration, savedFloorTrapExploration, savedFogExploration, savedFrontierExploration, savedGasTrapExploration, savedMerchantExploration, savedPatrolExploration, savedPitfallExploration, savedProceduralEncounterExploration, savedProceduralEventExploration, savedProceduralFinaleExploration, savedProceduralTrapExploration, savedSearchExploration, savedTrappedContainerExploration } from '../fixtures/league-exploration'
@@ -6286,3 +6287,51 @@ test('alternar herói mantém um único Imbuir e permite arremessar azagaia', as
   await actions.getByRole('button', { name: 'Arremessar', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Ataque pendente' })).toBeVisible()
 })
+
+for (const where of ['room', 'combat', 'road'] as const) {
+  test(`petrificação contínua · ${where} · conserva ações, tempo e maldição no retorno offline`, async ({ page }) => {
+    const party = stoneParty(where)
+    if (where === 'road') {
+      party.heroes[0].choices = { ...advancedPlayClass('vanguard', 1), name: 'Nara' }
+      party.road = { random: 10492, weather: {} }
+    }
+    if (where === 'room') party.exploration!.progress = 35
+    if (where !== 'combat') await page.setViewportSize({ width: 360, height: 780 })
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    if (where === 'road') {
+      await page.getByRole('button', { name: 'Voltar a Llerirell' }).click()
+      await selectChoice(page.getByRole('combobox', { name: 'Ritmo' }), 'fast')
+      await page.getByRole('button', { name: 'Viajar por uma Jornada' }).click()
+      await expect(page.getByRole('heading', { name: 'Llerirell', exact: true })).toBeVisible()
+      await page.reload()
+      await expect(page.getByText('Lia · Petrificação')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Rumo às ruínas' })).toBeDisabled()
+      return
+    }
+    if (where === 'room') {
+      await page.getByRole('button', { name: /Encarnar · Toque · 0 Mana · 1 Cena/ }).click()
+      const warning = page.getByRole('dialog', { name: 'Último segmento' })
+      await expect(warning).toContainText('35/36')
+      await warning.getByRole('button', { name: 'Cancelar' }).click()
+    }
+    const needle = page.getByRole('button', { name: /−1 Agulha dourada/ })
+    await needle.click()
+    await expect(page.getByText(/Petrificação desfeita · Lia/)).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Galeria baixa' })).toBeVisible()
+    await expect(needle).toHaveCount(0)
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+    expect(saved.heroes[1].stoneCurse).toBeUndefined()
+    expect(saved.heroes[1].choices.tracking.conditions).toEqual([])
+    if (where === 'combat') {
+      expect(saved.battle.encounter.acted.heroIds).toEqual([1])
+      await page.getByRole('button', { name: 'Selecionar Lia', exact: true }).click()
+      await page.getByRole('button', { name: /Aproximar de #1/ }).click()
+      await expect(page.getByRole('button', { name: 'Atacar', exact: true })).toBeEnabled()
+    } else expect(saved.exploration).toMatchObject({ scenes: 0, progress: 35 })
+  })
+}

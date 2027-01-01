@@ -44,7 +44,8 @@ export function roadCheckData(hero: PartyHero, kind: RoadCheckKind) {
     : sheet.saves.find(({ id }) => id === kind)?.difficulty
   const favor = (kind === 'survival' || kind === 'endure') && sheet.features.some(({ id }) => id === 'survivalist')
   const hinder = skill && conditions.has('confused')
-  return { sheet, difficulty, favor, hinder }
+  const unable = kind === 'reflex' && conditions.has('incapacitated')
+  return { sheet, difficulty, favor, hinder, unable }
 }
 
 function roadCheck(hero: PartyHero, kind: RoadCheckKind, fog = false): RoadCheck {
@@ -129,7 +130,8 @@ export function rollRoadCheck(party: PartySave, spend: 'study' | 'favor' | 'rero
   if (!road || !pending || pending.find || !check || !hero) return
   if (check.face === undefined ? spend === 'reroll' || spend === 'edge'
     : spend !== 'reroll' && !(spend === 'edge' && check.edgeFace !== undefined)) return
-  const { sheet } = roadCheckData(hero, check.kind)
+  const { sheet, unable } = roadCheckData(hero, check.kind)
+  if (unable) return
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
   const favor = spend === 'favor' || spend === 'study'
   if (favor && check.edge === 1) return
@@ -163,13 +165,14 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const pending = road?.pending
   const check = pending?.checks[0]
   const hero = party.heroes.find(({ id }) => id === check?.hero)
-  if (!road || !pending || pending.find || !check || check.face === undefined || !hero) return
-  const isCrit = check.face === 20
+  if (!road || !pending || pending.find || !check || !hero) return
+  const { sheet, difficulty, unable } = roadCheckData(hero, check.kind)
+  if (check.face === undefined && !unable) return
+  const isCrit = !unable && check.face === 20
   if (isCrit !== !!critical || critical === 'save' && (check.kind === 'survival' || check.kind === 'forage')
     || critical === 'forage' && check.kind !== 'forage') return
-  const { sheet, difficulty } = roadCheckData(hero, check.kind)
   const current = currentResources(sheet, hero.choices.tracking)
-  const passedCheck = roadCheckPasses(check, difficulty)
+  const passedCheck = !unable && roadCheckPasses(check, difficulty)
   const passes = passedCheck || critical === 'save'
   const damage = !passes && check.kind === 'reflex' && !sheet.damageImmunities.includes('Contusão')
     ? Math.max(0, (road.last?.harm ?? 0) - (sheet.gear.armorRating ?? 0)) : 0
@@ -185,7 +188,7 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const dice = roadDice(road.random)
   const find = passes && check.kind === 'forage' ? { hero: hero.id, face: dice.roll(6)[0], doubled: critical === 'forage' } : undefined
   const updated = { ...party, heroes }
-  const mark = roadCheckMark(check, passedCheck, critical)
+  const mark = !unable && roadCheckMark(check, passedCheck, critical)
   const resolved = mark ? markExpedition(updated, mark) : updated
   const effect = check.kind === 'reflex' ? { kind: 'hp' as const, amount: (current.hp ?? 0) - hp }
     : check.kind === 'endure' ? { kind: 'fatigue' as const, amount: fatigue - current.fatigue } : undefined
