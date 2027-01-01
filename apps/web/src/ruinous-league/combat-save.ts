@@ -135,7 +135,8 @@ const thrownWeapon = (value: unknown) => record(value) && integer(value.x, 0, gm
   && integer(value.y, 0, gmLimits.maxGrid - 1) && validExpeditionStock([value.item]) && record(value.item) && value.item.quantity === 1
 
 const validDamageSummary = (value: unknown) => record(value) && integer(value.rolled, Number.MIN_SAFE_INTEGER)
-  && integer(value.armor, Number.MIN_SAFE_INTEGER) && integer(value.dealt, 0) && optional(value.blocked, flag => flag === true)
+  && integer(value.armor, Number.MIN_SAFE_INTEGER) && integer(value.dealt, 0) && optional(value.fixed, flag => flag === true)
+  && optional(value.blocked, flag => flag === true)
 
 function attackLog(value: unknown) {
   return record(value) && integer(value.hpLost, 0) && bool(value.defeated) && optional(value.mark, combatMark)

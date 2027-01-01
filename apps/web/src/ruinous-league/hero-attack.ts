@@ -2,7 +2,7 @@ import { damageSummary, type DamageSummary } from './damage-summary'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { leagueSensesInvisible } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
-import { damageDie } from '@vagabond/domain/attack-dice'
+import { damageDie, damageRollText } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { skills } from '@vagabond/domain/choices'
 import type { Purchase, Skill } from '@vagabond/domain/choices'
@@ -220,7 +220,12 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const passed = roll && (profile.autoCritical || targetTotal(state) >= difficulty)
   // Only a connecting blow reveals this defense, even when choosing a critical benefit.
   const immune = !!passed && profile.defense.immune && !profile.defense.weak
-  return { difficulty, displaced: displacedTarget(state.encounter, state.request.target), edge: profile.edgeBalance + Number(!!state.valor), passed, immune, weak: !!passed && profile.defense.weak,
+  const damage = damageRollText({ ...profile.damage, bonus: (profile.damage.bonus ?? 0) + (state.flanked ? 2 : 0),
+    bonusPerDie: (profile.damage.bonusPerDie ?? 0) - (profile.active.has('frightened') ? 2 : 0) })
+  const weapon = profile.thrown?.line.item ?? profile.sheet.gear.equipped.find(({ line, copy }) =>
+    line.key + '-' + copy === profile.attack.id)?.line.item
+  const edge = profile.edgeBalance + Number(!!state.valor)
+  return { difficulty, damage, weapon, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.attack.criticalDamage && leagueWeaponCheckCritical(state) && profile.attack.criticalDamage) || profile.damage),
     stat: passed && !immune ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
@@ -238,15 +243,19 @@ export function rollLeagueWeaponCheck(state: LeagueWeaponAttack, choice: TargetR
   return rolled && { ...state, ...rolled }
 }
 
+function criticalRule(profile: NonNullable<ReturnType<typeof attackProfile>>, marked?: boolean) {
+  const keen = profile.attack.properties.some(({ id, active }) => id === 'keen' && active)
+  const vicious = profile.attack.properties.some(({ id, active }) => id === 'vicious' && active)
+  return { critical: profile.attack.critic - Number(!!marked && vicious && !keen),
+    favorCounts: !!marked && (keen || vicious), automatic: profile.autoCritical }
+}
+
 export function leagueWeaponCheckCritical(state: LeagueWeaponAttack) {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
   const group = state.check?.groups[0]
   if (!profile || !group) return false
-  const keen = profile.attack.properties.some(({ id, active }) => id === 'keen' && active)
-  const vicious = profile.attack.properties.some(({ id, active }) => id === 'vicious' && active)
-  const critical = profile.attack.critic - Number(!!state.marked && vicious && !keen)
-  const face = group.dice[0][0]
-  return profile.autoCritical || face >= critical || !!state.marked && (keen || vicious) && group.edge?.kind === 'favor'
+  const { critical, favorCounts, automatic } = criticalRule(profile, state.marked)
+  return automatic || group.dice[0][0] >= critical || favorCounts && group.edge?.kind === 'favor'
     && targetTotal(state) >= critical
 }
 
@@ -372,7 +381,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       heroIds: [...encounter.acted?.heroIds ?? [], hero.id], enemyIds: encounter.acted?.enemyIds ?? [],
     } },
     receipt: { hpLost: foe.hp - hp, defeated: hp === 0,
-      ...(state.damage && { damageSummary: damageSummary(total, total - dealt, damage) }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
+      ...(state.damage && { damageSummary: { ...damageSummary(total, total - dealt, damage),
+        ...(state.damage.groups.every(group => !group.dice.length) && { fixed: true as const }) } }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(!state.request.door && !state.request.ice && !state.request.web && {
         strike: { hero: hero.id, target: foe.id, hit: passed, immune: !!defense.immune && !defense.weak,
           ...(passed && defense.immune && !defense.weak && { source: state.request.source }) },

@@ -28,7 +28,7 @@ export function DamageAccount({ result, lost }: { result?: DamageSummary; lost: 
   const adjustment = dealt - Math.max(0, rolled - armor)
   const excess = dealt - lost
   return <small className="quiet">{[
-    t(`Dano rolado ${rolled}`, `Rolled ${rolled}`),
+    result.fixed ? t(`Dano fixo ${rolled}`, `Fixed damage ${rolled}`) : t(`Dano rolado ${rolled}`, `Rolled ${rolled}`),
     !!armor && t(`Armadura ${signed(-armor)}`, `Armor ${signed(-armor)}`),
     !!adjustment && t(`Ajuste ${signed(adjustment)}`, `Adjustment ${signed(adjustment)}`),
     excess > 0 && t(`${excess} além dos PV restantes`, `${excess} beyond remaining HP`),

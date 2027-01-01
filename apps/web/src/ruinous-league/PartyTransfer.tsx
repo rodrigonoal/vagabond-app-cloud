@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import { money } from '@vagabond/domain/choices'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -17,6 +17,10 @@ export function PartyTransfer({ party, sender, save }: {
   const [destination, choose] = useState<number>()
   const [quantity, setQuantity] = useState('1')
   const [receipt, setReceipt] = useState<{ party: PartySave; message: string }>()
+  const feedback = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (receipt?.party === party) feedback.current?.scrollIntoView({ block: 'nearest' })
+  }, [party, receipt])
   const source = party.heroes.find(hero => hero.id === sender && !hero.fallen)
   const others = party.heroes.filter(hero => hero.id !== sender && !hero.fallen)
   if (!source || !others.length) return null
@@ -85,6 +89,6 @@ export function PartyTransfer({ party, sender, save }: {
               : t('Confira a quantidade e a carga.', 'Check quantity and load.')}</p>}
       </div>
     </PlayDialog>}
-    {receipt?.party === party && <small role="status" className="league-receipt">{receipt.message}</small>}
+    {receipt?.party === party && <small ref={feedback} role="status" className="league-receipt">{receipt.message}</small>}
   </>
 }

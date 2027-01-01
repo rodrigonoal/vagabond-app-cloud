@@ -138,7 +138,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
   turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, publicTurn, castPreview, onCastPoint, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetingTools, targetMarker, targetMarkers,
   highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, previewHealthBefore, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
-  previewProjection?: { aimAtCell?: boolean; diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: React.ReactNode; live?: boolean; hunterMarks?: Record<number, number> }
+  previewProjection?: { strikeTarget?: number; aimAtCell?: boolean; diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: React.ReactNode; live?: boolean; hunterMarks?: Record<number, number> }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
   enemyHealthBars?: boolean
   previewHealthBefore?: GmEncounter['enemies']
@@ -412,6 +412,12 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [encounter, heroes, mapProfiles, npcPortraits])
   const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(grid, attachments, encounter.tokens,
     id => tokenName(markerById.get(id)!))
+  // A strike turns the miniature only during playback. Preserve player facing,
+  // beam direction, footprint and grip orientation on the underlying board.
+  const strikeTarget = previewProjection?.strikeTarget
+  const strike = strikeTarget !== undefined ? markerById.get(strikeTarget) : undefined
+  const strikeEast = chosen?.heroId && strike && strike.publication?.visible !== false
+    ? Math.sign(strike.x + (strike.width ?? 1) / 2 - chosen.x - (chosen.width ?? 1) / 2) : 0
   const liveReveal = previewProjection?.live
   const hunterMarks = previewProjection?.hunterMarks
   const projected = !!previewProjection
@@ -434,7 +440,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         } : undefined
       const attachment = attachments.get(token.id)
       const held = attachment?.pose === 'two-handed'
-      const mirrored = gripFacing.get(token.id) ?? east.has(held ? attachment.parent : token.id)
+      const mirrored = gripFacing.get(token.id) ?? (strikeEast && selected === token.id && !held
+        ? strikeEast > 0 : east.has(held ? attachment.parent : token.id))
       const participant=hero ?? enemy
       const states=participant && !remains ? gmFormConditions(participant.conditions,form) : []
       const visibleState=(mapLabels.conditions || previewOnly) && !states.includes('invisible') && !remains &&
@@ -461,7 +468,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         facing: held || gripFacing.has(token.id) ? mirrored ? 'east' : 'west' : hex ? undefined : gmTokenFacing(token) })
     }
     return map
-  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters,liveReveal,hunterMarks,projected,selected])
+  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters,liveReveal,hunterMarks,projected,selected,strikeEast])
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   function linked({ heroId, enemyId }: MarkerDraft) {
     return heroId === undefined ? enemyId === undefined ? undefined : enemiesById.get(enemyId) : heroesById.get(heroId)
@@ -1513,7 +1520,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const states = entry && !remains ? gmFormConditions(entry.conditions, form) : []
     const showStates = (mapLabels.conditions || previewOnly) && !remains && !(previewOnly && (token.publication?.visible === false || concealedCells?.some(p => p.x === token.x && p.y === token.y))) && (!states.includes('invisible') || !!hero && !previewOnly)
     const rage = !form && (!previewOnly || showStates) && barbarianRage(hero, states)
-    const looksEast = gripFacing.get(token.id) ?? east.has(parent ?? token.id)
+    const looksEast = gripFacing.get(token.id) ?? (strikeEast && selected === token.id && !parent
+      ? strikeEast > 0 : east.has(parent ?? token.id))
     const hasSprite = Boolean(remains || npc || (profile && gmReferenceProfileById.has(profile)) || hero || token.kind === 'hero')
     const sprite = native ? null : remains ? <GmRemains plate={remains} /> : npc ? <Sprite carry={carry} portrait={gmPortraitPose(npc, token.movementMode)} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} airborne={gmFlying(token.movementMode,profile)} variant={creature?.variant} /> : hero || token.kind === 'hero'
       ? <Sprite carry={carry} rage={rage} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
@@ -1665,7 +1673,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!publicMarker && active?.id === token.id && <EyeOff className="gm-hidden-marker" size={13} aria-hidden="true" />}
       </button>
   }), [encounter, heroesById, enemiesById, mapProfiles, npcPortraits, attachments, gripLabels, carries, mapLabels, previewOnly,
-    concealedCells, gripFacing, east, publicTurn, native, hex, light, heroSprites, piece, captions, active, activeStack, stacks, enemyHealthBars, previewHealthBefore,
+    concealedCells, gripFacing, strikeEast, east, publicTurn, native, hex, light, heroSprites, piece, captions, active, activeStack, stacks, enemyHealthBars, previewHealthBefore,
     t, locale, english, previewById, targeting, inspectMode, inspected, rangeTargets, targetMarker, targetMarkers, selectedIds,
     helpId, pitch, ground, liveMap, selectable, tool, groupMode, compactEnemyLabels, previewProjection, hexed, sceneryLocked])
   const labelOptions = useMemo(() => <details className="gm-map-label-options">

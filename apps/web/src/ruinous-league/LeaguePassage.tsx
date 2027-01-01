@@ -79,7 +79,7 @@ export function PassagePreview({ room, door, approaching }: { room: Exploration;
       {!room.conclusion && (atDoor + 1 >= explorationClockLimit
         ? <strong>{t('36/36 · Desabamento fatal', '36/36 · Lethal collapse')}</strong>
         : (room.generatedEncounters || room.patrols?.some(p => p.room === room.current)) && <p>
-          {t('Golpe ou falha com gazua · Ruído', 'Blow or failed pick · Noise')} · {encounterDangerDice(atDoor + 1)}d6
+          {locked ? t('Golpe ou falha com gazua · Ruído', 'Blow or failed pick · Noise') : t('Golpe · Ruído', 'Blow · Noise')} · {encounterDangerDice(atDoor + 1)}d6
           {t(' · risco de encontro', ' · encounter risk')}
         </p>)}
     </>}

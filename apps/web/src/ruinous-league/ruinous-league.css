@@ -944,3 +944,4 @@
 .league-merchant small { font-size: .88rem; line-height: 1.35; }
 .league-merchant select { text-overflow: ellipsis; }
 .league-merchant .MuiButton-root { min-height: 44px; }
+.league-actions-left { display: block; font-size: .79rem; font-weight: normal; line-height: 1.15; }

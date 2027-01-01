@@ -3,7 +3,8 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
-import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueThrowBand, leagueWeaponPreview, rerollLeagueWeaponDamage,
+import { leagueReferenceParty } from './fixtures/league-reference-party'
+import { leagueWeaponCheckCritical, acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueThrowBand, leagueWeaponPreview, rerollLeagueWeaponDamage,
   rollLeagueWeaponCheck } from '../apps/web/src/ruinous-league/hero-attack'
 import type { LeagueWeaponAttack } from '../apps/web/src/ruinous-league/hero-attack'
 import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
@@ -55,6 +56,20 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(leagueWeaponPreview(rolled)?.passed).toEqual(!!acceptLeagueWeaponCheck(rolled)?.damage)
   })
 
+  it('previews the same threshold for a marked Keen bow as the actual roll, before revealing immunity', () => {
+    const { encounter, marker } = fixture('skeleton')
+    marker.x = 6
+    const hero = { id: 1, choices: leagueReferenceParty()[2] }
+    const request = { ...bow, weapon: 'shortbow-1' }
+    const attack = beginLeagueWeaponAttack(encounter, hero, request, 21)!
+    const marked = { ...attack, marked: true as const }
+    expect(leagueWeaponPreview(attack)).toMatchObject({ damage: 'd6', critical: 19, favorCounts: false, immune: false })
+    expect(leagueWeaponPreview(marked)).toMatchObject({ damage: 'd6', critical: 19, favorCounts: true, immune: false })
+    const check = { capped: false, groups: [{ sides: 20 as const, dice: [[18]], edge: { kind: 'favor' as const, faces: [1] } }] }
+    expect(leagueWeaponCheckCritical({ ...marked, check })).toBe(true)
+    expect(leagueWeaponCheckCritical({ ...attack, check })).toBe(false)
+  })
+
   it('reveals piercing immunity on a hit before spending a critical and preserves its source', () => {
     const { encounter, marker, hero } = fixture('skeleton', 'longbow', true)
     marker.x = 5
@@ -79,7 +94,9 @@ describe('ataques de herói da Liga Ruinosa', () => {
     marker.x = 6
     const shoot = (used?: true) => {
       const attack = beginLeagueWeaponAttack(encounter, hero, request, 13000, undefined, used)!
+      expect(leagueWeaponPreview(attack)?.possibleSneak).toBe(used ? undefined : 1)
       const check = rollLeagueWeaponCheck(attack, 'roll')!
+      expect(leagueWeaponPreview(check)?.possibleSneak).toBeUndefined()
       const ready = acceptLeagueWeaponCheck(check)!
       return applyLeagueWeaponAttack(ready)!
     }
@@ -92,6 +109,15 @@ describe('ataques de herói da Liga Ruinosa', () => {
     const far = shoot()
     expect(far.check?.groups[0].edge).toBeUndefined()
     expect(far.receipt?.sneak).toBeUndefined()
+  })
+
+  it('labels the flanking unarmed hit as fixed when there were no damage dice', () => {
+    const { encounter, hero } = fixture()
+    const request = { ...sword, weapon: 'unarmed', skill: 'brawl', source: 'blunt' } as const
+    const attack = beginLeagueWeaponAttack(encounter, { ...hero, choices: { ...hero.choices, weapons: [] } }, request,
+      13000, undefined, undefined, { flanked: true })!
+    const accepted = acceptLeagueWeaponCheck(rollLeagueWeaponCheck(attack, 'roll')!)!
+    expect(applyLeagueWeaponAttack(accepted)?.receipt?.damageSummary).toMatchObject({ fixed: true, rolled: 3 })
   })
 
   it('can break only the equipped metal copy that landed a melee hit on a corrosive creature', () => {

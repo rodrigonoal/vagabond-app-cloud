@@ -438,7 +438,7 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
       : t('Falha petrifica até desfazer a maldição. Encarnar reverte o efeito.', 'Failure turns you to stone until the curse ends. Enflesh reverses it.')}</p>}
     {defender && exchange.reaction === undefined && battle.holds?.some(hold => hold.hero === defender.id)
       && advanceLeagueBattle(battle, { kind: 'hold-defense', hero: defender.id }) &&
-      <Button onClick={() => submit({ kind: 'hold-defense', hero: defender.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
+      <HoldDefense trade={() => submit({ kind: 'hold-defense', hero: defender.id })} />}
     {!!heldWeapons?.length && <p className="quiet">{t('Defesa até rolar o dado de dano da arma.', 'Defense until you roll the weapon’s damage die.')}</p>}
     <FlankNote names={threats.map(p => {
       const foe = exchange.encounter.enemies.find(e => e.id === p.enemyId)
@@ -553,6 +553,28 @@ function SpellResult({ result, heroes, map }: {
   </div>
 }
 
+function StrikePreview({ preview, request, pending }: { pending?: boolean; preview: NonNullable<ReturnType<typeof leagueWeaponPreview>>; request: AttackRequest }) {
+  const t = useT()
+  const source = request.source === 'pierce' ? t('Perfuração', 'Pierce')
+    : request.source === 'slash' ? t('Corte', 'Slash') : t('Contusão', 'Blunt')
+  const language = useLanguage()
+  return <small>{pending && preview.weapon && displayName(language, preview.weapon) + ' · '}{request.thrown && t('Arremesso · ', 'Throw · ')}{source} {preview.damage}
+    {' · '}{preview.automatic ? t('Crítico automático', 'Automatic crit') : <>
+      {t('Crítico', 'Crit')} {preview.critical}+
+      {preview.favorCounts ? t(' com Vantagem ou no d20', ' with Favor or on d20') : t(' no d20', ' on d20')}
+    </>}
+    {!!preview.possibleSneak && <> · {preview.edge > 0 ? t('Ataque Furtivo', 'Sneak Attack') : t('Com Vantagem, Ataque Furtivo', 'With Favor, Sneak Attack')} +{preview.possibleSneak}d4</>}
+  </small>
+}
+
+function HoldDefense({ trade }: { trade: () => void }) {
+  const t = useT()
+  return <div>
+    <Button onClick={trade}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>
+    <small>{t('Permite usar a arma em vez de Reflexos até rolar o dano dela.', 'Guard with your weapon instead of Reflex until you roll its damage.')}</small>
+  </div>
+}
+
 function WeaponImmunity({ source }: { source?: AttackRequest['source'] }) {
   const t = useT()
   if (source === 'pierce') return t('Imune a Perfuração', 'Immune to Pierce')
@@ -591,6 +613,7 @@ function AttackControls({ battle, submit, clock }: { battle: LeagueBattle; submi
           : t('Erro', 'Miss')}</strong></>}
       </p>}
     </div>
+    {preview && !preview.immune && !attack.damage && <StrikePreview pending preview={preview} request={attack.request} />}
     {door && clock !== undefined && <strong>{lethal
       ? t('35 → 36/36 · O golpe mata todo o grupo, mesmo sem causar dano.', '35 → 36/36 · The blow kills the party even if it deals no damage.')
       : t(`Golpe na porta · ${clock} → ${clock + 1}/36`, `Door strike · ${clock} → ${clock + 1}/36`)}</strong>}
@@ -788,7 +811,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const weapon = selectedWeapon?.attack
   const ammo = weapon?.mechanics.ammunition
   const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
-  const sourceKey = `${hero?.id}:${selectedWeapon?.id}`
+  const sourceKey = `${hero?.id}:${weapon?.id}`
   const weaponType = weapon?.id.replace(leagueEnchantedId(''), '').replace(/(@[^@]+)?-\d+$/, '')
   const source = sourceChoice?.key === sourceKey ? sourceChoice.value
     : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
@@ -884,6 +907,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     ...(attackDoor ? { door: true as const } : attackSurface?.spiderWeb ? { web: true as const } : attackSurface && { ice: true as const }) } : undefined
   const canAttack = (heroTurn || actionWindow) && request && hero
     && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
+  const strikePreview = canAttack && canAttack.pending?.kind === 'weapon' ? leagueWeaponPreview(canAttack.pending.attack) : undefined
   const reason = canAttack || !hero ? undefined
     : missed?.includes(hero.id) ? t('Perdeu o primeiro turno.', 'Missed the first turn.')
     : !second && !actionWindow && !carriedAction && battle.encounter.acted?.heroIds.includes(hero.id) ? t('Ação já usada.', 'Action already spent.')
@@ -959,12 +983,17 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     victory: battle.contact?.passage ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
   const spent = heroTurn && hero && battle.encounter.acted?.heroIds.includes(hero.id) && !carriedAction
-  const outOfActions = heroTurn && living.every(entry => !battle.secondWeapons?.[entry.id] &&
-    (missed?.includes(entry.id) || gmImmobile(entry.conditions) ||
-      (battle.encounter.acted?.heroIds.includes(entry.id) && !leagueCarriedHold(battle, entry.id, 'action'))))
+  const remainingActions = living.filter(entry => battle.secondWeapons?.[entry.id] ||
+    (!missed?.includes(entry.id) && !gmImmobile(entry.conditions) &&
+      (!battle.encounter.acted?.heroIds.includes(entry.id) || leagueCarriedHold(battle, entry.id, 'action')))).length
+  const outOfActions = heroTurn && !remainingActions
   const endTurn = reaction === undefined && <Button className="league-end-turn" variant={outOfActions ? 'contained' : 'outlined'}
     aria-label={t('Encerrar turno dos heróis', 'End Heroes’ turn')}
-    onClick={() => submit({ kind: 'end-turn' })}>{outOfActions ? t('Encerrar turno dos heróis', 'End Heroes’ turn') : t('Encerrar turno', 'End turn')}</Button>
+    onClick={() => submit({ kind: 'end-turn' })}>{outOfActions ? t('Encerrar turno dos heróis', 'End Heroes’ turn') : <span>
+      {t('Encerrar turno', 'End turn')}
+      {heroTurn && <small className="league-actions-left">{remainingActions === 1 ? t('Resta 1 herói', '1 Hero left')
+        : t(`Restam ${remainingActions} heróis`, `${remainingActions} Heroes left`)}</small>}
+    </span>}</Button>
   const canRush = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'rush', hero: hero.id })
   const canSkip = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })
   const moveNotice = !heroTurn || !hero ? undefined
@@ -1021,7 +1050,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       : trigger === 'half-disabled' ? t('Metade do grupo incapacitada', 'Half the group incapacitated')
       : trigger?.startsWith('leader-') ? t('Líder morto', 'Leader killed')
       : trigger?.startsWith('half-hp-') ? t('Abaixo da metade dos PV', 'Below half HP')
-      : trigger?.startsWith('damage-free-') ? t(`Rodada ${last.round} sem causar dano`, `No damage dealt in round ${last.round}`) : undefined
+      : trigger?.startsWith('damage-free-') ? t(`Os inimigos não causaram dano na rodada ${last.round}`, `Enemies dealt no damage in round ${last.round}`) : undefined
     return [{ group, last, surrendered, reason }]
   })
 
@@ -1090,7 +1119,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     </header>
 
       <LeagueMap aimAtCell={aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
-        selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
+        strikeTarget={impactTarget} selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
         movementCells={pickingSpell || landing ? undefined : moves}
         rangeTargets={landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
           : spellMarkers ?? (!area && !cast && mark ? new Set([mark.id]) : undefined)}
@@ -1269,6 +1298,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
                   <option key={`door-${id}`} value={`door-${id}`}>{name || t('Porta', 'Door')} · {x + 1}, {y + 1} · {doorDurability?.hp} {t('PV', 'HP')}</option>)}
               </select></label>
+              {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
               {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
               </small>}
@@ -1373,7 +1403,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               enabled={actionWindow || !!carriedAction || !battle.encounter.acted?.heroIds.includes(hero.id)}
               drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
             {(held || reserved) && !second && partyHero && partyHero.choices.weapons.length > 0 &&
-              <Button onClick={() => submit({ kind: 'hold-defense', hero: hero.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
+              !!advanceLeagueBattle(battle, { kind: 'hold-defense', hero: hero.id }) &&
+              <HoldDefense trade={() => submit({ kind: 'hold-defense', hero: hero.id })} />}
+            {!!battle.heldDefense?.[hero.id]?.length && <small>{t('Defesa até rolar o dado de dano da arma.', 'Guard available until you roll the weapon’s damage die.')}</small>}
             {reaction === undefined && <>
               <Button disabled={!canRush} aria-describedby={canRush ? undefined : actionStatus ?? moveStatus}
                 onClick={() => submit({ kind: 'rush', hero: hero.id })}>{t('Correr', 'Rush')}
