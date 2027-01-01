@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { revealPotionUser } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
@@ -30,7 +31,7 @@ export function explorationKnockProfile(exploration: Exploration, heroes: readon
   if (target.spell !== undefined && target.spell !== 'mute' || spell === 'mute' && doorSilence(exploration, idDoor)) return
   if (exploration.outside || exploration.collapse || exploration.check || exploration.trap || exploration.tracking || exploration.pickpocket
     || delivery !== 'touch' && delivery !== 'remote') return
-  const hero = heroes.find((member) => member.id === id && !member.fallen)
+  const hero = heroes.find((member) => member.id === id && !member.fallen && !gaseous(member))
   const room = exploration.rooms.find(({ id }) => id === exploration.current)
   const door = room?.tokens.find(({ id, door, publication }) => id === idDoor && (door === 'locked' || spell === 'mute' && door === 'closed') && publication?.visible !== false)
   const actor = room && linkedToken(room, { type: 'hero', id })

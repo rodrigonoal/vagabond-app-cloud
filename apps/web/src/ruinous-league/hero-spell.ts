@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { castSense, type Perception } from './hero-senses'
 import { mirageBlock, observers } from './spell-mirage'
 import { validMirage, type GmMirage } from '@vagabond/domain/gm-table'
@@ -228,7 +229,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   allies: readonly PartyHero[] = [], deaths?: readonly number[], wardedAllies: readonly number[] = [], petrified?: readonly number[], sight?: Perception) {
   const { choices } = hero
   const tracking = choices.tracking
-  if (request.breath || isBeastArea(request.spell) || hero.fallen || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
+  if (gaseous(hero) || request.breath || isBeastArea(request.spell) || hero.fallen || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
     || tracking?.wildShape || encounter.grid?.mode === 'hex' || !Number.isSafeInteger(request.source) || request.source < 0) return
   const sheet = deriveCharacter(choices)
   const { active } = sheetConditionEffects(sheet, tracking)

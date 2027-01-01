@@ -1,3 +1,4 @@
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { beastStatText } from '../sheet/beast-display'
 import { detectingSense } from './enemy-perception'
 import { potionInvisible } from './potion-time'
@@ -638,6 +639,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
     return (die.count > 1 ? die.count : '') + 'd' + die.sides + (die.explosion ? '!' : '') + (fixed > 0 ? '+' + fixed : fixed || '')
   }).join(' + ')
   const danger = risk && [
+    risk.protected && target?.gaseous && gmIsAttack(action) && t('Forma Gasosa', 'Gaseous Form'),
     risk.fixed !== undefined && (risk.protected ? t('Imune ao dano', 'Immune to damage')
       : t('Dano fixo ', 'Fixed damage ') + risk.fixed + (risk.weak ? t(' + 1 de fraqueza', ' + 1 weakness') : '')),
     enemy && exchange.encounter.tokens.some(t => t.enemyId === enemy.id && t.shrunk && !t.shrunk.compressed)
@@ -1309,12 +1311,30 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const sight = hero && focusedSight(battle.focus, hero.id)
   const perception = useMemo(() => hero && perceptionFor(battle, hero.id), [battle, hero])
   const sheet = partyHero && deriveCharacter(partyHero.choices)
+  const piles = useMemo(() => {
+    const byCell = new Map<string, { x: number; y: number; count: number }>()
+    for (const drop of battle.thrownWeapons ?? []) {
+      if (!drop.shed) continue
+      const { x, y } = drop
+      const key = x + ',' + y
+      byCell.set(key, { x, y, count: (byCell.get(key)?.count ?? 0) + 1 })
+    }
+    return [...byCell.values()]
+  }, [battle.thrownWeapons])
   const perceivedMap = useMemo(() => {
     const invisible = map.enemies.filter(e => e.hp && e.conditions.includes('invisible')).map(e => e.id)
-    if (!invisible.length) return map
-    return { ...map, tokens: map.tokens.filter(t => !t.enemyId || !invisible.includes(t.enemyId)
-      || hero && sensesBeing(map, hero.id, t, perception, hero.conditions.includes('blinded'))) }
-  }, [map, hero, perception])
+    if (!invisible.length && !piles.length) return map
+    const tokens = map.tokens.filter(t => !t.enemyId || !invisible.includes(t.enemyId)
+      || hero && sensesBeing(map, hero.id, t, perception, hero.conditions.includes('blinded')))
+    // Draw the same sword as a post-battle recovery pile. Do not mask an
+    // actor standing over it or add an obstacle to the movement solver.
+    piles.forEach(({x, y}, index) => {
+      if (!tokens.some(token => token.kind !== 'object' && gmFootprintCells(token).some(p => p.x === x && p.y === y)))
+        tokens.push({ id: -20000 - index, x, y, kind: 'object', symbol: 'sword', color: 'steel',
+          name: english ? 'Dropped gear' : 'Equipamento no chão' })
+    })
+    return { ...map, tokens }
+  }, [map, hero, perception, piles, english])
   const shape = gmDruidProfile(gmHeroForm(battle.encounter, hero?.id))
   const shapeFocus = hero && battle.focus?.[hero.id]?.find(e => e.spell === 'polymorph' && e.targets.length === 1 && e.targets[0] === hero.id)
   const natural = shape && sheet && partyHero && !leagueHeroInAntimagic(battle.encounter, partyHero.id)
@@ -1327,7 +1347,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const second = hero && battle.secondWeapons?.[hero.id]
   const combo = hero && battle.beastCombos?.[hero.id]
   const sequence = combo && natural.find(a => a.id === combo.source)?.attack.steps
-  const attacks = (shape && !shape.profile.id.startsWith('ape') && natural.length ? natural : [...natural, ...weapons, ...throws]).filter(({ attack }) => !second || (sequence && combo ? attack.id === sequence[combo.index] : second === feralAction ? attack.id.startsWith('beast-') : attack.id === second))
+  const attacks = hero?.gaseous ? [] : (shape && !shape.profile.id.startsWith('ape') && natural.length ? natural : [...natural, ...weapons, ...throws]).filter(({ attack }) => !second || (sequence && combo ? attack.id === sequence[combo.index] : second === feralAction ? attack.id.startsWith('beast-') : attack.id === second))
     .map((option) => {
       const match = sheet?.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === option.attack.id)
       return match && sheet?.gear.equipped.some((other) => other !== match && other.line === match.line)
@@ -1746,7 +1766,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
   const useMove = !!hero && heroTurn && !!sheet?.countPerk('deft-hands') && canUse(battle, hero.id, 'move')
-  const canCast = partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow)
+  const canCast = partyHero && !hero?.gaseous && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow)
   const pickingSpell = !cast && !!hero && spellOpen && !!canCast
   const breathRound = hero && battle.breathRounds?.[hero.id]
   const breath = heroTurn && hero && !second && gmBreath(hero)
@@ -1943,6 +1963,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       enabled={canUse(battle, hero.id, 'action')}
       move={useMove ? { label: swapCost, drink: (key, shape) => submit({ kind: 'recovery', hero: hero.id, key, shape, cost: 'move' }) } : undefined}
       drink={(key, shape) => submit({ kind: 'recovery', hero: hero.id, key, shape })} />}
+    {piles.map(p => <small key={p.x + ',' + p.y}>{t('Equipamento no chão', 'Dropped gear')} ×{p.count} · {p.x + 1}, {p.y + 1}
+      {t(' · recolha após a luta', ' · recover after combat')}</small>)}
     {(heroTurn || held === 'move') && member && <LeagueAltitude key={'rise-' + hero.id} plan={altitudePlan(battle, hero.id)}
       hero={member} change={feet => submit({ kind: 'altitude', hero: hero.id, feet })} />}
     {heroTurn && marker && movement && !missed?.includes(hero.id) &&

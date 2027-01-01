@@ -15,13 +15,14 @@ export function LeagueMovement({ rules, mode, choose, exploring, locked }: {
   const english = useLanguage() === 'en'
   if (rules.modes.length < 2) return null
   const labels = { walk: t('Caminhada', 'Walk'), fly: t('Voo', 'Fly'), climb: t('Escalada', 'Climb'),
-    swim: t('Natação', 'Swim'), cling: t('Aderência', 'Cling'), glide: t('Planar', 'Glide'), phase: t('Fase', 'Phase') }
+    swim: t('Natação', 'Swim'), cling: t('Aderência', 'Cling'), glide: t('Planar', 'Glide'), phase: t('Atravessar frestas', 'Seep through cracks') }
   return <label className="field league-buyer" data-exploring={exploring}>
     {t('Deslocamento', 'Movement mode')}
     <select aria-label={t('Deslocamento', 'Movement mode')} value={mode} disabled={locked || rules.unable || rules.prone}
       onChange={event => choose(event.target.value as GmMovementMode)}>
       {rules.modes.map(id => <option key={id} value={id}>{labels[id]} · {gmFormatMovement(rules.speeds[id]!, english)}</option>)}
     </select>
+    {mode === 'phase' && <small>{t('Atravesse frestas e termine em uma casa livre.', 'Seep through cracks and end on an open cell.')}</small>}
     {exploring && (mode === 'fly' || mode === 'glide') &&
       <small>{t('Pousa no destino. Pode acionar armadilhas ao pousar.', 'Lands at the destination. Landing may trigger traps.')}</small>}
     {locked && <small>{t('Mude antes de se deslocar na próxima rodada.', 'Change before moving next round.')}</small>}

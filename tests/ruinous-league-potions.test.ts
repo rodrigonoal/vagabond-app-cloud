@@ -1,3 +1,7 @@
+import { changeLeagueHand } from '../apps/web/src/ruinous-league/hero-hands'
+import { changeLeagueArmor } from '../apps/web/src/ruinous-league/hero-armor'
+import { leagueSpellProfile } from '../apps/web/src/ruinous-league/hero-spell'
+import { beginLeagueWeaponAttack } from '../apps/web/src/ruinous-league/hero-attack'
 import { controlType } from '../apps/web/src/ruinous-league/control-dose'
 import { controlTargets } from '../apps/web/src/ruinous-league/potion-control'
 import { beingOptions } from '../apps/web/src/ruinous-league/summon-turn'
@@ -887,5 +891,154 @@ describe('Control potions', () => {
     expect(next.focus).toBeUndefined()
     expect(next.encounter.tokens[1].side).toBe('opposition')
     expect(next.encounter.enemies[0].conditions).not.toContain('charmed')
+  })
+})
+
+describe('Gaseous Form', () => {
+  const potion = 'potion-gaseous-form'
+  function equipped() {
+    const party = stock(potion, 'dagger', 'shield')
+    party.heroes[0].choices.weapons = [{ item: 'dagger', copy: 1, grip: '1h' }, { item: 'shield', copy: 1, grip: '1h' }]
+    return party
+  }
+
+  it('leaves one copy of each worn or equipped item on the floor, no treasure credit on recovery', () => {
+    const room = enterExploration(savedFloorTrapExploration())!
+    const before = { ...room, heroes: equipped().heroes }
+    const next = reload(drink(before, potion)!)!
+    const pile = next.exploration!.containers!.find(c => c.shed)!
+    expect(pile.items.map(item => [item.id, item.quantity])).toEqual([['dagger', 1], ['shield', 1], ['casual-clothes', 1]])
+    expect(pile.recovery).toBe(true)
+    const sheet = deriveCharacter(next.heroes[0].choices)
+    expect(sheet.gear.equipped).toHaveLength(0)
+    expect(sheet.gear.wornClothing).toBeUndefined()
+    expect(sheet.gear.lines.find(l => l.key === 'dagger')?.carried).toBe(1)
+    expect(changeLeagueArmor(next.heroes[0], 'leather')).toBeUndefined()
+    const take = { kind: 'container-item', token: pile.token, hero: 1, item: 'dagger', quantity: 1 } as const
+    const saved = reload(advanceExploration(next, take)!)!
+    expect(advanceExploration(saved, take)).toBeUndefined()
+    expect(saved.expedition).toEqual(before.expedition)
+    expect(saved.exploration!.scenes).toBe(before.exploration!.scenes)
+    expect(deriveCharacter(saved.heroes[0].choices).gear.lines.find(l => l.key === 'dagger')?.carried).toBe(2)
+    expect(before.heroes[0].choices.weapons).toHaveLength(2)
+  })
+
+  function ready() {
+    const party = equipped()
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Wolf', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+      { id: 3, name: 'Cracks', kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall', x: 3, y: 0, width: 1, height: 6 },
+    ]
+    board.enemies = [{ id: 4, profileId: 'wolf', name: 'Wolf', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    const start = beginLeagueBattle(board, party.heroes, 1)!
+    return advanceLeagueBattle(start, { kind: 'recovery', key: potion, hero: 1 })!
+  }
+
+  it('keeps coated daggers distinct on a reload and does not apply the oil twice', () => {
+    const room = enterExploration(savedFloorTrapExploration())!
+    const party = { ...room, heroes: equipped().heroes }
+    const c = party.heroes[0].choices
+    c.weapons[1] = { item: 'dagger', copy: 2, grip: '1h' }
+    c.tracking!.weaponOils = [{ item: 'dagger', copy: 2, oil: 'oil-bladefire' }]
+    const dropped = reload(drink(party, potion)!)!
+    const pile = dropped.exploration!.containers!.find(c => c.shed)!
+    expect(pile.items.find(entry => entry.id === 'dagger')?.quantity).toBe(2)
+    expect(pile.preserved).toEqual([{ item: 'dagger', oil: 'oil-bladefire' }])
+    const take = { kind: 'container-item', token: pile.token, hero: 1, item: 'dagger', quantity: 1 } as const
+    const plain = reload(advanceExploration(dropped, { ...take, index: -1 })!)!
+    expect(plain.heroes[0].choices.tracking?.weaponOils?.length ?? 0).toBe(0)
+    expect(advanceExploration(plain, { ...take, index: -1 })).toBeUndefined()
+    expect(advanceExploration(plain, { ...take, index: 1 })).toBeUndefined()
+    const coated = reload(advanceExploration(plain, { ...take, index: 0 })!)!
+    expect(coated.heroes[0].choices.tracking?.weaponOils).toEqual([{ item: 'dagger', copy: 2, oil: 'oil-bladefire' }])
+    const first = reload(advanceExploration(dropped, take)!)!
+    const both = reload(advanceExploration(first, take)!)!
+    for (const saved of [first, both]) {
+      expect(saved.heroes[0].choices.tracking?.weaponOils).toEqual([{ item: 'dagger', copy: 1, oil: 'oil-bladefire' }])
+      expect(saved.exploration!.containers!.find(c => c.shed)?.preserved).toBeUndefined()
+    }
+    pile.preserved![0].oil = 'invalid'
+    expect(reload(dropped)).toBeUndefined()
+  })
+
+  it('keeps the wear of the correct metal armor through a drop and recovery', () => {
+    const room = enterExploration(savedFloorTrapExploration())!
+    const party = { ...room, heroes: equipped().heroes }
+    const c = party.heroes[0].choices
+    c.tracking!.inventory!.push({ id: 'medium-armor', metal: 'gold', quantity: 1 })
+    c.armor = 'medium-armor@gold'
+    c.rulings = { ...c.rulings, ['metal-' + c.armor]: 'confirmed' }
+    c.tracking!.equipmentState = [{ item: c.armor, copy: 1, armorWear: 2, worn: true }]
+    const dropped = reload(drink(party, potion)!)!
+    const pile = dropped.exploration!.containers!.find(c => c.shed)!
+    expect(pile.preserved).toEqual([{ item: c.armor, state: { item: c.armor, copy: 1, armorWear: 2 } }])
+    const saved = reload(advanceExploration(dropped, { kind: 'container-item', token: pile.token, hero: 1, item: c.armor, quantity: 1 })!)!
+    expect(saved.heroes[0].choices.tracking?.equipmentState).toEqual([{ item: c.armor, copy: 1, armorWear: 2 }])
+    expect(deriveCharacter(saved.heroes[0].choices).gear.wornArmor).toBeUndefined()
+  })
+
+  it('passes through cracks but cannot land on a wall or actor and keeps the original drop after movement', () => {
+    const state = ready()
+    expect(state.thrownWeapons).toHaveLength(3)
+    const phase = advanceLeagueBattle(state, { kind: 'movement-mode', mode: 'phase', hero: 1 })!
+    const options = leagueBattleMoves(phase, 1, 'phase')
+    expect(options.some(p => p.x === 3 && p.y < 6 || p.x === 2 && p.y === 1)).toBe(false)
+    expect(options.find(p => p.x === 4 && p.y === 1)?.cost).toBe(15)
+    const moved = advanceLeagueBattle(phase, { kind: 'move', hero: 1, mode: 'phase', point: { x: 4, y: 1 } })!
+    const saved = reload({ ...stock(), distanceFromTown: 8, heroes: moved.heroes, battle: moved })!.battle!
+    expect(saved.thrownWeapons?.every(p => p.shed && p.x === 1 && p.y === 1)).toBe(true)
+    expect(saved.encounter.tokens[0].x).toBe(4)
+    expect(saved.encounter.tokens[2].terrain).toBe('wall')
+    expect(saved.encounter.acted?.heroIds).toEqual([1])
+  })
+
+  it('blocks ordinary attack damage even on a failed Save, including a reload on the last round', () => {
+    const state = ready()
+    state.heroes[0].potions![0].rounds = 1
+    const phase = advanceLeagueBattle(state, { kind: 'movement-mode', mode: 'phase', hero: 1 })!
+    const turn = advanceLeagueBattle(phase, { kind: 'end-turn' })!
+    if (turn.pending?.kind !== 'defense') throw new Error('Expected bite')
+    const key = turn.pending.exchange.queue[0].key
+    expect(leagueSaveRisk(turn.pending.exchange, key)?.protected).toBe(true)
+    const rolled = advanceLeagueBattle(turn, { kind: 'save-roll', key, choice: 'roll' })!
+    const saved = reload({ ...stock(), distanceFromTown: 8, heroes: rolled.heroes, battle: rolled })!.battle!
+    const result = advanceLeagueBattle(saved, { kind: 'save-accept', key })!
+    const next = result.pending ? advanceLeagueBattle(result, { kind: 'save-apply', key })! : result
+    expect(next.lastDefense?.receipt).toMatchObject({ confirmedDamage: 0, confirmedOutcome: 'fail' })
+    expect(leagueBattleHeroes(next)[0].gaseous).toBeUndefined()
+    expect(next.encounter.tokens[0].movementMode).toBeUndefined()
+    expect(next.encounter.time.round).toBe(2)
+  })
+
+  it('does not prevent damage from Relics or non-attack effects', () => {
+    const state = ready()
+    const target = { type: 'hero' as const, id: 1, name: 'Lia', participant: leagueBattleHeroes(state)[0] }
+    const enemy = state.encounter.enemies[0]
+    const attack = { id: 'hit', names: ['Hit', 'Hit'] as [string, string], header: 'Hit', kind: 'melee' as const,
+      procedure: '10 (3d6) Fire', save: 'reflex' as const, range: { feet: 5 } }
+    const draft = { ...newGmResolution(attack, 'hit'), outcome: 'fail' as const, rawDamage: 10 }
+    expect(gmResolutionPreview(draft, attack, enemy, target).damage).toBe(0)
+    expect(gmResolutionPreview({ ...draft, relicDamage: true }, attack, enemy, target).damage).toBeGreaterThan(0)
+    expect(gmResolutionPreview(draft, { ...attack, kind: 'cast' }, enemy, target).damage).toBeGreaterThan(0)
+  })
+
+  it('stows gear off the board and restores attack and spell permissions at expiry', () => {
+    const party = reload(drink(equipped(), potion)!)!
+    const hero = party.heroes[0]
+    expect(deriveCharacter(hero.choices).gear.equipped).toHaveLength(0)
+    expect(deriveCharacter(hero.choices).gear.lines.find(l => l.key === 'shield')?.carried).toBe(2)
+    const board = ready().encounter
+    const hit = { target: 4, source: 'blunt', skill: 'brawl', weapon: 'unarmed' } as const
+    expect(beginLeagueWeaponAttack(board, hero, hit, 2, true)).toBeUndefined()
+    expect(beginLeagueWeaponAttack(board, agePotions(hero, 360), hit, 2, true)).toBeDefined()
+    const wizard = { ...hero, choices: advancedPlayClass('wizard', 1) }
+    wizard.choices.spells = { ...wizard.choices.spells, 'class-1': 'freeze' }
+    const cast = { spell: 'freeze', source: 0, delivery: 'remote', targets: [4], damageSteps: 1, tap: 0 } as const
+    expect(leagueSpellProfile(board, wizard, { ...cast, targets: [4] }, true)).toBeUndefined()
+    expect(leagueSpellProfile(board, agePotions(wizard, 360), { ...cast, targets: [4] }, true)).toBeDefined()
+    expect(changeLeagueHand(hero, 'left', 'dagger-1')).toBeUndefined()
   })
 })

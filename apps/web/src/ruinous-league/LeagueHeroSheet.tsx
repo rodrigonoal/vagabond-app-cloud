@@ -40,7 +40,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
   const origin = useRef<HTMLSelectElement | null>(null)
   const [receipt, setReceipt] = useState<string>()
   const cost = !combat || combat[preferredCost] ? preferredCost : preferredCost === 'move' ? 'action' : 'move'
-  const editable = !!change && (!combat || combat[cost])
+  const editable = !hero.gaseous && !!change && (!combat || combat[cost])
   const { choices } = member
   const sheet = deriveCharacter(choices)
   const loadout = handLoadout(choices, sheet.gear)
@@ -109,7 +109,8 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
         <option value="action" disabled={!combat.action}>{t('Gastar uma Ação', 'Spend an Action')}</option>
       </select>
     </label>}
-    {combat && !editable && <p>{t('Trocar equipamento requer uma Ação ou um Movimento disponível no seu turno.',
+    {hero.gaseous && <p>{t('Forma Gasosa · não pode equipar itens.', 'Gaseous Form · cannot equip items.')}</p>}
+    {combat && !hero.gaseous && !editable && <p>{t('Trocar equipamento requer uma Ação ou um Movimento disponível no seu turno.',
       'Swapping equipment requires an available Action or Move on your turn.')}</p>}
     {handIds.map((hand) => {
       const current = loadout[hand]
@@ -135,7 +136,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
       </label>
     })}
     {failed && <Toast severity="error">{t('A troca de equipamento não foi concluída.', 'The equipment swap could not be completed.')}</Toast>}
-    {!draft && <LeagueArmor member={member} progress={armor?.progress ?? 0} conclusion={conclusion} change={armor?.change} />}
+    {!hero.gaseous && !draft && <LeagueArmor member={member} progress={armor?.progress ?? 0} conclusion={conclusion} change={armor?.change} />}
     {!draft && <LeagueEnchantment state={choices} sheet={sheet} mode={combat ? 'combat' : conclusion ? 'conclusion' : 'ruins'} read={read} />}
     <h3>{t('Resistências', 'Saves')}</h3>
     <dl className="reference-facts">{saves.map(([label, value]) => <div key={label ?? ''}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>

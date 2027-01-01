@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { revealPotionUser } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { handLoadout } from '@vagabond/domain/gear-actions'
@@ -17,7 +18,7 @@ function applyRemedy(heroes: PartyHero[], command: StoneRemedy, effects: GmTimed
   const { hero, target, method } = command
   const caster = heroes.find(member => member.id === hero)
   const patient = heroes.find(member => member.id === target)
-  if (!caster || !patient || hero === target || !effects.some(isLeaguePetrification) || !leagueCombatHero(patient).hp) return
+  if (!caster || method !== 'needle' && gaseous(caster) || !patient || hero === target || !effects.some(isLeaguePetrification) || !leagueCombatHero(patient).hp) return
   const actor = leagueCombatHero(caster)
   if (!actor.hp || gmImmobile(actor.conditions) || actor.conditions.includes('berserk') || caster.choices.tracking?.wildShape) return
   const delivery = method === 'needle' ? 'touch' : method

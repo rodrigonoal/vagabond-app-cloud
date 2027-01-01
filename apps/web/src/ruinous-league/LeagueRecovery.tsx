@@ -6,7 +6,8 @@ import { itemById } from '@vagabond/domain/gear'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { PotionBody, PotionFormPicker, shapeChoice } from './LeaguePotionShape'
 import type { PotionShape } from './recovery-potions'
-import { polymorphPotion, angerDie, potionTimers, protectionPotion, timedDrink } from './potion-time'
+import { equippedCopies } from './gaseous-form'
+import { mistDose, polymorphPotion, angerDie, potionTimers, protectionPotion, timedDrink } from './potion-time'
 import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
@@ -21,7 +22,7 @@ import { alchemyHealing } from '@vagabond/rulebook/alchemy-effects'
 import { potionModifiers, isRegenerationPotion, recoveryPotion, regenerationDamageRoll } from '@vagabond/domain/item-use'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import type { PartyHero } from './party-save'
-import { availableLeagueRecovery } from './recovery-potions'
+import { availableLeagueRecovery, drinkLeagueRecovery } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
 
 export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Character; inspiration?: boolean }) {
@@ -39,6 +40,9 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
       ? t('1 hora · tamanho +1 e mais um dado de dano por ataque.', '1 hour · size +1 and one extra damage die per attack.')
       : t('1 hora · tamanho −1 e dados de dano de ataque um passo menores.', '1 hour · size −1 and attack damage dice one step smaller.')}
       {' '}{t('Dano fixo não muda.', 'Fixed damage stays the same.')}</small>
+    if (id === mistDose) return <small className="league-offer">{t(
+      '1 hora · passa por frestas. Larga o equipamento e não pode equipar, atacar ou conjurar. Imune ao dano de ataques sem Relíquia.',
+      '1 hour · seep through cracks. Drop equipped items. Cannot equip, attack or Cast. Immune to damage from non-Relic attacks.')}</small>
     if (id.startsWith('potion-control-')) return <small className="league-offer">
       {id.endsWith('beast') ? t('Feras', 'Beasts') : id.endsWith('person') ? t('Pessoas e goblins', 'People and goblins')
         : t('Plantas, gigantes, mortos-vivos e serpes', 'Plants, Giants, Undead and Wyrms')}
@@ -127,6 +131,7 @@ function DrinkPreview({ hero, id, count, combat, inspiration, encounter }: {
   const before = trackedStatistics(sheet, tracking)
   const after = trackedStatistics(sheet, { ...tracking, activePotions: [...tracking?.activePotions ?? [], id] })
   const speed = (value: number | null) => value === null ? '—' : gmFormatMovement(value, language === 'en')
+  const shed = id === mistDose ? equippedCopies(hero.choices) : []
   const health = recoveryPotion(id, sheet)?.resource !== 'mana'
   const sick = health && sheetConditionEffects(sheet, tracking).active.has('sickened')
   return <div className="league-drink-preview">
@@ -136,6 +141,14 @@ function DrinkPreview({ hero, id, count, combat, inspiration, encounter }: {
     {['potion-growth', 'potion-diminution', 'potion-giant-strength'].includes(id) &&
       <BodyPreview hero={hero} id={id} encounter={encounter} />}
     <PotionEffect id={id} sheet={sheet} inspiration={inspiration} />
+    {!!shed.length && <strong className="warning">{encounter
+      ? t('Ficam no chão aqui · ', 'Left on the ground here · ')
+      : t('Fora das salas, ficam desequipados na carga · ', 'Outside rooms, stowed in your pack · ')}
+      {shed.map(({line, copy}) => {
+        const oil = tracking?.weaponOils?.find(o => o.item === line.key && o.copy === copy)?.oil
+        const name = displayName(language, line.item)
+        return oil && itemById.has(oil) ? name + ' (' + displayName(language, itemById.get(oil)!) + ')' : name
+      }).join(', ')}</strong>}
     {!timedDrink(id) && !angerDie(id) && sick && <small>{t('Enjoado · −2 por dado de cura', 'Sickened · −2 per healing die')}</small>}
     <span>{t('Na mochila', 'Carried')} {count} → {count - 1}{combat && t(' · 1 Ação', ' · 1 Action')}</span>
   </div>
@@ -154,13 +167,17 @@ export function LeagueRecovery({ encounter, move, hero, exploring, enabled = tru
   const changing = selected?.line.item.id === polymorphPotion
   const shape = !changing ? undefined : body === 'd66' ? { roll: true as const } : shapeChoice(body)
   const ready = !changing || !!shape
-  const blocked = changing && (hero.choices.tracking?.wildShape || encounter?.druidForms?.some(f => f.heroId === hero.id))
+  const blocked = timers.some(p => p.id === selected?.line.item.id) ? t('Esta poção já está ativa.', 'This potion is already active.')
+    : selected?.line.item.id === mistDose && !drinkLeagueRecovery(hero, selected.line.key, 1, false, doomed, undefined, !!encounter)
+    ? t('Guarde itens personalizados, vinculados ou com efeitos próprios. Confira a carga sem a mochila.',
+      'Stow custom, bound or individually tracked items. Check your load without the backpack.')
+    : changing && (hero.choices.tracking?.wildShape || encounter?.druidForms?.some(f => f.heroId === hero.id))
     ? t('Já está em outra forma.', 'Already transformed.')
     : selected && angerDie(selected.line.item.id) && sheetConditionEffects(deriveCharacter(hero.choices), hero.choices.tracking).immune.has('berserk')
     ? t('Imune a Fúria.', 'Immune to Berserk.')
     : selected && protectionPotion(selected.line.item.id) && hero.choices.tracking?.invulnerabilityLocked
     ? t('Invulnerabilidade já usada hoje. Aguarde o amanhecer.', 'Invulnerability already used today. Wait for dawn.')
-    : timers.some(p => p.id === selected?.line.item.id) ? t('Esta poção já está ativa.', 'This potion is already active.') : undefined
+    : undefined
   const { anger } = hero
   const active = <>
     {anger && <small className="league-potion-time" role="status">{t('Fúria', 'Berserk')}
@@ -169,7 +186,8 @@ export function LeagueRecovery({ encounter, move, hero, exploring, enabled = tru
     {timers.filter(p => !encounter || p.id !== polymorphPotion).map(({ id, rounds }) => <small className="league-potion-time" role="status" key={id}>{id === polymorphPotion
       ? <PotionBody hero={hero} /> : displayName(language, itemById.get(id)!)} · {
     exploring && rounds % 60 === 0 ? rounds / 60 + (rounds === 60 ? t(' Cena', ' Scene') : t(' Cenas', ' Scenes'))
-      : rounds + (rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds'))}</small>)}
+      : rounds + (rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds'))}
+      {id === mistDose && t(' · sem equipamento, ataques ou conjuração', ' · cannot equip, attack or Cast')}</small>)}
   </>
   if (!selected) return <>{active}</>
   return <>

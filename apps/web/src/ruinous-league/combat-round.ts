@@ -1,4 +1,4 @@
-import { needsProfile, tickAnger, canLevitate, agePotions, revealPotionUser } from './potion-time'
+import { gaseous, needsProfile, tickAnger, canLevitate, agePotions, revealPotionUser } from './potion-time'
 import { resolveTar, tarContest, type TarContest, type TarCommand } from './tar'
 import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
@@ -919,6 +919,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     return { ...aged, choices: { ...aged.choices, tracking: { ...tracking,
       conditions: [...tracking?.conditions ?? [], { id: 'berserk' as const, note: '' }] } } }
   })
+  const solid = new Set(resolvedHeroes.filter((hero, index) => gaseous(state.heroes[index]) && !gaseous(hero)).map(h => h.id))
   const landing = new Set(resolvedHeroes.filter((hero, index) =>
     state.heroes[index].choices.tracking?.activePotions?.includes('potion-flying')
     && !hero.choices.tracking?.activePotions?.includes('potion-flying')).map(h => h.id))
@@ -942,7 +943,8 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     effects: afterTicks.effects,
     encounter: { ...expireRoundFields(encounter), enemies,
       tokens: expireLeagueWater(encounter, withdrawn).tokens.map(token => {
-        const landed = token.heroId && landing.has(token.heroId) && token.movementMode === 'fly'
+        const landed = token.heroId && (landing.has(token.heroId) && token.movementMode === 'fly'
+          || solid.has(token.heroId) && token.movementMode === 'phase')
           ? { ...token, movementMode: undefined } : token
         return withdrawn ? landed : { ...landed, movement: undefined }
       }),
@@ -1026,7 +1028,7 @@ function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
   const acting = leagueBattlePartyHero(state, member)
   if (command.kind === 'recovery' && command.shape && gmHeroForm(state.encounter, id)) return
   const recovery = command.kind === 'recovery' ? drinkLeagueRecovery(acting, command.key, state.random,
-    leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id), command.shape) : undefined
+    leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id), command.shape, true) : undefined
   let treatment: ReturnType<typeof drinkLeagueAntitoxin>
   if (recovery) {
     const free = recovery.hero.potions?.some(p => p.id === 'potion-freedom')
@@ -1044,11 +1046,18 @@ function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
     treatment = { hero: recordLeagueCombatHero(member, doused, leagueBurns(effects, antimagic)), effects: doused.effects ?? [] }
   }
   if (!treatment) return
-  const updated: LeagueBattle = { ...spent,
+  let thrownWeapons = spent.thrownWeapons
+  if (recovery?.drops?.length) {
+    const token = linkedToken(spent.encounter, { type: 'hero', id })
+    if (!token || spent.encounter.tokens.length + (thrownWeapons?.length ?? 0) >= gmLimits.tokens ||
+      (thrownWeapons?.length ?? 0) + recovery.drops.length > gmLimits.tokens) return
+    thrownWeapons = [...thrownWeapons ?? [], ...recovery.drops.map(drop => ({ ...drop, x: token.x, y: token.y, shed: true as const }))]
+  }
+  const updated: LeagueBattle = { ...spent, thrownWeapons,
     ...(recovery && { random: recovery.random, lastRecovery: recovery.receipt }),
     effects: { ...state.effects, [id]: treatment.effects },
     heroes: state.heroes.map((entry) => entry.id === id ? treatment.hero : entry) }
-  const synced = treatment.hero.anger?.die && state.focus?.[id]?.length
+  const synced = recovery?.drops ? finishIfDecided(updated) : treatment.hero.anger?.die && state.focus?.[id]?.length
     ? finishIfDecided({ ...updated, focus: retainLeagueFocus(state.focus, updated.heroes.map(h => leagueBattlePartyHero(updated, h))) })
     : command.kind === 'recovery' && command.shape ? syncForms(updated) : updated
   if (!resume || synced.phase === 'defeat' || synced.phase === 'victory') return synced

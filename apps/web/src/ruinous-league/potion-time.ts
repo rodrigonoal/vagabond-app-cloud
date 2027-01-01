@@ -65,7 +65,9 @@ export const needsProfile = (hero: PartyHero) => !!shapeDose(hero)?.face && !her
 
 export const protectionPotion = (id: string) => id.startsWith('potion-invulnerability-')
 const elements = ['cold', 'fire', 'shock'] as const
-const leagueDrinks = new Set([...controlDrinks, 'potion-clairvoyance', 'potion-clairaudience', 'potion-esp', polymorphPotion, 'potion-levitation', 'potion-invisibility', 'potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
+export const mistDose = 'potion-gaseous-form'
+export const gaseous = (hero: PartyHero) => !!hero.potions?.some(p => p.id === mistDose)
+const leagueDrinks = new Set([mistDose, ...controlDrinks, 'potion-clairvoyance', 'potion-clairaudience', 'potion-esp', polymorphPotion, 'potion-levitation', 'potion-invisibility', 'potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
 export const canLevitate = (hero: PartyHero) => !!hero.potions?.some(p => p.id === 'potion-levitation')
 export const potionInvisible = (hero: PartyHero) : boolean => !!hero.potions?.some(p => p.id === 'potion-invisibility')
 

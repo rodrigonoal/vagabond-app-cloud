@@ -257,7 +257,7 @@ Acquisition through inventory, trade or crafting. LeagueRecovery previews carrie
 | potionAttackDamage · probe-size-ready9 | 3 | potion-diminution · potion-giant-strength · potion-growth |
 | leagueParticipantMovement · probe-fly-ready9 | 1 | potion-flying |
 | leagueCombatHero · eel browser cases | 4 | potion-freedom · potion-cold-resistance · potion-fire-resistance · potion-shock-resistance |
-| Open | 1 | potion-gaseous-form |
+| shedEquipment · phase movement, attack immunity and recovery | 1 | potion-gaseous-form |
 | recoveryPotion · run-08 and recovery browser cases | 6 | potion-healing-i · potion-healing-ii · potion-healing-iii · potion-mana-i · potion-mana-ii · potion-mana-iii |
 | revealPotionUser · probe-hide-ready9 | 1 | potion-invisibility |
 | trackedStatistics · probe-tonic9 | 6 | potion-invulnerability-i · potion-invulnerability-ii · potion-invulnerability-iii · potion-speed-i · potion-speed-ii · potion-speed-iii |

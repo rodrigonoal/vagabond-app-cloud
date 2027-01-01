@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { canBackUpCharacter } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
@@ -6,6 +7,7 @@ import type { PartyHero } from './party-save'
 
 // Alpha 6 p. 76. Donning and doffing are separate Scenes, even for a replacement.
 export function changeLeagueArmor(hero: PartyHero, armor: string): PartyHero | undefined {
+  if (gaseous(hero)) return
   const { choices } = hero
   if (typeof armor !== 'string' || !!choices.armor === !!armor || hero.fallen || choices.tracking?.wildShape) return
   const actor = leagueCombatHero(hero)

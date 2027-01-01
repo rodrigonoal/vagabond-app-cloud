@@ -98,7 +98,7 @@ export default function LeagueExploration({ exploration, party, save }: {
       return [{
         ...token,
         scenery: token.scenery ?? (loot.recovery ? undefined : 'chest'),
-        name: token.name || (loot.recovery ? t('Armas arremessadas', 'Thrown weapons') : t('Esconderijo', 'Cache')),
+        name: token.name || (loot.shed ? t('Equipamento no chão', 'Dropped gear') : loot.recovery ? t('Armas arremessadas', 'Thrown weapons') : t('Esconderijo', 'Cache')),
       }]
     }
     if (!token.door || token.terrain !== 'wall' || !exploration.searchables?.some(({ room, token: id }) =>

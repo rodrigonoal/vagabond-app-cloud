@@ -3542,6 +3542,104 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Forma Gasosa', () => {
+  function loadout(hero: ReturnType<typeof savedCombatFixture>['heroes'][number]) {
+    const c = hero.choices
+    c.tracking = { ...c.tracking, inventory: ['potion-gaseous-form', 'dagger', 'shield'].map(id => ({ id, quantity: 1 })) }
+    c.weapons = [{ item: 'dagger', copy: 1, grip: '1h' }, { item: 'shield', copy: 1, grip: '1h' }]
+  }
+  async function open(page: Page, save: unknown) {
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+    return (name: string) => page.getByRole('button', { name, exact: true })
+  }
+
+  test('atravessa a parede e retoma uma defesa falha sem perder PV', async ({ page }) => {
+    await page.setViewportSize({ width: 1060, height: 720 })
+    const save = savedCombatFixture('vanguard')
+    loadout(save.heroes[0])
+    save.battle.encounter.enemies[0].profileId = 'wolf'
+    save.battle = beginLeagueBattle(save.battle.encounter, save.heroes, 1)!
+    const button = await open(page, save)
+    await button('Beber poção').click()
+    await expect(page.getByText('Ficam no chão aqui · Adaga, Escudo, Roupas Comuns')).toBeVisible()
+    await button('Beber').click()
+    await expect(button('Atacar')).toHaveCount(0)
+    await page.getByRole('combobox', { name: 'Deslocamento', exact: true }).selectOption('phase')
+    const grid = page.locator('.gm-grid')
+    await clickLeagueCell(grid, 5.5, 3.5)
+    await expect(page.getByText(/Movimento 5,06 m/).first()).toBeVisible()
+    await button('Encerrar turno dos heróis').click()
+    await expect(page.getByText(/Forma Gasosa · Imune ao dano/)).toBeVisible()
+    await button('Rolar Resistência').click()
+    await expect(page.getByText('Falha', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('Falha', { exact: true })).toBeVisible()
+    await expect(page.getByText(/Equipamento no chão ×3 · 2, 2/)).toBeVisible()
+    await button('Confirmar Resistência').click()
+    await expect(page.getByText(/Última defesa · 0 de dano · Lia/).first()).toBeVisible()
+    await expect(button('Atacar')).toHaveCount(0)
+    await button('Ficha do herói').click()
+    await expect(page.getByText('Forma Gasosa · não pode equipar itens.')).toBeVisible()
+  })
+
+  test.describe('recuperação', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+    test('distingue as duas adagas e preserva o óleo na segunda ao recarregar', async ({ page }) => {
+      const save = enterExploration(savedFloorTrapExploration())!
+      loadout(save.heroes[0])
+      const c = save.heroes[0].choices
+      c.tracking = { ...c.tracking, inventory: [{ id: 'dagger', quantity: 2 }, { id: 'potion-gaseous-form', quantity: 1 }],
+        weaponOils: [{ item: 'dagger', copy: 2, oil: 'oil-bladefire' }] }
+      c.weapons[1] = { item: 'dagger', copy: 2, grip: '1h' }
+      const button = await open(page, save)
+      await button('Beber poção').tap()
+      await expect(page.getByText(/Adaga \(Óleo de Lâmina Flamejante\)/)).toBeInViewport()
+      await button('Beber').tap()
+      const pile = button('Equipamento no chão')
+      await pile.tap()
+      const item = page.getByRole('combobox', { name: 'Item', exact: true })
+      await item.selectOption('dagger')
+      await expect(page.getByText(/Restam deste item · 0 · Outros itens ×2/)).toBeInViewport()
+      await button('Recolher item').tap()
+      await expect(page.getByText(/Lia · \+1 Adaga/)).toBeInViewport()
+      await page.reload()
+      await pile.tap()
+      await expect(item).toHaveValue('dagger:0')
+      await expect(page.getByText(/Restam deste item · 0 · Outros itens ×1/)).toBeInViewport()
+      await button('Recolher item').tap()
+      await expect(page.getByText(/Lia · \+1 Adaga · Óleo de Lâmina Flamejante · Total Adaga ×2/)).toBeInViewport()
+    })
+
+    test('recolhe o que caiu sem reequipar nem contar como tesouro', async ({ page }) => {
+      const save = enterExploration(savedFloorTrapExploration())!
+      loadout(save.heroes[0])
+      const button = await open(page, save)
+      await button('Beber poção').tap()
+      await button('Beber').tap()
+      const pile = button('Equipamento no chão')
+      await expect(pile).toBeInViewport()
+      await page.reload()
+      await pile.tap()
+      await expect(page.getByText(/Restam deste item · 0 · Outros itens ×2/)).toBeInViewport()
+      for (const item of ['Adaga', 'Escudo', 'Roupas Comuns']) {
+        await expect(button('Recolher item')).toBeInViewport({ ratio: 1 })
+        await button('Recolher item').tap()
+        await expect(page.getByText(new RegExp('Lia · \\+1 ' + item))).toBeVisible()
+        await expect(button('Equipar · Mão esquerda · Grátis')).toHaveCount(0)
+      }
+      await page.reload()
+      await expect(page.getByText(/Cenas de exploração · 1/).first()).toBeVisible()
+      await expect(pile).toHaveCount(0)
+      await expect(page.getByText(/0 \/ 50 o · \+0 XP/).first()).toBeVisible()
+    })
+  })
+})
+
 test.describe('Poção de Controle', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 

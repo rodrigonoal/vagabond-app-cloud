@@ -1,4 +1,5 @@
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
 import { tempoChange } from './spell-tempo'
 import { leaguePerceived } from './enemy-perception'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
@@ -103,8 +104,13 @@ export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, h
   const effects = suppressed ? actor?.effects?.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus' && name !== 'frostburn-slow') : actor?.effects
   // The potion provides a separate speed. Keep token overrides and the
   // original walk budget intact, including after the last round expires.
-  const projected = hero?.potionFlight && token
+  const flying = hero?.potionFlight && token
     ? { ...token, speeds: { ...token.speeds, fly: Math.max(token.speeds?.fly ?? 0, hero.potionFlight) } } : token
+  // The GM phase solver traverses cracks but forbids landing in walls.
+  // Use ordinary walking speed, including map overrides and penalties.
+  const projected = hero?.gaseous && flying && hero.speed != null ? { ...flying, speeds: {
+    ...flying.speeds, phase: flying.speeds?.walk ?? hero.speed * feetPerSquare / metersPerSquare,
+  } } : flying
   const movement = gmParticipantMovement(projected, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form, suppressed ? 0 : tempo)
   if (!effects?.some(e => e.name === 'frigid-azote') || !movement.effective) return movement
   const effective = Math.floor(movement.effective / 2)

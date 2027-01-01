@@ -1,5 +1,8 @@
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
-import { needsProfile, rolledProfile, polymorphPotion, angerDie, potionRounds, potionTimers, timedDrink } from './potion-time'
+import { shedEquipment } from './gaseous-form'
+import { placeRecovery } from './recovery-pile'
+import { gmLimits, linkedToken } from '@vagabond/domain/gm-table'
+import { mistDose, needsProfile, rolledProfile, polymorphPotion, angerDie, potionRounds, potionTimers, timedDrink } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { modifierPotionIds, isRegenerationPotion, planItemUse, progressRegeneration, recoveryPotion, regenerationDamageRoll } from '@vagabond/domain/item-use'
@@ -35,9 +38,9 @@ export const availableLeagueRecovery = (hero: PartyHero, doomed = false) => reco
 
 export type PotionShape = { form: string; variant?: number } | { roll: true }
 
-type PotionUse = { hero: PartyHero; random: number; receipt?: RecoveryReceipt }
+type PotionUse = { drops?: NonNullable<ReturnType<typeof shedEquipment>>['drops']; hero: PartyHero; random: number; receipt?: RecoveryReceipt }
 
-export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, inspiration = false, doomed = false, shape?: PotionShape): PotionUse | undefined {
+export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, inspiration = false, doomed = false, shape?: PotionShape, inRoom = false): PotionUse | undefined {
   const { sheet, resources, conditions, options } = recoveryStock(hero, doomed)
   const option = options.find(({ line }) => line.key === key)
   if (!option || !!shape !== (option.line.item.id === polymorphPotion)) return
@@ -69,6 +72,10 @@ export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, 
       const tracking = addSheetConditions(sheet, choices.tracking, [{ id: 'berserk', note: id }])
       if (!tracking.conditions?.some(c => c.id === 'berserk' && c.note === id)) return
       return { hero: { ...hero, anger: { id, die }, choices: { ...choices, tracking } }, random: seed }
+    }
+    if (id === mistDose) {
+      const shed = shedEquipment(choices, inRoom)
+      return shed && { hero: { ...hero, choices: shed.choices, potions }, drops: shed.drops, random: seed }
     }
     if (id === 'potion-freedom' && choices.tracking?.conditions) {
       choices.tracking = { ...choices.tracking, conditions: choices.tracking.conditions.filter(c => c.id !== 'restrained' && c.id !== 'paralyzed') }
@@ -118,9 +125,18 @@ export function tickLeagueRegeneration(hero: PartyHero, dice: ReturnType<typeof 
 export function usePartyRecovery(party: PartySave, heroId: number, key: string, seed: number, shape?: PotionShape): PartySave | undefined {
   if (party.battle || party.road?.pending || party.heroes.some(needsProfile)) return
   const hero = party.heroes.find(({ id }) => id === heroId)
-  const recovered = hero && drinkLeagueRecovery(hero, key, party.recoveryRandom ?? seed, false, false, shape)
+  let exploration = party.exploration
+  const room = exploration && !exploration.outside && exploration.rooms.find(r => r.id === exploration?.current)
+  const recovered = hero && drinkLeagueRecovery(hero, key, party.recoveryRandom ?? seed, false, false, shape, !!room)
   if (!recovered) return
-  return { ...party, recoveryRandom: recovered.random || 1, lastRecovery: recovered.receipt && !party.distanceFromTown
+  if (recovered.drops?.length) {
+    if (!room || !exploration || room.tokens.length >= gmLimits.tokens) return
+    const token = linkedToken(room, { type: 'hero', id: heroId })
+    if (!token) return
+    const pile = placeRecovery(exploration, room, recovered.drops.map(drop => ({ ...drop, x: token.x, y: token.y, shed: true })))
+    exploration = { ...exploration, containers: pile.containers, rooms: exploration.rooms.map(r => r === room ? pile.encounter : r) }
+  }
+  return { ...party, exploration, recoveryRandom: recovered.random || 1, lastRecovery: recovered.receipt && !party.distanceFromTown
       ? { ...recovered.receipt, inTown: true } : recovered.receipt,
     ...(recovered.hero.choices.tracking?.regenerationPotion && !recovered.receipt && { sicknessRandom: party.sicknessRandom ?? (recovered.random || 1) }),
     heroes: party.heroes.map((entry) => entry.id === heroId ? recovered.hero : entry) }

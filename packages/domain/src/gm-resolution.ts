@@ -184,7 +184,11 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const victim = target.type==='creature' ? target.participant as GmEnemy : undefined
   const stats = gmReferenceProfileById.get(victim?.profileId ?? '')?.stats
   const matches = (entry?:string) => !!damageType && !!entry?.toLowerCase().split(/[,;]\s*/).includes(damageType)
-  const damageDefense = protection?.defense ?? (victim?.conjured || actor.conjured && victim || victim?.profileId?.startsWith('titio-') ? {
+  // Gaseous Form prevents the damage of ordinary attacks. Status riders
+  // and saves still resolve. Area hazards and Relic hits are unaffected.
+  const damageDefense = hero?.gaseous && gmIsAttack(action) && !draft.relicDamage
+    ? { immune: true, weak: false, reduction: 0 }
+    : protection?.defense ?? (victim?.conjured || actor.conjured && victim || victim?.profileId?.startsWith('titio-') ? {
     immune:!!victim?.raisedBy && damageType==='poison' || matches(stats?.Immune), weak:matches(stats?.Weak) || damageType==='fire' && victim?.profileId==='titio-quebra-nozes', reduction:0,
   } : undefined)
   const ancestryHalf = protection?.half ?? false

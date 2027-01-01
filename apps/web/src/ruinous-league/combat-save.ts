@@ -38,6 +38,8 @@ import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@v
 import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
 import { travelDetails, type PortalCheck } from './spell-portal'
 import { leagueBattleHeroes, canResumeLeagueEnemyTurn, parleyProfile, controlPayment, type LeagueBattle } from './combat-round'
+import { validRecoveredCopies } from './recovered-gear'
+import type { Purchase } from '@vagabond/domain/choices'
 import { validExpeditionStock } from './expedition-stock'
 import { activeUngarmax, conditionFocus, sustainedDamage, isAffliction } from './spell-affliction'
 import { leagueEscapeProfile, stickyProfile } from './combat-restraints'
@@ -161,7 +163,8 @@ function exchangeLog(value: unknown) {
 }
 
 const thrownWeapon = (value: unknown) => record(value) && integer(value.x, 0, gmLimits.maxGrid - 1)
-  && integer(value.y, 0, gmLimits.maxGrid - 1) && validExpeditionStock([value.item]) && record(value.item) && value.item.quantity === 1
+  && integer(value.y, 0, gmLimits.maxGrid - 1) && optional(value.shed, flag => flag === true) && validExpeditionStock([value.item]) && record(value.item) && value.item.quantity === 1
+  && (value.preserved === undefined || value.shed === true && validRecoveredCopies([value.preserved], [value.item as Purchase]))
 
 const validDamageSummary = (value: unknown) => record(value) && integer(value.rolled, Number.MIN_SAFE_INTEGER)
   && optional(value.scaled, n => integer(n, Number.MIN_SAFE_INTEGER))

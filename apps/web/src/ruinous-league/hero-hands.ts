@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { canBackUpCharacter } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Hand } from '@vagabond/domain/choices'
@@ -7,6 +8,7 @@ import type { PartyHero } from './party-save'
 export type HandChange = { hero: number; hand: Hand; item: string }
 
 export function changeLeagueHand(hero: PartyHero, hand: Hand, item: string): PartyHero | undefined {
+  if (gaseous(hero)) return
   const { choices } = hero
   const sheet = deriveCharacter(choices)
   const loadout = handLoadout(choices, sheet.gear)

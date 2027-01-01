@@ -1,3 +1,5 @@
+import type { RecoveredCopy } from './recovered-gear'
+import { gaseous } from './potion-time'
 import { potionInvisible } from './potion-time'
 import { landTar } from './tar'
 import { gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -53,7 +55,7 @@ export type AttackRequest = { weapon: string; skill: Skill; target: number; sour
   mark?: true; rage?: true; imbue?: true; dustedKnuckle?: true }
 type AttackOutcome = 'pass' | 'fail' | 'critical'
 type AttackBenefit = 'luck' | 'damage'
-export type ThrownWeapon = { item: Purchase; x: number; y: number }
+export type ThrownWeapon = { shed?: true; preserved?: RecoveredCopy; item: Purchase; x: number; y: number }
 
 export type LeagueWeaponAttack = {
   encounter: GmEncounter; hero: PartyHero; request: AttackRequest; random: number
@@ -252,7 +254,7 @@ function weaponDefense(profileId: string | undefined, source: DamageSource, meta
 
 export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, random: number, reaction?: true,
   sneakUnavailable?: true, bonuses?: { sight?: Perception; steady?: boolean; comboBonus?: LeagueWeaponAttack['comboBonus']; marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
-  if (!attackProfile(encounter, hero, request, reaction)) return
+  if (gaseous(hero) || !attackProfile(encounter, hero, request, reaction)) return
   return { encounter, hero, request, random: random || 1, reaction, sneakUnavailable,
     ...(bonuses?.sight && { sight: bonuses.sight }), ...(bonuses?.steady && { steady: true }), ...(bonuses?.comboBonus && { comboBonus: bonuses.comboBonus }), ...(bonuses?.ungarmax && { ungarmax: true }), ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
 }

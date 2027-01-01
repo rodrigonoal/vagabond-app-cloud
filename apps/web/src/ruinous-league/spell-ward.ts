@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { revealPotionUser } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
@@ -23,7 +24,7 @@ export const leagueWarded = (wards: readonly LeagueWard[] | undefined, id: numbe
 
 function wardProfile(hero: PartyHero, source: number) {
   const { choices } = hero
-  if (hero.fallen || choices.tracking?.wildShape) return
+  if (hero.fallen || gaseous(hero) || choices.tracking?.wildShape) return
   const sheet = deriveCharacter(choices)
   const { hp, mana, luck } = currentResources(sheet, choices.tracking)
   const { active } = sheetConditionEffects(sheet, choices.tracking)

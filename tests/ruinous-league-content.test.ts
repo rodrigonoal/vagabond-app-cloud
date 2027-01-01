@@ -389,6 +389,7 @@ function ledger() {
     : id.startsWith('potion-regeneration-') ? 'tickLeagueRegeneration · regeneration browser case'
     : !timedDrink(id) ? 'Open'
     : id === 'potion-polymorph' ? 'projectPotionForms · probe-shape-horse-ready9'
+    : id === 'potion-gaseous-form' ? 'shedEquipment · phase movement, attack immunity and recovery'
     : id === 'potion-levitation' ? 'altitudePlan · probe-lift-compact9'
     : id.startsWith('potion-control-') ? 'tryControl · Will, Focus and orders'
     : id === 'potion-clairvoyance' || id === 'potion-clairaudience' ? 'linkSense · vision and hearing'

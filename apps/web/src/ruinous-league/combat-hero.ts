@@ -1,4 +1,4 @@
-import { potionInvisible, potionResistances } from './potion-time'
+import { gaseous, potionInvisible, potionResistances } from './potion-time'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
@@ -82,6 +82,7 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
       reflex: saves.find(({ id }) => id === 'reflex')?.difficulty ?? null,
       will: saves.find(({ id }) => id === 'will')?.difficulty ?? null,
     },
+    ...(gaseous(hero) && { gaseous: true }),
     ...(resistance.length && { potionResistances: resistance }),
     ...(fly && { potionFlight: fly }),
     conditions: [...conditions], combat: { ...combat, immunities }, effects,

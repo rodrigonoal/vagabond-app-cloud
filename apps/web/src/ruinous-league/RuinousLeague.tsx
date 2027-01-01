@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { TravelSpellbook } from './LeagueSpellbook'
 import { LeagueAlchemy } from './LeagueAlchemy'
 import { prepareAlchemy } from './alchemy'
@@ -98,7 +99,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
     Math.min(earliest, dungeonDeathDawn ?? Infinity), Infinity) ?? Infinity
   const date = party && leagueDate(party.elapsedShifts)
   const heroes = useMemo(() => party?.heroes.map((hero) => ({ ...hero, sheet: deriveCharacter(hero.choices) })), [party])
-  const equippedHero = heroes?.find(({ id }) => id === equipmentId)
+  const equippedHero = heroes?.find(h => h.id === equipmentId && !gaseous(h))
   const removingHero = heroes?.find(({ id }) => id === removingId)
   const advancingHero = heroes?.find(({ id }) => id === advancingId)
   const advance = advancingHero && leagueAdvancement(advancingHero.choices)
@@ -326,7 +327,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
               </>}
               {!pendingRoad && <TravelSpellbook hero={hero} party={party} save={commit} />}
               {!pendingRoad && <PartyTransfer party={party} sender={id} save={commit} />}
-              {!pendingRoad && <Button aria-haspopup="dialog" aria-label={t(`Equipamento de ${name}`, `${name}’s equipment`)} onClick={() => {
+              {!pendingRoad && <Button disabled={gaseous(hero)} aria-haspopup="dialog" aria-label={t(`Equipamento de ${name}`, `${name}’s equipment`)} onClick={() => {
                 setEquipmentId(id)
               }}>{t('Equipamento', 'Equipment')}</Button>}
               {atTown && sheet.level < leagueMaxLevel && <Button aria-haspopup="dialog" aria-label={t(`Avançar ${name}`, `Advance ${name}`)}

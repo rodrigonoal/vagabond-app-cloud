@@ -99,6 +99,7 @@ export type GmEnemy = {
   lastResolution?: GmResolutionReceipt
 }
 export type GmHero = {
+  gaseous?: true
   potionResistances?: ('fire' | 'cold' | 'shock')[]
   id: number; name: string; ancestry: string; heroClass: string; notes: string; archived: boolean
   hp: number | null; maxHp: number | null; armor: number | null; level: number | null; speed: number | null
@@ -580,6 +581,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   optional(value.pendingResolution, (item) => resolution(item, false)) && optional(value.lastResolution, (item) => resolution(item, true)) &&
   optional(value.effects, effects) && optional(value.moraleLeader, bool)
 export const isGmHero = (value: unknown): value is GmHero => record(value) && id(value.id) && text(value.name) && !!value.name.trim() &&
+  optional(value.gaseous, flag => flag === true) &&
   optional(value.potionResistances, types => Array.isArray(types) && types.length <= 3
     && types.every(type => type === 'fire' || type === 'cold' || type === 'shock') && new Set(types).size === types.length) &&
   text(value.ancestry) && text(value.heroClass) && text(value.notes, gmLimits.description) && typeof value.archived === 'boolean' &&

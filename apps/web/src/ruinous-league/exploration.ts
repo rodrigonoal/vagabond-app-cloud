@@ -58,7 +58,8 @@ import { placeLeagueRoomWares, validRoomWaresTable } from './exploration-room-wa
 import type { RoomWaresTable } from './exploration-room-wares'
 import { placeLeagueRoomContainer, placeLeagueSalvage, validRoomContainerTable } from './exploration-room-containers'
 import type { RoomContainerTable } from './exploration-room-containers'
-import { combineLeagueTreasure, restoreLeagueTreasure } from './exploration-room-treasure'
+import { placeRecovery } from './recovery-pile'
+import { restoreLeagueTreasure } from './exploration-room-treasure'
 import { placeLeagueEnemy } from './enemy-placement'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
 import { leagueGround, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
@@ -1001,26 +1002,9 @@ export function settleExplorationBattle(party: PartySave, battle: LeagueBattle):
     if (originalStarts.has(token.id)) return { ...token, mapRole: 'start' }
     return token.door === 'open' && token.mapRole === 'start' ? { ...token, mapRole: 'opening' } : token
   }) }
-  let containers = exploration.containers
-  if (battle.thrownWeapons?.length) {
-    containers = [...containers ?? []]
-    const markers = new Map(encounter.tokens.map((token) => [token.id, token]))
-    for (const { x, y, item } of battle.thrownWeapons) {
-      const existing = containers.find((container) => container.recovery && container.room === encounter.id
-        && markers.get(container.token)?.x === x && markers.get(container.token)?.y === y)
-      if (existing) {
-        containers[containers.indexOf(existing)] = { ...existing, items: combineLeagueTreasure(existing, { items: [item] }).items }
-      } else if (encounter.tokens.length < gmLimits.tokens) {
-        const id = nextGmId(encounter.tokens)
-        const marker: GmToken = { id, x, y, name: '', kind: 'object', symbol: 'sword', color: 'steel' }
-        encounter.tokens.push(marker)
-        markers.set(id, marker)
-        containers.push({ room: encounter.id, token: id, items: [item], opened: true, recovery: true })
-      }
-    }
-  }
+  const { containers, encounter: withDrops } = placeRecovery(exploration, encounter, battle.thrownWeapons)
   const updated = recordDungeonConclusion({ ...party, exploration: {
-    ...updateExplorationEncounter(exploration, encounter, party.heroes), containers, random: battle.random, lastDoor: battle.lastDoor ?? exploration.lastDoor,
+    ...updateExplorationEncounter(exploration, withDrops, party.heroes), containers, random: battle.random, lastDoor: battle.lastDoor ?? exploration.lastDoor,
   } }, battle)
   if (battle.phase !== 'withdrawn') return updated
   const hero = party.heroes.find((member) => !!leagueCombatHero(member).hp)

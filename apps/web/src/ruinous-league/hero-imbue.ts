@@ -1,3 +1,4 @@
+import { gaseous } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmSpellDamageType } from '@vagabond/domain/gm-hero-combat'
 import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
@@ -6,7 +7,7 @@ import type { PartyHero } from './party-save'
 
 export function leagueImbueOptions(hero: PartyHero) {
   const sheet = deriveCharacter(hero.choices)
-  const spells = sheet.spells.filter(({ entry, casts }) => !!entry.damageBase && !!gmSpellDamageType(entry.id)
+  const spells = gaseous(hero) ? [] : sheet.spells.filter(({ entry, casts }) => !!entry.damageBase && !!gmSpellDamageType(entry.id)
     && casts.some(({ difficulty }) => difficulty !== null))
   const weapons = sheet.gear.equipped.map(({ line, copy }) => ({ id: `${line.key}-${copy}`, item: line.item }))
   return { spells, weapons, continual: sheet.features.find(({ id }) => id === 'enspell' || id === 'nimbus')?.id }
