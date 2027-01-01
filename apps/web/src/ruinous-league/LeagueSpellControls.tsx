@@ -52,17 +52,28 @@ function SpellSelection({ preview, onPreview, picker, pick }: {
   return null
 }
 
-export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry, setGeometry, onOpen, onPreview }: {
+// A single visible enemy beyond Touch can already be targeted for no extra Mana.
+// Never override an explicit delivery or suggest a shot through a wall.
+function initialGeometry(battle: LeagueBattle, hero: PartyHero, enemy?: number): CastGeometry {
+  if (enemy !== undefined) {
+    const terrain = leagueCombatTerrain(battle.encounter)
+    const actor = linkedToken(terrain, { type: 'hero', id: hero.id })
+    const target = linkedToken(terrain, { type: 'creature', id: enemy })
+    if (actor && target && leagueSpellReach(terrain, actor, true)(target) === 'distant') return { delivery: 'remote' }
+  }
+  return { delivery: 'touch' }
+}
+
+export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry: chosenGeometry, setGeometry, onOpen, onPreview }: {
   steps: readonly { x: number; y: number; cost: number }[]; movementMode: GmMovementMode
   battle: LeagueBattle; hero: PartyHero; targets: GmEnemy[]; selected?: number; selectedIce?: number; reaction: boolean; submit: Submit
-  geometry: CastGeometry; setGeometry: (next: CastGeometry) => void; onOpen: (open: boolean) => void
+  geometry?: CastGeometry; setGeometry: (next: CastGeometry) => void; onOpen: (open: boolean) => void
   onPreview: (value: SpellPreview) => void
   picker: RefObject<SpellPicker | null>
 }) {
   const t = useT()
   const language = useLanguage()
   const [id, setSpell] = useState('')
-  const { delivery } = geometry
   const [chosen, setChosen] = useState<number[]>()
   const [chosenIce, setChosenIce] = useState<number[]>([])
   const [source, setSource] = useState(0)
@@ -85,11 +96,14 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const freezing = spell?.entry.id === 'freeze'
   const sleeping = spell?.entry.id === 'sleep'
   const guidance = spell?.entry.id === 'guide'
-  const waterAndDamage = freezing && geometry.water === 'freeze' && mode === 'both'
   if (!spell) return null
   const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
   const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
   const restorative = isLeagueSupportSpell(spell.entry.id, mode)
+  const geometry = chosenGeometry ?? initialGeometry(battle, hero,
+    restorative || pushAllies || selectedIce !== undefined ? undefined : selected ?? targets[0]?.id)
+  const { delivery } = geometry
+  const waterAndDamage = freezing && geometry.water === 'freeze' && mode === 'both'
   const aqua = spell.entry.id === 'aqua'
   const gust = spell.entry.id === 'gust'
   const water = freezing && geometry.water === 'freeze' || aqua && geometry.water !== 'freeze' ? geometry.water : undefined

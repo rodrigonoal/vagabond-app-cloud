@@ -713,7 +713,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [dustedKnuckle, setDustedKnuckle] = useState(false)
   const [activateImbue, setActivateImbue] = useState(true)
   const [benefit, setBenefit] = useState<VirtuosoBenefit>('inspiration')
-  const [geometry, setGeometry] = useState<CastGeometry>({ delivery: 'touch' })
+  const [chosenGeometry, setGeometry] = useState<CastGeometry>()
+  const geometry: CastGeometry = chosenGeometry ?? { delivery: 'touch' }
   const [spellOpen, setSpellOpen] = useState(false)
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const [castPreview, setCastPreview] = useState<SpellPreview>({ iceSurface: false, waterAndDamage: false, markers: [] })
@@ -734,7 +735,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     setMarkOnAttack(false)
     setRageOnAttack(false)
     setDustedKnuckle(false)
-    if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
+    setGeometry(undefined)
   }
   const heroes = useMemo(() => leagueBattleHeroes(battle), [battle])
   const activeWards = useMemo(() => leagueBattleWards(battle), [battle])
@@ -1032,7 +1033,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     } else setFocusResult(undefined)
     if (command.kind === 'cast') {
       setSpellOpen(false)
-      if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
+      setGeometry(undefined)
     }
     return true
   }
@@ -1342,7 +1343,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`} steps={spellOpen && heroTurn ? moves : []} movementMode={mode}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
           reaction={actionWindow || !!carriedAction} submit={submit}
-          geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
+          geometry={chosenGeometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls league-turn" aria-label={t('Ações do herói', 'Hero actions')}>
           {exposed && <FlankNote names={exposed.map(p => {
             const foe = map.enemies.find(e => e.id === p.enemyId)

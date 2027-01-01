@@ -14,7 +14,10 @@ export function LeagueResume({ party, close }: { party: PartySave; close: () => 
   const town = !dungeon && !room && !road?.pending && party.distanceFromTown === 0
   const advance = town && heroes.find(hero => !hero.fallen && leagueAdvancement(hero.choices).available)
   const name = heroes.find(hero => hero.id === actor)?.choices.name
-  const next = pending ? {
+  const interrupt = pending?.kind === 'defense' && pending.exchange.reaction !== undefined ? pending.exchange : undefined
+  const next = interrupt ? interrupt.held === 'action' ? t('Ação preparada', 'Held Action')
+    : interrupt.held === 'move' ? t('Movimento preparado', 'Held Move') : t('Ação imediata', 'Immediate Action')
+    : pending ? {
     defense: t('Defesa', 'Defense'), weapon: t('Ataque', 'Attack'), cast: t('Conjuração', 'Cast'),
     surprise: t('Surpresa', 'Surprise'), escape: t('Escapar', 'Escape'), sticky: t('Fortitude', 'Endure'), parley: t('Negociação', 'Parley'),
     context: t('Turno inimigo', 'Enemy turn'), 'door-check': t('Porta', 'Door'),
