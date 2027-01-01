@@ -91,7 +91,7 @@ type TerrainBoard = Pick<GmEncounterState, 'spellZones' | 'columns' | 'rows' | '
 function terrainMarkers(board:TerrainBoard){
  const markers=board.tokens.filter(t=>t.kind==='object'&&(t.terrain||t.symbol==='wall'))
  for (const zone of board.spellZones ?? []) {
-   const terrain = zone.kind === 'water' ? 'water' : zone.kind === 'erupt' || zone.kind === 'goop' ? 'magical' : undefined
+   const terrain = zone.kind === 'water' ? 'water' : zone.kind === 'erupt' || zone.kind === 'goop' || zone.kind === 'sprout' ? 'magical' : undefined
    if (terrain) for (const {x,y} of zone.cells)
      markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain,x,y})
  }

@@ -4464,6 +4464,50 @@ test.describe('opções por toque', () => {
     await expect(actor).toHaveAttribute('data-x', '9')
   })
 
+  test('Brotar · resistir à fuga após recarregar e encerrar antes de pagar manutenção', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'sprout' }
+    const { encounter } = save.battle
+    Object.assign(encounter.enemies[0], { profileId: 'skeleton', name: 'Esqueleto' })
+    Object.assign(encounter.tokens[1], { y: 5, name: 'Esqueleto' })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    await expect(grid).toBeAttached()
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+    await expect(button('Preparar Conjuração')).toBeInViewport()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Confirmar teste').tap()
+    const zone = grid.locator('[data-zone=sprout]')
+    await expect(zone).toBeVisible()
+    await expect(page.getByText(/#4 Contido/).first()).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    const contest = button('Rolar Conjuração · 0 Mana')
+    await expect(contest).toBeInViewport()
+    await page.reload()
+    await expect(contest).toBeInViewport()
+    await expect(button('Soltar o inimigo')).toBeInViewport({ ratio: 1 })
+    await contest.tap()
+    await expect(page.getByText('Sucesso · efeito mantido')).toBeInViewport()
+    await button('Confirmar teste').tap()
+    await expect(button('Manter · 1 Mana')).toBeInViewport()
+    await expect(zone).toBeVisible()
+    await button('Encerrar Brotar').tap()
+    await expect(zone).toHaveCount(0)
+    await expect(page.getByText('4 / 4 Mana', { exact: true }).first()).toBeInViewport()
+  })
+
   for (const spell of ['erupt', 'goop']) test(spell + ' · terreno crítico por toque, dano, saída e fim da área', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

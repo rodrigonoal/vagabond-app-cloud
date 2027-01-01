@@ -38,7 +38,7 @@ export function LeagueEscape({ battle, hero, submit }: {
   const title = sticky ? t('Contato com o cubo', 'Contact with the Cube') : t('Soltar-se · 1 Ação', 'Escape · 1 Action')
   return <section className="league-combat-controls league-decision" aria-label={title}>
     <h3>{title}</h3>
-    <p>{profile.actor.name} · {'web' in profile && profile.web ? t('Teia', 'Web') : profile.enemy?.name}{(group ? group.edge?.kind === 'favor' : profile.edgeBalance > 0) && ` · ${t('Vantagem', 'Favor')}`}{leagueBlessed(battle, id) && t(' · Bênção +d4', ' · Bless +d4')}{hindered && ` · ${t('Desvantagem', 'Hinder')}`}</p>
+    <p>{profile.actor.name} · {'plants' in profile && profile.plants ? t('Brotar', 'Sprout') : 'web' in profile && profile.web ? t('Teia', 'Web') : profile.enemy?.name}{(group ? group.edge?.kind === 'favor' : profile.edgeBalance > 0) && ` · ${t('Vantagem', 'Favor')}`}{leagueBlessed(battle, id) && t(' · Bênção +d4', ' · Bless +d4')}{hindered && ` · ${t('Desvantagem', 'Hinder')}`}</p>
     {pending ? <p>{label(save)} {profile.difficulty}</p> : <label className="field">{t('Resistência', 'Save')}
       <select value={save} onChange={(event) => setPicked(event.target.value as EscapeSave)}>
         {(['fortitude', 'reflex'] as const).map((choice) => {

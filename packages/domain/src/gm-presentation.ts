@@ -99,7 +99,7 @@ export type GmPublicScene = {
   overlays: PublicOverlay[]
   previewArea?: GmAreaGeometry
   weather?: { snow?:boolean; rain?:boolean; fog?:boolean; sheltered?:GmPoint[] }
-  spellZones?: { kind:'gas'|'fog'|'erupt'|'goop'|'water'|'portal'; cells:GmPoint[]; side?:number }[]
+  spellZones?: { kind:'gas'|'fog'|'erupt'|'goop'|'sprout'|'water'|'portal'; cells:GmPoint[]; side?:number }[]
   actionArea?: GmPoint[]
   clocks: { id: string; name: string; segments: number; filled: number }[]
   camera?: GmPresentationCamera
@@ -202,6 +202,7 @@ export function projectGmScene({ turn, cast, encounter, heroes, view, clocks = [
         const field = effect.fieldContact
         if (list.findIndex(entry => field ? entry.fieldContact?.zone === field.zone : entry.gasCloud) !== index) return []
         const name = !field ? (language === 'en' ? 'Gas' : 'Gás Tóxico')
+          : effect.name === 'sprout' ? (language === 'en' ? 'Sprout' : 'Brotar')
           : effect.name === 'goop' ? (language === 'en' ? 'Goop' : 'Gosma') : (language === 'en' ? 'Erupt' : 'Erupção')
         return [{ id: effect.id, name, die: undefined, remaining: undefined }]
       }
@@ -531,7 +532,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       && (value.scene.weather.rain===undefined || typeof value.scene.weather.rain==='boolean')
       && (value.scene.weather.sheltered===undefined || Array.isArray(value.scene.weather.sheltered) && value.scene.weather.sheltered.every(point)))
     && (value.scene.spellZones === undefined || Array.isArray(value.scene.spellZones) && value.scene.spellZones.every(z=>
-      record(z) && Array.isArray(z.cells) && z.cells.every(point) && (z.kind==='gas'||z.kind==='fog'||z.kind==='erupt'||z.kind==='goop'||z.kind==='water'||
+      record(z) && Array.isArray(z.cells) && z.cells.every(point) && (z.kind==='gas'||z.kind==='fog'||z.kind==='erupt'||z.kind==='goop'||z.kind==='sprout'||z.kind==='water'||
         z.kind==='portal' && z.cells.length===2 && nonNegativeInteger(z.side) && z.side>=1 && z.side<=gmLimits.maxGrid)))
     && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))
 }

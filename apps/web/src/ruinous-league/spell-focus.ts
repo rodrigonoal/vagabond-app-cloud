@@ -139,7 +139,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
         if ('zone' in effect) {
           const zone = encounter.spellZones?.find(z => z.id === effect.zone && z.caster === caster && z.kind === effect.spell)
           if (!zone) return []
-          const occupants = fieldOccupants(encounter, zone, liveHeroes)
+          const occupants = fieldOccupants(encounter, zone, liveHeroes, effect.damage)
           const unwilling = occupants.enemies.length || occupants.targets.some(target => target !== caster)
           // A vacant round costs nothing. Keep the first entry Check armed
           // until an unwilling occupant has been covered this round.

@@ -1,4 +1,4 @@
-import { isHazardousGround, syncSpellFields } from './spell-field'
+import { isHazardousGround, sproutContest, syncSpellFields } from './spell-field'
 import { beastArea, beastAreaLabel, beastRecharge, gasAttack, isBeastArea, shockAttack } from './beast-area'
 import { beastSizeAllows, beastMoveText, requiresHold } from './beast-strike'
 import { ageBonus } from './spell-leech'
@@ -288,7 +288,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const language = useLanguage()
   const [pickedSteps, setPickedSteps] = useState(0)
   if (battle.pending?.kind !== 'freeze-focus') return null
-  const upkeep = hostileUpkeep(battle.focus, battle.encounter.time.round)
+  const { struggle } = battle.pending
+  const upkeep = struggle ? sproutContest(battle.encounter, struggle) : hostileUpkeep(battle.focus, battle.encounter.time.round)
   const caster = leagueBattleHeroes(battle).find(({ id }) => id === upkeep?.caster)
   const hero = battle.heroes.find(({ id }) => id === upkeep?.caster)
   if (!upkeep || !caster || !hero) return null
@@ -299,7 +300,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const { pass, retained, displaced, ordinary } = upkeepTargets(battle.encounter, upkeep, battle.pending, difficulty ?? Infinity)
   const limit = upkeep.damage ? leagueFreezeUpkeepDamageLimit(hero) : 0
   const damageSteps = Math.min(pickedSteps, limit)
-  const mana = hostileMana(upkeep, hero) + damageSteps
+  const mana = struggle ? 0 : hostileMana(upkeep, hero) + damageSteps
   const antimagic = leagueHeroInAntimagic(battle.encounter, caster.id)
   const critical = !antimagic && check?.groups[0].dice[0][0] === 20
   const edge = leagueLeylineFavor(battle.encounter, caster.id) - Number(caster.conditions.includes('confused')) - Number(caster.conditions.includes('blinded'))
@@ -317,6 +318,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const ground = 'zone' in upkeep && isHazardousGround(upkeep.spell) && battle.encounter.spellZones?.find(z => z.id === upkeep.zone)
   const condition = ground ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
     (ground.critical ? ground.kind === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
+        : upkeep.spell === 'sprout' ? t('Plantas · Contido', 'Plants · Restrained')
         : upkeep.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
         : upkeep.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
         : upkeep.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
@@ -327,13 +329,15 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const hold = upkeep.spell === 'hold'
   return <section className="league-combat-controls league-decision" aria-label={spellName ? t('Manutenção de ' + spellName, spellName + ' upkeep') : hold ? t('Manutenção de Imobilizar', 'Hold upkeep') : guide
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
-    <h3>{spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
+    <h3>{struggle ? t('Tentativa de fuga · Brotar', 'Escape attempt · Sprout') : spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
-    {'waiting' in upkeep && upkeep.waiting && <small>{ground ? t('Primeira entrada na área nesta rodada', 'First entry into the area this Round')
+    {struggle && <small>{t('O inimigo gastou a Ação. Se você falhar, ele se solta e recupera metade do movimento.',
+      'The foe spent its Action. If you fail, it escapes and regains half its Move.')}</small>}
+    {'waiting' in upkeep && upkeep.waiting && <small>{ground || upkeep.spell === 'sprout' ? t('Primeira entrada na área nesta rodada', 'First entry into the area this Round')
       : t('Primeira entrada na nuvem nesta rodada', 'First entry into the cloud this Round')}</small>}
     {upkeep.spell === 'doom' && <small>{t('Sem recuperação de PV', 'Cannot regain HP')}{upkeep.vulnerable && t(' · Vulnerável', ' · Vulnerable')}</small>}
     {upkeep.spell === 'tempo' && <small>{t('Velocidade', 'Speed')} {upkeep.feet > 0 ? '+' : '−'}{gmFormatMovement(Math.abs(upkeep.feet), language === 'en')}</small>}
-    {!upkeep.damage && sustainedDamage(upkeep.spell) && <small>{condition}</small>}
+    {!struggle && !upkeep.damage && sustainedDamage(upkeep.spell) && <small>{condition}</small>}
     {upkeep.damage && <div className="league-upkeep-dice">
       <small>{condition}</small>
       {!check && limit > 0 ? <select aria-label={t('Dados adicionais', 'Extra damage dice')} value={damageSteps}
@@ -347,7 +351,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
       {displacement && ordinary && <p>{t('Deslocamento', 'Displacement')} −{displacement} (d4) · {targetTotal(battle.pending)}</p>}
       <strong role="status">{pass && retained.length !== upkeep.enemies.length
         ? t('Mantido exceto contra Deslocamento', 'Maintained except against Displacement') : pass
-        ? t('Sucesso · efeito mantido', 'Success · effect maintained') : t('Falha · confirmar encerra o efeito', 'Failure · confirmation ends the effect')}</strong>
+        ? t('Sucesso · efeito mantido', 'Success · effect maintained') : struggle ? t('Falha · o inimigo se solta', 'Failure · the foe escapes')
+        : t('Falha · confirmar encerra o efeito', 'Failure · confirmation ends the effect')}</strong>
     </>}
     <div className="league-party-actions">
       {check ? <>
@@ -378,14 +383,15 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
             {t('Somar atributo ao dano', 'Add Stat to damage')}</Button>}
       </> : <>
         <Button variant="contained" disabled={(caster.mana ?? 0) < mana} onClick={() => roll('roll')}>
-          {t(`Manter · ${mana} Mana`, `Maintain · ${mana} Mana`)}</Button>
+          {struggle ? t('Rolar Conjuração · 0 Mana', 'Roll Cast · 0 Mana') : t(`Manter · ${mana} Mana`, `Maintain · ${mana} Mana`)}</Button>
         {!antimagic && (caster.mana ?? 0) >= mana && <StudyRoll hero={hero} edge={edge} cost={`${mana} Mana`} roll={() => roll('study')} />}
         <Button disabled={!luck || (caster.mana ?? 0) < mana || edge > 0 || antimagic} onClick={() => roll('favor')}>
-          {t(`Manter com Vantagem · ${mana} Mana e 1 Sorte`, `Maintain with Favor · ${mana} Mana and 1 Luck`)}
+          {struggle ? t('Rolar com Vantagem · 1 Sorte', 'Roll with Favor · 1 Luck')
+            : t(`Manter com Vantagem · ${mana} Mana e 1 Sorte`, `Maintain with Favor · ${mana} Mana and 1 Luck`)}
         </Button>
         <Button onClick={() => {
           if (submit({ kind: 'freeze-upkeep-decline', caster: caster.id })) setPickedSteps(0)
-        }}>{spellName ? t('Encerrar ', 'End ') + spellName : hold ? t('Encerrar Imobilizar', 'End Hold') : guide ? t('Encerrar Marca mística', 'End Guide') : t('Encerrar Congelar', 'End Freeze')}</Button>
+        }}>{struggle ? t('Soltar o inimigo', 'Release foe') : spellName ? t('Encerrar ', 'End ') + spellName : hold ? t('Encerrar Imobilizar', 'End Hold') : guide ? t('Encerrar Marca mística', 'End Guide') : t('Encerrar Congelar', 'End Freeze')}</Button>
       </>}
     </div>
   </section>
@@ -669,6 +675,13 @@ function SpellResult({ result, heroes, map }: {
   if (!groups.size && !conditions?.length && !result.cloud) return null
   return <div role="status">
     {result.cloud && <p>{displayName(language, spellById.get(result.cloud.spell)!)}
+      {result.cloud.spell === 'sprout' && <>{t(' · Terreno difícil', ' · Difficult Terrain')}
+        {heroes.map(hero => hero.effects?.some(e => e.fieldContact?.zone === result.cloud?.zone && e.condition === 'restrained')
+          ? <span key={hero.id}> · {hero.name} {t('Contido', 'Restrained')}</span> : null)}
+        {map.enemies.map(enemy =>
+        enemy.effects?.some(e => e.fieldContact?.zone === result.cloud?.zone && e.condition === 'restrained') &&
+        map.tokens.some(token => token.enemyId === enemy.id && token.publication?.visible !== false)
+          ? <span key={enemy.id}> · #{enemy.id} {t('Contido', 'Restrained')}</span> : null)}</>}
       {isHazardousGround(result.cloud.spell) && <>{t(' · Em chamas d', ' · Burning d')}
         {result.cloud.critical ? result.cloud.spell === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6'}</>}
       {' · '}{result.cloud.cells} {result.cloud.cells === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')}
@@ -1249,6 +1262,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
     } else if (command.kind === 'dismiss-continual') {
       setFocusResult(t('Efeito contínuo encerrado', 'Continual effect ended'))
+    } else if (battle.pending?.kind === 'freeze-focus' && battle.pending.struggle &&
+      (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+      const enemy = battle.pending.struggle
+      const hold = sproutContest(battle.encounter, enemy)
+      const caster = battle.heroes.find(hero => hero.id === command.caster)
+      const difficulty = hold && caster && spellForCalculator(deriveCharacter(caster.choices), hold.spell)?.casts[hold.source]?.difficulty
+      const stopped = hold && difficulty != null && command.kind === 'freeze-upkeep-accept'
+        && upkeepTargets(battle.encounter, hold, battle.pending, difficulty).pass
+      setFocusResult('#' + enemy + (stopped ? t(' · Fuga impedida', ' · Escape stopped') : t(' · Livre', ' · Free')))
     } else if (maintaining && (maintaining.spell === 'doom' || maintaining.spell === 'polymorph' || maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
       setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')

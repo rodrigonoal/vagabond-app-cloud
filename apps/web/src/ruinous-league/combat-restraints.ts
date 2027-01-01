@@ -1,3 +1,4 @@
+import { escapePlants } from './spell-field'
 import { rangeLimits } from '@vagabond/domain/gear'
 import { gmRecipientImmune, gmResistanceHints } from '@vagabond/domain/gm-resolution'
 import { leagueVirtuoso } from './hero-features'
@@ -95,9 +96,11 @@ export function leagueEscapeProfile(state: LeagueBattle, id: number, save: Escap
   const hero = state.heroes.find((entry) => entry.id === id)
   const effects = state.effects[id] ?? []
   const binding = effects.find(({ restraintSource, webSource }) => restraintSource || webSource)
+    ?? effects.find(e => e.condition === 'restrained' && e.name === 'sprout' && e.fieldContact)
+  const plants = binding?.fieldContact?.zone
   const enemy = state.encounter.enemies.find((entry) => entry.id === binding?.restraintSource?.enemy)
   const web = state.encounter.tokens.find((entry) => entry.id === binding?.webSource && entry.spiderWeb?.hero === id)
-  if (!hero || !binding || !(enemy || web) || state.phase !== 'heroes' || state.encounter.acted?.heroIds.includes(id)
+  if (!hero || !binding || !(enemy || web || plants) || state.phase !== 'heroes' || state.encounter.acted?.heroIds.includes(id)
     || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)
     || state.pending && (state.pending.kind !== 'escape' || state.pending.hero !== id || state.pending.save !== save)) return
   const actor = leagueCombatHero(hero, effects, [], false, leagueHeroInAntimagic(state.encounter, id))
@@ -106,7 +109,7 @@ export function leagueEscapeProfile(state: LeagueBattle, id: number, save: Escap
   if (!marker || !actor.hp || difficulty == null || !actor.conditions.includes('restrained') || gmImmobile(actor.conditions)
     || actor.conditions.includes('berserk') || actor.conditions.includes('dazed') && !!marker.movement?.spent) return
   const hinder = enemy?.profileId === 'mimic' || enemy?.profileId === 'gelatinous-cube' || actor.conditions.includes('confused')
-  return { hero, actor, enemy, web, binding, difficulty, edgeBalance: -Number(hinder), luck: actor.combat?.luck ?? 0 }
+  return { hero, actor, enemy, web, plants, binding, difficulty, edgeBalance: -Number(hinder), luck: actor.combat?.luck ?? 0 }
 }
 
 export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand): LeagueBattle | undefined {
@@ -131,7 +134,8 @@ export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand)
   const released = passed ? recordLeagueCombatHero(hero, free, [binding]) : hero
   const updatedHero = command.takeLuck ? changeCombatLuck(released, 1) : released
   if (!updatedHero) return
-  const { encounter } = state
+  const marker = linkedToken(state.encounter, { type: 'hero', id })
+  const encounter = passed && marker && profile.plants ? escapePlants(state.encounter, marker.id, profile.plants) : state.encounter
   const tokens = passed ? encounter.tokens.filter(({ id }) => id !== profile.web?.id).map((token) => {
     if (token.heroId !== id) return token
     const rules = leagueParticipantMovement(encounter, token, free, undefined, gmHeroForm(encounter, id))

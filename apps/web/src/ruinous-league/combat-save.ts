@@ -5,7 +5,7 @@ import { hexLimit } from '@vagabond/domain/hex'
 import { activeHexSpells, canHex, validHexSpell, type HexSpell } from './hero-hex'
 import { leagueBlessed } from './spell-bless'
 import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
-import { isSpellField, isHazardousGround } from './spell-field'
+import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { validTempo } from './spell-tempo'
 import { usesHitDice } from './spell-hd'
 import { leagueEquippedWeapons } from './hero-attack'
@@ -577,9 +577,14 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     } else if (pending.kind === 'ward-focus') {
       if (value.phase !== 'heroes' || encounter.acted?.heroIds.length || !leagueWardUpkeep(focus, encounter.time.round)) return
     } else if (pending.kind === 'freeze-focus') {
-      const upkeep = hostileUpkeep(focus, encounter.time.round)
+      const struggle = pending.struggle
+      if (struggle !== undefined && (!integer(struggle, 1) || value.phase !== 'enemies' ||
+        encounter.acted?.enemyIds.includes(struggle) || pending.resume !== undefined)) return
+      const upkeep = struggle ? sproutContest(encounter, Number(struggle)) : hostileUpkeep(focus, encounter.time.round)
+      if (struggle && !heroes.some(hero => hero.id === upkeep?.caster && !hero.fallen &&
+        spellForCalculator(deriveCharacter(hero.choices), 'sprout')?.casts[upkeep.source]?.difficulty != null)) return
       const entry = upkeep && 'waiting' in upkeep && upkeep.waiting
-      if (!entry && (value.phase !== 'heroes' || encounter.acted?.heroIds.length)
+      if (!entry && !struggle && (value.phase !== 'heroes' || encounter.acted?.heroIds.length)
         || pending.resume !== undefined && (!entry || value.phase !== 'enemies' || !exchange(pending.resume, encounter))
         || leagueWardUpkeep(focus, encounter.time.round) || !upkeep || !optional(pending.check, checkRoll)
         || !optional(pending.displacement, face => !!pending.check && integer(face, 1, 4)

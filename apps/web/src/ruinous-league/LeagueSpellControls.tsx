@@ -11,7 +11,7 @@ import { canHex, hexChoicesForCast } from './hero-hex'
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { fearSources } from './spell-fear'
 import { tempoFeet } from './spell-tempo'
-import { isSpellField, isHazardousGround } from './spell-field'
+import { halfCovered, isSpellField, isHazardousGround } from './spell-field'
 import { leechActive } from './spell-leech'
 import { charmsTarget, charmerInArea, afflictions, sustainedDamage, isAffliction } from './spell-affliction'
 import { planHitDice, targetHitDice, usesHitDice } from './spell-hd'
@@ -423,6 +423,13 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
 
     {isSpellField(spell.entry.id) && geometry.aim && aim && <strong>{t('Área', 'Area')} · {geometry.aim.x + 1}, {geometry.aim.y + 1}
       {' · '}{areaTargets.join(', ') || t('Vazia', 'Empty')}</strong>}
+    {spell.entry.id === 'sprout' && <small>{mode === 'damage'
+      ? t('Só dano · escolha Efeito ou Ambos para agarrar.', 'Damage only · choose Effect or Both to grapple.')
+      : t('Terreno difícil · Contido se cobrir metade do alvo', 'Difficult Terrain · grapple if half covered')
+        + (focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
+      {mode !== 'damage' && aim && delivery !== 'aura' && aim.tokens.filter(token => token.kind !== 'object'
+        && token.publication?.visible !== false && !halfCovered(token, aim.cells)).map(token => <span key={token.id}>
+        {' · '}{token.enemyId ? '#' + token.enemyId : token.name}{t(' fora do alcance das plantas', ' outside plant reach')}</span>)}</small>}
     {isHazardousGround(spell.entry.id) && <small>{mode === 'damage'
       ? t('Só dano · escolha Efeito ou Ambos para criar terreno difícil.', 'Damage only · choose Effect or Both to create Difficult Terrain.')
       : t('Terreno difícil · Em chamas d6', 'Difficult Terrain · Burning d6') + (focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}</small>}
@@ -637,7 +644,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         <input type="checkbox" aria-label={t('Manter Concentração', 'Maintain Focus')} aria-describedby="league-hold-cost"
           checked={focus} onChange={(event) => setFocus(event.target.checked)} />
         <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{isSpellField(spell.entry.id)
-          ? t('1 Mana com alvo', '1 Mana with target') : t('1 Mana/rodada extra', '1 Mana/extra Round')}</small></span>
+          ? t('Manter · 1 Mana', 'Upkeep · 1 Mana') : t('1 Mana/rodada extra', '1 Mana/extra Round')}</small></span>
       </label>}
       {!morph && !tempo && !limited && !doom && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
@@ -680,6 +687,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {selectMode && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
       ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
         : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
+      : spell.entry.id === 'sprout'
+      ? t('Agarrado pelas plantas. Soltar-se custa 1 Ação. O espaço livre vira terreno difícil.',
+        'Grappled by plants. Escaping costs 1 Action. Open space becomes Difficult Terrain.')
       : isHazardousGround(spell.entry.id)
       ? t('As chamas só duram em contato com o terreno. ', 'Burning lasts only on the affected ground. ') +
         (spell.entry.id === 'erupt' ? t('No crítico, o magma causa d8.', 'On a Crit the magma deals d8.')
@@ -823,6 +833,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
           : (profile.mode !== 'damage' || maintainingZap || maintainingCold || cast.maintenance && cast.request.spell === 'leech') && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (fires.length === profile.targets.length ? '' : cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
+          : cast.request.spell === 'sprout' ? t('Terreno difícil · Agarrar', 'Difficult Terrain · Grapple')
           : isHazardousGround(cast.request.spell) ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
             (cast.benefit === 'effect' ? cast.request.spell === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
           : cast.request.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')

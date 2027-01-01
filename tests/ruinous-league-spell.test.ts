@@ -1,4 +1,4 @@
-import { disperseGas, fogHindersCast, fieldFootprint, fieldOccupants, syncSpellFields } from '../apps/web/src/ruinous-league/spell-field'
+import { halfCovered, disperseGas, fogHindersCast, fieldFootprint, fieldOccupants, syncSpellFields } from '../apps/web/src/ruinous-league/spell-field'
 import { enemyDoomed } from '../apps/web/src/ruinous-league/spell-doom'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { formAttacks, planEnemyForms } from '../apps/web/src/ruinous-league/spell-form'
@@ -1052,6 +1052,65 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(paid.focus).toBeUndefined()
     expect(paid.encounter.enemies[0].conditions).toContain('sickened')
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
+  })
+
+  it('Sprout · restrains at half coverage, permits a real escape and does not immediately recapture', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'sprout' }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const point = { x: 1, y: 2 }
+    const request = { spell: 'sprout', delivery: 'cube', aim: point, targets: [], mode: 'effect', focus: true, source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    const zone = active.encounter.spellZones![0]
+    const marker = active.encounter.tokens.find(t => t.enemyId === 4)!
+    const large = { ...marker, ...point, width: 2, height: 2 }
+    expect(halfCovered(large, zone.cells)).toBe(false)
+    const board = { ...active.encounter, tokens: [large] }
+    expect(fieldOccupants(board, zone, new Set()).enemies).toEqual([])
+    expect(fieldOccupants(board, zone, new Set(), true).enemies).toEqual([4])
+    expect(halfCovered(large, [point, { x: 2, y: 2 }])).toBe(true)
+    const next = restore(advanceLeagueBattle(active, { kind: 'move', hero: 1, mode: 'walk', point })!)
+    expect(leagueBattleHeroes(next)[0].conditions).toContain('restrained')
+    expect(leagueBattleMoves(next, 1, 'walk')).toHaveLength(0)
+    expect(advanceLeagueBattle(next, { kind: 'escape-roll', hero: 1, save: 'reflex', choice: 'roll' })).toBeUndefined()
+    const turn = restore(advanceLeagueBattle(next, { kind: 'end-turn' })!)
+    const roll = restore(advanceLeagueBattle({ ...turn, random: 15500 }, { kind: 'escape-roll', hero: 1, save: 'reflex', choice: 'roll' })!)
+    const free = restore(advanceLeagueBattle(roll, { kind: 'escape-accept', hero: 1 })!)
+    expect(leagueBattleHeroes(free)[0].conditions).not.toContain('restrained')
+    expect(free.encounter.acted?.heroIds).toContain(1)
+    expect(free.encounter.spellZones![0].vines?.escaped).toEqual([1])
+    const exit = restore(advanceLeagueBattle(free, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 1 } })!)
+    expect(exit.encounter.spellZones![0].vines?.escaped).toEqual([])
+  })
+
+  it.each([true, false])('Sprout · an enemy spends an action for a contested Cast before upkeep, Focus %s', focus => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'sprout' }
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'skeleton', morale: null }]
+    encounter.tokens = [encounter.tokens[0], { ...encounter.tokens[1], x: 5 }]
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell: 'sprout', delivery: 'remote', targets: [4], mode: 'effect', ...(focus && { focus: true }), source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(restore(rolled), { kind: 'cast-accept' })!
+    const active = restore(advanceLeagueBattle(restore(accepted), { kind: 'cast-apply' })!)
+    expect(active.encounter.enemies[0].conditions).toContain('restrained')
+    const forced = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(forced.pending).toMatchObject({ kind: 'freeze-focus', struggle: 4 })
+    const check = restore(advanceLeagueBattle({ ...forced, random: 10492 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!)
+    expect(leagueBattleHeroes(check)[0].mana).toBe(leagueBattleHeroes(active)[0].mana)
+    const held = restore(advanceLeagueBattle(check, { kind: 'freeze-upkeep-accept', caster: 1 })!)
+    expect(held.encounter.time.round).toBe(2)
+    expect(held.encounter.enemies[0].conditions.includes('restrained')).toBe(focus)
+    expect(held.pending?.kind).toBe(focus ? 'freeze-focus' : undefined)
+    const released = restore(advanceLeagueBattle(forced, { kind: 'freeze-upkeep-decline', caster: 1 })!)
+    expect(released.encounter.enemies[0].conditions).not.toContain('restrained')
+    expect(released.encounter.tokens[1].x).toBeLessThan(5)
+    expect(released.pending).toBeUndefined()
   })
 
   it('covers the full Erupt target but does not charge Focus on a flying or gliding occupant', () => {

@@ -689,7 +689,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   }
   const cloud = isSpellField(state.request.spell) && profile.mode !== 'damage' && state.outcome !== 'fail'
     ? castField(board, state.hero.id, state.request.spell, fieldFootprint(state.encounter, state.hero.id, state.request),
-      !!state.request.focus, state.benefit === 'effect') : undefined
+      !!state.request.focus, state.benefit === 'effect', state.request.source) : undefined
   const dispersed = state.request.spell === 'gust' && state.outcome !== 'fail'
     ? disperseGas(board, fieldFootprint(state.encounter, state.hero.id, state.request)) : board
   const cleared = dispersed !== board
