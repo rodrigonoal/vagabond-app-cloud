@@ -28,8 +28,9 @@ type BlinkFocus = { spell: 'blink'; targets: number[] }
 type ShockFocus = { spell: 'zap'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true; paralysis?: true }
 type FrostburnFocus = { spell: 'frostburn'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true; intense?: true }
 type LeechFocus = { spell: 'leech'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true }
+type EnemyFormFocus = { spell: 'polymorph'; source: number; enemies: number[]; targets: number[]; paidThrough: number; aura?: boolean; damage?: never }
 type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: number[]; paidThrough: number; feet: number; aura?: boolean; damage?: never }
-type ActiveFocus = TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type ActiveFocus = EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
   spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
@@ -89,9 +90,9 @@ export function hostileUpkeep(focus: LeagueFocus | undefined, round: number) {
 }
 
 export function hostileMana(effect: NonNullable<ReturnType<typeof hostileUpkeep>>, caster: PartyHero) {
-  if (effect.spell !== 'tempo') return 1
+  if (effect.spell !== 'tempo' && effect.spell !== 'polymorph') return 1
   const sheet = deriveCharacter(caster.choices)
-  return focusCost('tempo', effect.enemies.length + effect.targets.length, true,
+  return focusCost(effect.spell, effect.enemies.length + effect.targets.length, true,
     effect.aura ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0)
 }
 
@@ -131,6 +132,11 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
     const spells = entries.flatMap<ActiveFocus>((effect) => {
       if ('enemies' in effect && effect.spell !== 'freeze') {
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
+        if (effect.spell === 'polymorph') {
+          const targets = effect.targets.filter(id => liveHeroes.has(id))
+          return enemies.length ? [{ ...effect, enemies, targets }]
+            : targets.length ? [{ spell: 'polymorph', targets, paidThrough: effect.paidThrough, aura: effect.aura }] : []
+        }
         if (effect.spell === 'tempo') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
           const paidThrough = !enemies.length && targets.length === 1 ? round : effect.paidThrough
@@ -243,7 +249,7 @@ export function retainLeagueFocus(focus: LeagueFocus | undefined, heroes: readon
       return []
     }
     const active = spells.flatMap<ActiveFocus>((spell) => {
-      if (spell.spell !== 'life' && spell.spell !== 'ward' && spell.spell !== 'blink' && spell.spell !== 'bless' && spell.spell !== 'polymorph') return [spell]
+      if ('enemies' in spell || spell.spell !== 'life' && spell.spell !== 'ward' && spell.spell !== 'blink' && spell.spell !== 'bless' && spell.spell !== 'polymorph') return [spell]
       const targets = spell.targets.filter((target) => heroes.some((hero) => hero.id === target && (spell.spell !== 'life'
         ? !hero.fallen : hero.fallen && (hero.choices.tracking?.fatigue ?? 0) < 5)))
       if (targets.length === spell.targets.length) return [spell]

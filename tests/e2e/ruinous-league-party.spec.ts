@@ -4111,6 +4111,39 @@ test.describe('opções por toque', () => {
     await expect(button('Atacar')).toBeDisabled()
   })
 
+  test('Metamorfose de inimigo preserva o ataque anunciado e restaura a sentinela', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices = { ...advancedPlayClass('druid', 1), name: 'Lia' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('checkbox', { name: 'Transformar inimigos' }).tap()
+    await setup.getByRole('combobox', { name: 'Fera', exact: true }).selectOption('rabbit')
+    await setup.getByRole('checkbox', { name: /Manter Concentração/ }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await page.reload()
+    await button('Confirmar teste').tap()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('Metamorfose · #4 · Coelho · 1 Mana · Concentração', { exact: true }).first()).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('Dano fixo 1', { exact: true })).toBeInViewport()
+    await expect(button('Encerrar Concentração · Metamorfose')).toHaveCount(0)
+    await button('Rolar Resistência').tap()
+    await page.reload()
+    await button('Confirmar Resistência').tap()
+    await expect(button('Encerrar Metamorfose')).toBeInViewport()
+    await button('Encerrar Metamorfose').tap()
+    await expect(page.getByText('Metamorfose · Efeito encerrado', { exact: true })).toBeInViewport()
+    await expect(page.getByText('1 / 2 Mana', { exact: true })).toBeInViewport()
+  })
   test('Maldição persiste sem Concentração e transfere os dois efeitos no nível 4', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

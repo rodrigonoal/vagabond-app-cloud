@@ -12,7 +12,7 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmImmobile, gmMovementCells, gmSquareVisibility, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmComboParts, gmEnemyActionAvailable, gmEnemyActionCanTarget, gmEnemyZone, gmOppositionTargets } from '@vagabond/domain/gm-opposition'
 import { gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
-import { gmOpposingTokens, gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmOpposingTokens, gmTokenSide, gmTokenSize } from '@vagabond/domain/gm-size'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmEnemy, GmHero, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import { planLeagueArea } from './enemy-area'
@@ -104,6 +104,9 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   let context: GmTacticalAction | undefined
 
   const canStrike = (actor: GmToken, target: Target, action: GmTacticalAction) => {
+    if (enemy.morphed && action.names[1] === 'Drain' && !target.conditions.includes('restrained')) return false
+    if (enemy.profileId === 'snake-giant-constrictor' && action.names[1] === 'Bite' && !target.conditions.includes('restrained')) return false
+    if (action.names[1] === 'Tongue' && gmTokenSize(target.token, board.enemies, heroes) > 1) return false
     if (leagueWebShot(action) && heroes.some(({ id, effects }) => id === target.token.heroId && effects?.some(({ webSource }) => webSource !== undefined))) return false
     if (enemy.profileId === 'basilisk' && action.names[1] === 'Gaze') {
       if (target.conditions.includes('blinded') || gmImmobile(target.conditions) || enemy.conditions.includes('invisible')) return false
@@ -164,6 +167,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
         continue
       }
       const directStrikes = areaAction ? strikes.filter(({ action: part }) => part !== areaAction) : strikes
+      const pulls = enemy.profileId === 'frog-toad-giant' && directStrikes[0]?.action.names[1] === 'Tongue'
       const candidates = origins.flatMap((from) => {
         const actor = at(token, from)
         const aim = areaAction && planLeagueArea(board, actor, areaAction, targets, heroes, visible, state.occupants)
@@ -171,7 +175,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
         if (areaAction && !aim) return []
         const area = areaAction && aim && { ...aim, action: areaAction }
         return targets.filter((target) => (!contacts || contacts.has(target.token.heroId ?? 0))
-          && directStrikes.every((strike) => canStrike(actor, target, strike.action)))
+          && directStrikes.every((strike, index) => pulls && index === 1 || canStrike(actor, target, strike.action)))
           .map(({ token: target }) => ({ from, target: target.id, overlap: leagueEngulf(action) && gmFootprintsOverlap(actor, target), distance: gmActionDistance(actor, target), separation: orderFrom(from),
             area, rustContact: contacts?.get(target.heroId ?? 0) }))
       })

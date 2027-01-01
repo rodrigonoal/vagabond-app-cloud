@@ -11,6 +11,7 @@ const objects = new Map([
 export function leagueEnemyName(enemy: GmEnemy | undefined, english: boolean, showId = false) {
   const profile = enemy?.profileId && gmEncounterCreatureById.get(enemy.profileId)
   if (!profile || !enemy) return enemy?.name
+  if (enemy.morphed) return english ? profile.original : profile.name
   const role = enemy.goblinRole
   const base = profile.name + (role === 'mage' ? ' Mago' : role === 'warrior' ? ' Guerreiro' : '')
   const suffix = enemy.name.slice(base.length)

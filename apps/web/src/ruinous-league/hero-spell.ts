@@ -1,4 +1,4 @@
-import { formLevel, planForms } from './spell-form'
+import { formLevel, planEnemyForms, planForms } from './spell-form'
 import { existingSpellFire } from './combat-conditions'
 import { rollBlessedSave } from './spell-bless'
 import { fearSources } from './spell-fear'
@@ -22,7 +22,7 @@ import { gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSpellDamageType } from '@vagabond/domain/gm-hero-combat'
 import { splitLeagueJelly } from './enemy-division'
-import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
+import { leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic } from './enemy-antimagic'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmFootprintCenter, gmMovementDistance } from '@vagabond/domain/gm-path'
 import { gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
@@ -57,14 +57,14 @@ import { damageLeagueIce, isLeagueWaterOperation, leagueIceArmor, planLeagueWate
 import type { WaterChange } from './spell-water'
 
 export type Breath = { save: 'fortitude' | 'will'; cost: 'action' | 'move' }
-export type CastRequest = CastGeometry & { beast?: string; variant?: number; breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
+export type CastRequest = CastGeometry & { beast?: string; variant?: number; hostile?: true; breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
   focus?: true; willing?: true; faster?: true; fearOf?: number; mode?: SpellMode; pushSizeSteps?: number; pushDistanceSteps?: number; pushLength?: number; pushAllies?: true; temporaryWater?: true; iceTargets?: number[] }
 type CastOutcome = 'pass' | 'fail' | 'critical'
 type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'berserk' | 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'charmed' | 'frightened' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
-export type SpellReceipt = { forms?: number[]; hex?: number; breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
+export type SpellReceipt = { forms?: number[]; enemyForms?: number[]; enemyBeast?: string; hex?: number; breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
   tempo?: { feet: number; recipients: SpellRecipient[] }; continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
@@ -85,7 +85,7 @@ export type LeagueSpellCast = {
 
 export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (supportsLeagueSpellModes(spell.id)) return 'Mode selector'
-  if (spell.id === 'polymorph') return 'Polymorph (willing)'
+  if (spell.id === 'polymorph') return 'Polymorph (willing or unwilling)'
   if (isLeagueSupportSpell(spell.id)) return 'Support'
   if (isLeaguePushSpell(spell.id)) return spell.id === 'gust' ? 'Push' : 'Push and water'
   if (usesHitDice(spell.id)) return spell.id === 'sleep' ? 'Sleep' : 'Hold (creatures)'
@@ -142,7 +142,7 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
   const pushing = isLeaguePushSpell(request.spell)
   const includeIce = leagueCastDamagesIce(request.spell, request.mode)
   if (iceTargets.length && !includeIce) return
-  if (!damageType && !pushing && request.spell !== 'guide' && request.spell !== 'tempo' && !isAffliction(request.spell) && !usesHitDice(request.spell)) return
+  if (!damageType && !pushing && request.spell !== 'guide' && request.spell !== 'tempo' && !request.hostile && !isAffliction(request.spell) && !usesHitDice(request.spell)) return
   const shape = area ? leagueSpellArea(encounter, hero.id, request, includeIce) : undefined
   if (area && !shape || !area && (request.aim || request.areaSteps || request.lineWidthSteps || request.lineHeightSteps)) return
   const reach = leagueSpellReach(terrain, actor, delivery === 'touch', includeIce && !!iceTargets.length)
@@ -202,6 +202,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   const { pushSizeSteps, pushDistanceSteps, pushLength, pushAllies } = request
   if (request.spell === 'fear' ? !fearSources(encounter).some(token => token.id === request.fearOf) : request.fearOf !== undefined) return
   const morph = request.spell === 'polymorph'
+  if (request.hostile !== undefined && (!morph || request.hostile !== true || request.willing)) return
   if (request.variant !== undefined && (!morph || !Number.isSafeInteger(request.variant) || request.variant < 0)) return
   if (morph ? typeof request.beast !== 'string' || !request.beast : request.beast !== undefined) return
   const tempo = request.spell === 'tempo'
@@ -246,7 +247,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     || pushSizeSteps !== undefined && pushSizeSteps > 5
     || pushLength !== undefined && (!Number.isSafeInteger(pushLength) || pushLength < 1 || pushLength > 1 + (pushDistanceSteps ?? 0))
     || pushAllies && isAreaDelivery(request.delivery) && request.delivery !== 'aura')) return
-  if (request.willing || isLeagueSupportSpell(request.spell, request.mode)) {
+  if (request.willing || !request.hostile && isLeagueSupportSpell(request.spell, request.mode)) {
     const restoration = leagueRestoration(request.spell) ?? []
     const fade = request.spell === 'fade'
     const bless = request.spell === 'bless'
@@ -288,12 +289,21 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
       handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp
         && cost.mana + focusMana <= (resources.mana ?? 0) }
   }
-  const effectOnly = tempo || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
+  const effectOnly = morph || tempo || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
   if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
   if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0), sheet.level >= 2 ? hero.id : undefined).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
   const targets = spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
   if (!targets || active.has('charmed') && (!pushing || targets.some(({ kind }) => kind === 'enemy'))) return
+  if (morph) {
+    const ids = targets.filter(t => t.kind === 'enemy').map(t => t.id)
+    const friends = targets.filter(t => t.kind === 'hero').map(t => t.id)
+    const limit = formLevel(sheet, request.effectSteps)
+    if (!ids.length || ids.some(id => leagueEnemyInAntimagic(encounter, id)) ||
+      friends.some(id => leagueHeroInAntimagic(encounter, id))) return
+    const board = planEnemyForms(encounter, ids, request.beast!, limit, request.variant)
+    if (!board || !planForms(board, [hero, ...allies], friends, request.beast!, limit, request.variant)) return
+  }
   const mode = pushing || effectOnly ? 'effect' : request.mode ?? 'damage'
   const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: request.delivery, mode,
     deliverySteps: request.delivery === 'remote' ? targets.length - Number(!combined) : request.areaSteps,
@@ -304,7 +314,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     castMaxModifier: modifierTotal(tracking, 'cast-max'), conditionIds: [...active] })
   if (!estimate || (estimate.damageDice?.count ?? 0) > 19) return
   const { cast, handsReady, prohibitingConditions } = estimate
-  const extra = tempo && request.focus ? focusCost('tempo', targets.length, false,
+  const extra = (tempo || morph) && request.focus ? focusCost(request.spell, targets.length, morph,
     request.delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0) : 0
   const cost = extra ? { ...cast, mana: cast.mana + extra,
     missingMana: Math.max(0, cast.mana + extra - (resources.mana ?? 0)) } : cast
@@ -336,7 +346,7 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
   if (!profile?.available) return
   const cast: LeagueSpellCast = { encounter, hero, request, random: (random >>> 0) || 1, reaction,
     ...(bonuses?.valor && { valor: true }),
-    ...((isAreaDelivery(request.delivery) || request.water || profile.kind === 'restoration' || isLeaguePushSpell(request.spell)) && { allies }),
+    ...((isAreaDelivery(request.delivery) || request.hostile || request.water || profile.kind === 'restoration' || isLeaguePushSpell(request.spell)) && { allies }),
     ...(request.spell === 'life' && { deaths }), ...(profile.kind === 'restoration' && profile.enflesh && { petrified }),
     ...(isAreaDelivery(request.delivery) && profile.kind === 'damage' && wardedAllies?.length && { wardedAllies }) }
   if (profile.kind === 'damage') {
@@ -357,7 +367,7 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
 }
 
 export function displacedCast(board: GmEncounter, request: CastRequest) {
-  return !isAreaDelivery(request.delivery) && !request.pushAllies && !request.willing && !isLeagueSupportSpell(request.spell, request.mode)
+  return !isAreaDelivery(request.delivery) && !request.pushAllies && !request.willing && (request.hostile || !isLeagueSupportSpell(request.spell, request.mode))
     && !isLeagueMissile(request.spell, request.mode) && request.targets.some(id => displacedTarget(board, id))
 }
 
@@ -624,7 +634,18 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     const aged = drain && hpLost ? hpLost + dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] : undefined
     return [{ target, hpLost, ...(drain && { drained: 0, aged }), ...(woke && { woke: true as const }), ...(kind === 'enemy' && hpLost > 0 && hpLost === hp && { defeated: true as const }), ...(reached && immune && !affected && { immune: true as const }), ...(kind === 'hero' && { kind }) }]
   })
-  const board = icePlan ? { ...state.encounter, tokens: icePlan.tokens } : moved?.encounter ?? state.encounter
+  const changed = state.request.hostile ? impacts.filter(hit => hit.affected) : []
+  const enemyForms = changed.filter(hit => hit.kind === 'enemy').map(hit => hit.target)
+  const forms = changed.filter(hit => hit.kind === 'hero').map(hit => hit.target)
+  let board = icePlan ? { ...state.encounter, tokens: icePlan.tokens } : moved?.encounter ?? state.encounter
+  if (changed.length) {
+    const { beast, variant, effectSteps } = state.request
+    const limit = formLevel(sheet, effectSteps)
+    const foes = planEnemyForms(board, enemyForms, beast!, limit, variant)
+    const transformed = foes && planForms(foes, [state.hero, ...state.allies ?? []], forms, beast!, limit, variant)
+    if (!transformed) return
+    board = transformed
+  }
   const element = state.request.breath ? sheet.draconicElement || undefined : gmSpellDamageType(state.request.spell)
   let encounter = hits.reduce((current, { target, hpLost, kind }) => kind === 'hero' ? current
     : patchGmEnemy(current, target, (enemy) => resolveEnemyDeath(enemy, { ...(hpLost ? wakeSleeper(enemy) : enemy), hp: enemy.hp - hpLost }, element)), board)
@@ -639,7 +660,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     }
   }
   const refund = !state.maintenance && sheet.countPerk('quality-assurance') > 0 && !icePlan && !iceDamage.length && !conditions.length
-    && !tempo?.recipients.length && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost, drained }) => hpLost === 0 && drained === undefined) ? Math.floor(cost.mana / 2) : 0
+    && !changed.length && !tempo?.recipients.length && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost, drained }) => hpLost === 0 && drained === undefined) ? Math.floor(cost.mana / 2) : 0
   const paid = state.request.breath ? state.hero : paySpellCost(state.hero, resources, cost, refund)
   const takeDamage = (ally: PartyHero) => {
     const hit = hits.find(({ kind, target }) => kind === 'hero' && target === ally.id)
@@ -664,6 +685,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     receipt: { mana: state.maintenance ? 1 + state.request.damageSteps : cost.mana, hp: cost.hp, refund, damage: hits,
       ...(state.request.breath && { breath: state.request.breath }),
       ...(tempo && { tempo }),
+      ...(enemyForms.length && { enemyForms, enemyBeast: state.request.beast }), ...(forms.length && { forms }),
       ...(asleep && { asleep }),
       ...(isAffliction(state.request.spell) && state.benefit === 'effect' && conditions.length && { continual: true as const }),
       ...(guide && { guided: guidedTargets, guideRounds: state.benefit === 'effect' ? 6 : 1 }),

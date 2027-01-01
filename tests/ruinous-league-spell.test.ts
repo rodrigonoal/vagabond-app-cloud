@@ -1,11 +1,12 @@
-import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
+import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
+import { formAttacks, planEnemyForms } from '../apps/web/src/ruinous-league/spell-form'
 import { planHitDice } from '../apps/web/src/ruinous-league/spell-hd'
 import { syncHexes } from '../apps/web/src/ruinous-league/hero-hex'
 import { endFearTurn } from '../apps/web/src/ruinous-league/spell-fear'
 import { ageBonus, advanceAge, applyAge } from '../apps/web/src/ruinous-league/spell-leech'
 import { breakCharms, charm } from '../apps/web/src/ruinous-league/spell-affliction'
 import { leagueBlessed } from '../apps/web/src/ruinous-league/spell-bless'
-import { acceptLeagueEnemySave, leagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
+import { acceptLeagueEnemySave, leagueEnemySave, leagueSaveRisk } from '../apps/web/src/ruinous-league/enemy-defense'
 import { describe, expect, it } from 'vitest'
 import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -2258,6 +2259,92 @@ describe('Polymorph and Feral Shift', () => {
     expect(advanceLeagueBattle(prepared, { kind: 'cast-cancel' })).toEqual(state)
     return advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
   }
+  function solitary(level = 1) {
+    const state = prepare(level)
+    state.encounter.enemies.pop()
+    state.encounter.tokens.pop()
+    return beginLeagueBattle(state.encounter, state.heroes, state.random)!
+  }
+  function defend(state: Battle) {
+    for (let i = 0; i < 24 && state.pending?.kind === 'defense'; ++i) {
+      const exchange = state.pending.exchange
+      const key = exchange.queue[0].key
+      const save = leagueEnemySave(exchange, key)
+      const next = advanceLeagueBattle(state, exchange.reaction ? { kind: 'decline-reaction', hero: exchange.reaction }
+        : exchange.roll ? { kind: 'save-accept', key }
+        : save && !save.unable ? { kind: 'save-roll', key, choice: 'roll' } : { kind: 'save-apply', key })
+      expect(next).toBeDefined()
+      state = restore(next!)
+      expect(state).toBeDefined()
+    }
+    expect(state.pending?.kind).not.toBe('defense')
+    return state
+  }
+  it.each(polymorphFormsAt(4, true, 3).map(form => form.id))('resolves the enemy turn as %s across saves and restores the original body', beast => {
+    const state = solitary(4)
+    const board = state.encounter
+    board.rows = board.columns = 20
+    Object.assign(board.tokens[0], { x: 6, y: 6 })
+    const changed = [7, 8, 9, 10].map(x => planEnemyForms({ ...board, tokens: [board.tokens[0], { ...board.tokens[1], x, y: 6 }] }, [4], beast, 8)).find(Boolean)
+    expect(changed).toBeDefined()
+    const active = restore({ ...state, encounter: changed!, enemyFormRounds: { 4: board.time.round } })
+    const incoming = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(incoming.pending?.kind).toBe('defense')
+    const after = defend(incoming)
+    expect(after.encounter.enemies[0]).toMatchObject({ profileId: 'archer', armor: 1, hp: 18 })
+    expect(after.enemyFormRounds).toBeUndefined()
+  })
+  it.each([1, 10492])('pulls before biting only if the tongue connects, then releases the hero (%i)', random => {
+    const state = solitary(4)
+    state.encounter.tokens[1].x = 6
+    const encounter = planEnemyForms(state.encounter, [4], 'frog-toad-giant', 8)!
+    const active = restore({ ...state, encounter, random, enemyFormRounds: { 4: encounter.time.round } })
+    const incoming = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    if (incoming.pending?.kind !== 'defense') throw Error('missing Tongue')
+    const { exchange } = incoming.pending
+    const key = exchange.queue[0].key
+    expect(exchange.queue).toHaveLength(2)
+    expect(leagueSaveRisk(exchange, key)).toMatchObject({ condition: 'restrained', pulls: true })
+    const rolled = restore(advanceLeagueBattle(incoming, { kind: 'save-roll', key, choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'save-accept', key })!)
+    const pulled = restore(advanceLeagueBattle(accepted, { kind: 'save-apply', key })!)
+    if (random === 1) {
+      expect(pulled.encounter.tokens[0].x).toBe(5)
+      expect(pulled.effects[1]).toMatchObject([{ condition: 'restrained', restraintSource: { enemy: 4 } }])
+      expect(pulled.pending?.kind).toBe('defense')
+    } else {
+      expect(pulled.encounter.tokens[0].x).toBe(1)
+      expect(pulled.pending).toBeUndefined()
+    }
+    const after = defend(pulled)
+    expect(leagueBattleHeroes(after)[0].conditions).not.toContain('restrained')
+    expect(after.encounter.enemies[0].profileId).toBe('archer')
+  })
+  it('keeps a hostile form through its committed attack, then offers paid upkeep or reversion', () => {
+    const state = solitary()
+    const request = { ...bee, beast: 'rabbit', hostile: true as const, targets: [4] }
+    const aiming = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    expect(advanceLeagueBattle(aiming, { kind: 'cast-cancel' })).toEqual(state)
+    const rolled = restore(advanceLeagueBattle(aiming, { kind: 'cast-roll', choice: 'roll' })!)
+    const confirmed = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const cast = restore(advanceLeagueBattle(confirmed, { kind: 'cast-apply' })!)
+    expect(cast.encounter.enemies[0]).toMatchObject({ profileId: 'rabbit', armor: 0, hp: 18 })
+    expect(cast.lastCast).toMatchObject({ mana: 1, enemyBeast: 'rabbit', enemyForms: [4], concentrated: true })
+    expect(restore({ ...cast, focus: undefined })).toBeUndefined()
+    const incoming = restore(advanceLeagueBattle(cast, { kind: 'end-turn' })!)
+    expect(incoming.pending?.kind).toBe('defense')
+    expect(advanceLeagueBattle(incoming, { kind: 'drop-focus', spell: 'polymorph', hero: 1 })).toBeUndefined()
+    const upkeep = defend(incoming)
+    expect(upkeep.pending?.kind).toBe('freeze-focus')
+    const dropped = restore(advanceLeagueBattle(upkeep, { kind: 'freeze-upkeep-decline', caster: 1 })!)
+    expect(dropped.encounter.enemies[0]).toMatchObject({ profileId: 'archer', armor: 1, hp: 18 })
+    expect(dropped.lastCast?.enemyBeast).toBe('rabbit')
+    expect(leagueBattleHeroes(dropped)[0].mana).toBe(1)
+    const paid = restore(advanceLeagueBattle(upkeep, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!)
+    const kept = restore(advanceLeagueBattle(paid, { kind: 'freeze-upkeep-accept', caster: 1 })!)
+    expect(leagueBattleHeroes(kept)[0].mana).toBe(0)
+    expect(kept.encounter.enemies[0].profileId).toBe('rabbit')
+  })
   it('uses the GM form, keeps HP and both Mana, and grants exactly one Beast Action', () => {
     const state = prepare()
     const changed = transform(state)

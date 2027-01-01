@@ -33,8 +33,11 @@ function bind(actor: GmHero, binding: Pick<GmTimedEffect, 'restraintSource' | 'w
     effects: [...effects, { id: nextGmId(effects), name: '', condition: 'restrained', timing: 'manual', endsCondition, ...binding }] }
 }
 
-export function recordLeagueRestraint(actor: GmHero, source: NonNullable<GmTimedEffect['restraintSource']>): GmHero {
-  return actor.effects?.some(({ restraintSource }) => restraintSource?.enemy === source.enemy) ? actor : bind(actor, { restraintSource: source })
+export function recordLeagueRestraint(actor: GmHero, source: NonNullable<GmTimedEffect['restraintSource']>, fromForm = false): GmHero {
+  if (actor.effects?.some(({ restraintSource }) => restraintSource?.enemy === source.enemy)) return actor
+  const bound = bind(actor, { restraintSource: source })
+  if (bound === actor || !fromForm) return bound
+  return { ...bound, effects: bound.effects?.map(effect => effect.restraintSource === source ? { ...effect, name: 'polymorph' } : effect) }
 }
 
 export function recordLeagueWeb(encounter: GmEncounter, actor: GmHero, marker: GmToken) {
@@ -67,7 +70,7 @@ export function syncLeagueRestraints(state: LeagueBattle): LeagueBattle {
       const { enemy, reach } = effect.restraintSource!
       const source = state.encounter.enemies.find(({ id }) => id === enemy)
       const marker = linkedToken(state.encounter, { type: 'creature', id: enemy })
-      if (source?.hp && !gmImmobile(source.conditions) && marker && gmTokenSide(marker) === 'opposition'
+      if (source?.hp && (effect.name !== 'polymorph' || source.morphed) && !gmImmobile(source.conditions) && marker && gmTokenSide(marker) === 'opposition'
         && gmActionDistance(marker, token) <= reach) return current
       return gmFinishEffect(current, effect, undefined, true)
     }, actor)

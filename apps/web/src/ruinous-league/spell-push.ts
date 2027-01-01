@@ -15,7 +15,7 @@ export const pushSizeLimit = (request: { spell: string; pushSizeSteps?: number; 
 
 export type SpellPush = { target: number; kind: 'hero' | 'enemy'; to: GmPoint; feet: number }
 
-export function leaguePushDestination(board: GmEncounter, origin: GmToken, target: GmToken, maximum: number, fallen: ReadonlySet<number>) {
+export function leaguePushDestination(board: GmEncounter, origin: GmToken, target: GmToken, maximum: number, fallen: ReadonlySet<number>, pull = false) {
   if (board.grid?.mode === 'hex' || origin.id === target.id) return
   const caster = gmFootprintCenter(origin)
   const center = gmFootprintCenter(target)
@@ -39,11 +39,17 @@ export function leaguePushDestination(board: GmEncounter, origin: GmToken, targe
     || blockers.some((token) => gmFootprintsOverlap(token, { ...target, x, y }))
   let to = { x: target.x, y: target.y }
   let feet = 0
-  while (feet + feetPerStep <= maximum) {
-    const next = { x: to.x + step.x, y: to.y + step.y }
-    if (step.x && step.y && (blocked({ x: next.x, y: to.y }) || blocked({ x: to.x, y: next.y }))) break
+  while (feet + (pull ? feetPerSquare : feetPerStep) <= maximum) {
+    // A tongue follows the line back to its source, including off-axis
+    // targets. The source footprint itself is always a blocker.
+    const distance = Math.max(Math.abs(dx), Math.abs(dy))
+    const offset = Math.max(Math.abs(to.x - target.x), Math.abs(to.y - target.y)) + 1
+    const next = pull
+      ? { x: target.x - Math.round(dx * offset / distance), y: target.y - Math.round(dy * offset / distance) }
+      : { x: to.x + step.x, y: to.y + step.y }
+    if (next.x !== to.x && next.y !== to.y && (blocked({ x: next.x, y: to.y }) || blocked({ x: to.x, y: next.y }))) break
     const trace = gmTraceMovement({ ...target, ...to }, [], next, (point) => ({ blocked: blocked(point) }))
-    if (!Number.isFinite(trace.cost)) break
+    if (!Number.isFinite(trace.cost) || feet + trace.distance > maximum || !trace.distance) break
     to = next
     feet += trace.distance
   }

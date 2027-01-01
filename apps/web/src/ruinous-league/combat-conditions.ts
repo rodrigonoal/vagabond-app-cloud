@@ -176,6 +176,10 @@ export function advanceLeagueSickness(hero: GmHero, dice: ReturnType<typeof leag
       if (untilRoll === elapsed) {
         const face = dice.roll([{ sides: effect.die!, count: 1 }]).groups[0].dice[0][0]
         actor = gmFinishEffect(actor, effect, face)
+        if ((effect.name === 'fatiguing-venom' || effect.name === 'tarantella') && actor.combat && !actor.combat.immunities?.includes('fatigued')) {
+          const fatigue = Math.min(5, actor.combat.fatigue + 1)
+          actor = { ...actor, combat: { ...actor.combat, fatigue }, ...(fatigue === 5 && { hp: 0, maxHp: 0 }) }
+        }
         if (!effect.sicknessDamage!.countdownOnly) worst = Math.max(worst, face)
         nextRolls.set(effect.id, interval)
       } else {

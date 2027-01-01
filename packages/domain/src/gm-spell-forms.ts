@@ -4,7 +4,7 @@ import { gmDruidProfile } from './gm-druid'
 import { gmCenterAnchor } from './gm-path'
 import { gmCreatureFootprint, gmProfileSize, gmSetDruidForm } from './gm-size'
 import type { GmDruidMarker, GmEncounter, GmEnemy, GmHero, GmToken } from './gm-table'
-import { gmInitialMovement, gmMarkerIsPublic, linkedToken } from './gm-table'
+import { gmInitialMovement, gmMarkerIsPublic } from './gm-table'
 import type { Strike } from './gm-offense'
 
 const shape = ({width,height,footprint,size,shape,facing,movementMode}:GmDruidMarker) =>
@@ -36,6 +36,18 @@ export function feralShift(board:GmEncounter,id:number,profileId:string) {
     goblinRole:undefined,split:undefined,attacks:''})
 }
 
+// The caster owns the HD and delivery checks. Both play surfaces use the same
+// creature replacement and retain the original marker for dismissal.
+export function gmPolymorphEnemy(board: GmEncounter, enemy: GmEnemy, beast: string, choice: number) {
+  const shapeProfile = gmDruidProfile({ profileId: beast, variant: choice })
+  if (!shapeProfile) return
+  const marker = board.tokens.find(t => t.enemyId === enemy.id)
+  const { profileId, variant, armor, goblinRole, split, attacks } = enemy
+  const morphed = enemy.morphed ?? { profileId, variant, armor, goblinRole, split, attacks, marker: marker && shape(marker) }
+  return replace(board, { ...enemy, morphed, profileId: beast, variant: choice, armor: shapeProfile.profile.armor,
+    goblinRole: undefined, split: undefined, attacks: '' })
+}
+
 export function endEnemyForm(board:GmEncounter,id:number) {
   const enemy = board.enemies.find(e=>e.id===id)
   if (!enemy?.morphed || enemy.pendingResolution) return board
@@ -57,7 +69,6 @@ export function spellBodies(board:GmEncounter, heroes:readonly GmHero[], caster:
   let sum = 0
   let next:GmEncounter|undefined = board
   for (const target of strike.targets) {
-    const marker = linkedToken(next,target)
     if (target.type==='hero') {
       const hero = heroes.find(h=>h.id===target.id)
       if (!hero || raise || (hero.level??1)>limit || !beast) return
@@ -78,10 +89,7 @@ export function spellBodies(board:GmEncounter, heroes:readonly GmHero[], caster:
       next = replace(next,strike.explosive ? {...revived, profileId:'zombie-boomer',variant:0,goblinRole:undefined,split:undefined,
         hp:13,maxHp:13,armor:0,morale:12, attacks:'',name:'Zumbi explosivo · '+enemy.id } : revived)
     } else if (beast) {
-      const {profileId,variant,armor,goblinRole,split,attacks}=enemy
-      const morphed=enemy.morphed ?? {profileId,variant,armor,goblinRole,split,attacks,marker:marker&&shape(marker)}
-      next = replace(next,{...enemy,morphed,profileId:beast.profile.id,variant:0,armor:beast.profile.armor,
-        goblinRole:undefined,split:undefined,attacks:''})
+      next = gmPolymorphEnemy(next, enemy, beast.profile.id, 0)
     }
     if (!next) return
   }

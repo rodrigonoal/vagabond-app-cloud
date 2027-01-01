@@ -68,7 +68,7 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Push | 1 | gust |
 | Hold (creatures) | 1 | hold |
 | Exploration | 1 | knock |
-| Polymorph (willing) | 1 | polymorph |
+| Polymorph (willing or unwilling) | 1 | polymorph |
 | Sleep | 1 | sleep |
 | Speed (willing or unwilling) | 1 | tempo |
 

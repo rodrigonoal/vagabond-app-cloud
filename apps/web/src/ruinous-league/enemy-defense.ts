@@ -1,3 +1,4 @@
+import { gmAttackDamageType } from '@vagabond/domain/gm-hero-combat'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
 import { recordLeagueDefense } from './combat-ink'
 import { blessingDie, type SaveRoll } from './spell-bless'
@@ -6,6 +7,9 @@ import { damageDie } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { skills } from '@vagabond/domain/choices'
 import { preferredAttackSkill } from '@vagabond/domain/gear'
+import { leaguePushDestination } from './spell-push'
+import { recordLeagueTravel } from './league-travel'
+import { gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { gmIsAttack, gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
@@ -20,7 +24,7 @@ import { recordLeagueBurn, recordLeagueSickness, recordLeagueSpiderVenom } from 
 import { recordLeagueRestraint, recordLeagueWeb } from './combat-restraints'
 import { guided } from './spell-guide'
 import { leagueVirtuoso } from './hero-features'
-import { leagueComboRule, leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueStoneCurse, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueSpiderBite, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
+import { beastRestraint, beastStrikeEffect, fixedStrikeDamage, leagueComboRule, leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueStoneCurse, leaguePetrifyingStrike, leagueSaveChoices, leagueSicknessInterval, leagueSicknessIsPoison, leagueSmallerTargetRestraint, leagueSpiderBite, leagueStrikeDice, leagueStrikeFatigue, leagueStrikeHit, leagueStrikeProcedure, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import type { ComboFollowThrough } from './enemy-procedures'
 import { prepareLeagueEnemyAction } from './enemy-turn'
 import { leagueDice } from './league-dice'
@@ -79,14 +83,32 @@ function currentStrike(state: EnemyExchange, key: string) {
   if (!target || target.participant?.hp === 0 || !base) return
   const choices = !draft.outcome ? leagueSaveChoices(base) : []
   const chosenAction = choices.length ? { ...base, save: state.selectedSave } : base
-  const action = leagueStrikeProcedure(chosenAction, draft)
+  let action = leagueStrikeProcedure(chosenAction, draft)
+  const rider = beastStrikeEffect(action)
+  const bind = beastRestraint(action)
+  // A physical hold needs its source and reach. Let recordLeagueRestraint
+  // own it instead of also applying a permanent, unlinked GM condition.
+  if (bind === 'any') action = { ...action, procedure: action.procedure?.replace(/(?: and )?Restrained[.]?$/, '') }
+  const margin = (draft.difficulty ?? 0) - (draft.roll ?? 0) - draft.modifier
+  if (rider === 'shock' && draft.outcome === 'fail' && margin >= 5)
+    action = { ...action, procedure: '7 (2d6) and Paralyzed (Cd4)' }
+  if (rider === 'spit' && draft.outcome === 'fail' && margin >= 5)
+    action = { ...action, procedure: 'Blinded' }
   const hero = target.type === 'hero' ? state.heroes.find(({ id }) => id === target.id) : undefined
   const actor = linkedToken(state.encounter, { type: 'creature', id: enemy.id })
   const exposed = !!actor && gmFlankers(state.encounter, actor, state.heroes).length > 0
   if (gmIsAttack(action) && target.token && gmFlankers(state.encounter, target.token, state.heroes).length) draft.flankingBonus = true
   else delete draft.flankingBonus
+  if ((bind === 'up-to-size' || bind === 'smaller') && hero?.effects?.some(e => e.restraintSource?.enemy === enemy.id))
+    action = { ...action, alwaysHits: true }
+  const fixed = fixedStrikeDamage(action)
+  if (fixed !== undefined) {
+    draft.rawDamage ??= fixed
+    draft.damageType ??= gmAttackDamageType(action.names)
+    draft.weakRoll ??= fixed
+  }
   const preview = gmResolutionPreview(draft, action, enemy, target)
-  return { draft, enemy, action, target, hero, exposed, preview, choices,
+  return { draft, enemy, action, target, hero, exposed, preview, choices, bind, rider,
     unfailing: !!hero && guided(state.encounter, enemy.id, hero.id), fatigue: leagueStrikeFatigue(base),
     engulf: leagueEngulf(base), stoneCurse: leagueStoneCurse(base), petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
@@ -103,7 +125,8 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   const hinder = !!(hints.ward || hints.exposed || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
   const balance = Number(hints.enemyExposed || !secondary && gmIsAttack(action) && strike.exposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
   const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
-  return { save, secondary, difficulty, edge, criticalAt: hints.criticalAt, unable: hints.unable }
+  const bonus = secondary && enemy.profileId === 'spider-giant-crab' ? 2 : 0
+  return { save, secondary, difficulty: difficulty - bonus, edge, criticalAt: hints.criticalAt, unable: hints.unable }
 }
 
 export function leagueEnemySaveChoices(state: EnemyExchange, key: string) {
@@ -255,14 +278,20 @@ export function leagueSaveRisk(state: EnemyExchange, key: string, acted?: readon
   const { preview, target, action } = strike
   const { rules, damageDefense } = preview
   const secondary = preview.needsSecondary
-  const condition = leagueWebShot(action) ? 'restrained' : rules.condition
+  const condition = leagueWebShot(action) || strike.bind ? 'restrained' : strike.rider === 'shock' ? 'paralyzed'
+    : strike.rider === 'spit' ? 'blinded' : strike.rider === 'sting' ? 'fatigued' : rules.condition
   const immune = condition && gmRecipientImmune(target, condition)
   const pool = !secondary ? incomingPool(state, strike, acted, missed) : undefined
   return {
     condition: immune ? undefined : condition,
-    duration: rules.duration, save: !secondary && rules.secondary, half: rules.half,
-    pool, fatigue: strike.fatigue?.pool,
-    protected: !!damageDefense?.immune && !damageDefense.weak, weak: !!damageDefense?.weak,
+    pulls: !immune && strike.bind === 'tongue',
+    paralytic: !immune && (strike.spiderBite || strike.rider === 'paralysis') && !gmRecipientImmune(target, 'paralyzed'),
+    fatiguing: !immune && strike.enemy.profileId?.startsWith('spider-giant-') && condition === 'sickened',
+    twoClaws: strike.bind === 'two-claws',
+    byFive: strike.rider === 'shock' || strike.rider === 'spit',
+    duration: strike.rider === 'shock' ? 4 : rules.duration, save: !secondary && rules.secondary, half: rules.half,
+    pool, fixed: !secondary ? fixedStrikeDamage(action) : undefined, fatigue: strike.fatigue?.pool,
+    protected: !!damageDefense?.immune && !damageDefense.weak, weak: !!damageDefense?.weak && fixedStrikeDamage(action) !== 0,
   }
 }
 
@@ -339,14 +368,17 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   }
   const reach = action.range?.feet
   const doubleClaw = state.combo?.firstHit && state.combo.second === key && 'restrain' in state.combo.followUp
-  if (affected && reach != null && target.token && (strike.engulf || doubleClaw || leagueSmallerTargetRestraint(action))
+  const binding = strike.bind
+  if (affected && reach != null && target.token && (strike.engulf || doubleClaw || binding && binding !== 'two-claws' || leagueSmallerTargetRestraint(action))
     && mitigated.condition !== 'none' && (receipt.confirmedOutcome === 'fail' || draft.defense === 'guard' && receipt.confirmedDamage > 0)
     && !gmRecipientImmune(target, 'restrained')) {
     const attacker = linkedToken(state.encounter, { type: 'creature', id: enemy.id })
     const formSize = gmProfileSize(target.form)
     const targetSize = formSize ? gmSizes.indexOf(formSize) : gmTokenSize(target.token, state.encounter.enemies, state.heroes)
-    if (attacker && (strike.engulf || doubleClaw || targetSize < gmTokenSize(attacker, state.encounter.enemies, state.heroes))) {
-      const grabbed = recordLeagueRestraint(affected, { enemy: enemy.id, reach })
+    const limit = binding === 'medium' || binding === 'tongue' ? gmSizes.indexOf('medium')
+      : attacker ? gmTokenSize(attacker, state.encounter.enemies, state.heroes) - Number(binding !== 'up-to-size') : -1
+    if (attacker && (strike.engulf || doubleClaw || binding === 'any' || targetSize <= limit)) {
+      const grabbed = recordLeagueRestraint(affected, { enemy: enemy.id, reach }, !!enemy.morphed)
       if (grabbed !== affected) receipt = { ...receipt, confirmedCondition: 'restrained' }
       affected = grabbed
     }
@@ -359,14 +391,22 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   if (affected && duration && sickness && resolved.receipt.confirmedCondition === 'sickened') {
     affected = recordLeagueSickness(affected, strike.hero?.effects ?? [], sickness, duration, leagueSicknessIsPoison(action, enemy.profileId))
   }
-  if (affected?.hp && strike.spiderBite && receipt.confirmedCondition === 'sickened') {
+  if (affected?.hp && (strike.spiderBite || strike.rider === 'paralysis') && receipt.confirmedCondition === 'sickened') {
     affected = recordLeagueSpiderVenom(affected, strike.hero?.effects ?? [], !gmRecipientImmune(target, 'paralyzed'))
+  }
+  if (affected?.hp && enemy.profileId?.startsWith('spider-giant-') && receipt.confirmedCondition === 'sickened') {
+    affected = recordLeagueSpiderVenom(affected, strike.hero?.effects ?? [], false)
+    affected = { ...affected, effects: affected.effects?.map(effect => effect.name === 'venom' &&
+      !strike.hero?.effects?.some(previous => previous.id === effect.id)
+      ? { ...effect, name: enemy.profileId === 'spider-giant-tarantella' ? 'tarantella' : 'fatiguing-venom' } : effect) }
   }
   const combat = affected?.combat
   const targetCombat = target.type === 'hero' ? (target.participant as GmHero | undefined)?.combat : undefined
   const fatigueRoll = strike.fatigue && combat && !targetCombat?.immunities?.includes('fatigued')
     && leagueStrikeHit(draft, resolved.receipt.confirmedOutcome) ? activeArea?.fatigueRoll ?? dice.roll(strike.fatigue.pool) : undefined
-  const fatigue = fatigueRoll && combat ? Math.max(0, Math.min(5 - combat.fatigue, diceTotal(fatigueRoll))) : 0
+  const sting = strike.rider === 'sting' && draft.secondary === 'fail' && !targetCombat?.immunities?.includes('fatigued')
+    && !gmRecipientImmune(target, 'sickened')
+  const fatigue = sting ? 1 : fatigueRoll && combat ? Math.max(0, Math.min(5 - combat.fatigue, diceTotal(fatigueRoll))) : 0
   const exhausted = !!combat && combat.fatigue + fatigue === 5
   const hero = affected && combat && fatigue ? { ...affected, combat: { ...combat, fatigue: combat.fatigue + fatigue },
     ...(exhausted && { hp: 0, maxHp: 0 }) } : affected
@@ -382,8 +422,25 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     }
   }
   const heroes = hero ? state.heroes.map((entry) => entry.id === hero.id ? hero : entry) : state.heroes
-  const resolvedBoard = receipt === resolved.receipt ? resolved.encounter
+  let resolvedBoard = receipt === resolved.receipt ? resolved.encounter
     : patchGmEnemy(web?.encounter ?? resolved.encounter, enemy.id, (entry) => ({ ...entry, lastResolution: receipt }))
+  if (binding === 'tongue' && target.token) {
+    const source = linkedToken(resolvedBoard, { type: 'creature', id: enemy.id })
+    let victim = target.token
+    if (source && receipt.confirmedCondition === 'restrained' && gmActionDistance(source, victim) > 5) {
+      const fallen = new Set(heroes.filter(h => !h.hp).map(h => h.id))
+      const pull = leaguePushDestination(resolvedBoard, source, victim, reach ?? 0, fallen, true)
+      if (pull) {
+        victim = recordLeagueTravel(victim, { ...victim, ...pull.to }, [pull.to])
+        resolvedBoard = { ...resolvedBoard, tokens: resolvedBoard.tokens.map(t => t.id === victim.id ? victim : t) }
+      }
+    }
+    if (!source || gmActionDistance(source, victim) > 5) queue = []
+  }
+  if (strike.rider === 'drain' && receipt.confirmedDamage && enemy.hp < enemy.maxHp) {
+    const recovered = Math.min(receipt.confirmedDamage, strike.hero?.hp ?? 0)
+    resolvedBoard = patchGmEnemy(resolvedBoard, enemy.id, row => ({ ...row, hp: Math.min(row.maxHp, row.hp + recovered) }))
+  }
   const board = !activeArea?.used && Number.isFinite(leagueDailyLimit(action))
     ? patchGmEnemy(resolvedBoard, enemy.id, (entry) => {
       const previous = entry.dailyUses?.find(({ action: id }) => id === action.id)
@@ -394,7 +451,7 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     heroIds: board.acted?.heroIds ?? [], enemyIds: [...board.acted?.enemyIds ?? [], enemy.id],
   } }
   const last: NonNullable<EnemyExchange['last']> = { receipt, ...incoming, ...(petrified && { petrified: true }),
-    ...(fatigueRoll && { fatigue, fatigueRoll }), ...(state.checkMarks && { checkMarks: state.checkMarks }) }
+    ...(fatigueRoll && { fatigue, fatigueRoll }), ...(sting && { fatigue }), ...(state.checkMarks && { checkMarks: state.checkMarks }) }
   recordLeagueDefense(state.encounter, enemy.id, last, action, confirmedImpact(mitigated, rolledHit), hero?.hp === 0, activeArea)
   return { ...state, encounter, heroes, random: dice.state, queue, combo,
     area: activeArea && area ? { ...area, fatigueRoll: fatigueRoll ?? area.fatigueRoll, used: true } : area,

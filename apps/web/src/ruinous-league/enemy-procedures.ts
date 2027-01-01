@@ -7,6 +7,10 @@ import type { GmEnemy } from '@vagabond/domain/gm-table'
 
 export function leagueEnemyActions(enemy?: GmEnemy) {
   const actions = gmCreatureActions(enemy)
+  if (enemy?.profileId === 'dog') {
+    return actions.map(action => action.names[1] === 'Bite'
+      ? { ...action, procedure: enemy.variant ? '2 (d4)' : '1' } : action)
+  }
   if (enemy?.profileId === 'basilisk') {
     // Sight, with no printed distance limit. Facing and obstructions are checked in enemy-turn.
     return actions.map(action => action.names[1] === 'Gaze' ? { ...action, range: { feet: null } } : action)
@@ -23,7 +27,50 @@ export function leagueEnemyActions(enemy?: GmEnemy) {
     return actions.map((action) => action.names[1] === 'Weapon'
       ? { ...action, procedure: action.procedure?.replace(/ or \(by Weapon\)$/i, '') } : action)
   }
+  if (enemy?.morphed) return actions.map(action => beastProcedure(enemy.profileId, action))
   return actions
+}
+
+function beastProcedure(id: string | undefined, action: GmTacticalAction): GmTacticalAction {
+  const name = action.names[1]
+  if (id === 'snake-giant-constrictor' && name === 'Constrict')
+    return { ...action, kind: 'melee', save: 'fortitude', range: { feet: 5 } }
+  if (id === 'weasel-giant' && name === 'Drain')
+    return { ...action, range: { feet: 5 }, alwaysHits: true }
+  if (id === 'electric-eel' && name === 'Bite')
+    return { ...action, kind: 'melee', range: { feet: 5 } }
+  if (id === 'centipede-giant' && name === 'Bite')
+    return { ...action, procedure: 'Pass [Endure] or become Sickened (Cd4)' }
+  if (id === 'scorpion-giant' && name === 'Sting')
+    return { ...action, procedure: '2 (d4) and pass [Endure] or gain 1 Fatigue' }
+  if (id === 'rat' && name === 'Bite')
+    return { ...action, procedure: 'Sickened (Cd6 Days)', attackBonus: 1 }
+  if (id?.startsWith('spider-giant-') && name === 'Bite' && action.procedure?.includes('Fatigue each Round'))
+    return { ...action, procedure: action.procedure.split(' and pass')[0] + ' and pass [Endure] or become Sickened (Cd4)' }
+  return action
+}
+
+// Text here is the original English procedure from the GM catalog. Match
+// only clauses for which the League also implements the secondary effect.
+export function beastRestraint(action: GmTacticalAction) {
+  const text = action.procedure ?? ''
+  if (text.endsWith("if its the second of this Being's Claw to hit it this Turn")) return 'two-claws'
+  if (text.includes('if the Target is its size or smaller')) return 'up-to-size'
+  if (text.includes('Restrained if it is smaller. This always hits')) return 'smaller'
+  if (text.endsWith('Restrained if Medium or smaller')) return 'medium'
+  if (text === 'Restrained and pulled Close') return 'tongue'
+  if (/^(?:\d+ \(\d*d\d+\) and )?Restrained[.]?$/.test(text)) return 'any'
+}
+
+export function beastStrikeEffect(action: GmTacticalAction) {
+  switch (action.procedure) {
+    case '7 (2d6), half on pass and not a Crit.': return 'gas'
+    case '7 (2d6), Paralyzed (Cd4) if failed by 5 or more.': return 'shock'
+    case '0 and, if failed by 5 or more, Blinded': return 'spit'
+    case '2 (d4) healing this Being for the damage': return 'drain'
+    case 'Pass [Endure] or become Sickened (Cd4)': return 'paralysis'
+    case '2 (d4) and pass [Endure] or gain 1 Fatigue': return 'sting'
+  }
 }
 
 export type ComboFollowThrough = {
@@ -101,8 +148,14 @@ function conditionalDamage(action: GmTacticalAction) {
   if (dice) return { dice, replacement: !!replacement, margin: Number(margin) }
 }
 
+export function fixedStrikeDamage(action: GmTacticalAction) {
+  if (action.procedure === 'Sickened (Cd6 Days)' && action.attackBonus === 1) return 1
+  const match = action.procedure?.match(/^(\d+)(?:[.!]?| and (?:pass \[Endure\] or become )?Sickened \(Cd6 days\)[.!]?)$/i)
+  if (match && (action.kind === 'melee' || action.kind === 'ranged')) return Number(match[1])
+}
+
 export function leagueSupportsStrike(action: GmTacticalAction) {
-  if (leagueEngulf(action) || leagueStoneCurse(action)) return true
+  if (beastRestraint(action) || beastStrikeEffect(action) || fixedStrikeDamage(action) !== undefined || leagueEngulf(action) || leagueStoneCurse(action)) return true
   if (leagueRustTouch(action) || leagueStrikeFatigue(action) || leaguePetrifyingStrike(action) || leagueWebShot(action)) return true
   action = leagueStrikeProcedure(action)
   const procedure = action.procedure ?? ''
@@ -147,6 +200,8 @@ const actionName = (name: string) => name.trim().toLowerCase().replace(/s$/, '')
 
 export function leagueComboRule(gambit: GmTacticalAction, actions: readonly GmTacticalAction[], drafts: readonly GmResolutionDraft[]) {
   if (gambit.kind !== 'combo') return {}
+  if (drafts.length === 3 && actions.some(a => a.id === drafts[0].action && beastRestraint(a) === 'two-claws'))
+    return { combo: { first: drafts[0].key, second: drafts[1].key, followUp: { restrain: true } } satisfies ComboFollowThrough }
   const procedure = gambit.procedure ?? ''
   const separator = procedure.search(/[.!?]\s+\S/)
   if (separator < 0) return {}

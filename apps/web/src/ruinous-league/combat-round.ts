@@ -53,7 +53,7 @@ import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
 import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
-import { leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch } from './enemy-procedures'
+import { leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch, leagueSupportsStrike } from './enemy-procedures'
 import { aimLeagueAntimagic, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction, rollLeagueEnemySave, selectLeagueEnemySave } from './enemy-defense'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
@@ -104,6 +104,7 @@ export type LeagueBattle = {
   phase: 'surprise' | 'heroes' | 'enemies' | 'victory' | 'defeat' | 'withdrawn'
   awayHexes?: AwayHex[]
   formRounds?: Record<number, number>
+  enemyFormRounds?: Record<number, number>
   breathRounds?: Record<number, number>
   effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; priorCasualties?: number[]; surrendered?: number[]; pending?: Pending
   checkMarks?: CombatAccomplishment[]
@@ -906,7 +907,12 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
   const suspended = resolution.heroes.some((hero) => hero.effects?.some(isLeagueSuspendedEffect) && leagueHeroInAntimagic(resolution.encounter, hero.id))
   const reconciled = !suspended && focus === state.focus && synced.encounter === resolution.encounter && !corrosion.some(({ broken }) => broken) ? resolution
     : { ...resolution, encounter: synced.encounter, heroes: leagueBattleHeroes(synced) }
-  const exchange = reconciled.offeredHolds ? offerHeld(state, reconciled) : reconciled
+  // A hit can break Focus between strikes. Action IDs are local to a
+  // creature profile, so never resolve the old Combo on the restored body.
+  const interrupted = source?.morphed && !synced.encounter.enemies.find(e => e.id === source.id)?.morphed
+  const exchange = interrupted && reconciled.queue.length
+    ? { ...reconciled, encounter: markActed(synced.encounter, 'enemyIds', source.id), queue: [], reaction: undefined, held: undefined }
+    : reconciled.offeredHolds ? offerHeld(state, reconciled) : reconciled
   const updated = finishIfDecided({ ...synced, encounter: exchange.encounter, random: exchange.random,
     ...(hit && hit.confirmedDamage > 0 && hit.target?.type === 'hero' && { rageDamage: [...new Set([...state.rageDamage ?? [], hit.target.id])] }),
     fallAfterTurn: recordLeagueFalls(state, state.heroes, heroes),
@@ -953,6 +959,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const following = !!state.secondWeapons?.[id]
   const consumed = !following && (resume?.held === 'action' || !resume && applied.reaction)
   const forms = receipt && 'mana' in receipt && receipt.forms
+  const enemyForms = receipt && 'mana' in receipt && receipt.enemyForms
   const feral = forms && forms.includes(id) && !applied.hero.fallen && deriveCharacter(applied.hero.choices).features.some(f => f.id === 'feral-shift')
   const hit = receipt && 'strike' in receipt && receipt.strike?.hit ? receipt.strike.target : undefined
   const combo = 'weapon' in applied.request && !applied.hero.fallen
@@ -996,7 +1003,13 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     }
   }
   const blink = receipt && 'mana' in receipt && receipt.blink
-  if (forms) {
+  if (enemyForms && 'spell' in applied.request) {
+    if (focused) focus = startLeagueFocus(focus, applied.hero, { ...upkeep, spell: 'polymorph', targets: forms || [],
+      source: applied.request.source, enemies: enemyForms })
+    else state = { ...state, enemyFormRounds: { ...state.enemyFormRounds,
+      ...Object.fromEntries(enemyForms.map(target => [target, state.encounter.time.round])) } }
+  }
+  if (forms && !(focused && enemyForms)) {
     if (focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'polymorph', targets: forms,
       ...(receipt && 'focusMana' in receipt && receipt.focusMana && upkeep) })
     else state = { ...state, formRounds: { ...state.formRounds, ...Object.fromEntries(forms.map(target => [target, state.encounter.time.round])) } }
@@ -1134,7 +1147,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const maintenance = 'maintenance' in applied && applied.maintenance
   if (maintenance && focus && (spell === 'freeze' || sustainedDamage(spell))) focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, board.time.round)
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = (forms && focused || focusFreeze || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = ((forms || enemyForms) && focused || focusFreeze || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1178,7 +1191,8 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
 function resumeHeroAction(updated: LeagueBattle, resume?: EnemyExchange, reaction?: number) {
   if (!resume || updated.phase !== 'enemies') return updated
   const acting = updated.encounter.enemies.find(enemy => enemy.id === resume.enemyId)
-  const interrupted = !acting?.hp || !hostile(updated.encounter, acting) || gmImmobile(acting.conditions)
+  const prior = resume.encounter.enemies.find(enemy => enemy.id === resume.enemyId)
+  const interrupted = !acting?.hp || acting.profileId !== prior?.profileId || acting.variant !== prior?.variant || !hostile(updated.encounter, acting) || gmImmobile(acting.conditions)
     || !leagueEnemyInAntimagic(updated.encounter, acting.id) && !!acting.effects?.some(effect =>
       effect.charmCaster && resume.queue.some(check => check.target?.id === effect.charmCaster))
   const heroes = leagueBattleHeroes(updated)
@@ -1360,6 +1374,7 @@ export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'en
   if (phase !== 'enemies' || pending?.kind !== 'context') return false
   const enemy = encounter.enemies.find(({ id }) => id === pending.enemy)
   return !!enemy && (pending.action === 'manual'
+    || !!enemy.morphed && leagueEnemyActions(enemy).some(action => action.id === pending.action && leagueSupportsStrike(action))
     || enemy.profileId === 'gelatinous-cube' && pending.action === 'creature-0'
     || enemy.profileId === 'mimic' && pending.action === 'creature-1'
     || (enemy.profileId === 'spider-giant' || enemy.profileId === 'basilisk') && ['creature-0', 'creature-1'].includes(pending.action)
@@ -1543,6 +1558,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     if (!defense && (state.phase !== 'heroes' || pending)) return
     if (command.spell === 'ward' && defense?.exchange.ward) return
     const previous = state.focus?.[command.hero]
+    if (defense && command.spell === 'polymorph' && previous?.some(effect => effect.spell === 'polymorph' &&
+      'enemies' in effect && effect.enemies.includes(defense.exchange.enemyId))) return
     const remaining = previous?.filter(({ spell }) => spell !== command.spell)
     if (!remaining || remaining.length === previous?.length) return
     const focus = { ...state.focus }

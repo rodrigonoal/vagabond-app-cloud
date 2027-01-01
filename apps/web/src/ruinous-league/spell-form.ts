@@ -1,3 +1,6 @@
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { endEnemyForm, gmPolymorphEnemy } from '@vagabond/domain/gm-spell-forms'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { damageRollText, printedDamageRoll } from '@vagabond/domain/attack-dice'
 import { gmComboOptions } from '@vagabond/domain/gm-combo'
@@ -15,6 +18,33 @@ import type { LeagueBattle } from './combat-round'
 
 export const feralAction = 'feral-shift'
 
+function occupied(changed: GmEncounter, token: GmEncounter['tokens'][number]) {
+  return changed.tokens.some(t => t !== token && t.publication?.visible !== false &&
+      (t.heroId || t.enemyId && changed.enemies.some(e => e.id === t.enemyId && e.hp) ||
+        t.terrain === 'wall' || t.door && t.door !== 'open') && gmFootprintsOverlap(t, token))
+}
+
+export function polymorphTarget(profileId = '') {
+  if (gmReferenceProfileById.get(profileId)?.actions.some(a => /^Immutable:/i.test(a))) return
+  return gmCreatureById.get(profileId)
+}
+
+export function planEnemyForms(board: GmEncounter, ids: number[], beast: string, limit: number, variant = 0) {
+  const shape = gmDruidProfile({ profileId: beast, variant })
+  if (!shape || shape.profile.hd > limit) return
+  let next = board
+  for (const id of ids) {
+    const enemy = next.enemies.find(e => e.id === id)
+    const profile = polymorphTarget(enemy?.profileId)
+    if (!enemy?.hp || enemy.morphed || !profile || profile.hd > limit) return
+    const changed = gmPolymorphEnemy(next, enemy, beast, variant)
+    const token = changed?.tokens.find(t => t.enemyId === id)
+    if (!changed || !token || occupied(changed, token)) return
+    next = changed
+  }
+  return next
+}
+
 export function planForms(board: GmEncounter, party: readonly PartyHero[], ids: number[], beast: string, limit: number, variant = 0) {
   let next = board
   for (const id of ids) {
@@ -25,9 +55,7 @@ export function planForms(board: GmEncounter, party: readonly PartyHero[], ids: 
     const changed = gmSetDruidForm(next, hero, { profileId: beast, variant }, limit)
     const token = changed.tokens.find(t => t.heroId === id)
     if (changed === next || !token) return
-    if (changed.tokens.some(t => t !== token && t.publication?.visible !== false &&
-      (t.heroId || t.enemyId && changed.enemies.some(e => e.id === t.enemyId && e.hp) ||
-        t.terrain === 'wall' || t.door && t.door !== 'open') && gmFootprintsOverlap(t, token))) return
+    if (occupied(changed, token)) return
     next = changed
   }
   return next
@@ -41,12 +69,21 @@ export function formLevel(sheet: ReturnType<typeof deriveCharacter>, steps = 0) 
 // GM forms carry the body, footprint, marker to restore, speeds and defenses.
 export function syncForms(state: LeagueBattle): LeagueBattle {
   let board = state.encounter
-  if (!board.druidForms?.length) return state
+  if (!board.druidForms?.length && !board.enemies.some(e => e.morphed)) return state
   const battle = state.phase === 'heroes' || state.phase === 'enemies'
   const second = { ...state.secondWeapons }
   const combos = { ...state.beastCombos }
   const timed = { ...state.formRounds }
-  for (const { heroId } of board.druidForms) {
+  const enemyRounds = { ...state.enemyFormRounds }
+  for (const enemy of board.enemies) {
+    if (!enemy.morphed) continue
+    const focus = Object.values(state.focus ?? {}).some(entries =>
+      entries.some(entry => entry.spell === 'polymorph' && 'enemies' in entry && entry.enemies.includes(enemy.id)))
+    if (battle && enemy.hp && (focus || enemyRounds[enemy.id] === board.time.round)) continue
+    board = endEnemyForm(board, enemy.id)
+    delete enemyRounds[enemy.id]
+  }
+  for (const { heroId } of board.druidForms ?? []) {
     const hero = state.heroes.find(h => h.id === heroId)
     if (!hero) continue
     const focus = Object.values(state.focus ?? {}).some(entries =>
@@ -58,6 +95,7 @@ export function syncForms(state: LeagueBattle): LeagueBattle {
     if (second[heroId] === feralAction) delete second[heroId]
   }
   return board === state.encounter ? state : { ...state, encounter: board,
+    enemyFormRounds: Object.keys(enemyRounds).length ? enemyRounds : undefined,
     beastCombos: Object.keys(combos).length ? combos : undefined,
     secondWeapons: Object.keys(second).length ? second : undefined, formRounds: Object.keys(timed).length ? timed : undefined }
 }

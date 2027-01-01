@@ -330,3 +330,12 @@ Alpha 6 p. 14. The GM combo resolver now supplies selectable sequences. The Leag
 ### Enchanted weapon types · after 8e0937ea
 
 The whole-catalog assertion in gm-offense.test.ts failed first on league-enchanted-arbalest. Register both localized names for the +1 Scroll variants alongside their source weapons. This keeps the original default damage type after transfer or retrieval. Replayed that assertion successfully in the 13-file Vitest group.
+
+### Polymorph against enemies · after 8ca9d589
+
+Alpha 6 pp. 14, 97. Use the same GM beast replacement and restore routine and the shared smoke effect. Check target HD, Immutable, collision, Mana, mixed recipients, spell interruption, Focus and reversion. A committed defense must finish before voluntarily ending the attacker's form. An involuntary change cancels leftover strikes from that body. An attack ID alone is ambiguous between profiles.
+
+- Controlled desktop probe-morph-target9/0001–0003 selected an enemy but kept Lia as the target. In probe-morph-target-after9/0003 the wrong profile lookup blanked the game. Fixed, replayed and rolled 14, reloaded and applied in 0004–0017. #4 became a rabbit in place and the spell cost 1 Mana. 0019 stalled at its bite. Fixed missing constant damage and replayed the same blocked save in 0020–0026 through round two including paid upkeep.
+- probe-morph-drop9/0001–0002 changed an incoming bite to an arrow by ending Focus. In probe-morph-touch9 at 360 × 800, 0001–0012 transform the same sentry, 0013–0016 preserve the bite through the Save. 0017–0022 show declining upkeep, smoke and restoration. One swipe to find the form and one to see the review. Added the form's name to the enemy attack preview.
+- probe-morph-tongue9/0002–0010 failed Reflex, got pulled four tiles into a grapple, reloaded the bite, spent two Luck, escaped damage and returned to free movement. Compare 0003 with probe-morph-tongue-after9/0003. Showing the pull and follow-up through the Luck choice led me to reroll earlier. 0006 shows no movement or bite after a successful defense.
+- The controlled check covering all 70 enemy bodies uses normal enemy turns and round-trips saves at every response. The first test setup accidentally surprised the foes and skipped their turn. Removed surprise, verified a defense and reversion for each. 640 tests across 13 files and typecheck passed. These checks cover one legal first response per body. Secondary traits, Tarantella observers and player forms are separate checks. All 13 focused browser scenarios passed twice, including the new touch test.
