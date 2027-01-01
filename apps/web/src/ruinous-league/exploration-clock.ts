@@ -1,3 +1,4 @@
+import { advancePotionTime } from './potion-time'
 import { advanceFieldTime } from './spell-field'
 import { advanceAge } from './spell-leech'
 import { arriveFromExpedition, markExpedition } from './expedition-xp'
@@ -38,7 +39,7 @@ export const collapseCauses = {
 export type CollapseCause = keyof typeof collapseCauses
 
 export function advanceExplorationScene(party: PartySave, ticks: number, cause?: CollapseCause) {
-  const advanced = advanceExplorationClock(advanceFieldTime(advanceAge(party, 1), 1), ticks, cause)
+  const advanced = advanceExplorationClock(advanceFieldTime(advanceAge(advancePotionTime(party, roundsPerScene), 1), 1), ticks, cause)
   const { exploration } = advanced
   if (!exploration || exploration.collapse || !advanced.heroes.some(({ sickness, fallen }) => !fallen && sickness?.length)) return advanced
   const dice = leagueDice(advanced.sicknessRandom ?? exploration.random)

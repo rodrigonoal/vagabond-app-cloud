@@ -1,3 +1,4 @@
+import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { spendLeagueStudy } from './study'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { coin } from '@vagabond/domain/choices'
@@ -40,12 +41,13 @@ export function roadCheckData(hero: PartyHero, kind: RoadCheckKind) {
   const tracking = hero.choices.tracking
   const conditions = sheetConditionEffects(sheet, tracking).active
   const skill = kind === 'survival' || kind === 'forage'
+  const { saves, armor } = trackedStatistics(sheet, tracking)
   const difficulty = skill ? sheet.skillList.find(({ id }) => id === 'survival')?.difficulty
-    : sheet.saves.find(({ id }) => id === kind)?.difficulty
+    : saves.find(({ id }) => id === kind)?.difficulty
   const favor = (kind === 'survival' || kind === 'endure') && sheet.features.some(({ id }) => id === 'survivalist')
   const hinder = skill && conditions.has('confused')
   const unable = kind === 'reflex' && conditions.has('incapacitated')
-  return { sheet, difficulty, favor, hinder, unable }
+  return { sheet, armor, difficulty, favor, hinder, unable }
 }
 
 function roadCheck(hero: PartyHero, kind: RoadCheckKind, fog = false): RoadCheck {
@@ -166,7 +168,7 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const check = pending?.checks[0]
   const hero = party.heroes.find(({ id }) => id === check?.hero)
   if (!road || !pending || pending.find || !check || !hero) return
-  const { sheet, difficulty, unable } = roadCheckData(hero, check.kind)
+  const { sheet, armor, difficulty, unable } = roadCheckData(hero, check.kind)
   if (check.face === undefined && !unable) return
   const isCrit = !unable && check.face === 20
   if (isCrit !== !!critical || critical === 'save' && (check.kind === 'survival' || check.kind === 'forage')
@@ -175,7 +177,7 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const passedCheck = !unable && roadCheckPasses(check, difficulty)
   const passes = passedCheck || critical === 'save'
   const damage = !passes && check.kind === 'reflex' && !sheet.damageImmunities.includes('Contusão')
-    ? Math.max(0, (road.last?.harm ?? 0) - (sheet.gear.armorRating ?? 0)) : 0
+    ? Math.max(0, (road.last?.harm ?? 0) - (armor ?? 0)) : 0
   const fatigue = !passes && check.kind === 'endure' ? Math.min(5, current.fatigue + 1) : current.fatigue
   const hp = fatigue === 5 ? 0 : Math.max(0, (current.hp ?? 0) - damage)
   const luck = (current.luck ?? 0) + Number(critical === 'luck')

@@ -2375,6 +2375,38 @@ test('remove o veneno fora de combate sem retirar outro enjoo nem avançar a Jor
   expect(deriveCharacter(treated.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'antitoxin')?.carried).toBe(1)
 })
 
+test('Invulnerabilidade · protege após recarregar e impede uma segunda dose até o amanhecer', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  const save = savedCombatFixture()
+  const choices = save.heroes[0].choices
+  choices.tracking = { ...choices.tracking, inventory: [{ id: 'potion-invulnerability-i', quantity: 2 }] }
+  save.battle.random = 15260
+  await page.addInitScript(initial => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const open = page.getByRole('button', { name: 'Beber poção', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Beber poção' })
+  const drink = dialog.getByRole('button', { name: 'Beber', exact: true })
+  await open.click()
+  await expect(dialog).toContainText('Armadura 1 → 2')
+  await expect(dialog).toContainText('Na mochila 2 → 1 · 1 Ação')
+  await drink.click()
+  await expect(page.getByText('Lia · Poção de Invulnerabilidade I · 6 rodadas · 1 Ação')).toBeInViewport()
+  await page.reload()
+  await expect(page.getByText('Poção de Invulnerabilidade I · 6 rodadas', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Encerrar turno dos heróis', exact: true }).click()
+  await expect(page.getByText('Lia · Reflexo 7')).toBeInViewport()
+  await page.getByRole('button', { name: 'Rolar Resistência', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirmar Resistência', exact: true }).click()
+  await expect(page.getByText('Poção de Invulnerabilidade I · 5 rodadas', { exact: true })).toBeVisible()
+  await open.click()
+  await expect(dialog).toContainText('Aguarde o amanhecer.')
+  await expect(dialog).not.toContainText('1 → 0')
+  await expect(drink).toBeDisabled()
+})
+
 test('salva a cura de uma poção com Enjoado e gasta a Ação offline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const save = savedCombatFixture()

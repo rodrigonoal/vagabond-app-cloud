@@ -1,3 +1,4 @@
+import { agePotions } from './potion-time'
 import { resolveTar, tarContest, type TarContest, type TarCommand } from './tar'
 import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
@@ -824,7 +825,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const afterTicks = { ...state, encounter: afterEnemyCounters, effects: Object.fromEntries(standing.map(({ id, effects }) => [id, effects ?? []])) }
   const recovery = withdrawn ? undefined : resolveLeagueLifeFocus(retainLeagueFocus(state.focus,
     afterDamage.map((hero) => leagueBattlePartyHero(afterTicks, hero))), afterDamage)
-  const resolvedHeroes = recovery?.heroes ?? afterDamage
+  const resolvedHeroes = (recovery?.heroes ?? afterDamage).map(hero => agePotions(hero, 1))
   const priorActions = state.actedBeforeRound ?? (encounter.time.round > 1 ? encounter.heroIds : [])
   const currentActions = encounter.acted?.heroIds.filter((id) =>
     encounter.time.round > 1 || !state.missedFirstTurn?.includes(id)) ?? []
@@ -860,6 +861,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
 }
 
 function useWindow(state: LeagueBattle, id: number, cost: UseCost, movePerk = 'deft-hands') {
+  if (state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)) return
   const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
   const resume = exchange?.reaction === id && exchange.held !== 'move' ? exchange : undefined
   if (!resume && (state.phase !== 'heroes' || state.pending)) return

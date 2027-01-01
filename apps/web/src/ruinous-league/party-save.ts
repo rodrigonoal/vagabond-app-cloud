@@ -1,3 +1,4 @@
+import { validTimers, type PotionTimer } from './potion-time'
 import { ageBonus } from './spell-leech'
 import { canBackUpCharacter } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -22,7 +23,7 @@ import packagedDungeons from './dungeon-layouts.json' with { type: 'json' }
 export const partySaveKey = 'vagabond-ruinous-league'
 const recoveryKey = partySaveKey + '-recovery'
 export type StudiedBatch = { count: number; expiresAt: number }
-export type PartyHero = { id: number; choices: Decisions; lodgingDay?: number; studied?: StudiedBatch[]; travelShifts?: number; fallen?: true;
+export type PartyHero = { id: number; potions?: PotionTimer[]; choices: Decisions; lodgingDay?: number; studied?: StudiedBatch[]; travelShifts?: number; fallen?: true;
   ageing?: GmTimedEffect[]; stoneCurse?: { endsCondition: boolean; castHD?: number }; sickness?: GmTimedEffect[]; dungeonDeathDawn?: number; lastBreatherShift?: number }
 export type ExpeditionSickness = { shift: number; hits: { hero: number; name: string; damage: number; fallen: boolean }[] }
 export type ExpeditionRegeneration = { shift: number; healing: { hero: number; name: string; restored: number }[] }
@@ -70,6 +71,8 @@ function readHero(value: unknown, eureka?: { hero: unknown; shift: number }): Pa
   const sheet = deriveCharacter(choices)
   if (!eligiblePartyHero(choices, sheet)
     || dungeonDeathDawn !== undefined && choices.tracking?.hp !== 0) return
+  const potions = 'potions' in value ? value.potions : undefined
+  if (potions !== undefined && !validTimers(potions, choices.tracking?.activePotions)) return
   let studied: StudiedBatch[] | undefined
   if ('studied' in value && value.studied !== undefined) {
     if (!Array.isArray(value.studied) || !value.studied.every(studiedBatch)) return
@@ -80,7 +83,7 @@ function readHero(value: unknown, eureka?: { hero: unknown; shift: number }): Pa
       studied = dateStudyGain({ id: value.id, choices, studied }, eureka.shift).studied
     } else if (missing !== 0) return
   }
-  return { id: value.id, choices: withLeagueProgress(choices), lodgingDay, studied, travelShifts, lastBreatherShift, fallen, dungeonDeathDawn,
+  return { id: value.id, choices: withLeagueProgress(choices), ...(potions && { potions }), lodgingDay, studied, travelShifts, lastBreatherShift, fallen, dungeonDeathDawn,
     ...(stoneCurse && { stoneCurse: { endsCondition: !!stoneCurse.endsCondition, ...(castHD !== undefined && { castHD }) } }),
     ...(ageing && { ageing }), sickness: ailments.length ? ailments : undefined }
 }

@@ -1460,7 +1460,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     return route ? leagueAreaCells(battle.encounter, route.accepts) : []
   }, [battle, heroes, passage])
   const [focusResult, setFocusResult] = useState<string>()
-  const spellReceipt = useRef<HTMLDivElement>(null)
+  const actionReceipt = useRef<HTMLDivElement>(null)
   const [learned, setLearned] = useState<{ hero: number; spell: string }>()
   const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
   const [hazard, setHazard] = useState<{ command: Extract<LeagueBattleCommand, { kind: 'move' | 'blink' | 'portal-cross' }>; traveler: number; cost?: number; gas: boolean; vulnerable: boolean; burns: number[]; sustained: number[]; check: boolean; restrained: boolean }>()
@@ -1537,16 +1537,25 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (next.lastCast !== battle.lastCast && (next.lastCast?.disguises || next.lastCast?.counter || next.lastCast?.dispelled || next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
-    if (command.kind === 'page-master' || command.kind === 'recall') {
+    const drank = command.kind === 'recovery' && next.heroes.find(h => h.id === command.hero)?.potions?.find(p =>
+      !member?.potions?.some(prior => prior.id === p.id))
+    if (drank || command.kind === 'page-master' || command.kind === 'recall') {
+      // After the modal restores its trigger, keep the cost and next action together.
+      requestAnimationFrame(() => {
+        if (!actionReceipt.current || !actionPane.current) return
+        actionReceipt.current.focus({ preventScroll: true })
+        actionPane.current.scrollTop = 0
+      })
+    }
+    if (command.kind === 'recovery' && drank) {
+      setFocusResult(hero?.name + ' · ' + displayName(language, itemById.get(drank.id)!) + ' · ' + drank.rounds
+        + t(' rodadas', ' rounds') + ' · ' + (command.cost === 'move'
+          ? hero?.conditions.includes('dazed') ? t('Ação e Movimento gastos', 'Action and Move spent') : t('Movimento gasto', 'Move spent')
+          : t('1 Ação', '1 Action')))
+    } else if (command.kind === 'page-master' || command.kind === 'recall') {
       const spell = command.kind === 'page-master' ? command.spell : String(command.replacement.after)
       const title = (id: string) => displayName(language, spellById.get(id)!)
       setLearned({ hero: command.hero, spell })
-      // After the modal restores its trigger, keep the cost and next action together.
-      requestAnimationFrame(() => {
-        if (!spellReceipt.current || !actionPane.current) return
-        spellReceipt.current.focus({ preventScroll: true })
-        actionPane.current.scrollTop = 0
-      })
       setSpellOpen(false)
       setGeometry(undefined)
       setFocusResult(hero?.name + ' · ' + (command.kind === 'page-master'
@@ -1835,6 +1844,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
       {t('Ficha do herói', 'Hero sheet')}
     </Button>}
+    {member && sheet?.heroClass?.id === 'alchemist' && !shape && (heroTurn || actionWindow && !second) &&
+      <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={submit} dazed={hero.conditions.includes('dazed')}
+        costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}
+    {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery combat doomed={doomActive(battle, hero.id)} inspiration={leagueVirtuoso(hero.effects, 'inspiration')} key={`recovery-${partyHero.id}`} hero={partyHero}
+      enabled={canUse(battle, hero.id, 'action')}
+      move={useMove ? { label: swapCost, drink: key => submit({ kind: 'recovery', hero: hero.id, key, cost: 'move' }) } : undefined}
+      drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
     {marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
       turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
   </div>
@@ -2055,7 +2071,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {reroll && reroll.pending === battle.pending && battle.pending.kind !== 'defense' && <div className="league-receipt" role="status">
           {t('Nova rolagem', 'Reroll')} · {reroll.text} · {t('−1 Sorte', '−1 Luck')}
         </div>}
-        {focusResult && <div ref={spellReceipt} tabIndex={-1} className="league-receipt" role="status">{focusResult}</div>}
+        {focusResult && <div ref={actionReceipt} tabIndex={-1} className="league-receipt" role="status">{focusResult}</div>}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
         {battle.investigations?.map(({ enemy, point }) => map.tokens.some(token => token.enemyId === enemy && token.publication?.visible !== false) &&
           <small key={'lure' + enemy} role="status">#{enemy}{t(' foi investigar a miragem em ', ' went to investigate the mirage at ')}{portalLabel(point)}</small>)}
@@ -2273,9 +2289,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           reaction={actionWindow || !!carriedAction} submit={submit}
           geometry={chosenGeometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
         {reaction === undefined && actorTools}
-        {member && hero && sheet?.heroClass?.id === 'alchemist' && !shape && (heroTurn || actionWindow && !second) &&
-          <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={submit} dazed={hero.conditions.includes('dazed')}
-            costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}
         {member && hero && sheet && !shape && !second && !missed?.includes(hero.id) && (heroTurn || actionWindow)
           && (!!sheet.countPerk('esoteric-recall') || sheet.heroClass?.id === 'wizard' && !!member.choices.tracking?.counters?.study) &&
           <div className="league-party-actions"><LeagueSpellbook key={'book-' + member.id} hero={member} sheet={sheet} submit={submit} combat={{
@@ -2471,10 +2484,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             {useMove && !!leaguePoison(hero.effects).length && <Button onClick={() => submit({ kind: 'antitoxin', hero: hero.id, cost: 'move' })}>
               {t('Antitoxina', 'Antitoxin')} · {swapCost}</Button>}
             {doomActive(battle, hero.id) && <small>{t('Flagelo · Sem recuperação de PV', 'Doom · Cannot regain HP')}</small>}
-            {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery combat doomed={doomActive(battle, hero.id)} inspiration={leagueVirtuoso(hero.effects, 'inspiration')} key={`recovery-${partyHero.id}`} hero={partyHero}
-              enabled={actionWindow || !!carriedAction || !battle.encounter.acted?.heroIds.includes(hero.id)}
-              move={useMove ? { label: swapCost, drink: key => submit({ kind: 'recovery', hero: hero.id, key, cost: 'move' }) } : undefined}
-              drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
             {(held || reserved) && !second && partyHero && partyHero.choices.weapons.length > 0 &&
               !!advanceLeagueBattle(battle, { kind: 'hold-defense', hero: hero.id }) &&
               <HoldDefense trade={() => submit({ kind: 'hold-defense', hero: hero.id })} />}

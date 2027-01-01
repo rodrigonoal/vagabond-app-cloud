@@ -75,7 +75,7 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
   const hero = party.heroes.find(({ id }) => id === check?.hero)
   if (pending?.find) return <FoundSupplies key={pending.find.hero} party={party} save={save} find={pending.find} />
   if (!check || !hero) return null
-  const { sheet, difficulty, unable } = roadCheckData(hero, check.kind)
+  const { sheet, armor, difficulty, unable } = roadCheckData(hero, check.kind)
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
   const name = hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero')
   const label = check.kind === 'survival' || check.kind === 'forage' ? t('Sobrevivência', 'Survival')
@@ -96,7 +96,7 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
   return <section className="league-road-check" aria-label={check.kind === 'forage' ? t('Coleta em resolução', 'Resolving a forage')
     : t('Complicação em resolução', 'Resolving a complication')}>
     <h3>{check.kind === 'forage' && t('Coleta · ', 'Forage · ')}{name} · {label} {difficulty ?? '—'} · {t('Sorte', 'Luck')} {luck}</h3>
-    {check.kind === 'reflex' && <p>{t('Perigo', 'Hazard')} {party.road?.last?.harm ?? '—'} · {t('Armadura', 'Armor')} {sheet.gear.armorRating ?? '—'}
+    {check.kind === 'reflex' && <p>{t('Perigo', 'Hazard')} {party.road?.last?.harm ?? '—'} · {t('Armadura', 'Armor')} {armor ?? '—'}
       {' · '}{t('PV', 'HP')} {currentResources(sheet, hero.choices.tracking).hp ?? '—'}</p>}
     <p>{check.kind === 'forage' ? t('Sucesso: encontre rações ou materiais.', 'Success: find rations or materials.')
       : check.kind === 'survival' ? t('Falha: o grupo volta ao ponto de partida desta Jornada.', 'Failure: the party returns to the start of this Shift.')

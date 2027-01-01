@@ -1,3 +1,4 @@
+import { potionRounds, potionTimers, timedDrink } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { isRegenerationPotion, planItemUse, progressRegeneration, recoveryPotion, regenerationDamageRoll } from '@vagabond/domain/item-use'
@@ -21,9 +22,9 @@ function recoveryStock(hero: PartyHero, doomed = false) {
   const options = available ? sheet.gear.lines.flatMap((line) => {
     if (line.carried <= 0) return []
     const potion = recoveryPotion(line.item.id, sheet)
-    const useful = !potion ? isRegenerationPotion(line.item.id) && !choices.tracking?.regenerationPotion
+    const useful = timedDrink(line.item.id) || (!potion ? isRegenerationPotion(line.item.id) && !choices.tracking?.regenerationPotion
       : potion.resource === 'hp' ? !doomed && resources.hp! < resources.maxHp!
-      : resources.mana !== null && resources.maxMana !== null && resources.mana < resources.maxMana && !choices.tracking?.manaPotionLocked
+      : resources.mana !== null && resources.maxMana !== null && resources.mana < resources.maxMana && !choices.tracking?.manaPotionLocked)
     return useful ? [{ line, potion }] : []
   }) : []
   return { sheet, resources, conditions, options }
@@ -40,7 +41,11 @@ export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, 
   const { line, potion } = option
   if (!potion) {
     const result = planItemUse(hero.choices, sheet, { key, local: true })
-    return result.patch && { hero: { ...hero, choices: { ...hero.choices, ...result.patch } }, random: seed }
+    if (!result.patch) return
+    const id = line.item.id
+    if (timedDrink(id) && potionTimers(hero).some(p => p.id === id)) return
+    const potions = timedDrink(id) ? [...potionTimers(hero), { id, rounds: potionRounds(id) }] : hero.potions
+    return { hero: { ...hero, potions, choices: { ...hero.choices, ...result.patch } }, random: seed }
   }
   const dice = leagueDice(seed)
   const pool = damageDicePool(potion.roll)
@@ -89,6 +94,6 @@ export function usePartyRecovery(party: PartySave, heroId: number, key: string, 
   if (!recovered) return
   return { ...party, recoveryRandom: recovered.random || 1, lastRecovery: recovered.receipt && !party.distanceFromTown
       ? { ...recovered.receipt, inTown: true } : recovered.receipt,
-    ...(!recovered.receipt && { sicknessRandom: party.sicknessRandom ?? (recovered.random || 1) }),
+    ...(recovered.hero.choices.tracking?.regenerationPotion && !recovered.receipt && { sicknessRandom: party.sicknessRandom ?? (recovered.random || 1) }),
     heroes: party.heroes.map((entry) => entry.id === heroId ? recovered.hero : entry) }
 }
