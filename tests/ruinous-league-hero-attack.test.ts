@@ -26,6 +26,25 @@ const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash
 const bow = { weapon: 'longbow-1', skill: 'ranged', target: 8, source: 'pierce' } as const
 
 describe('ataques de herói da Liga Ruinosa', () => {
+  it('quotes and rolls the same Difficult Terrain exposure on either side without stacking Vulnerable', () => {
+    const { encounter, hero, actor, marker, foe } = fixture()
+    const cells = [{ x: actor.x, y: actor.y }]
+    encounter.spellZones = [{ id: 1, caster: 1, kind: 'water', duration: 'round', cells }]
+    const attack = () => beginLeagueWeaponAttack(encounter, hero, sword, 10492)!
+    expect(leagueWeaponPreview(attack())).toMatchObject({ edge: -1, actorTerrain: true, targetTerrain: false })
+    expect(rollLeagueWeaponCheck(attack(), 'roll')?.check?.groups[0].edge?.kind).toBe('hinder')
+    cells.push({ x: marker.x, y: marker.y })
+    expect(leagueWeaponPreview(attack())?.edge).toBe(0)
+    foe.conditions.push('vulnerable')
+    expect(leagueWeaponPreview(attack())?.edge).toBe(0)
+    foe.conditions = []
+    cells.shift()
+    expect(leagueWeaponPreview(attack())).toMatchObject({ edge: 1, actorTerrain: false, targetTerrain: true })
+    expect(rollLeagueWeaponCheck(attack(), 'roll')?.check?.groups[0].edge?.kind).toBe('favor')
+    cells.length = 0
+    expect(leagueWeaponPreview(attack())?.edge).toBe(0)
+  })
+
   it('applies Displacement after Favor and keeps each independent die on a reroll', () => {
     const { encounter, hero } = fixture('warp-beast')
     const attack = beginLeagueWeaponAttack(encounter, hero, sword, 21)!

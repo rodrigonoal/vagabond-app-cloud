@@ -4543,6 +4543,43 @@ test.describe('opções por toque', () => {
     await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('2 / 4 Mana')
   })
 
+  test('sair da água elimina Desvantagem sem perder o alvo após cancelar o ataque', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'aqua' }
+    save.battle.encounter.tokens.push({ id: 93, kind: 'object', name: 'Água', symbol: 'waves', color: 'blue',
+      terrain: 'water', shape: 'square', x: 1, y: 1 })
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    // Distinguish loading the route from producing the first visible frame.
+    await expect(grid).toBeAttached()
+    await expect(grid.locator('canvas[data-engine=three3d][data-battlefield=ready]')).toBeVisible()
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await grid.getByRole('button', { name: /Sentinela/ }).tap()
+    const warning = page.getByText('Terreno difícil · atacante vulnerável')
+    await expect(warning).toBeInViewport()
+    await button('Atacar').tap()
+    await expect(button('Usar Sorte · 1 · Cancelar Desvantagem')).toBeInViewport()
+    await button('Cancelar ataque').tap()
+    await expect(button('Atacar')).toBeFocused()
+    await expect(button('Atacar')).toBeInViewport()
+    const box = (await grid.boundingBox())!
+    await page.touchscreen.tap(box.x + box.width * 1.5 / 12, box.y + box.height * 2.5 / 9)
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Movimento 12 m')
+    await expect(warning).toHaveCount(0)
+    await expect(button('Atacar')).toBeInViewport()
+    await page.setViewportSize({ width: 1060, height: 720 })
+    await expect(grid.locator('[data-terrain=water] .gm-marker-caption')).toBeHidden()
+    await button('Atacar').tap()
+    await expect(button('Usar Sorte · 1 · Vantagem')).toBeInViewport()
+  })
+
   test('Gás Tóxico · recusar o risco conserva o movimento e sair remove os estados', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

@@ -508,6 +508,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    {check && !result && <TerrainRisk actor={check.actorTerrain} target={check.targetTerrain} />}
     {danger && <small>{danger}</small>}
     {enemy?.profileId === 'gelatinous-cube' && <p>{t('Falha prende. Mesmo com sucesso, começar o turno dentro do cubo causa 2d4 de dano. Escapar tem Desvantagem.',
       'Failure restrains you. Even on a success, starting your turn inside the cube deals 2d4 damage. Escape has Hinder.')}</p>}
@@ -719,6 +720,13 @@ function StrikePreview({ preview, request, pending }: { pending?: boolean; previ
   </small>
 }
 
+function TerrainRisk({ actor, target }: { actor: boolean; target: boolean }) {
+  const t = useT()
+  if (!actor && !target) return null
+  return <small>{t('Terreno difícil', 'Difficult terrain')} · {actor && target ? t('ambos vulneráveis', 'both Vulnerable')
+    : actor ? t('atacante vulnerável', 'attacker Vulnerable') : t('alvo vulnerável', 'target Vulnerable')}</small>
+}
+
 function AttackDice({ dice }: { dice: NonNullable<NonNullable<LeagueBattle['lastAttack']>['dice']> }) {
   const t = useT()
   const { check, damage, difficulty, displacement, critical } = dice
@@ -869,19 +877,23 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       || next.position?.x !== castPreview.position?.x || next.position?.y !== castPreview.position?.y
       || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
   }
-  function revealStrike() {
+  function revealStrike(restoreFocus = false) {
     requestAnimationFrame(() => {
       const pane = actionPane.current
       const turn = pane?.querySelector('.league-turn')
-      if (!pane || !turn || pane.scrollHeight <= pane.clientHeight) return
+      if (!pane || !turn) return
       const action = turn.querySelector('.league-attack-choice')
+      if (restoreFocus) action?.querySelector('button')?.focus({ preventScroll: true })
+      if (pane.scrollHeight <= pane.clientHeight) return
       const offset = (action ?? turn).getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 4
       pane.scrollTop += Math.max(turn.getBoundingClientRect().top - pane.getBoundingClientRect().top,
         action && action.clientHeight < pane.clientHeight ? offset : 0)
     })
   }
   const chooseHero = (id: number) => {
-    if (heroes.find(actor => actor.id === id)?.conditions.includes('berserk')) revealStrike()
+    const actor = heroes.find(candidate => candidate.id === id)
+    if (actor?.conditions.includes('berserk') || actor?.combat?.attacks.length && !actor.combat.spells.length
+      && !actor.conditions.includes('restrained') && !battle.encounter.acted?.heroIds.includes(id)) revealStrike()
     setTrip(undefined)
     setCone(undefined)
     setRecent(undefined)
@@ -1217,6 +1229,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       && next.pending.cast.outcome === 'pass' ? next : undefined
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
+    if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
     if (prepared) priorBattle.current = prepared
     if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.cloud || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
@@ -1796,6 +1809,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {ageBonus(member?.ageing) > 0 && <small>{hero.name} · {t('Idade', 'Age')} +{ageBonus(member?.ageing)} {t('anos', 'years')}</small>}
               {strikePreview && target && !attackDoor && !attackSurface && charmsTarget(battle, hero.id, target.id) &&
                 <small>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</small>}
+              {strikePreview && <TerrainRisk actor={strikePreview.actorTerrain} target={strikePreview.targetTerrain} />}
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
               {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}

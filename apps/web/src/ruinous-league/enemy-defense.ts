@@ -1,3 +1,4 @@
+import { leagueCombatTerrain, leagueDifficultFooting } from './enemy-antimagic'
 import { inFog } from './spell-field'
 import { enemyDoomed } from './spell-doom'
 import { gmAttackDamageType } from '@vagabond/domain/gm-hero-combat'
@@ -98,7 +99,10 @@ function currentStrike(state: EnemyExchange, key: string) {
     action = { ...action, procedure: 'Blinded' }
   const hero = target.type === 'hero' ? state.heroes.find(({ id }) => id === target.id) : undefined
   const actor = linkedToken(state.encounter, { type: 'creature', id: enemy.id })
-  const exposed = !!actor && gmFlankers(state.encounter, actor, state.heroes).length > 0
+  const terrain = leagueCombatTerrain(state.encounter)
+  const actorTerrain = leagueDifficultFooting(terrain, actor)
+  const targetTerrain = leagueDifficultFooting(terrain, target.token, hero)
+  const exposed = actorTerrain || !!actor && gmFlankers(state.encounter, actor, state.heroes).length > 0
   if (gmIsAttack(action) && target.token && gmFlankers(state.encounter, target.token, state.heroes).length) draft.flankingBonus = true
   else delete draft.flankingBonus
   if ((bind === 'up-to-size' || bind === 'smaller') && hero?.effects?.some(e => e.restraintSource?.enemy === enemy.id))
@@ -110,7 +114,7 @@ function currentStrike(state: EnemyExchange, key: string) {
     draft.weakRoll ??= fixed
   }
   const preview = gmResolutionPreview(draft, action, enemy, target)
-  return { draft, enemy, action, target, hero, exposed, fog: inFog(state.encounter, actor, target.token), preview, choices, bind, rider,
+  return { draft, enemy, action, target, hero, exposed, actorTerrain, targetTerrain, fog: inFog(state.encounter, actor, target.token), preview, choices, bind, rider,
     unfailing: !!hero && guided(state.encounter, enemy.id, hero.id), fatigue: leagueStrikeFatigue(base),
     engulf: leagueEngulf(base), stoneCurse: leagueStoneCurse(base), petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
@@ -124,11 +128,12 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   const difficulty = save && target.type === 'hero' ? (target.participant as GmHero | undefined)?.saves[save] : undefined
   if (!save || difficulty == null) return
   const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
-  const hinder = !!(hints.ward || hints.exposed || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
+  const hinder = !!(hints.ward || hints.exposed || !secondary && gmIsAttack(action) && strike.targetTerrain || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
   const balance = Number(hints.enemyExposed || !secondary && gmIsAttack(action) && strike.exposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
   const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
   const bonus = secondary && enemy.profileId === 'spider-giant-crab' ? 2 : 0
-  return { save, secondary, difficulty: difficulty - bonus, edge, criticalAt: hints.criticalAt, unable: hints.unable }
+  const attack = !secondary && gmIsAttack(action)
+  return { save, secondary, actorTerrain: attack && strike.actorTerrain, targetTerrain: attack && strike.targetTerrain, difficulty: difficulty - bonus, edge, criticalAt: hints.criticalAt, unable: hints.unable }
 }
 
 export function leagueEnemySaveChoices(state: EnemyExchange, key: string) {
@@ -166,7 +171,7 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
     const defender = strike.hero!.conditions
     const favorable = Number(strike.exposed || attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
       || !ranged && attacker.includes('prone')) + Number(!!unseen)
-    const hindered = Number(strike.draft.flankingBonus && gmFlankVulnerable(strike.hero) || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused')) + Number(strike.fog)
+    const hindered = Number(strike.targetTerrain || strike.draft.flankingBonus && gmFlankVulnerable(strike.hero) || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused')) + Number(strike.fog)
     const edge: QuickDiceEdge | undefined = favorable === hindered ? undefined : favorable > hindered ? 'favor' : 'hinder'
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)
     return [{ weapon: attack.id, names: [attack.name, equipment?.line.item.original ?? attack.name], sides, stat,

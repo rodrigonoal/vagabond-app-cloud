@@ -6,7 +6,7 @@ import type { GmFacing } from '@vagabond/domain/gm-facing'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { rangeLimits } from '@vagabond/domain/gear'
-import { gmImmobile, gmParticipantMovement, gmSquareVisibility } from '@vagabond/domain/gm-movement'
+import { gmDifficultFooting, gmImmobile, gmParticipantMovement, gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmDruidForm, GmEncounter, GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
@@ -102,4 +102,11 @@ export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, h
   }
   const effects = actor?.effects?.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus' && name !== 'frostburn-slow')
   return gmParticipantMovement(token, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form)
+}
+
+export function leagueDifficultFooting(terrain: GmEncounter, token: GmToken | undefined, hero?: GmHero) {
+  if (!token || token.kind === 'object') return false
+  const enemy = terrain.enemies.find(e => e.id === token.enemyId)
+  const movement = leagueParticipantMovement(terrain, token, hero, enemy)
+  return gmDifficultFooting(terrain, token, movement.movementMode)
 }

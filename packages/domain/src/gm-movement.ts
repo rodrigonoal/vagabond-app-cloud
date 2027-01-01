@@ -81,11 +81,17 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
   return { wall, difficult }
 }
 
+// Treads Lightly changes the price of movement, not the Vulnerable
+// status. Flight and movement modes that ignore the terrain still apply.
+export function gmDifficultFooting(board: TerrainBoard, token: GmToken, movementMode: Movement['movementMode']) {
+  return gmTerrainAt(terrainMarkers(board), token, token, { movementMode, treadsLightly: false }).difficult
+}
+
 type TerrainBoard = Pick<GmEncounterState, 'spellZones' | 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
 function terrainMarkers(board:TerrainBoard){
  const markers=board.tokens.filter(t=>t.kind==='object'&&(t.terrain||t.symbol==='wall'))
  for (const zone of board.spellZones ?? []) {
-   const terrain = zone.kind === 'water' ? 'water' : zone.kind === 'erupt' || zone.kind === 'goop' ? 'difficult' : undefined
+   const terrain = zone.kind === 'water' ? 'water' : zone.kind === 'erupt' || zone.kind === 'goop' ? 'magical' : undefined
    if (terrain) for (const {x,y} of zone.cells)
      markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain,x,y})
  }

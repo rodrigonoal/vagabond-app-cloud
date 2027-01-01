@@ -32,7 +32,8 @@ import { damageLeagueIce, leagueIceArmor } from './spell-water'
 import { damageLeagueDoor } from './doors'
 import { splitLeagueJelly } from './enemy-division'
 import { inFog } from './spell-field'
-import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
+import { leagueCombatHero } from './combat-hero'
+import { leagueCombatTerrain, leagueDifficultFooting, leagueHeroInAntimagic } from './enemy-antimagic'
 import { corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
 import { validExpeditionStock } from './expedition-stock'
@@ -174,12 +175,15 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     || move === 'web' && (encounter.tokens.length >= gmLimits.tokens || 'effects' in foe && foe.effects?.some(e => e.webSource !== undefined))
     || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
   const guidance = !attackObject && !active.has('blinded') && guided(encounter, foe.id)
-  const favor = Number(guidance) + Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
+  const actorTerrain = !!(terrain.spellZones?.length || terrain.tokens.some(t => t.terrain && t.terrain !== 'wall'))
+    && leagueDifficultFooting(terrain, actor, leagueCombatHero(hero))
+  const targetTerrain = leagueDifficultFooting(terrain, target)
+  const favor = Number(guidance) + Number(flanked || targetTerrain || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
   const subject = actor.size ? actor : { ...actor, size: sheet.ancestry?.size === 'Pequeno' ? 'small' as const : 'medium' as const }
   const exposed = !sheet.countPerk('situational-awareness') && !attack.properties.some(p => p.id === 'cleave' && p.active)
     && gmFlankers(encounter, subject, []).length > 0
-  const hinder = Number(exposed || active.has('vulnerable') || conditions.includes('invisible'))
+  const hinder = Number(exposed || actorTerrain || active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
     + Number(throwBand === 'hindered') + Number(inFog(encounter, actor, target))
 
@@ -198,7 +202,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
     || attack.properties.some(({ id, active }) => id === 'keen' && active)) ? sheet.sneakAttackDice : undefined
-  return { sheet, attack, move, noDamage, damage, foe, skill, active, spent, thrown, target, sneak, defense, edgeBalance: favor - hinder, meleeContact: close && !ranged,
+  return { sheet, attack, move, noDamage, damage, foe, skill, active, spent, thrown, target, sneak, defense, actorTerrain, targetTerrain, edgeBalance: favor - hinder, meleeContact: close && !ranged,
     autoCritical: !thrown && close && conditions.includes('unconscious') }
 }
 
@@ -244,7 +248,8 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const weapon = profile.thrown?.line.item ?? profile.sheet.gear.equipped.find(({ line, copy }) =>
     line.key + '-' + copy === profile.attack.id)?.line.item
   const edge = profile.edgeBalance + Number(!!state.valor)
-  return { difficulty, damage, weapon, move: profile.move, noDamage: profile.noDamage, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
+  return { difficulty, damage, weapon, actorTerrain: profile.actorTerrain, targetTerrain: profile.targetTerrain,
+    move: profile.move, noDamage: profile.noDamage, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.attack.criticalDamage && leagueWeaponCheckCritical(state) && profile.attack.criticalDamage) || profile.damage),
     stat: passed && !immune && !profile.noDamage ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }

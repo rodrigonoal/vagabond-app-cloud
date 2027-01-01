@@ -443,7 +443,14 @@
   .league-room-line { gap: .2rem .5rem; min-height: 4.45rem; align-content: center; }
   .league-room-line h2 { font-size: 1.25rem; }
   .league-room-line .league-combat-phase { font-size: .84rem; }
-  .league-room-line .league-breather { order: 0; margin-inline-start: auto; min-height: 44px; }
+  /* Keep the same map height through combat and exploration. The
+     Breather button can use the clock row to reach its touch height. */
+  .league-room-line:has(.league-breather) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .league-room-line .league-breather { grid-column: 3; grid-row: 1 / 3; min-height: 44px; }
+  .league-room-line :is(.league-exploration-clocks, .league-stabilized) { grid-column: 1 / 3; }
   .league-room-line .league-exploration-clocks { order: 1; width: 100%; gap: .15rem .45rem; font-size: .79rem; }
   .league-exploration-clock-faces .gm-clock-face { width: .94rem; }
 }
@@ -982,10 +989,13 @@
   border-color: #ffb8a2;
 }
 
-/* Scree is a DOM overlay above the shared WebGL canvas. Let the actor
+/* Terrain markers overlay the shared WebGL canvas. Let the actor
    read through occupied ground while retaining the difficult-terrain cue. */
 .league-combat-layout .gm-grid[data-diorama] .gm-marker[data-under-actor]:not([data-map-inspected], :focus-visible) {
   opacity: .18;
+}
+.league-combat-layout .gm-grid[data-diorama] .gm-marker[data-under-actor]:not([data-map-inspected], :focus-visible) .gm-marker-caption {
+  display: none;
 }
 
 /* Keep the exact GM footprint and hit area, including shared cells. */

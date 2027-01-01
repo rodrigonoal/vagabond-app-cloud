@@ -65,6 +65,24 @@ describe('oposição tática da Liga Ruinosa', () => {
     expect(planLeagueEnemyTurn(board, enemy, [hero])).toEqual({ kind: 'pass' })
   })
 
+  it('applies Difficult Terrain to an attack Save, skipping swimmers in water', () => {
+    const { board, enemy, hero } = fixture('skeleton')
+    const exchange = beginLeagueEnemyExchange(board, [hero], enemy.id, 21)!
+    const actor = exchange.encounter.tokens.find(t => t.enemyId === enemy.id)!
+    const target = exchange.encounter.tokens.find(t => t.heroId === hero.id)!
+    const key = exchange.queue[0].key
+    const cells = [{ x: target.x, y: target.y }]
+    exchange.encounter.spellZones = [{ id: 2, caster: 1, kind: 'water', duration: 'round', cells }]
+    const save = () => leagueEnemySave(exchange, key)
+    expect(save()).toMatchObject({ edge: 'hinder', targetTerrain: true })
+    cells.push({ x: actor.x, y: actor.y })
+    expect(save()?.edge).toBeUndefined()
+    target.movementMode = 'swim'
+    target.speeds = { swim: 25 }
+    expect(save()).toMatchObject({ edge: 'favor', targetTerrain: false, actorTerrain: true })
+    expect(rollLeagueEnemySave(exchange, key, 'roll')?.roll?.groups[0].edge?.kind).toBe('favor')
+  })
+
   it('resolves a skeleton attack with its listed weapon damage', () => {
     const { board, enemy, hero } = fixture('skeleton')
     const exchange = beginLeagueEnemyExchange(board, [hero], enemy.id, 21)!
