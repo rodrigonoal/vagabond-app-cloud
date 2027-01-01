@@ -20,6 +20,7 @@ import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, acti
 import { crossLeaguePortal, teleportTerrain, type PortalCheck, type PortalCommand } from './spell-portal'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
+import { focusedSight, isSight, type Sight } from './hero-senses'
 import { canMaintainFocus, protectionUpkeepCost, steadyAim } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { rollRust } from './spell-rust'
@@ -204,6 +205,7 @@ export type LeagueBattleCommand = SpellbookCommand | TarCommand | Inquiry | Bein
   | { kind: 'rush'; hero: number }
   | { kind: 'stand'; hero: number }
   | { kind: 'blink'; hero: number; point: GmPoint }
+  | { kind: 'sight'; hero: number; source: Sight; cost: 'action' | 'move' | 'focus' }
   | { kind: 'sharpshooter'; hero: number }
   | { kind: 'skip-move'; hero: number }
   | { kind: 'douse'; hero: number }
@@ -265,6 +267,8 @@ export function leagueBattleHeroes(state: LeagueBattle) {
   return state.heroes.map((hero) => {
     const antimagic = leagueHeroInAntimagic(state.encounter, hero.id)
     const actor = leagueCombatHero(hero, state.effects[hero.id], leagueFocusImmunities(state.focus, hero.id), !antimagic && leagueWarded(wards, hero.id), antimagic)
+    const sense = focusedSight(state.focus, hero.id)
+    if (sense) Object.assign(actor, { focusedSight: sense })
     if (actor.combat && gmBreath(actor)) actor.combat.breathPrepared = !!state.breathRounds?.[hero.id]
     const form = !antimagic && gmHeroForm(state.encounter, hero.id)
     if (!form) return actor
@@ -924,7 +928,8 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     lastEscape: undefined,
     lastRegeneration: regeneration.length ? regeneration : undefined,
     holds: withdrawn ? undefined : state.holds?.filter(({ expires }) => expires > encounter.time.round),
-    focus: recovery?.focus,
+    focus: recovery?.focus && resolvedHeroes.some(h => focusedSight(recovery.focus, h.id) === 'potion-esp')
+      ? retainLeagueFocus(recovery.focus, resolvedHeroes) : recovery?.focus,
     answers: undefined, countersUsed: undefined, surprisedEnemies: undefined,
     wards: undefined,
     lastRevival: recovery?.revivals.length ? recovery.revivals : undefined,
@@ -2217,6 +2222,21 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       focus: updateLeaguePaidFocus(state.focus!, command.hero, 'terraform', round),
       lastCast: { earth: plan.change, mana: 0, hp: 0, refund: 0, damage: [], concentrated: true } }
   }
+  if (command.kind === 'sight') {
+    const { hero, source, cost } = command
+    const member = state.heroes.find(h => h.id === hero)
+    if (!member || state.pending || state.phase !== 'heroes' || state.secondWeapons?.[hero] || !isSight(source)
+      || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(hero)
+      || !canMaintainFocus(leagueBattlePartyHero(state, member)) || focusedSight(state.focus, hero) === source) return
+    const perk = source.slice('ability-'.length)
+    const spent = source === 'potion-esp'
+      ? cost === 'focus' && member.potions?.some(p => p.id === source) && state
+      : cost !== 'focus' && deriveCharacter(member.choices).countPerk(perk) && useWindow(state, hero, cost, perk)?.spent
+    if (!spent) return
+    const focus = startLeagueFocus(state.focus, member, { spell: source, targets: [hero] })
+    if (focus !== state.focus) return finishIfDecided({ ...spent, focus })
+    return
+  }
   if (command.kind === 'sharpshooter') {
     const member = state.heroes.find(h => h.id === command.hero)
     if (!member || state.pending || state.phase !== 'heroes' || state.secondWeapons?.[member.id]
@@ -2292,6 +2312,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       const wardedAllies = state.heroes.filter(({ id }) => leagueWarded(wards, id, state.encounter)).map(({ id }) => id)
       const cast = beginLeagueSpellCast(state.encounter, hero, command.request, state.random, resume || carried ? true : undefined,
         state.heroes, deaths, wardedAllies, petrified, {
+          sight: focusedSight(state.focus, hero.id),
           valor: leagueVirtuoso(state.effects[hero.id], 'valor'), inspiration: leagueVirtuoso(state.effects[hero.id], 'inspiration'),
         })
       if (cast && command.request.spell === 'dispel') {
@@ -2321,6 +2342,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       state.sneakUsed?.includes(hero.id) ? true : undefined, {
         flanked: !!foe && gmAttackFlank(state.encounter, leagueBattleHeroes(state),
           linkedToken(state.encounter, { type: 'hero', id: hero.id }), foe).length > 0,
+        sight: focusedSight(state.focus, hero.id),
         steady: state.focus?.[hero.id]?.some(f => f.spell === steadyAim),
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),

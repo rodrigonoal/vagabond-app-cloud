@@ -39,6 +39,9 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
       ? t('1 hora · tamanho +1 e mais um dado de dano por ataque.', '1 hour · size +1 and one extra damage die per attack.')
       : t('1 hora · tamanho −1 e dados de dano de ataque um passo menores.', '1 hour · size −1 and attack damage dice one step smaller.')}
       {' '}{t('Dano fixo não muda.', 'Fixed damage stays the same.')}</small>
+    if (id === 'potion-esp') return <small className="league-offer">{t(
+      '1 hora · Foco para perceber mentes através da névoa e da invisibilidade. Pedra densa e metal bloqueiam o sentido.',
+      '1 hour · Focus to sense minds through fog and invisibility. Dense stone and metal block this sense.')}</small>
     if (id === polymorphPotion) return <small className="league-offer">{t(
       '1 hora · mantém os PV e assume a Armadura, o Movimento e os ataques da Fera. Sem Foco.',
       '1 hour · keep HP and gain the Beast’s Armor, movement and attacks. No Focus.')}</small>

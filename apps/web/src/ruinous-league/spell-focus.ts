@@ -1,3 +1,4 @@
+import { isSight, type Sight } from './hero-senses'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import { recordGuise, type Disguise } from './spell-morph'
 import { voiceSpell, type VoiceSpell } from './spell-speech'
@@ -42,11 +43,14 @@ type LiftFocus = Omit<TempoFocus, 'spell'> & { spell: 'levitate' }
 type ShrinkFocus = Omit<TempoFocus, 'spell' | 'feet'> & { spell: 'shrink' }
 type MorphFocus = Omit<ShrinkFocus, 'spell'> & { spell: 'morph'; disguises: Disguise[] }
 export const steadyAim = 'ability-sharpshooter'
-type AbilityFocus = { spell: typeof steadyAim; targets: number[] }
+type AbilityFocus = { spell: typeof steadyAim | Sight; targets: number[] }
+function isAbilityFocus(effect: ActiveFocus): effect is AbilityFocus {
+  return effect.spell === steadyAim || isSight(effect.spell)
+}
 type ActiveFocus = AbilityFocus | MorphFocus | RustFocus | import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === steadyAim || voiceSpell(spell) || spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'morph' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  isSight(spell) || spell === steadyAim || voiceSpell(spell) || spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'morph' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -82,7 +86,7 @@ export function leagueWardUpkeep(focus: LeagueFocus | undefined, round: number) 
     for (const effect of entries) {
       if (effect.spell === 'tempo' && !effect.enemies.length && effect.targets.length > 1 && effect.paidThrough < round)
         return { ...effect, caster: Number(caster) }
-      if ('enemies' in effect || effect.spell === 'terraform' || effect.spell === 'life' || effect.spell === 'blink' || effect.spell === steadyAim) continue
+      if ('enemies' in effect || effect.spell === 'terraform' || effect.spell === 'life' || effect.spell === 'blink' || isAbilityFocus(effect)) continue
       if ((effect.spell === 'ward' || effect.spell === 'polymorph' && effect.paidThrough !== undefined || effect.targets.length > 1) && (effect.paidThrough ?? 0) < round) return { ...effect, caster: Number(caster) }
     }
   }
@@ -309,6 +313,10 @@ export function retainLeagueFocus(focus: LeagueFocus | undefined, heroes: readon
       return []
     }
     const active = spells.flatMap<ActiveFocus>((spell) => {
+      if (spell.spell === 'potion-esp' && !heroes.find(h => h.id === Number(id))?.potions?.some(p => p.id === spell.spell)) {
+        changed = true
+        return []
+      }
       if ('enemies' in spell || spell.spell !== 'life' && spell.spell !== 'ward' && spell.spell !== 'blink' && spell.spell !== 'bless' && spell.spell !== 'forge' && spell.spell !== 'enchant' && spell.spell !== 'polymorph') return [spell]
       const targets = spell.targets.filter((target) => heroes.some((hero) => hero.id === target && (spell.spell !== 'life'
         ? !hero.fallen : hero.fallen && (hero.choices.tracking?.fatigue ?? 0) < 5)))

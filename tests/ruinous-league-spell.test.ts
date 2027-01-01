@@ -61,6 +61,16 @@ function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
 const request: CastRequest = { spell: 'burn', delivery: 'remote', targets: [4, 5], source: 0, damageSteps: 1, tap: 0 }
 
 describe('conjuração direta da Liga Ruinosa', () => {
+  it('applies Focus to the same invisible beings during preview, roll and reload', () => {
+    const { encounter, hero } = fixture()
+    encounter.enemies[0].conditions.push('invisible')
+    const normal = leagueSpellProfile(encounter, hero, request)!
+    const benefit = leagueSpellProfile(encounter, hero, request, undefined, [], undefined, [], undefined, 'ability-witchsight')!
+    expect(benefit.edgeBalance).toBe(normal.edgeBalance + 1)
+    const cast = beginLeagueSpellCast(encounter, hero, request, 21, undefined, [], undefined, [], undefined, { sight: 'ability-witchsight' })!
+    expect(rollLeagueSpellCheck(JSON.parse(JSON.stringify(cast)), 'roll')?.check?.groups[0].edge).toBeUndefined()
+  })
+
   it('applies Displacement only to the directly targeted Warp Beast in a shared Cast', () => {
     const { encounter, hero } = fixture()
     encounter.enemies[0].profileId = 'warp-beast'

@@ -390,6 +390,7 @@ function ledger() {
     : !timedDrink(id) ? 'Open'
     : id === 'potion-polymorph' ? 'projectPotionForms · probe-shape-horse-ready9'
     : id === 'potion-levitation' ? 'altitudePlan · probe-lift-compact9'
+    : id === 'potion-esp' ? 'focusedSight · telepathy, invisibility and fog'
     : id === 'potion-invisibility' ? 'revealPotionUser · probe-hide-ready9'
     : id === 'potion-flying' ? 'leagueParticipantMovement · probe-fly-ready9'
     : id.endsWith('-resistance') || id === 'potion-freedom' ? 'leagueCombatHero · eel browser cases'

@@ -47,6 +47,7 @@ import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
+import { focusedSight, isSight } from './hero-senses'
 import { steadyAim, protectedFromAffliction, activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
@@ -460,13 +461,16 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       const caster = heroes.find(({ id, fallen }) => !fallen && String(id) === key)
       if (!caster || !Array.isArray(spells) || !spells.length) return false
       const sheet = deriveCharacter(caster.choices)
-      const ability = spells.some(e => record(e) && e.spell === steadyAim)
+      const abilities = spells.filter(e => record(e) && typeof e.spell === 'string' && (e.spell === steadyAim || isSight(e.spell)))
+      if (abilities.length > 1) return
+      const ability = abilities.length > 0
       const limit = spellConcentrationLimit(sheet)
       return spells.length <= limit + Number(ability && limit > 1)
         && new Set(spells.map((entry) => record(entry) && entry.spell)).size === spells.length
         && spells.every((entry) => record(entry) && typeof entry.spell === 'string' && supportsLeagueFocus(entry.spell)
-          && Array.isArray(entry.targets) && (entry.spell === steadyAim
-            ? sheet.countPerk('sharpshooter') > 0 && entry.targets.length === 1 && entry.targets[0] === caster.id
+          && Array.isArray(entry.targets) && (entry.spell === steadyAim || isSight(entry.spell)
+            ? (entry.spell === 'potion-esp' ? caster.potions?.some(p => p.id === entry.spell)
+              : sheet.countPerk(entry.spell.slice('ability-'.length)) > 0) && entry.targets.length === 1 && entry.targets[0] === caster.id
               && entry.aura === undefined && entry.paidThrough === undefined
             : sheet.spells.some(({ entry: known }) => known.id === entry.spell))
           && (entry.targets.length > 0 || entry.spell === 'freeze' || voiceSpell(entry.spell) || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'morph' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell)) && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
@@ -724,6 +728,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !record(attack.hero) || !heroId(attack.hero.id) || !readHero(attack.hero) || attack.receipt !== undefined
         || attack.scheduledLife !== undefined || attack.ward !== undefined) return
       const attacker = attack.hero.id
+      if (attack.sight !== undefined && (!isSight(String(attack.sight)) || attack.sight !== focusedSight(focus, Number(attacker)))) return
       const { request } = attack
       const breathing = pending.kind === 'cast' && request.spell === 'draken-breath'
       if (breathing ? !record(request.breath) || !record(breathRounds) || value.phase !== 'heroes'
@@ -781,6 +786,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.dustedKnuckle, (flag) => flag === true && request.skill === 'brawl')
           || !optional(attack.ungarmax, flag => flag === true && activeUngarmax({ ...value, heroes } as LeagueBattle, Number(attacker)))
           || !optional(attack.flanked, (flag) => flag === true && !attackIce && !attackDoor && !attackWeb)
+          || attack.sight !== focusedSight(focus, Number(attacker))
           || !!attack.steady !== !!focus?.[Number(attacker)]?.some(f => f.spell === steadyAim)
           || !optional(attack.steady, flag => flag === true)
           || !optional(attack.marked, (flag) => flag === true)

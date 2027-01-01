@@ -1,3 +1,4 @@
+import { mindSight, sensesBeing, sightOf } from './hero-senses'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { leagueCombatTerrain, leagueDifficultFooting } from './enemy-antimagic'
 import { inFog } from './spell-field'
@@ -115,7 +116,10 @@ function currentStrike(state: EnemyExchange, key: string) {
     draft.weakRoll ??= fixed
   }
   const preview = gmResolutionPreview(draft, action, enemy, target)
-  return { draft, enemy, action, target, hero, exposed, actorTerrain, targetTerrain, fog: inFog(state.encounter, actor, target.token), preview, choices, bind, rider,
+  const sight = sightOf(hero)
+  const senses = !!hero && sensesBeing(state.encounter, hero.id, actor, sight, hero.conditions.includes('blinded'))
+  const unseenAttacker = enemy.conditions.includes('invisible') && !senses
+  return { draft, enemy, action, target, hero, exposed, actorTerrain, targetTerrain, unseenAttacker, fog: !(senses && mindSight(sight)) && inFog(state.encounter, actor, target.token), preview, choices, bind, rider,
     unfailing: !!hero && guided(state.encounter, enemy.id, hero.id), fatigue: leagueStrikeFatigue(base),
     engulf: leagueEngulf(base), stoneCurse: leagueStoneCurse(base), petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
@@ -130,7 +134,7 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
     : (target.participant as GmEnemy | undefined)?.conjured?.difficulty
   if (!save || difficulty == null) return
   const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
-  const hinder = !!(hints.ward || hints.exposed || !secondary && gmIsAttack(action) && strike.targetTerrain || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
+  const hinder = !!(hints.ward || hints.exposed || !secondary && gmIsAttack(action) && (strike.targetTerrain || strike.unseenAttacker) || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
   const balance = Number(hints.enemyExposed || !secondary && gmIsAttack(action) && strike.exposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
   const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
   const status = preview.rules.condition
@@ -177,7 +181,7 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
     const defender = strike.hero!.conditions
     const favorable = Number(strike.exposed || attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
       || !ranged && attacker.includes('prone')) + Number(!!unseen)
-    const hindered = Number(strike.targetTerrain || strike.draft.flankingBonus && gmFlankVulnerable(strike.hero) || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused')) + Number(strike.fog)
+    const hindered = Number(strike.targetTerrain || strike.draft.flankingBonus && gmFlankVulnerable(strike.hero) || defender.includes('vulnerable') || strike.unseenAttacker) + Number(defender.includes('confused')) + Number(strike.fog)
     const edge: QuickDiceEdge | undefined = favorable === hindered ? undefined : favorable > hindered ? 'favor' : 'hinder'
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)
     return [{ weapon: attack.id, names: [attack.name, equipment?.line.item.original ?? attack.name], sides, stat,

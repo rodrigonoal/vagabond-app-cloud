@@ -3542,6 +3542,75 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Perceber um atacante invisível', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  for (const id of ['telepath', 'witchsight', 'potion-esp']) test(id, async ({ page }) => {
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    if (id === 'potion-esp') c.tracking = { ...c.tracking, inventory: [{ id, quantity: 1 }] }
+    else {
+      c.perks = { initial: { id } }
+      if (id === 'telepath') {
+        c.array = 6
+        c.base = { ...c.base, awareness: 3, reason: 7, luck: 2 }
+        c.trainings = { ...c.trainings, 2: 'arcana', 3: 'craft' }
+        c.tracking = { ...c.tracking, luck: 2 }
+      } else c.trainings = { ...c.trainings, 0: 'arcana' }
+    }
+    const foe = party.battle.encounter.enemies[0]
+    foe.profileId = 'wolf'
+    foe.conditions = ['invisible']
+    party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const marker = page.locator('.gm-grid .gm-marker[data-token="2"]')
+    await expect(page.getByText('Alvo invisível', { exact: true })).toBeVisible()
+    await expect(marker).toHaveCount(0)
+    if (id === 'potion-esp') {
+      await button('Beber poção').tap()
+      await expect(page.getByText(/Pedra densa e metal/)).toBeVisible()
+      await button('Beber').tap()
+      await expect(marker).toHaveCount(0)
+      await button('Focar · Grátis').tap()
+    } else {
+      const action = button('Focar · 1 Ação')
+      const move = button('Focar · Pular Movimento')
+      await expect(action).toBeInViewport({ ratio: 1 })
+      await expect(move).toBeInViewport({ ratio: 1 })
+      expect((await action.boundingBox())!.y).toBe((await move.boundingBox())!.y)
+      await (id === 'telepath' ? action : move).tap()
+    }
+    await expect(marker).toHaveCount(1)
+    if (id === 'witchsight') {
+      await expect(page.getByText(/percebe o alvo invisível/)).toBeInViewport()
+      await button('Atacar').tap()
+      await page.reload()
+      await button('Cancelar ataque').tap()
+      await expect(page.getByText(/percebe o alvo invisível/)).toBeInViewport()
+      await expect(button('Atacar')).toBeInViewport()
+      return
+    }
+    await button('Encerrar turno dos heróis').tap()
+    const sense = page.getByText(/percebe o atacante invisível/)
+    await expect(sense).toBeInViewport()
+    await page.reload()
+    await expect(sense).toBeInViewport()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    if (id === 'potion-esp') {
+      await expect(page.getByText(/Extrassensorial · 359 rodadas/)).toBeVisible()
+      await button('Encerrar Concentração · Telepatia').tap()
+      await expect(marker).toHaveCount(0)
+      await expect(page.getByText('Alvo invisível', { exact: true })).toBeVisible()
+    }
+  })
+})
+
 test.describe('Atirador de Elite', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 

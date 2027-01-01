@@ -1,3 +1,4 @@
+import { focusedSight, sensesBeing } from './hero-senses'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { linkedToken, type GmEncounter, type GmEnemy, type GmHero, type GmToken } from '@vagabond/domain/gm-table'
@@ -22,7 +23,8 @@ function senses(state: LeagueBattle, actor: GmEnemy | GmHero, side: 'hero' | 'en
   const hero = state.heroes.find(h => h.id === source.heroId)
   const target = hero ? leagueCombatHero(hero, state.effects[hero.id]) : encounter.enemies.find(enemy => enemy.id === source.enemyId)
   if (side === 'enemy' ? !leaguePerceived(actor as GmEnemy, token, source, target?.conditions ?? [])
-    : actor.conditions.includes('blinded') || target?.conditions.includes('invisible')) return false
+    : (actor.conditions.includes('blinded') || target?.conditions.includes('invisible')) &&
+      !sensesBeing(encounter, actor.id, source, focusedSight(state.focus, actor.id), actor.conditions.includes('blinded'))) return false
   const sees = gmSquareVisibility(leagueCombatTerrain(encounter), !!source.spellIce || !!source.door)
   return gmFootprintCells(token).some(origin => gmFootprintCells(source).some(cell => sees(origin, cell)))
 }

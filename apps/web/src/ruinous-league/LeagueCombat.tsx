@@ -37,6 +37,7 @@ import { DamageAccount, LeagueDamageDice, DamageRerolls, CheckRerolls, rerollRec
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
+import { focusedSight, isSight, mindSight, sensesBeing, sightSources } from './hero-senses'
 import { steadyAim, protectionUpkeepCost } from './spell-focus'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
@@ -154,6 +155,12 @@ function TarControls({ battle, submit }: { battle: LeagueBattle; submit: Submit 
       <Button onClick={() => submit({ kind: 'tar-release' })}>{t('Soltar o inimigo', 'Release foe')}</Button>
     </div>}
   </section>
+}
+
+function focusName(language: 'en' | 'pt', id: string) {
+  if (id === 'potion-esp') return language === 'en' ? 'ESP' : 'Telepatia'
+  return id.startsWith('ability-') ? displayName(language, perkById.get(id.slice(8))!)
+    : displayName(language, spellById.get(id)!)
 }
 
 function VoiceControls({ battle, submit, showDeafened }: { battle: LeagueBattle; submit: Submit; showDeafened: boolean }) {
@@ -609,6 +616,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
   const recipient=target&&linkedToken(exchange.encounter,{type:'hero',id:target.id})
   const source = enemy && linkedToken(exchange.encounter, { type: 'creature', id: enemy.id })
   const sense = enemy && source && recipient && target?.conditions.includes('invisible') && detectingSense(enemy, source, recipient)
+  const perception = target && focusedSight(battle.focus, target.id)
   const threats=recipient&&gmIsAttack(action)?gmFlankers(exchange.encounter,recipient,exchange.heroes):[]
   const luck = target?.combat?.luck ?? 0
   const result = exchange.roll?.groups[0]
@@ -654,6 +662,11 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    {target && enemy?.conditions.includes('invisible') && gmIsAttack(action) && !result && <small>
+      {perception && sensesBeing(exchange.encounter, target.id, source, perception, target.conditions.includes('blinded'))
+        ? focusName(english ? 'en' : 'pt', perception) + t(' · percebe o atacante invisível', ' · senses the invisible attacker')
+        : t('Atacante invisível', 'Invisible attacker')}
+    </small>}
     {sense && <small>{beastStatText(sense, english)}{t(' · detecta alvos invisíveis', ' · detects invisible targets')}</small>}
     {check && !result && <TerrainRisk actor={check.actorTerrain} target={check.targetTerrain} />}
     {danger && <small>{danger}</small>}
@@ -1286,7 +1299,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }),
     }
   }, [projected, battle.encounter, battle.surrendered, room?.current, room?.containers, english])
+  const sight = hero && focusedSight(battle.focus, hero.id)
   const sheet = partyHero && deriveCharacter(partyHero.choices)
+  const perceivedMap = useMemo(() => {
+    const invisible = map.enemies.filter(e => e.hp && e.conditions.includes('invisible')).map(e => e.id)
+    if (!invisible.length) return map
+    return { ...map, tokens: map.tokens.filter(t => !t.enemyId || !invisible.includes(t.enemyId)
+      || hero && sensesBeing(map, hero.id, t, sight, hero.conditions.includes('blinded'))) }
+  }, [map, hero, sight])
   const shape = gmDruidProfile(gmHeroForm(battle.encounter, hero?.id))
   const shapeFocus = hero && battle.focus?.[hero.id]?.find(e => e.spell === 'polymorph' && e.targets.length === 1 && e.targets[0] === hero.id)
   const natural = shape && sheet && partyHero && !leagueHeroInAntimagic(battle.encounter, partyHero.id)
@@ -1392,11 +1412,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const destination = attackDoor || attackSurface || (target && linkedToken(map, { type: 'creature', id: target.id }))
   const allies = marker && destination && !attackSurface && !attackDoor ? gmAttackFlank(map, heroes, marker, destination) : []
   const exposed = marker && gmFlankers(map, marker, heroes)
-  const sight = attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain
+  const shotTerrain = attackDoor ? { ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== attackDoor.id) } : terrain
   const shotBlock = marker && weapon && destination
-    ? leagueShotBlock(sight, marker, destination, selectedWeapon?.thrown ? null : weapon.rangeFeet, !!attackSurface?.spellIce) : undefined
+    ? leagueShotBlock(shotTerrain, marker, destination, selectedWeapon?.thrown ? null : weapon.rangeFeet, !!attackSurface?.spellIce) : undefined
   const throwBand = selectedWeapon?.thrown && !shotBlock && marker && destination
-    ? leagueThrowBand(sight, marker, destination, selectedWeapon.attack, !!attackSurface?.spellIce) : undefined
+    ? leagueThrowBand(shotTerrain, marker, destination, selectedWeapon.attack, !!attackSurface?.spellIce) : undefined
   const loadout = heroTurn && !ammo && hands
   const drawHand = loadout && (!loadout.right ? 'right' as const : !loadout.left ? 'left' as const : undefined)
   const drawable = sheet && loadout && drawHand ? handChoices(sheet.gear, loadout, drawHand).filter((option) =>
@@ -1624,7 +1644,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(hero?.name + ' · ' + item?.name + t(' na carga · ', ' in pack · ')
         + (command.cost === 'move' ? t('Movimento gasto', 'Move spent') : t('Ação gasta', 'Action spent')))
     } else if (command.kind === 'drop-focus') {
-      setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + (command.spell === steadyAim ? aimName : displayName(language, spellById.get(command.spell)!)))
+      setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + focusName(language, command.spell))
     } else if (command.kind === 'dismiss-continual') {
       setFocusResult(t('Efeito contínuo encerrado', 'Continual effect ended'))
     } else if (battle.pending?.kind === 'freeze-focus' && battle.pending.struggle &&
@@ -1845,7 +1865,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {
       if (heroTurn && effect === shapeFocus) return null
       const { spell, targets } = effect
-      const name = spell === steadyAim ? aimName : displayName(language, spellById.get(spell)!)
+      const name = focusName(language, spell)
       const carrier = spell === 'enchant' ? battle.heroes.find(h => h.id === targets[0]) : undefined
       const enchant = carrier?.choices.tracking?.localSpellEffects?.enchant
       const target = enchant?.target
@@ -1855,7 +1875,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           ? [(h.id === caster.id ? '' : h.choices.name + ' · ') + displayName(language, itemById.get(e.item)!) + ' #' + e.copy] : []) ?? []),
         ...map.tokens.flatMap(t => t.forged?.caster === caster.id && !t.forged.round ? [t.name + ' · ' + (t.x + 1) + ', ' + (t.y + 1)] : []),
       ] : undefined
-      const recipients = spell === steadyAim ? [] : summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => '#' + e.id + ' ' + e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
+      const recipients = spell === steadyAim || isSight(spell) ? [] : summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => '#' + e.id + ' ' + e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
         displayName(language, gear.item) + ' #' + target.copy] : effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'rust' && spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`))
       if (effect.spell === 'rust' && targets.includes(caster.id)) recipients.push(t('Equipamento próprio', 'Own gear'))
       if (effect.spell === 'rust') recipients.push(...map.tokens.filter(t => effect.objects.includes(t.id)).map(t => t.name))
@@ -1978,7 +1998,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         }} />
     </header>
 
-      <LeagueMap aimAtCell={!!walking || !!excavation || !!openings || !!passage || !!directing?.floor || !!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies}
+      <LeagueMap aimAtCell={!!walking || !!excavation || !!openings || !!passage || !!directing?.floor || !!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={perceivedMap} previewHealthBefore={landing?.encounter.enemies}
         heroes={landing && battle.lastAttack !== landing.lastAttack && battle.lastAttack?.blast ? leagueBattleHeroes(landing) : mapHeroes} outdoors={!inRoom}
         strikeTarget={impactTarget} selected={walking ? order?.token.id : marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
         movementCells={walking || excavation || passage || directing || pickingSpell || landing || teleport ? undefined : moves}
@@ -2244,6 +2264,29 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>
             {t('Voltar à forma original', 'Return to original form')}</Button>}
         </div>}
+        {heroTurn && hero && sheet && !pickingSpell && !second && sightSources.map(source => {
+          if (source === sight || (source === 'potion-esp' ? !member?.potions?.some(p => p.id === source)
+            : !sheet.countPerk(source.slice(8)))) return null
+          const choices = source === 'potion-esp' ? ['focus'] as const : ['move', 'action'] as const
+          const available = choices.flatMap(cost => {
+            const command = { kind: 'sight' as const, hero: hero.id, source, cost }
+            const result = advanceLeagueBattle(battle, command)
+            return result ? [{ command, result }] : []
+          })
+          const lost = available.length && battle.focus?.[hero.id]?.filter(f => !available[0].result.focus?.[hero.id]?.includes(f))
+          return <div key={source} className="league-sight">
+            <div><strong>{focusName(language, source)}</strong> · <small>{mindSight(source)
+              ? t('Percebe mentes invisíveis ou na névoa.', 'Senses invisible minds and minds in fog.')
+              : t('Vê seres invisíveis.', 'Sees invisible beings.')}</small></div>
+            {available.length ? <div className="league-party-actions">
+              {available.map(({ command }) => <Button key={command.cost} variant="outlined" onClick={() => submit(command)}>
+                {t('Focar', 'Focus')}{command.cost === 'action' ? t(' · 1 Ação', ' · 1 Action')
+                  : command.cost === 'move' ? t(' · Pular Movimento', ' · Skip Move') : t(' · Grátis', ' · Free')}
+              </Button>)}
+            </div> : <small>{t('Foco indisponível neste turno.', 'Cannot focus this turn.')}</small>}
+            {!!lost && !!lost.length && <small className="warning">{t('Encerra', 'Ends')} {lost.map(f => focusName(language, f.spell)).join(', ')}</small>}
+          </div>
+        })}
         {heroTurn && <VoiceControls battle={battle} submit={submit} showDeafened={recent !== battle.lastAttack || battle.lastAttack?.flask !== 'thunderstone'} />}
         {heroTurn && <TruthControls battle={battle} submit={submit} />}
         {battle.contact?.voices && <ContactControls battle={battle} actor={hero?.id} submit={submit} />}
@@ -2434,6 +2477,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {ageBonus(member?.ageing) > 0 && <small>{hero.name} · {t('Idade', 'Age')} +{ageBonus(member?.ageing)} {t('anos', 'years')}</small>}
               {strikePreview && target && !attackDoor && !attackSurface && charmsTarget(battle, hero.id, target.id) &&
                 <small>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</small>}
+              {target?.conditions.includes('invisible') && !attackDoor && !attackSurface && <small role="status">
+                {sight && perceivedMap.tokens.some(t => t.enemyId === target.id)
+                  ? focusName(language, sight) + t(' · percebe o alvo invisível', ' · senses the invisible target')
+                  : t('Alvo invisível', 'Invisible target')}
+              </small>}
               {strikePreview && <TerrainRisk actor={strikePreview.actorTerrain} target={strikePreview.targetTerrain} />}
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
               {strikePreview && eureka && skill?.id === 'craft' && skill.difficulty != null && <small>
@@ -2494,7 +2542,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                   <span>{aimName}{aimedCritical && strikePreview && ' · ' + strikePreview.critical + '+ → ' + aimedCritical + '+'}
                     <br />{t('Pular Movimento e focar', 'Skip Move and focus')}</span>
                 </Button>
-                {!!lostFocus?.length && <small className="warning">{t('Encerra', 'Ends')} {lostFocus.map(f => displayName(language, spellById.get(f.spell)!)).join(', ')}</small>}
+                {!!lostFocus?.length && <small className="warning">{t('Encerra', 'Ends')} {lostFocus.map(f => focusName(language, f.spell)).join(', ')}</small>}
               </> : <small>{aimName} · {t('Exige Movimento inteiro e Foco.', 'Requires a full Move and Focus.')}</small>)}
             {hunter && target && !attackDoor && !attackSurface && <small className="quiet">{t(
               'Marca · role 2d20 ao rastrear e use o maior. Armas Afiadas ou Brutais ganham ambas as propriedades e podem causar crítico com bônus.',

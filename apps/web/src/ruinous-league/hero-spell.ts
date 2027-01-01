@@ -1,3 +1,4 @@
+import { castSense, mindSight, type Sight } from './hero-senses'
 import { mirageBlock, observers } from './spell-mirage'
 import { validMirage, type GmMirage } from '@vagabond/domain/gm-table'
 import { soundSpell, voiceSpell, type VoiceSpell } from './spell-speech'
@@ -89,6 +90,7 @@ export type LeagueSpellCast = {
   encounter: GmEncounter; hero: PartyHero; request: CastRequest; random: number; reaction?: true
   displacement?: number
   blessed?: true; blessing?: number
+  sight?: Sight
   valor?: true
   allies?: PartyHero[]
   deaths?: number[]
@@ -223,7 +225,7 @@ function spellTokenTargets(encounter: GmEncounter, hero: PartyHero, tokens: read
 }
 
 export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, request: CastRequest, reaction?: true,
-  allies: readonly PartyHero[] = [], deaths?: readonly number[], wardedAllies: readonly number[] = [], petrified?: readonly number[]) {
+  allies: readonly PartyHero[] = [], deaths?: readonly number[], wardedAllies: readonly number[] = [], petrified?: readonly number[], sight?: Sight) {
   const { choices } = hero
   const tracking = choices.tracking
   if (request.breath || isBeastArea(request.spell) || hero.fallen || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
@@ -432,23 +434,26 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   // selected damage to the primary target when there is no collision.
   const damage = launch?.hit && mode === 'effect'
     ? estimateSpell(sheet, { spellId: 'kinesis', delivery: 'touch', mode: 'damage' })?.damageDice : estimate.damageDice
+  const sensed = castSense(encounter, hero.id, targets, sight, active.has('blinded'))
+  const minds = sensed && mindSight(sight)
   const sightFavor = !!targets.length && !active.has('blinded') && targets.every(target => target.kind === 'enemy' && guided(encounter, target.id))
   return { kind: 'damage' as const, sheet, targets, known, source, resources, cost, ...(weapons && { weapons }), ...(rust && { rust }), ...(earth && { earth }), ...(summons && { summons }), ...(portal && { portal }), ...(launch && { launch }), damage, mode, ...(bolts && { bolts }),
     icePlan,
     antimagic: (request.spell === 'dispel' || !targets.every(({ kind }) => kind === (pushing ? 'hero' : 'ice'))) && leagueHeroInAntimagic(encounter, hero.id),
     ...(pushing && { push: (pushLength ?? 1 + (pushDistanceSteps ?? 0)) * feetPerSquare }),
-    edgeBalance: castingEdge + Number(sightFavor) - Number(fogHindersCast(encounter, hero.id, targets)) - Number(active.has('blinded')
-      || !isAreaDelivery(request.delivery) && targets.some(({ invisible }) => invisible)),
+    edgeBalance: castingEdge + Number(sightFavor) - Number(!minds && fogHindersCast(encounter, hero.id, targets)) - Number(!minds && active.has('blinded')
+      || !sensed && !isAreaDelivery(request.delivery) && targets.some(({ invisible }) => invisible)),
     frightened: active.has('frightened'),
     handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp,
   }
 }
 
 export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, request: CastRequest, random: number, reaction?: true,
-  allies: PartyHero[] = [], deaths?: number[], wardedAllies?: number[], petrified?: number[], bonuses?: { valor?: boolean; inspiration?: boolean }): LeagueSpellCast | undefined {
-  const profile = leagueSpellProfile(encounter, hero, request, reaction, allies, deaths, wardedAllies, petrified)
+  allies: PartyHero[] = [], deaths?: number[], wardedAllies?: number[], petrified?: number[], bonuses?: { sight?: Sight; valor?: boolean; inspiration?: boolean }): LeagueSpellCast | undefined {
+  const profile = leagueSpellProfile(encounter, hero, request, reaction, allies, deaths, wardedAllies, petrified, bonuses?.sight)
   if (!profile?.available) return
   const cast: LeagueSpellCast = { encounter, hero, request, random: (random >>> 0) || 1, reaction,
+    ...(bonuses?.sight && { sight: bonuses.sight }),
     ...(bonuses?.valor && { valor: true }),
     ...((isAreaDelivery(request.delivery) || request.destination || request.partyMagic || request.hostile || request.water || profile.kind === 'restoration' || isLeaguePushSpell(request.spell)) && { allies }),
     ...(request.spell === 'life' && { deaths }), ...(profile.kind === 'restoration' && profile.enflesh && { petrified }),
@@ -542,7 +547,7 @@ export function leagueSpellResolutionProfile(state: LeagueSpellCast): CastProfil
   if (isBeastArea(state.request.spell)) return leagueBeastProfile(state)
   const { encounter, hero, request, reaction, allies = [], wardedAllies = [], maintenance } = state
   if (!maintenance) {
-    const profile = leagueSpellProfile(encounter, hero, request, reaction, allies, state.deaths, wardedAllies, state.petrified)
+    const profile = leagueSpellProfile(encounter, hero, request, reaction, allies, state.deaths, wardedAllies, state.petrified, state.sight)
     // A shared roll can reach several recipients. Penalize only the displaced recipient.
     if (profile?.kind === 'damage' && state.displacement && !allTargetsDisplaced(state)) {
       for (const target of profile.targets) {

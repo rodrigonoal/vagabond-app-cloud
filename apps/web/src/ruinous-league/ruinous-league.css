@@ -16,6 +16,8 @@
 .league-party h3, .league-party .league-hero-resources { margin: 0; }
 .league-party .league-hero-resources { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .league-party-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.league-sight { display: grid; gap: .2rem; }
+.league-sight .league-party-actions button { min-height: 44px; padding: 0 .25rem; flex: 1 1 auto; line-height: 1.15; }
 .ruinous-league .gm-cell-highlight:is([data-tone='search'], [data-tone='trap-clue']) {
   position: absolute;
   width: var(--gm-cell);

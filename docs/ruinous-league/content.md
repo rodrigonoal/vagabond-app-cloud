@@ -251,7 +251,8 @@ Acquisition through inventory, trade or crafting. LeagueRecovery previews carrie
 | Source | Count | IDs or outcomes |
 | --- | ---: | --- |
 | tickAnger · probe-anger9 | 3 | potion-anger-i · potion-anger-ii · potion-anger-iii |
-| Open | 7 | potion-clairaudience · potion-clairvoyance · potion-control-beast · potion-control-person · potion-control-monster · potion-esp · potion-gaseous-form |
+| Open | 6 | potion-clairaudience · potion-clairvoyance · potion-control-beast · potion-control-person · potion-control-monster · potion-gaseous-form |
+| focusedSight · telepathy, invisibility and fog | 1 | potion-esp |
 | potionAttackDamage · probe-size-ready9 | 3 | potion-diminution · potion-giant-strength · potion-growth |
 | leagueParticipantMovement · probe-fly-ready9 | 1 | potion-flying |
 | leagueCombatHero · eel browser cases | 4 | potion-freedom · potion-cold-resistance · potion-fire-resistance · potion-shock-resistance |

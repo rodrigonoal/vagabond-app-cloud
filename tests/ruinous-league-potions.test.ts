@@ -1,3 +1,4 @@
+import { sensesBeing, focusedSight } from '../apps/web/src/ruinous-league/hero-senses'
 import { potionBeastForms, randomPotionEntry, randomPotionForm } from '@vagabond/domain/item-use'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
 import { beastArea } from '../apps/web/src/ruinous-league/beast-area'
@@ -568,5 +569,109 @@ describe('Potion of Polymorph', () => {
     expect(after.encounter.druidForms).toBeUndefined()
     expect(after.heroes[0].choices.tracking?.potionForm).toBeUndefined()
     expect(reload({ ...entered, battle: after, heroes: after.heroes })).toBeDefined()
+  })
+})
+
+describe('ESP and focused senses', () => {
+  const potion = 'potion-esp'
+  const focus = { kind: 'sight', source: potion, cost: 'focus', hero: 1 } as const
+  const shot = { kind: 'weapon', hero: 1, request: { weapon: 'unarmed', skill: 'brawl', source: 'blunt', target: 4 } } as const
+  function ready(party: PartySave) {
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Wolf', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [{ id: 4, profileId: 'wolf', name: 'Wolf', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: ['invisible'] }]
+    return beginLeagueBattle(board, party.heroes, 15260)!
+  }
+  function edge(battle: ReturnType<typeof ready>) {
+    const attack = advanceLeagueBattle(battle, shot)?.pending
+    if (attack?.kind !== 'weapon') throw new Error('Expected attack')
+    return leagueWeaponPreview(attack.attack)?.edge
+  }
+  function defense(battle: ReturnType<typeof ready>) {
+    const turn = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+    const pending = reload({ ...stock(), heroes: turn.heroes, distanceFromTown: 8, battle: turn })!.battle!.pending
+    if (pending?.kind !== 'defense') throw new Error('Expected defense')
+    const { exchange } = pending
+    return leagueEnemySave(exchange, exchange.queue[0].key)?.edge
+  }
+
+  it('distinguishes drinking, focusing and releasing while preserving costs and defense across reload', () => {
+    const start = ready(stock(potion))
+    expect(advanceLeagueBattle(start, focus)).toBeUndefined()
+    const drank = advanceLeagueBattle(start, { kind: 'recovery', key: potion, hero: 1 })!
+    expect(drank.encounter.acted?.heroIds).toEqual([1])
+    expect(defense(drank)).toBe('hinder')
+    const active = advanceLeagueBattle(drank, focus)!
+    expect(focusedSight(active.focus, 1)).toBe(potion)
+    expect(advanceLeagueBattle(active, focus)).toBeUndefined()
+    expect(defense(active)).toBeUndefined()
+    expect(active.skippedMoves).toEqual([])
+    expect(active.heroes[0].potions?.[0].rounds).toBe(360)
+    const released = advanceLeagueBattle(active, { kind: 'drop-focus', spell: potion, hero: 1 })!
+    expect(defense(released)).toBe('hinder')
+    expect(advanceLeagueBattle(released, focus)?.heroes[0].potions).toEqual(active.heroes[0].potions)
+  })
+
+  it('respects visibility, solid barriers, mindless opponents and ordinary sighting on release', () => {
+    const state = ready(drink(stock(potion), potion)!)
+    expect(edge(state)).toBe(-1)
+    const active = advanceLeagueBattle(state, focus)!
+    expect(edge(active)).toBe(0)
+    const board = active.encounter
+    const token = board.tokens[1]
+    expect(sensesBeing(board, 1, { ...token, publication: { visible: false } }, potion)).toBe(false)
+    for (const profileId of ['dungeonheart', 'flying-sword', 'ochre-jelly', 'gelatinous-cube']) {
+      const room = { ...board, enemies: [{ ...board.enemies[0], profileId }] }
+      expect(sensesBeing(room, 1, token, potion)).toBe(false)
+      expect(sensesBeing(room, 1, token, 'ability-witchsight')).toBe(true)
+    }
+    const blocked = { ...board, tokens: [...board.tokens, { id: 3, name: 'Wall', x: 3, y: 1,
+      kind: 'object' as const, color: 'ink' as const, symbol: 'wall' as const, terrain: 'wall' as const }] }
+    expect(sensesBeing(blocked, 1, { ...token, x: 4 }, potion)).toBe(false)
+    expect(sensesBeing(blocked, 1, { ...token, x: 4 }, 'ability-telepath')).toBe(true)
+  })
+
+  it('loses the potion and Focus on the last round, even if a different check is pending later', () => {
+    const state = ready(drink(stock(potion), potion)!)
+    state.heroes[0].potions![0].rounds = 1
+    state.encounter.tokens[1].x = 10
+    state.encounter.enemies[0].conditions.push('paralyzed')
+    const active = advanceLeagueBattle(state, focus)!
+    const next = advanceLeagueBattle(active, { kind: 'end-turn' })!
+    expect(next.encounter.time.round).toBe(2)
+    expect(next.focus).toBeUndefined()
+    expect(next.heroes[0].potions).toBeUndefined()
+    expect(advanceLeagueBattle(next, focus)).toBeUndefined()
+  })
+
+  it.each(['telepath', 'witchsight'] as const)('pays either Move or Action to focus on %s and distinguishes fog', id => {
+    const party = stock()
+    const c = party.heroes[0].choices
+    c.perks = { initial: { id } }
+    if (id === 'telepath') {
+      c.array = 6
+      c.base = { ...c.base, awareness: 3, reason: 7, luck: 2 }
+      c.trainings = { ...c.trainings, 2: 'arcana', 3: 'craft' }
+      c.tracking!.luck = 2
+    } else c.trainings = { ...c.trainings, 0: 'arcana' }
+    expect(deriveCharacter(c).countPerk(id)).toBe(1)
+    const start = ready(party)
+    const command = { ...focus, source: ('ability-' + id) as 'ability-telepath' | 'ability-witchsight' }
+    expect(advanceLeagueBattle(start, command)).toBeUndefined()
+    const acted = advanceLeagueBattle(start, { ...command, cost: 'action' })!
+    expect(acted.encounter.acted?.heroIds).toEqual([1])
+    expect(acted.skippedMoves).toEqual([])
+    const moved = advanceLeagueBattle(start, { ...command, cost: 'move' })!
+    expect(moved.skippedMoves).toEqual([1])
+    expect(moved.encounter.acted?.heroIds).toEqual([])
+    expect(edge(moved)).toBe(0)
+    expect(defense(moved)).toBeUndefined()
+    expect(defense(acted)).toBeUndefined()
+    moved.encounter.spellZones = [{ id: 1, caster: 1, kind: 'fog', duration: 'round', cells: [{ x: 2, y: 1 }] }]
+    expect(edge(moved)).toBe(id === 'telepath' ? 0 : -1)
   })
 })
