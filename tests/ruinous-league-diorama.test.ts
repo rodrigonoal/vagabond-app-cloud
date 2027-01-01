@@ -5,7 +5,7 @@ import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
 import { validSources } from '@vagabond/domain/light-items'
 import { hasVerticalPoses, monsterPlate } from '../apps/web/src/art/monster-render'
 import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
-import { leagueDiorama, leagueTactical, leagueLights, leagueMerchants } from '../apps/web/src/ruinous-league/league-diorama'
+import { leagueDiorama, leagueScenery, leagueTactical, leagueLights, leagueMerchants } from '../apps/web/src/ruinous-league/league-diorama'
 import { savedExploration } from './fixtures/league-exploration'
 
 describe('Ruinous League diorama', () => {
@@ -23,6 +23,15 @@ describe('Ruinous League diorama', () => {
     expect(leagueDiorama(board, [hero], true, 'lit', {}).surface).toBe('grass')
     expect(leagueDiorama(save.exploration!.rooms[1], [], false, 'dim', {}).tokens[1].surface).toBe('water')
     expect(JSON.stringify(save)).toBe(original)
+  })
+
+  it('shows anonymous storage barriers as crates without changing named, concealed or playable objects', () => {
+    const chest = { ...savedExploration().exploration!.rooms[0].tokens[1], door: undefined, name: '',
+      scenery: 'chest' as const, mapRole: 'barrier' as const }
+    expect(leagueScenery(chest)).toEqual({ ...chest, scenery: 'crate' })
+    expect(chest.scenery).toBe('chest')
+    for (const token of [{ ...chest, name: 'Cache' }, { ...chest, publication: { visible: false } },
+      { ...chest, terrain: undefined }, { ...chest, mapRole: undefined }]) expect(leagueScenery(token)).toBe(token)
   })
 
   it('joins wide basalt walls in tactical view without mutating the room or exposing hidden terrain', () => {

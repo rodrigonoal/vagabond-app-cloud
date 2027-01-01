@@ -1,3 +1,4 @@
+import { leagueScenery } from './league-diorama'
 import { leagueRoomLabels } from './room-language'
 import { PartyTransfer } from './PartyTransfer'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -76,7 +77,7 @@ export default function LeagueExploration({ exploration, party, save }: {
     if (token.heroId === undefined && !gmFootprintCells(token).some(isRevealed)) return []
     if (token.publication?.visible !== false) {
       const loot = explorationContainer(party, token.id)
-      if (!loot || token.door) return [token]
+      if (!loot || token.door) return [leagueScenery(token)]
       return [{
         ...token,
         scenery: token.scenery ?? (loot.recovery ? undefined : 'chest'),
@@ -91,7 +92,11 @@ export default function LeagueExploration({ exploration, party, save }: {
   // Keep the pickup receipt mounted after taking the last weapon, but remove its map target.
   const depleted = (id: number) => exploration.containers?.some((item) =>
     item.room === exploration.current && item.token === id && item.recovery && !item.items.length)
-  const map = { ...encounter, tokens: encounter.tokens.filter(({ id }) => !depleted(id)) }
+  const map = { ...encounter, tokens: encounter.tokens.filter(({ id }) => !depleted(id)).map(token => {
+    const cache = token.scenery === 'chest' && explorationContainer(party, token.id)
+    return cache && cache.opened && !cache.coins && !cache.items.length && !cache.unresolved?.length
+      ? { ...token, name: t('Vazio', 'Empty') } : token
+  }) }
   const concealedCells = revealed && Array.from({ length: encounter.rows * encounter.columns }, (_, cell) =>
     ({ x: cell % encounter.columns, y: Math.floor(cell / encounter.columns) })).filter((point) => !isRevealed(point))
   const heroes = party.heroes.map((hero) => leagueCombatHero(hero))

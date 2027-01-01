@@ -1,5 +1,6 @@
 import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
+import { leagueScenery } from './league-diorama'
 import { leagueEnemyName, leagueRoomLabels } from './room-language'
 import { DamageAccount, LeagueDamageDice, DamageRerolls, rerollReceipt } from './LeagueDamage'
 import { impactContact } from '../battlefield/contact'
@@ -751,7 +752,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     const terrain = leagueRoomLabels(leagueCombatTerrain(battle.encounter), english, true)
     const loot = new Set(room?.containers?.filter(({ room: id }) => id === room.current).map(({ token }) => token))
     return { ...terrain, tokens: terrain.tokens.filter((token) => token.publication?.visible !== false
-      && (token.door || token.terrain || !loot.has(token.id))),
+      && (token.door || token.terrain || !loot.has(token.id))).map(token => loot.has(token.id) ? token : leagueScenery(token)),
       enemies: terrain.enemies.map((enemy) => {
         const shown = enemy.effects && leagueSuspendsCondition(enemy.effects, 'burning') && leagueEnemyInAntimagic(battle.encounter, enemy.id)
           ? { ...enemy, conditions: enemy.conditions.filter((condition) => condition !== 'burning') } : enemy

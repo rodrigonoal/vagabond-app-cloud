@@ -159,7 +159,7 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
         }
         // Never open the GM discovery inspector or shrink the board when
         // inspecting scenery in a player-controlled preview.
-        const text = item?.scenery === 'chest' ? t('Baú de cenário · sem saque. Bloqueia a passagem.', 'Scenery chest · no loot. Blocks passage.')
+        const text = item?.scenery === 'crate' && item.terrain === 'wall' ? t('Caixote · bloqueia a passagem.', 'Crate · blocks passage.')
           : item?.terrain === 'wall' ? t('Passagem bloqueada.', 'Passage blocked.')
             : item?.terrain === 'difficult' ? t('Terreno difícil.', 'Difficult terrain.')
               : t('Fora do movimento disponível.', 'Outside your available movement.')

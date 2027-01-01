@@ -39,6 +39,15 @@ export function leagueLights(hero: GmHero, choices: LeagueLamps) {
   })
 }
 
+// A generated storage barrier has no stock. Reserve the treasure chest for
+// interactive caches. Keep the saved obstacle, footprint and terrain intact.
+export function leagueScenery(token: GmToken): GmToken {
+  return token.kind === 'object' && token.scenery === 'chest' && token.terrain === 'wall'
+    && token.mapRole === 'barrier' && !token.name && !token.door && token.publication?.visible !== false
+    ? { ...token, scenery: 'crate' }
+    : token
+}
+
 // The shared scene joins basalt into a continuous wall only on a material
 // surface. A bare grid instead scales a single rock to the width of the wall.
 export function leagueTactical(board: GmEncounter): GmEncounter {
