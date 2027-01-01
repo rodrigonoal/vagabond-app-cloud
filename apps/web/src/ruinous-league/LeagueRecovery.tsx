@@ -24,6 +24,9 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
   const language = useLanguage()
   if (timedDrink(id)) {
     const { speed, armor, fly } = potionModifiers({ activePotions: [id] })
+    if (id === 'potion-invisibility') return <small className="league-offer">{t(
+      'Invisível por 1 hora ou até atacar ou conjurar, mesmo se falhar. Sentidos especiais ainda podem detectar você.',
+      'Invisible for 1 hour or until you attack or Cast, even on a miss. Special senses can still detect you.')}</small>
     if (id === 'potion-freedom') return <small className="league-offer">{t(
       'Imunidade a Contido e Paralisado por 1 hora. Liberta de amarras.',
       'Immune to Restrained and Paralyzed for 1 hour. Breaks restraints.')}</small>

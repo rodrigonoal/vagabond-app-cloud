@@ -1,3 +1,4 @@
+import { potionInvisible } from './potion-time'
 import { landTar } from './tar'
 import { gmHeroForm } from '@vagabond/domain/gm-druid'
 import { beastSizeAllows, landBeastMove, requiresHold, type BeastResult } from './beast-strike'
@@ -193,7 +194,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     && leagueDifficultFooting(terrain, actor, leagueCombatHero(hero))
   const targetTerrain = leagueDifficultFooting(terrain, target)
   const favor = Number(guidance) + Number(flanked || targetTerrain || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
-    || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
+    || !ranged && conditions.includes('prone')) + Number((active.has('invisible') || potionInvisible(hero)) && !leagueSensesInvisible(foe, target, actor))
   const subject = actor.size ? actor : { ...actor, size: sheet.ancestry?.size === 'Pequeno' ? 'small' as const : 'medium' as const }
   const exposed = !sheet.countPerk('situational-awareness') && !attack.properties.some(p => p.id === 'cleave' && p.active)
     && gmFlankers(encounter, subject, []).length > 0

@@ -4,7 +4,8 @@ import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { trapCheckProfile } from '../apps/web/src/ruinous-league/exploration-traps'
 import { returnFromDungeonDefeat } from '../apps/web/src/ruinous-league/exploration'
 import { leagueEnemySave, leagueSaveRisk } from '../apps/web/src/ruinous-league/enemy-defense'
-import { savedFloorTrapExploration } from './fixtures/league-exploration'
+import { pickpocketProfile } from '../apps/web/src/ruinous-league/exploration-merchants'
+import { savedFloorTrapExploration, savedMerchantExploration } from './fixtures/league-exploration'
 import { advanceExploration, enterExploration } from '../apps/web/src/ruinous-league/exploration'
 import { advanceLeagueBattle, beginLeagueBattle, leagueBattleMoves } from '../apps/web/src/ruinous-league/combat-round'
 import { leagueDiorama } from '../apps/web/src/ruinous-league/league-diorama'
@@ -16,7 +17,7 @@ import { agePotions } from '../apps/web/src/ruinous-league/potion-time'
 import { readPartySave, type PartyHero, type PartySave } from '../apps/web/src/ruinous-league/party-save'
 import { advanceExplorationScene } from '../apps/web/src/ruinous-league/exploration-clock'
 import { advanceTownTime } from '../apps/web/src/ruinous-league/town-time'
-import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
+import { leagueCombatHero, recordLeagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
 import { availableLeagueRecovery, usePartyRecovery } from '../apps/web/src/ruinous-league/recovery-potions'
 
 function stock(...ids: string[]): PartySave {
@@ -245,5 +246,48 @@ describe('Protection against incoming effects', () => {
     ] } })
     expect(after.effects[1].map(e => e.id)).toEqual([3, 4])
     expect(after.heroes[0].choices.tracking?.conditions?.map(c => c.id)).toEqual(['paralyzed', 'sickened', 'incapacitated'])
+  })
+})
+
+describe('Invisibility from a potion', () => {
+  const potion = 'potion-invisibility'
+  it('removes the merchant’s visual Hinder, never writes invisibility to the imported sheet and wears off', () => {
+    const party = enterExploration(savedMerchantExploration())!
+    const test = { hero: 1, token: 11, item: 'rations' }
+    const before = { ...party, heroes: stock(potion).heroes }
+    expect(pickpocketProfile(before, test)?.edge).toBe(-1)
+    const hidden = reload(drink(before, potion)!)!
+    expect(pickpocketProfile(hidden, test)?.edge).toBe(0)
+    const actor = leagueCombatHero(hidden.heroes[0])
+    expect(actor.conditions).toContain('invisible')
+    const after = recordLeagueCombatHero(hidden.heroes[0], actor)
+    const expired = agePotions(after, 360)
+    expect(leagueCombatHero(expired).conditions).not.toContain('invisible')
+    expect(pickpocketProfile({ ...party, heroes: [expired] }, test)?.edge).toBe(-1)
+    expect(leagueCombatHero(before.heroes[0]).conditions).not.toContain('invisible')
+  })
+
+  it('a committed Cast ends the potion while a new Fade keeps its own duration', () => {
+    const choices = advancedPlayClass('sorcerer', 1)
+    choices.spells = { ...choices.spells, 'class-1': 'fade' }
+    choices.tracking = { ...choices.tracking, inventory: [{ id: potion, quantity: 1 }] }
+    const party = drink({ ...stock(), heroes: [{ id: 1, choices }] }, potion)!
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Archer', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [{ id: 4, profileId: 'archer', name: 'Archer', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    const battle = beginLeagueBattle(board, party.heroes, 113)!
+    const aim = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'fade', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0,
+    } })!
+    expect(advanceLeagueBattle(aim, { kind: 'cast-cancel' })!.heroes[0].potions).toEqual(party.heroes[0].potions)
+    const hidden = advanceLeagueBattle(aim, { kind: 'cast-apply' })!
+    expect(hidden.heroes[0].potions).toBeUndefined()
+    expect(leagueCombatHero(hidden.heroes[0]).conditions).toContain('invisible')
+    const next = advanceLeagueBattle(hidden, { kind: 'end-turn' })!
+    expect(leagueCombatHero(next.heroes[0]).conditions).not.toContain('invisible')
   })
 })

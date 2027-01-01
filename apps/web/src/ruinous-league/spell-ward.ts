@@ -1,3 +1,4 @@
+import { revealPotionUser } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { edgedTotal, quickDiceCountLimit } from '@vagabond/domain/quick-roll'
@@ -65,5 +66,5 @@ export function confirmLeagueWardCheck(ward: WardCheck, random: number, option: 
   const dice = leagueDice(random)
   const reduction = pass ? dice.roll([{ sides: 6, count: ward.mana }]) : undefined
   const mark = checkAccomplishment(ward.check, pass)
-  return { hero, random: dice.state, reduction, mark }
+  return { hero: revealPotionUser(hero), random: dice.state, reduction, mark }
 }

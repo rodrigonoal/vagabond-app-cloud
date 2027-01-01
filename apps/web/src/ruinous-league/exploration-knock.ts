@@ -1,3 +1,4 @@
+import { revealPotionUser } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
@@ -100,7 +101,7 @@ export function advanceExplorationKnock(party: PartySave, command: KnockCommand)
   const noisy = passed && !mute && !quiet
   const continual = mute && passed && group.dice[0][0] === 20 && !command.takeLuck
   const silences = exploration.silences ?? []
-  const resolved: PartySave = { ...party, heroes: heroes.map((entry) => entry === hero ? updatedHero : entry),
+  const resolved: PartySave = { ...party, heroes: heroes.map((entry) => entry === hero ? revealPotionUser(updatedHero) : entry),
     exploration: { ...exploration, knock: undefined, scenes: exploration.scenes + 1,
       silences: mute && passed ? [...silences.filter(s => continual || s.continual || s.hero !== hero.id),
         { room: room.id, door: door.id, hero: hero.id, ...(continual && { continual: true as const }) }] : exploration.silences,

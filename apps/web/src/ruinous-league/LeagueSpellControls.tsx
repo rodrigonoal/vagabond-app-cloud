@@ -1,3 +1,4 @@
+import { potionInvisible } from './potion-time'
 import { mirageBlock } from './spell-mirage'
 import { MirageControls } from './MirageControls'
 import type { GmMirage } from '@vagabond/domain/gm-table'
@@ -593,6 +594,7 @@ export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, ba
     })
   const launch = profile?.kind === 'damage' && profile.launch
   const review = <div className="league-cast-review">
+    {potionInvisible(hero) && <small>{t('Conjurar encerra a poção de invisibilidade, mesmo se falhar.', 'Casting ends the invisibility potion, even on failure.')}</small>}
     {magic.length === 1 && <strong>{magic[0].host?.kind === 'hero'
       ? battle.heroes.find(h => h.id === magic[0].host?.id)?.choices.name : magic[0].host ? '#' + magic[0].host.id : t('Área', 'Area')}
       {' · '}{magicName(magic[0].spell)}{magic[0].caster && t(' · encerra Concentração', ' · ends Focus')}

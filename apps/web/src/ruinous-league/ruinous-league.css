@@ -989,6 +989,13 @@
   border-color: #ffb8a2;
 }
 
+/* An actor passing along the front of a wall occupies the cells below
+   its footprint. Keep the wall label on the masonry, above that path. */
+.league-combat-layout .gm-grid[data-diorama] button.gm-marker[data-kind=object][data-scenery=wall][data-terrain=wall]:not([data-prop], [data-caption-side], [data-span-y='1']) > .gm-marker-caption {
+  top: auto;
+  bottom: 55%;
+}
+
 /* Terrain markers overlay the shared WebGL canvas. Let the actor
    read through occupied ground while retaining the difficult-terrain cue. */
 .league-combat-layout .gm-grid[data-diorama] .gm-marker[data-under-actor]:not([data-map-inspected], :focus-visible) {

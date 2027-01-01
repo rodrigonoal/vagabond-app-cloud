@@ -1,3 +1,4 @@
+import { revealPotionUser } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { handLoadout } from '@vagabond/domain/gear-actions'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
@@ -50,6 +51,7 @@ function applyRemedy(heroes: PartyHero[], command: StoneRemedy, effects: GmTimed
     paid = mana ? { ...caster, choices: { ...choices, tracking: { ...tracking, mana: resources.mana! - mana } } } : caster
   }
   const cured = endPetrification({ ...patient, stoneCurse: undefined }, effects)
+  if (method !== 'needle') paid = revealPotionUser(paid)
   return { mana, effects: cured.effects, heroes: heroes.map(member => member === caster ? paid : member === patient ? cured.hero : member) }
 }
 

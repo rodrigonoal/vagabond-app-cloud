@@ -1,4 +1,4 @@
-import { agePotions } from './potion-time'
+import { agePotions, revealPotionUser } from './potion-time'
 import { resolveTar, tarContest, type TarContest, type TarCommand } from './tar'
 import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
@@ -1262,7 +1262,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   if (ward && focused) focus = startLeagueFocus(focus, applied.hero, {
     spell: 'ward', source: ward.source, targets: ward.targets, ...upkeep,
   })
-  let resolvedHeroes = (blast?.party ?? state.heroes).map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
+  let resolvedHeroes = (blast?.party ?? state.heroes).map((hero) => hero.id === applied.hero.id ? revealPotionUser(restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero)))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
   const summons = receipt && 'mana' in receipt && receipt.summons
   if (summons && focused) focus = startLeagueFocus(focus, applied.hero, { spell: summons.spell, targets: [applied.hero.id] })
@@ -1808,7 +1808,8 @@ function resolveCastWard(state: LeagueBattle, pending: Extract<Pending, { kind: 
 function updateExchangeWardHero(exchange: EnemyExchange, hero: PartyHero): GmHero[] {
   const tracking = hero.choices.tracking
   return exchange.heroes.map((actor) => actor.id === hero.id && actor.combat ? {
-    ...actor, mana: tracking?.mana ?? actor.mana, combat: { ...actor.combat, luck: tracking?.luck ?? actor.combat.luck },
+    ...actor, conditions: leagueCombatHero(hero).conditions.includes('invisible') ? actor.conditions : actor.conditions.filter(c => c !== 'invisible'),
+    mana: tracking?.mana ?? actor.mana, combat: { ...actor.combat, luck: tracking?.luck ?? actor.combat.luck },
   } : actor)
 }
 
@@ -2274,6 +2275,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       const caster = exchange.ward.caster
       const option = wards.find(({ hero }) => hero.id === caster)
       const confirmed = option && confirmLeagueWardCheck(exchange.ward, exchange.random, option, command.takeLuck)
+      if (confirmed) state = { ...state, heroes: state.heroes.map(hero => hero.id === caster ? confirmed.hero : hero) }
       wardResponse = confirmed && applyLeagueEnemyStrike({ ...exchange, random: confirmed.random, ward: undefined,
         heroes: updateExchangeWardHero(exchange, confirmed.hero), incoming: { ...exchange.incoming, ward: confirmed.reduction },
         ...(confirmed.mark && { checkMarks: [...new Set([...exchange.checkMarks ?? [], confirmed.mark])] }),

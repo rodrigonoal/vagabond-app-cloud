@@ -1,3 +1,4 @@
+import { potionInvisible } from './potion-time'
 import type { Character } from '@vagabond/domain/character'
 import type { Decisions, Purchase } from '@vagabond/domain/choices'
 import { itemById, leagueScrollId, stackSlots } from '@vagabond/domain/gear'
@@ -71,7 +72,7 @@ export function pickpocketOptions(party: TradeParty, { hero: id, token, item }: 
   if (!receipt.patch) return receipt.error === 'capacity' ? 'capacity' : 'unavailable'
   const conditions = sheetConditionEffects(sheet, hero.choices.tracking).active
   // Merchants watch visible Heroes within arm’s reach. A caught attempt ends trade until the ruin shifts.
-  const edge = -Number(!conditions.has('invisible')) - Number(conditions.has('confused'))
+  const edge = (conditions.has('invisible') || potionInvisible(hero) ? 0 : -1) - Number(conditions.has('confused'))
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
   return { hero, merchant, stock, patch: receipt.patch, difficulty, edge, luck }
 }

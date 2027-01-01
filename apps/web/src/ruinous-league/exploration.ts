@@ -1,3 +1,4 @@
+import { revealPotionUser } from './potion-time'
 import { awayHexes, endHex } from './hero-hex'
 import { recordLeagueTravel } from './league-travel'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
@@ -724,7 +725,7 @@ function advanceExplorationCommand(party: PartySave, command: ExplorationCommand
       exploration.random, undefined, party.heroes)
     const applied = cast && applyLeagueSpellCast(cast)
     if (!applied) return
-    const heroes = party.heroes.map((entry) => entry === hero ? applied.hero : applied.allies?.find(({ id }) => id === entry.id) ?? entry)
+    const heroes = party.heroes.map((entry) => entry === hero ? revealPotionUser(applied.hero) : applied.allies?.find(({ id }) => id === entry.id) ?? entry)
     return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, random: applied.random, scenes: exploration.scenes + 1 } }, 1, 'cure')
   }
   if (command.kind === 'imbue-prepare') {
@@ -775,7 +776,7 @@ function advanceExplorationCommand(party: PartySave, command: ExplorationCommand
     const rolled = option && rollLeagueWeaponCheck(option.attack, 'roll')
     const applied = rolled && applyLeagueWeaponAttack(rolled)
     if (!applied?.receipt) return
-    const heroes = party.heroes.map((hero) => hero.id === applied.hero.id ? applied.hero : hero)
+    const heroes = party.heroes.map((hero) => hero.id === applied.hero.id ? revealPotionUser(applied.hero) : hero)
     const advanced = advanceExplorationScene({ ...party, heroes, exploration: {
       ...updateExplorationEncounter(exploration, applied.encounter, heroes), random: applied.random, scenes: exploration.scenes + 1,
       lastDoor: { door: command.door, result: applied.receipt.defeated ? 'broken' : 'damaged', noise: !quiet, ...(quiet && { quiet: true }), brokenPick: false,

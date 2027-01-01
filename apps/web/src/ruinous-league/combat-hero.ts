@@ -1,4 +1,4 @@
-import { potionResistances } from './potion-time'
+import { potionInvisible, potionResistances } from './potion-time'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
@@ -67,7 +67,8 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
   if (hero.potions?.some(p => p.id === 'potion-freedom')) protection.push('restrained', 'paralyzed')
   const resistance = potionResistances(hero)
   const immunities = [...new Set([...combat.immunities ?? [], ...protection, ...(suppressMagic ? [] : focus)])]
-  const conditions = sheetConditionEffects(sheet, tracking).active
+  const conditions = new Set(sheetConditionEffects(sheet, tracking).active)
+  if (potionInvisible(hero)) conditions.add('invisible')
   return {
     id: hero.id, name: choices.name.trim() || `#${hero.id}`, ancestry: sheet.ancestry?.name ?? '', heroClass: sheet.heroClass?.name ?? '',
     notes: '', archived: false, level: sheet.level, hp: hero.fallen ? 0 : hp, maxHp, mana, maxMana,
@@ -92,7 +93,9 @@ export function recordLeagueCombatHero(hero: PartyHero, resolved: GmHero, expire
   const recorded = (choices.tracking?.conditions ?? []).filter(({ id }) => resolved.conditions.includes(id) || !expired.some((effect) =>
     effect.endsCondition && effect.condition === id || id === 'paralyzed' && effect.sicknessDamage?.paralysis === true))
   const active = sheetConditionEffects(sheet, choices.tracking).active
-  const additions = sheetConditionIds.filter((id) => !active.has(id) && resolved.conditions.includes(id))
+  // A potion projects a status without creating a permanent sheet condition.
+  const additions = sheetConditionIds.filter((id) => !active.has(id) && resolved.conditions.includes(id)
+    && !(id === 'invisible' && potionInvisible(hero)))
   const fatigue = resolved.combat?.fatigue ?? choices.tracking?.fatigue
   const tracking = reconcileSheetConditions(sheet, { ...choices.tracking, hp: resolved.hp ?? undefined,
     luck: resolved.combat?.luck ?? choices.tracking?.luck, mana: resolved.mana ?? choices.tracking?.mana,

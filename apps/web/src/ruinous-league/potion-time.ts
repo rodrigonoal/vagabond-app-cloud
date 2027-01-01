@@ -5,7 +5,15 @@ export type PotionTimer = { id: string; rounds: number }
 
 export const protectionPotion = (id: string) => id.startsWith('potion-invulnerability-')
 const elements = ['cold', 'fire', 'shock'] as const
-const leagueDrinks = new Set(['potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
+const leagueDrinks = new Set(['potion-invisibility', 'potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
+export const potionInvisible = (hero: PartyHero) : boolean => !!hero.potions?.some(p => p.id === 'potion-invisibility')
+
+export function revealPotionUser(hero: PartyHero): PartyHero {
+  if (!potionInvisible(hero)) return hero
+  const potions = hero.potions!.filter(p => p.id !== 'potion-invisibility')
+  return { ...hero, potions: potions.length ? potions : undefined }
+}
+
 export const potionResistances = (hero: PartyHero) =>
   elements.filter(type => hero.potions?.some(p => p.id === 'potion-' + type + '-resistance'))
 export const timedDrink = (id: string) => leagueDrinks.has(id) || modifierPotionIds.has(id) && (protectionPotion(id)

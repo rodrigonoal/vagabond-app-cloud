@@ -3542,6 +3542,47 @@ for (const passed of [true, false]) {
   })
 }
 
+for (const foe of ['archer', 'flying-sword']) test('Poção de Invisibilidade · percepção de ' + foe, async ({ page }) => {
+  const sword = foe === 'flying-sword'
+  await page.setViewportSize(sword ? { width: 390, height: 844 } : { width: 1060, height: 730 })
+  const party = savedCombatFixture()
+  const choices = party.heroes[0].choices
+  choices.tracking = { ...choices.tracking, inventory: [{ id: 'potion-invisibility', quantity: 1 }] }
+  party.battle.encounter.enemies[0].profileId = foe
+  party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 113)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(party))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Beber poção').click()
+  await button('Beber').click()
+  await button('Encerrar turno dos heróis').click()
+  if (sword) {
+    await expect(page.getByText('Visão cega · detecta alvos invisíveis')).toBeInViewport()
+  } else {
+    await expect(page.getByText(/Nenhum alvo percebido/)).toBeInViewport()
+    await button('Atacar').click()
+    await expect(page.getByText(/Atacar encerra a poção/)).toBeInViewport()
+    await button('Cancelar ataque').click()
+    await expect(page.getByText('Poção de Invisibilidade · 359 rodadas')).toBeVisible()
+    await button('Atacar').click()
+    await button('Rolar ataque').click()
+    await expect(button('Confirmar ataque')).toBeVisible()
+    await page.reload()
+    await button('Confirmar ataque').click()
+    await expect(page.getByText(/Lia → #4 · Errou/)).toBeVisible()
+    await expect(page.getByText('Invisível', { exact: true })).toHaveCount(0)
+    await button('Encerrar turno dos heróis').click()
+    const wall = page.locator('.gm-grid [data-scenery=wall][data-span-y="3"]')
+    const bounds = await wall.boundingBox()
+    const label = await wall.locator('.gm-marker-caption').boundingBox()
+    expect(label!.y + label!.height).toBeLessThan(bounds!.y + bounds!.height)
+  }
+  await expect(button('Rolar Resistência')).toBeInViewport()
+})
+
 test.describe('Enguia · resposta no telefone', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
   for (const id of ['potion-freedom', 'potion-shock-resistance']) test('retoma o choque e sai da cidade ao amanhecer · ' + id, async ({ page }) => {

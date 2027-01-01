@@ -1,3 +1,6 @@
+import { beastStatText } from '../sheet/beast-display'
+import { detectingSense } from './enemy-perception'
+import { potionInvisible } from './potion-time'
 import { LeagueMovement } from './LeagueMovement'
 import { tarContest, underwater } from './tar'
 import { blastTargets } from './flask-area'
@@ -603,6 +606,8 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
   const guards = leagueGuardOptions(exchange, key, defender, heldWeapons)
   const target = allied ? undefined : exchange.heroes.find(({ id }) => id === draft.target?.id)
   const recipient=target&&linkedToken(exchange.encounter,{type:'hero',id:target.id})
+  const source = enemy && linkedToken(exchange.encounter, { type: 'creature', id: enemy.id })
+  const sense = enemy && source && recipient && target?.conditions.includes('invisible') && detectingSense(enemy, source, recipient)
   const threats=recipient&&gmIsAttack(action)?gmFlankers(exchange.encounter,recipient,exchange.heroes):[]
   const luck = target?.combat?.luck ?? 0
   const result = exchange.roll?.groups[0]
@@ -648,6 +653,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    {sense && <small>{beastStatText(sense, english)}{t(' · detecta alvos invisíveis', ' · detects invisible targets')}</small>}
     {check && !result && <TerrainRisk actor={check.actorTerrain} target={check.targetTerrain} />}
     {danger && <small>{danger}</small>}
     {action?.kind === 'cast' && counterOptions(battle, exchange).map(o =>
@@ -1058,6 +1064,7 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
           : t('Erro', 'Miss')}</strong></>}
       </p>}
     </div>
+    {potionInvisible(attack.hero) && !attack.check && <small>{t('Atacar encerra a poção de invisibilidade, mesmo se errar.', 'Attacking ends the invisibility potion, even on a miss.')}</small>}
     {attack.request.weapon === 'unarmed' && !object && <StickyWarning battle={battle} hero={attack.hero.id} target={attack.request.target} />}
     {preview && !preview.immune && !attack.damage && <StrikePreview pending preview={preview} request={attack.request} />}
     {flask && <small>{t('Uso único.', 'Single use.')} {enemy && <FlaskPreview item={flask} />}{' '}
