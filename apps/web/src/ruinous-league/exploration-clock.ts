@@ -26,6 +26,7 @@ export const collapseCauses = {
   track: ['Rastrear', 'Track'],
   steal: ['Furtar', 'Pick pockets'],
   imbue: ['Imbuir arma', 'Imbue weapon'],
+  petrification: ['Petrificação do grupo', 'Party petrification'],
   enflesh: ['Conjurar Encarnar', 'Cast Enflesh'],
   cure: ['Conjurar Restauração', 'Cast Cure'],
   armor: ['Vestir ou tirar armadura', 'Don or doff armor'],

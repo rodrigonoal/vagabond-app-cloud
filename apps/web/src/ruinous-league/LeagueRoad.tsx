@@ -4,6 +4,8 @@ import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import { ExpeditionGoals, ExpeditionTreasure } from './ExpeditionGoals'
+import { LeagueStranded } from './LeagueStranded'
+import { strandedOutcome } from './stranded'
 import { LeaguePetrification } from './LeaguePetrification'
 import { JourneyMap } from './JourneyMap'
 import { LeaguePartyRoster } from './LeaguePartyRoster'
@@ -135,6 +137,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
     <div className="league-road-body">
       <JourneyMap here={here} destination={pending?.destination} />
       <div className="league-road-options">
+        {strandedOutcome(party) ? <LeagueStranded party={party} save={save} /> : <>
         {inTown && !!tired.length && <p className="league-depart"><strong>{t('Fadiga', 'Fatigue')}</strong> · {tired.join(' · ')}</p>}
         {inTown && expedition && <div className="league-haul">
           <strong>{faces?.[0] === 1 && faces[1] === 2 ? t('Desvio · A expedição continua', 'Detour · Expedition still in progress')
@@ -182,6 +185,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
           {weather.cold && <li>{t('Frio extremo', 'Extreme cold')} · Cd{weather.cold}</li>}
           {weather.heat && <li>{t('Calor extremo', 'Extreme heat')} · Cd{weather.heat}</li>}
         </ul>}
+        </>}
       </div>
     </div>
     {!inTown && <LeaguePartyRoster members={party.heroes} heroes={party.heroes.map(hero => leagueCombatHero(hero))}

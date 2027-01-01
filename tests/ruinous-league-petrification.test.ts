@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { settleStrandedParty, strandedOutcome } from '../apps/web/src/ruinous-league/stranded'
 import { stoneParty } from './fixtures/league-stone'
 import { advanceLeagueBattle, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import { advanceExploration, returnFromDungeonDefeat } from '../apps/web/src/ruinous-league/exploration'
@@ -93,5 +94,54 @@ describe('continual petrification', () => {
     expect(arrived.road?.receipts).toEqual([{ name: 'Lia', kind: 'hp', amount: 1 }])
     expect(arrived.heroes[1].choices.tracking?.hp).toBe(2)
     expect(planStoneRemedy(arrived, touch)?.heroes[1].stoneCurse).toBeUndefined()
+  })
+})
+
+describe('an expedition with no one left to travel', () => {
+  it('only waits out an active clock when every survivor is stone and no decision is pending', () => {
+    const party = stoneParty('room')
+    expect(strandedOutcome(party)).toBeUndefined()
+    const nara = party.heroes[0]
+    nara.fallen = true
+    nara.dungeonDeathDawn = 4
+    nara.choices.tracking!.hp = 0
+    party.exploration!.progress = 27
+    expect(strandedOutcome(party)).toBe('collapse')
+    const result = settleStrandedParty(party)!
+    expect(result.exploration).toMatchObject({ progress: 36, scenes: 9, collapse: { cause: 'petrification', from: 27 } })
+    expect(settleStrandedParty(result)).toBeUndefined()
+    const restored = returnFromCollapse(result)!
+    expect(restored.heroes.map(hero => hero.choices.tracking?.hp)).toEqual([4, 4])
+    expect(restored.heroes[1].stoneCurse).toBeDefined()
+    expect(settleStrandedParty(restored)).toBeUndefined()
+    party.battle = stoneParty('combat').battle
+    expect(settleStrandedParty(party)).toBeUndefined()
+  })
+
+  it('preserves frozen ruins and pending resurrections without advancing time or rewarding a replacement', () => {
+    const party = stoneParty('room')
+    party.exploration!.conclusion = { completedAt: 2, heroes: [{ name: 'Lia', fallen: false }] }
+    party.expedition = { startedAt: 1, marks: ['boss', 'quest'] }
+    party.heroes[0].fallen = true
+    party.heroes[0].dungeonDeathDawn = 4
+    party.heroes[0].choices.tracking!.hp = 0
+    expect(strandedOutcome(party)).toBe('retire')
+    const result = settleStrandedParty(party)!
+    expect(result.exploration?.conclusion).toEqual(party.exploration!.conclusion)
+    expect(result.exploration?.collapse).toBeUndefined()
+    expect(result).toMatchObject({ distanceFromTown: 0, elapsedShifts: 2, heroes: [{ id: 1, dungeonDeathDawn: 4 }] })
+    expect(result.expedition).toBeUndefined()
+    expect(result.lastExpedition).toBeUndefined()
+  })
+
+  it('does not abandon a pending trip or erase the world after the last road death', () => {
+    const party = stoneParty('road')
+    party.heroes = []
+    party.road = { random: 1, weather: { storm: 6 }, pending: { checks: [], destination: 0 } }
+    expect(settleStrandedParty(party)).toBeUndefined()
+    party.road.pending = undefined
+    const result = settleStrandedParty(party)!
+    expect(result).toMatchObject({ distanceFromTown: 0, heroes: [], road: { random: 1, weather: { storm: 6 } } })
+    expect(result.exploration?.rooms).toEqual(party.exploration!.rooms)
   })
 })

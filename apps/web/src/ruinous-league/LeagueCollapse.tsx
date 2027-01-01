@@ -20,7 +20,8 @@ export function LeagueCollapse({ room, heroes, recover }: { room: Exploration; h
       <LeagueExplorationClocks progress={room.progress} />
       {cause && from !== undefined && <>
         <strong>{collapseCauses[cause][language === 'en' ? 1 : 0]} · {from} → {explorationClockLimit}/{explorationClockLimit}</strong>
-        <p>{cause === 'force' ? t('Mesmo se a porta resistir, cada golpe avança o relógio.',
+        <p>{cause === 'petrification' ? t('O grupo não conseguiu sair antes do desabamento.', 'The party could not leave before collapse.')
+          : cause === 'force' ? t('Mesmo se a porta resistir, cada golpe avança o relógio.',
           'Each blow advances the clock, even if the door holds.') : t('A ação preencheu o último segmento.', 'The action filled the last segment.')}</p>
       </>}
     </div>

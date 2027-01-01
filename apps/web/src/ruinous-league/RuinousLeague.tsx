@@ -31,6 +31,8 @@ import { TownRest } from './TownRest'
 import { advanceTownTime, leagueDate } from './town-time'
 import { TownMarket } from './TownMarket'
 import { TownStudy } from './TownStudy'
+import { strandedOutcome } from './stranded'
+import { LeagueStranded } from './LeagueStranded'
 import { LeagueRoad } from './LeagueRoad'
 import { ExpeditionTreasure, useAccomplishments } from './ExpeditionGoals'
 import { xpAccomplishments } from './expedition-xp'
@@ -84,6 +86,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
   const party = saved.party
   const inside = party?.exploration?.outside ? undefined : party?.exploration
   const pendingRoad = party?.road?.pending
+  const stranded = party && strandedOutcome(party)
   const atTown = party?.distanceFromTown === 0 && !pendingRoad
   const firstResurrection = party?.heroes.reduce((earliest, { dungeonDeathDawn }) =>
     Math.min(earliest, dungeonDeathDawn ?? Infinity), Infinity) ?? Infinity
@@ -265,6 +268,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
       </div>}
       {advanceIssue && <Toast severity="error" onDismiss={() => setAdvanceIssue(false)}>{t('A alteração não foi salva. Confira o armazenamento e tente novamente.',
         'The change was not saved. Check local storage and try again.')}</Toast>}
+      {party && !heroes?.length && !atTown && <LeagueStranded party={party} save={commit} />}
       {heroes?.length === 0 && <p className="quiet">{t('O grupo está vazio.', 'The party is empty.')}</p>}
       {party && !!heroes?.length && <ul className="league-party" aria-label={t('Heróis do grupo', 'Party Heroes')}>
         {heroes.map((hero) => {
@@ -315,7 +319,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
               }}>{t('Equipamento', 'Equipment')}</Button>}
               {atTown && sheet.level < leagueMaxLevel && <Button aria-haspopup="dialog" aria-label={t(`Avançar ${name}`, `Advance ${name}`)}
                 onClick={() => setAdvancingId(id)}>{t('Avançar', 'Advance')}</Button>}
-              {(atTown || hero.fallen && !pendingRoad) && <Button aria-haspopup="dialog" onClick={() => setRemovingId(id)}>
+              {(atTown || hero.fallen && !pendingRoad && !stranded && hero.dungeonDeathDawn === undefined) && <Button aria-haspopup="dialog" onClick={() => setRemovingId(id)}>
                 {t(`Remover ${name} do grupo`, `Remove ${name} from the party`)}
               </Button>}
             </div>
@@ -336,7 +340,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
         {t('Excluir partida local', 'Delete local save')}
       </Button>}
     </section>}
-    {removingHero && party && !inside && !party.battle && (atTown || removingHero.fallen && !pendingRoad) && <PlayDialog
+    {removingHero && party && !inside && !party.battle && (atTown || removingHero.fallen && !pendingRoad && !stranded && removingHero.dungeonDeathDawn === undefined) && <PlayDialog
       title={t('Remover herói?', 'Remove Hero?')} open onClose={() => setRemovingId(undefined)} footer={<>
         <Button onClick={() => setRemovingId(undefined)}>{t('Cancelar', 'Cancel')}</Button>
         <Button variant="contained" color="error" onClick={() => {

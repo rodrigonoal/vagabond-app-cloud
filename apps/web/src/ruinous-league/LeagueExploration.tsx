@@ -24,6 +24,8 @@ import { LeagueImbue } from './LeagueImbue'
 import { LeagueExplorationCure } from './LeagueExplorationCure'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { usePartyRecovery } from './recovery-potions'
+import { LeagueStranded } from './LeagueStranded'
+import { strandedOutcome } from './stranded'
 import { LeaguePetrification } from './LeaguePetrification'
 import { usePartyAntitoxin } from './antitoxin'
 import { leagueFrontier } from './exploration-rooms'
@@ -116,8 +118,9 @@ export default function LeagueExploration({ exploration, party, save }: {
       button?.focus({ preventScroll: true })
     }
   }, [selected, pendingHero, navigator, search, exploration.current])
-  const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ id, hp }) => !!hp && !party.heroes.find(hero => hero.id === id)?.stoneCurse)
-    ?? heroes.find(({ hp }) => !!hp)
+  const explorers = heroes.filter(({ id, hp }) => !!hp && !party.heroes.find(hero => hero.id === id)?.stoneCurse)
+  const active = pendingHero !== undefined ? heroes.find(hero => hero.id === pendingHero && !!hero.hp)
+    : explorers.find(hero => hero.id === navigator) ?? explorers[0]
   const member = party.heroes.find(({ id }) => id === active?.id)
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
   const treated = active && pendingHero === undefined ? usePartyAntitoxin(party, active.id) : undefined
@@ -280,6 +283,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           return !!active && submit({ kind: 'explore-move', hero: active.id, point })
         }} />
       <div className="league-combat-side" ref={actions}>
+        {strandedOutcome(party) ? <LeagueStranded party={party} save={save} /> : <>
         {pendingHero === undefined && !search && <LeaguePetrification party={party} submit={command => submit(command)} />}
         {exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
           {search && <section className="league-combat-controls" aria-label={t('Área de busca', 'Search area')}>
@@ -371,10 +375,10 @@ export default function LeagueExploration({ exploration, party, save }: {
           {exploration.lastDoor?.knock && !exploration.lastDoor.noise &&
             <p className="quiet" role="status">{t('A fechadura resistiu à magia.', 'The lock resisted the spell.')}</p>}
         </>}
-        {pendingHero === undefined && !search && heroes.filter(({ hp }) => !!hp).length > 1 && <label className="field league-explorer">{t('Herói', 'Hero')}
+        {pendingHero === undefined && !search && explorers.length > 1 && <label className="field league-explorer">{t('Herói', 'Hero')}
           <select value={active?.id ?? ''} disabled={pendingHero !== undefined}
             onChange={(event) => chooseNavigator(Number(event.target.value))}>
-            {heroes.filter(({ hp }) => !!hp).map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            {explorers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>}
         {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
@@ -474,6 +478,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           </PlayDialog>}
         </>}
         {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} history />}
+        </>}
       </div>
       {crossTrap && <PlayDialog title={t('Armadilha no caminho', 'Trap on the path')} open onClose={() => setCrossTrap(undefined)}
         footer={<>

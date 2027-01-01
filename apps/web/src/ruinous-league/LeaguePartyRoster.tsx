@@ -75,7 +75,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
         <span className="league-mini" aria-hidden="true"><Sprite portrait={combat?.sprite ?? legacyIdentity(hero.ancestry)} east /></span>
         <button type="button" aria-label={fallen ? t(`Retorno de ${name}`, `${name}’s return`) : t(`Selecionar ${name}`, `Select ${name}`)}
           aria-pressed={fallen ? undefined : id === selected} aria-haspopup={fallen ? 'dialog' : undefined}
-          disabled={!fallen && (locked || !hp)} onClick={() => fallen ? setInspecting(id) : select(id)}>
+          disabled={!fallen && (locked || !hp || !!member?.stoneCurse)} onClick={() => fallen ? setInspecting(id) : select(id)}>
           <strong>{name}</strong>
           <span className="league-party-icons">{icons.map((icon) => icon && <icon.icon key={icon.label}
             size={14} color={icon.color} role="img" aria-label={icon.label} />)}</span>

@@ -680,7 +680,7 @@
 .league-swap .league-party-actions { margin-top: .5rem; }
 .league-swap button { min-height: 44px; }
 
-.league-room :is(.league-turn, .league-decision) {
+.league-room :is(.league-turn, .league-decision), .ruinous-league .league-stranded {
   gap: .35rem;
   padding: .6rem;
   background: var(--league-water);
@@ -699,6 +699,8 @@
   --accent: var(--league-brass);
   --focus: var(--league-sea);
 }
+.league-stranded .MuiButton-contained { background: var(--league-brass); color: var(--league-deep); min-height: 44px; }
+.league-stranded .MuiButton-contained:hover { background: #ffda95; }
 .league-turn .league-active-hero { color: var(--league-brass); }
 .league-turn .league-combat-fields { gap: .3rem .6rem; }
 .league-turn .league-combat-fields .field { font-size: .82rem; gap: .1rem; color: #c1d9e3; }

@@ -6335,3 +6335,45 @@ for (const where of ['room', 'combat', 'road'] as const) {
     } else expect(saved.exploration).toMatchObject({ scenes: 0, progress: 35 })
   })
 }
+
+for (const where of ['room', 'road', 'empty'] as const) {
+  test(`expedição sem viajantes · ${where} · retoma o mundo sem excluir a partida offline`, async ({ page }) => {
+    const party = stoneParty(where === 'room' ? 'room' : 'road')
+    party.heroes[0].choices.tracking!.hp = 0
+    party.heroes[0].fallen = true
+    if (where === 'room') {
+      party.heroes[0].dungeonDeathDawn = 4
+      party.exploration!.progress = 28
+    } else party.heroes = where === 'empty' ? [] : [party.heroes[0]]
+    await page.setViewportSize({ width: where === 'room' ? 1060 : 360, height: 720 })
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const start = page.getByRole('button', { name: where === 'room' ? 'Aguardar o desabamento' : 'Formar outro grupo' })
+    await start.click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Cancelar' }).click()
+    await page.reload()
+    await start.click()
+    if (where === 'room') {
+      await dialog.getByRole('button', { name: 'Prosseguir e desabar' }).click()
+      await expect(page.getByText('Petrificação do grupo · 28 → 36/36')).toBeVisible()
+      await page.reload()
+      await page.getByRole('button', { name: 'Avançar até o amanhecer' }).click()
+      await expect(page.getByText('Lia · Petrificação')).toBeVisible()
+      await page.getByRole('button', { name: /Nara · Encarnar · Toque/ }).click()
+      await expect(page.getByRole('button', { name: 'Rumo às ruínas' })).toBeEnabled()
+    } else {
+      if (where === 'road') await expect(dialog).toContainText('Nara · 15 XP')
+      await dialog.getByRole('button', { name: 'Encerrar expedição' }).click()
+      await page.reload()
+      await expect(page.getByRole('button', { name: 'Revisar grupo pronto' })).toBeVisible()
+    }
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
+    expect(saved.distanceFromTown).toBe(0)
+    expect(saved.exploration.rooms).toHaveLength(2)
+    expect(saved.heroes).toHaveLength(where === 'room' ? 2 : 0)
+  })
+}
