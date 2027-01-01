@@ -2,7 +2,7 @@ import { actorBounds, doorSprites } from '../battlefield/scene'
 
 // Use the painted arch or leaf, including its overhang. Empty archways and
 // transparent corners must leave the underlying square available.
-export function pickDoor(grid: HTMLElement, x: number, y: number) {
+export function pickDoor(grid: HTMLElement, x: number, y: number, onGap?: (id: number) => void) {
   const doors = doorSprites.get(grid)
   if (!doors?.length) return
   const rect = grid.getBoundingClientRect()
@@ -25,6 +25,15 @@ export function pickDoor(grid: HTMLElement, x: number, y: number) {
     if (ctx.getImageData(0, 0, 1, 1).data[3] > 24) {
       selected = id
       front = sprite.zIndex
+    } else if (onGap) {
+      // Only offer the empty floor as a doorway choice if both jambs
+      // enclose this pixel. Never enlarge the outer silhouette.
+      pixel.width = width
+      ctx.drawImage(source, sprite.texture.x, sprite.texture.y + Math.floor(v), width, 1, 0, 0, width, 1)
+      const row = ctx.getImageData(0, 0, width, 1).data
+      const opaque = (v: number, i: number) => i % 4 === 3 && v > 24
+      const index = Math.floor(u) * 4
+      if (row.subarray(0, index).some(opaque) && row.subarray(index + 4).some(opaque)) onGap(id)
     }
   }
   return selected

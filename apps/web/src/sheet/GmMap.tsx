@@ -143,7 +143,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   enemyHealthBars?: boolean
   previewHealthBefore?: GmEncounter['enemies']
   previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
-  onPreviewCell?: (point: Square, item?: GmToken) => boolean
+  onPreviewCell?: (point: Square, item?: GmToken, arch?: GmToken) => boolean
   concealedCells?: readonly Square[]
   onInspectionMode?: (mode: GmToken['movementMode']) => void
   encounter: GmEncounter; heroes: (GmHero & { mapMagic?: Pick<Appearance, 'focus' | 'warded'> })[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
@@ -1962,9 +1962,22 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         }
         const point = pointAt(contact)
         if (!token && diorama && !base) {
-          const id = pickDoor(board, contact.clientX, contact.clientY)
+          let gap: number | undefined
+          const id = pickDoor(board, contact.clientX, contact.clientY, value => { gap = value })
           const door = id !== undefined && markerById.get(id)
           if (door && door.door) token = door
+          else if (gap !== undefined) {
+            const arch = markerById.get(gap)
+            const cell = gmCellAt(point, hex)
+            if (arch?.door === 'open' && arch.publication?.visible !== false && cell.y >= 0
+              && !gmFootprintHasCell(arch, cell, hex) && !mapItemsAt(encounter.tokens, cell, hex).length
+              && !concealedCells?.some(p => p.x === arch.x && p.y === arch.y)
+              && onPreviewCell?.(cell, undefined, arch)) {
+              event.stopPropagation()
+              setInspection(undefined)
+              return
+            }
+          }
         }
         if (!token && diorama && point.y < 0 && point.y >= 1 - 1.6 / pitch) {
           // A north door's face continues up into the non-playable gutter.

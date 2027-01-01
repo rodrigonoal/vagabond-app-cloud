@@ -21,6 +21,7 @@ export const collapseCauses = {
   force: ['Arrombar porta', 'Break door'],
   lock: ['Usar gazua', 'Pick lock'],
   disarm: ['Desarmar armadilha', 'Disarm trap'],
+  mute: ['Conjurar Silêncio', 'Cast Mute'],
   knock: ['Conjurar Abrir', 'Cast Knock'],
   rest: ['Pausa', 'Breather'],
   search: ['Procurar na área', 'Search area'],

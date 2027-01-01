@@ -7,6 +7,7 @@ import { isLeagueExteriorDoor, leaguePassage } from './exploration'
 import type { Exploration, ExplorationCommand } from './exploration'
 import { encounterDangerDice, explorationClockLimit } from './exploration-clock'
 import { explorationCellIndex } from './exploration-visibility'
+import { doorSilence } from './exploration-knock'
 import { leagueFrontier } from './exploration-rooms'
 
 // Only disclose a connection after the destination has been visited.
@@ -81,6 +82,7 @@ export function PassagePreview({ room, door, approaching }: { room: Exploration;
         ? t('1 Cena', '1 Scene') : t(`1 Cena · ${atDoor} → ${atDoor + 1}/36 por tentativa`, `1 Scene · ${atDoor} → ${atDoor + 1}/36 per attempt`)}</p>
       {!room.conclusion && (atDoor + 1 >= explorationClockLimit
         ? <strong>{t('36/36 · Desabamento fatal', '36/36 · Lethal collapse')}</strong>
+        : doorSilence(room, door.id) ? <strong>{t('Silêncio · sem teste de ruído', 'Mute · no noise check')}</strong>
         : (room.generatedEncounters || room.patrols?.some(p => p.room === room.current)) && <p>
           {locked ? t('Golpe ou falha com gazua · Ruído', 'Blow or failed pick · Noise') : t('Golpe · Ruído', 'Blow · Noise')} · {encounterDangerDice(atDoor + 1)}d6
           {t(' · risco de encontro', ' · encounter risk')}

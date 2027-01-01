@@ -1041,6 +1041,62 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(fatal.exploration?.collapse).toMatchObject({ from: 35, cause: 'force' })
   })
 
+  it('Mute guards the door only, Knock opens both faces and the old one-sided save needs a matching receipt', () => {
+    const party = savedExploration()
+    const cora = leagueReferenceParty()[4]
+    party.heroes[0].choices = { ...cora, spells: { ...cora.spells, 'class-2': 'mute' } }
+    party.exploration!.random = 15408
+    const cast = { kind: 'knock-start', hero: 1, door: 2, delivery: 'touch' } as const
+    const roll = { kind: 'knock-roll', choice: 'roll' } as const
+    const confirm = { kind: 'knock-confirm' } as const
+    const start = advanceExploration(party, { ...cast, spell: 'mute' })!
+    expect(advanceExploration(start, { kind: 'knock-cancel' })?.exploration?.scenes).toBe(0)
+    const pending = advanceExploration(start, roll)!
+    expect(advanceExploration(pending, { kind: 'knock-cancel' })).toBeUndefined()
+    const collapse = advanceExploration({ ...pending, exploration: { ...pending.exploration!, progress: 35 } }, confirm)!
+    expect(collapse.exploration?.collapse).toMatchObject({ cause: 'mute', from: 35 })
+    const held = advanceExploration(pending, { ...confirm, takeLuck: true })!
+    expect(held.exploration?.silences?.[0].continual).toBeUndefined()
+    expect(advanceExploration(held, { kind: 'mute-end', door: 2 })?.exploration?.silences).toHaveLength(0)
+    const muted = advanceExploration(pending, confirm)!
+    expect(muted.exploration?.silences).toEqual([{ hero: 1, door: 2, room: 1, continual: true }])
+    const normal = advanceExploration(advanceExploration(advanceExploration(party, cast)!, roll)!, confirm)!
+    expect(normal.exploration?.lastDoor).toMatchObject({ noise: true, knock: true })
+    expect(normal.exploration?.rooms.map(r => r.tokens.find(t => t.door)?.door)).toEqual(['open', 'open'])
+    const check = advanceExploration(advanceExploration(muted, cast)!, roll)!
+    const rerolled = advanceExploration(check, { ...roll, choice: 'reroll-d20' })!
+    const opened = advanceExploration(rerolled, confirm)!
+    expect(opened.exploration).toMatchObject({ scenes: 2, progress: 2, lastDoor: { knock: true, noise: false, result: 'opened', quiet: true } })
+    expect(opened.exploration?.random).toBe(rerolled.exploration?.random)
+    const read = (e: unknown) => readExploration(JSON.parse(JSON.stringify(e)), opened.heroes)
+    const doors = (room = opened.exploration) => room?.rooms.map(r => r.tokens.find(t => t.door)?.door)
+    expect(doors()).toEqual(['open', 'open'])
+    expect(doors(read(opened.exploration)!)).toEqual(['open', 'open'])
+    const legacy = { ...opened.exploration!, rooms: [opened.exploration!.rooms[0], party.exploration!.rooms[1]] }
+    expect(doors(legacy)).toEqual(['open', 'locked'])
+    expect(read(legacy)?.rooms[1].tokens.find(t => t.door)?.door).toBe('open')
+    expect(read({ ...legacy, lastDoor: undefined })).toBeUndefined()
+    expect(read({ ...legacy, lastDoor: { door: 2, result: 'failed', noise: false, knock: true, brokenPick: false } })).toBeUndefined()
+  })
+
+  it('a muted door still spends time on a broken pick and a blow that cannot beat Armor', () => {
+    const party = savedExploration()
+    const room = party.exploration!
+    room.silences = [{ room: 1, hero: 1, door: 2, continual: true }]
+    room.random = 3240
+    for (const map of room.rooms) map.tokens.find(t => t.door)!.doorDurability = { hp: 8, armor: 95 }
+    const { choices } = party.heroes[0]
+    choices.purchases.push({ id: 'longsword', quantity: 1 })
+    choices.weapons = [{ item: 'longsword', copy: 1, grip: '2h' }]
+    const hit = advanceExploration(party, { kind: 'door-break', hero: 1, door: 2, weapon: 'longsword-1' })!
+    expect(hit.exploration).toMatchObject({ scenes: 1, progress: 1, lastDoor: { quiet: true, noise: false, hpLost: 0 } })
+    choices.weapons = []
+    const pick = advanceExploration(party, { kind: 'door-pick', hero: 1, door: 2 })!
+    const tried = advanceExploration(pick, { kind: 'door-roll', choice: 'roll' })!
+    const failed = advanceExploration(tried, { kind: 'door-accept' })!
+    expect(failed.exploration).toMatchObject({ scenes: 1, progress: 1, lastDoor: { brokenPick: true, quiet: true, noise: false } })
+  })
+
   it('breaks a locked passage from exploration and synchronizes its far side', () => {
     const party = savedExploration()
     party.exploration!.random = 3240

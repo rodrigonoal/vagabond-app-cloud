@@ -24,7 +24,7 @@ import { advanceExplorationClock, advanceExplorationScene, collapseCauses, type 
 import { takeExplorationBreather } from './exploration-breather'
 import { planStoneRemedy } from './petrification'
 import type { StoneRemedy } from './petrification'
-import { advanceExplorationKnock, validExplorationKnock } from './exploration-knock'
+import { doorSilence, type DoorSilence, advanceExplorationKnock, validExplorationKnock } from './exploration-knock'
 import type { ExplorationKnock, KnockCommand } from './exploration-knock'
 import { turnLeagueHero } from './hero-facing'
 import { prepareLeagueImbue } from './hero-imbue'
@@ -83,7 +83,7 @@ export type Exploration = {
   progress?: number; collapse?: { dawn: number; returned?: true; cause?: CollapseCause; from?: number }
   patrols?: ExplorationPatrol[]; lastEncounterRoll?: ExplorationEncounterRoll; respiteRooms?: number[]; fog?: Record<number, number[]>
   containers?: ExplorationContainer[]; merchants?: ExplorationMerchant[]
-  pickpocket?: PickpocketCheck; knock?: ExplorationKnock
+  pickpocket?: PickpocketCheck; knock?: ExplorationKnock; silences?: DoorSilence[]
   trap?: TrapCheck; lastTrap?: TrapReceipt; floorTraps?: FloorTrap[]; searchables?: Searchable[]; lastSearch?: SearchReceipt
   arrivalDoor?: number; tracking?: TrackingCheck; tracks?: 'found' | 'missed' | 'arriving'
   tracksRoom?: number
@@ -222,6 +222,7 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
       || !integer(lastSearch.discoveries, 0, current.tokens.length)) return
   }
   const used = new Set<string>()
+  let repairKnock = false
   for (const pair of value.passages) {
     if (!Array.isArray(pair) || pair.length !== 2) return
     const [a, b] = pair
@@ -233,6 +234,15 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
       used.add(key)
       return rooms.find(({ id }) => id === endpoint.room)?.tokens.find(({ id, door }) => id === endpoint.door && door)
     })
+    // Older Knock casts opened just the caster's side. Repair only a
+    // matching successful receipt with an intact lock on the far side.
+    const near = a.room === current.id ? doors[0] : b.room === current.id ? doors[1] : undefined
+    const far = near === doors[0] ? doors[1] : doors[0]
+    if (near?.door === 'open' && far?.door === 'locked' && record(value.lastDoor)
+      && value.lastDoor.knock === true && value.lastDoor.result === 'opened' && value.lastDoor.door === near.id) {
+      repairKnock = true
+      continue
+    }
     if (!doors[0] || !doors[1] || doors[0].door !== doors[1].door
       || doors[0].doorDurability?.hp !== doors[1].doorDurability?.hp
       || doors[0].doorDurability?.armor !== doors[1].doorDurability?.armor) return
@@ -290,6 +300,10 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
   }
   const saved = value as unknown as Exploration
   if (value.pickpocket !== undefined && !validPickpocket(value.pickpocket, saved, heroes)) return
+  if (value.silences !== undefined && (!Array.isArray(value.silences)
+    || !value.silences.every(s => record(s) && (s.continual === undefined || s.continual === true)
+      && heroes.some(h => h.id === s.hero) && saved.rooms.some(r => r.id === s.room && r.tokens.some(t => t.id === s.door && t.door)))
+    || new Set(value.silences.map(s => s.room + '/' + s.door)).size !== value.silences.length)) return
   if (value.knock !== undefined && !validExplorationKnock(value.knock, saved, heroes)) return
   if (value.tracks !== undefined && (value.outside || value.collapse
     || value.tracks !== 'found' && value.tracks !== 'missed' && (value.tracks !== 'arriving' || value.arrivalDoor === undefined))) return
@@ -368,9 +382,11 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
     || value.lastDoor.hpLost !== undefined && (!integer(value.lastDoor.hpLost, 0)
       || value.lastDoor.result !== 'broken' && value.lastDoor.result !== 'damaged')
     || typeof value.lastDoor.noise !== 'boolean' || typeof value.lastDoor.brokenPick !== 'boolean'
+    || value.lastDoor.quiet !== undefined && (value.lastDoor.quiet !== true || value.lastDoor.noise)
+    || value.lastDoor.mute !== undefined && (value.lastDoor.mute !== true || value.lastDoor.noise || value.lastDoor.result !== 'failed')
     || value.lastDoor.knock !== undefined && (value.lastDoor.knock !== true || value.lastDoor.brokenPick
-      || (value.lastDoor.noise ? value.lastDoor.result !== 'opened' : value.lastDoor.result !== 'failed')))) return
-  return { ...saved,
+      || (value.lastDoor.noise || value.lastDoor.quiet ? value.lastDoor.result !== 'opened' : value.lastDoor.result !== 'failed')))) return
+  return { ...(repairKnock ? updateExplorationEncounter(saved, current, heroes) : saved),
     containers: saved.containers?.map((container) => ({ ...container, ...restoreLeagueTreasure(container) })),
     merchants: saved.merchants?.map((merchant) => {
       const { items, unresolved } = restoreLeagueTreasure({ items: merchant.stock, unresolved: merchant.unresolved })
@@ -636,12 +652,26 @@ function openContainerAmbush(party: PartySave, hero: number, container: Explorat
 }
 
 export function advanceExploration(party: PartySave, command: ExplorationCommand): PartySave | undefined {
+  const next = advanceExplorationCommand(party, command)
+  const room = next?.exploration
+  if (!next || !room?.silences?.length) return next
+  const silences = room.silences.filter(s => s.continual || !next.battle && !room.outside && s.room === room.current
+    && next.heroes.some(h => h.id === s.hero && !h.fallen && !h.stoneCurse)
+    && room.rooms.find(r => r.id === s.room)?.tokens.some(t => t.id === s.door && t.door && t.door !== 'open'))
+  return silences.length === room.silences.length ? next : { ...next, exploration: { ...room, silences } }
+}
+
+function advanceExplorationCommand(party: PartySave, command: ExplorationCommand): PartySave | undefined {
   if ('hero' in command && party.heroes.some(member => member.id === command.hero && member.stoneCurse)) return
-  if (command.kind === 'knock-start' || command.kind === 'knock-roll' || command.kind === 'knock-confirm' || command.kind === 'knock-cancel') {
+  if (command.kind === 'mute-end' || command.kind === 'knock-start' || command.kind === 'knock-roll' || command.kind === 'knock-confirm' || command.kind === 'knock-cancel') {
     const result = advanceExplorationKnock(party, command)
     if (!result) return
     if (command.kind !== 'knock-confirm') return result.party
-    const advanced = advanceExplorationScene(result.party, 1, 'knock')
+    const { exploration: room, heroes } = result.party
+    const current = room?.rooms.find(r => r.id === room.current)
+    const resolved = room && current && room.lastDoor?.result === 'opened'
+      ? { ...result.party, exploration: updateExplorationEncounter(room, current, heroes) } : result.party
+    const advanced = advanceExplorationScene(resolved, 1, party.exploration?.knock?.spell ?? 'knock')
     return result.noisy && result.anchor !== undefined ? resolveExplorationNoise(advanced, result.anchor) : advanced
   }
   if (party.exploration?.knock) return
@@ -733,6 +763,7 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   const board = explorationBoard(exploration, party.heroes)
   const { encounter } = board
   if (command.kind === 'door-break') {
+    const quiet = !!doorSilence(exploration, command.door)
     const option = explorationDoorAttacks(board, command.hero, command.door).find(({ id }) => id === command.weapon)
     const rolled = option && rollLeagueWeaponCheck(option.attack, 'roll')
     const applied = rolled && applyLeagueWeaponAttack(rolled)
@@ -740,10 +771,10 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     const heroes = party.heroes.map((hero) => hero.id === applied.hero.id ? applied.hero : hero)
     const advanced = advanceExplorationScene({ ...party, heroes, exploration: {
       ...updateExplorationEncounter(exploration, applied.encounter, heroes), random: applied.random, scenes: exploration.scenes + 1,
-      lastDoor: { door: command.door, result: applied.receipt.defeated ? 'broken' : 'damaged', noise: true, brokenPick: false,
+      lastDoor: { door: command.door, result: applied.receipt.defeated ? 'broken' : 'damaged', noise: !quiet, ...(quiet && { quiet: true }), brokenPick: false,
         hpLost: applied.receipt.hpLost },
     } }, 1, 'force')
-    return resolveExplorationNoise(advanced, command.door)
+    return quiet ? advanced : resolveExplorationNoise(advanced, command.door)
   }
   if (command.kind === 'explore-stand') {
     const hero = party.heroes.find(({ id }) => id === command.hero)
@@ -831,13 +862,15 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   }
   const updated = advanceLeagueDoor(board, command)
   if (!updated) return
+  const lastDoor = updated.lastDoor?.noise && doorSilence(exploration, updated.lastDoor.door)
+    ? { ...updated.lastDoor, noise: false, quiet: true as const } : updated.lastDoor
   const resolved = (updated.checkMarks ?? []).reduce<PartySave>(markExpedition, { ...party, heroes: updated.heroes,
-    exploration: { ...updateExplorationEncounter(exploration, updated.encounter, updated.heroes), random: updated.random, lastDoor: updated.lastDoor,
+    exploration: { ...updateExplorationEncounter(exploration, updated.encounter, updated.heroes), random: updated.random, lastDoor,
       scenes: exploration.scenes + Number(command.kind === 'door-accept'),
       check: updated.pending?.kind === 'door-check' ? updated.pending : undefined } })
   if (command.kind !== 'door-accept') return resolved
   const advanced = advanceExplorationScene(resolved, 1, 'lock')
-  return updated.lastDoor?.noise ? resolveExplorationNoise(advanced, updated.lastDoor.door) : advanced
+  return lastDoor?.noise ? resolveExplorationNoise(advanced, lastDoor.door) : advanced
 }
 
 function resolveExplorationNoise(party: PartySave, anchor: number): PartySave {

@@ -54,12 +54,12 @@ Creation or copy through eligiblePartyHero, then advancement through level 4. Ea
 
 ## Spells
 
-Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock targets doors separately.
+Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock and Mute target doors in LeagueKnock. See the Mute cases in the combat round suite and probe-mute-final9. Mute outside this door interaction remains open.
 
 | Source | Count | IDs or outcomes |
 | --- | ---: | --- |
 | Mode selector | 15 | adhere · burn · enflesh · erupt · fog · freeze · frostburn · gas · goop · leech · light · moon · sprout · zap · missile |
-| Missing combat path | 8 | amplify · babble · dispel · mirage · morph · mute · speak · truth |
+| Missing combat path | 7 | amplify · babble · dispel · mirage · morph · speak · truth |
 | Inventory | 5 | animate · enchant · forge · junk · mend |
 | Condition (creatures) | 5 | apoplex · charm · color · confuse · fear |
 | Push and water | 1 | aqua |
@@ -70,7 +70,7 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Push | 1 | gust |
 | Hold (creatures) | 1 | hold |
 | Launch and collision | 1 | kinesis |
-| Exploration | 1 | knock |
+| Exploration | 2 | knock · mute |
 | Levitate (beings) | 1 | levitate |
 | Polymorph (willing or unwilling) | 1 | polymorph |
 | Linked portals | 1 | portal |

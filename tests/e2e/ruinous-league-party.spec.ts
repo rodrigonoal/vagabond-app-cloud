@@ -6499,6 +6499,50 @@ test('Bardo inspira o grupo, Caçador marca e Bárbaro entra em Fúria no tabule
   await expect(page.locator('.gm-marker[data-rage]')).toHaveCount(0)
 })
 
+test('Silêncio · crítico, Sorte, passagem aberta e inspeção no vão após recarregar', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 })
+  const party = savedExploration()
+  const cora = leagueReferenceParty()[4]
+  party.heroes[0].choices = { ...cora, spells: { ...cora.spells, 'class-2': 'mute' } }
+  party.exploration!.random = 15408
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(party))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const cast = async (label: string) => {
+    await page.getByText(label, { exact: true }).click()
+    await button('Toque · 0 Mana · 1 Cena').click()
+    await button('Rolar Conjuração').click()
+  }
+  await page.locator('.gm-grid .gm-marker[data-token="2"]').click()
+  await cast('Conjurar Silêncio')
+  await page.reload()
+  await expect(button('Silêncio contínuo')).toBeFocused()
+  await button('Silêncio contínuo').click()
+  await cast('Conjurar Abrir')
+  await expect(page.getByText('3 / 8 · Falha')).toBeVisible()
+  await button('Rerrolar d20 · 1 Sorte').click()
+  await expect(page.getByText('9 / 8 · Sucesso')).toBeVisible()
+  await button('Confirmar Conjuração').click()
+  const receipt = page.getByText('Silêncio · Porta aberta · sem teste de ruído')
+  await expect(receipt).toBeVisible()
+  await page.reload()
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await page.mouse.click(143, 411)
+  await expect(receipt).toBeVisible()
+  await expect(page.getByRole('button', { name: /Mover atrás da porta/ })).toBeVisible()
+  await clickLeagueCell(grid, 2.5, 1.5)
+  await expect(receipt).toBeVisible()
+  await expect(page.getByText(/2 → 3\/36/)).toBeVisible()
+  await button('Atravessar porta').click()
+  await expect(page.getByText('Câmara do pátio', { exact: true }).first()).toBeVisible()
+  await page.reload()
+  await expect(button('Atravessar porta')).toBeEnabled()
+})
+
 test('a Feiticeira abre a fechadura à distância e o ruído provoca um encontro offline', async ({ page, context }) => {
   const party = savedExploration()
   const exploration = party.exploration!

@@ -61,6 +61,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const [reequipped, setReequipped] = useState<{ door: number; hero: number; weapon: string }>()
   const [blockedGate, setBlockedGate] = useState<number>()
   const [navigator, setNavigator] = useState<number>()
+  const [behind, setBehind] = useState<{ door: number; room: number; point: GmPoint }>()
   const [selected, setSelected] = useState<number>()
   const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
   const [water, setWater] = useState(false)
@@ -117,7 +118,7 @@ export default function LeagueExploration({ exploration, party, save }: {
         ?? actions.current?.querySelector<HTMLElement>('button:not(:disabled)')
       button?.focus({ preventScroll: true })
     }
-  }, [selected, pendingHero, navigator, search, exploration.current])
+  }, [selected, pendingHero, navigator, search, exploration.current, exploration.knock?.check])
   const explorers = heroes.filter(({ id, hp }) => !!hp && !party.heroes.find(hero => hero.id === id)?.stoneCurse)
   const active = pendingHero !== undefined ? heroes.find(hero => hero.id === pendingHero && !!hero.hp)
     : explorers.find(hero => hero.id === navigator) ?? explorers[0]
@@ -184,10 +185,15 @@ export default function LeagueExploration({ exploration, party, save }: {
     if (!updated && command.kind === 'travel-room') setBlockedGate(command.door)
     if (!updated || !save(updated)) return false
     setBlockedGate(undefined)
+    setBehind(undefined)
     setReequipped(undefined)
     if (command.kind === 'travel-room' || command.kind !== 'hand-change' && selected && depleted(selected)) setSelected(undefined)
     if (search) setSearch(undefined)
     if (exploration.trap?.floor && command.kind === 'trap-resolve') setNavigator(exploration.trap.hero)
+    if (exploration.knock) {
+      setSelected(exploration.knock.door)
+      setNavigator(exploration.knock.hero)
+    }
     if (pendingContainer !== undefined) {
       setSelected(pendingContainer)
       setNavigator(pendingHero)
@@ -263,7 +269,13 @@ export default function LeagueExploration({ exploration, party, save }: {
           : [...(marked?.map((point) => ({ ...point, tone: 'trap-clue' as const })) ?? []),
             ...(approach ? [{ x: approach.x, y: approach.y, tone: 'reachable' as const }] : [])]}
         concealedCells={concealedCells}
-        onPreviewCell={(point, token) => {
+        onPreviewCell={(point, token, arch) => {
+          setBehind(undefined)
+          if (arch && pendingHero === undefined && !search) {
+            setSelected(arch.id)
+            if (isRevealed(point)) setBehind({ door: arch.id, room: exploration.current, point })
+            return true
+          }
           if (pendingHero !== undefined || !isRevealed(point)) return true
           if (search) {
             const anchor = anchors.find(({ x, y }) => point.x === x && point.y === y)
@@ -333,7 +345,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id + '-' + active.id} chooseHero={chooseNavigator}
             equip={change => submit({ kind: 'hand-change', ...change })} party={party} container={container} marker={object}
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
-          {exploration.lastDoor?.noise && pendingHero === undefined && gate?.id === exploration.lastDoor.door &&
+          {(exploration.lastDoor?.noise || exploration.lastDoor?.quiet) && pendingHero === undefined && gate?.id === exploration.lastDoor.door &&
             <LeagueDoorImpact door={exploration.lastDoor} hp={gate.doorDurability?.hp} roll={exploration.lastEncounterRoll} />}
           {!object && !exploration.trap && roomOptions}
           {!exploration.trap && !exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
@@ -371,8 +383,12 @@ export default function LeagueExploration({ exploration, party, save }: {
                 || command.kind === 'door-accept' || command.kind === 'door-cancel') return submit(command)
               return false
             }} />}
-          {active && gate?.door === 'locked' && (pendingHero === undefined || exploration.knock) && <LeagueKnock party={party} hero={active.id} door={gate.id} submit={submit} />}
-          {exploration.lastDoor?.knock && !exploration.lastDoor.noise &&
+          {active && behind && behind.room === exploration.current && gate?.id === behind.door && pendingHero === undefined &&
+            includesPoint(moves, behind.point) && <Button onClick={() => submit({ kind: 'explore-move', hero: active.id, point: behind.point })}>
+              {t('Mover atrás da porta', 'Move behind the door')} · {behind.point.x + 1}, {behind.point.y + 1} · {t('1 Cena', '1 Scene')}
+            </Button>}
+          {active && gate?.door && (pendingHero === undefined || exploration.knock) && <LeagueKnock party={party} hero={active.id} door={gate.id} submit={submit} />}
+          {(exploration.lastDoor?.knock || exploration.lastDoor?.mute) && exploration.lastDoor.result === 'failed' && exploration.lastDoor.door === gate?.id &&
             <p className="quiet" role="status">{t('A fechadura resistiu à magia.', 'The lock resisted the spell.')}</p>}
         </>}
         {pendingHero === undefined && !search && explorers.length > 1 && <label className="field league-explorer">{t('Herói', 'Hero')}

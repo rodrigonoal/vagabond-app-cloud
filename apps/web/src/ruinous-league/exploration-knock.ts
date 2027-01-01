@@ -16,27 +16,31 @@ import { markExpedition } from './expedition-xp'
 import type { Exploration } from './exploration'
 import type { PartyHero, PartySave } from './party-save'
 
-type KnockTarget = { hero: number; door: number; delivery: 'touch' | 'remote' }
+export type DoorSilence = { room: number; door: number; hero: number; continual?: true }
+export const doorSilence = (e: Exploration, door: number) => e.silences?.find(s => s.room === e.current && s.door === door)
+type KnockTarget = { spell?: 'mute'; hero: number; door: number; delivery: 'touch' | 'remote' }
 export type ExplorationKnock = KnockTarget & { check?: QuickDiceResult }
-export type KnockCommand = (KnockTarget & { kind: 'knock-start' }) | { kind: 'knock-cancel' }
+export type KnockCommand = { kind: 'mute-end'; door: number } | (KnockTarget & { kind: 'knock-start' }) | { kind: 'knock-cancel' }
   | { kind: 'knock-roll'; choice: CombatRollChoice } | { kind: 'knock-confirm'; takeLuck?: true }
 
 export function explorationKnockProfile(exploration: Exploration, heroes: readonly PartyHero[], target: KnockTarget) {
   const { hero: id, door: idDoor, delivery } = target
+  const spell = target.spell ?? 'knock'
+  if (target.spell !== undefined && target.spell !== 'mute' || spell === 'mute' && doorSilence(exploration, idDoor)) return
   if (exploration.outside || exploration.collapse || exploration.check || exploration.trap || exploration.tracking || exploration.pickpocket
     || delivery !== 'touch' && delivery !== 'remote') return
   const hero = heroes.find((member) => member.id === id && !member.fallen)
   const room = exploration.rooms.find(({ id }) => id === exploration.current)
-  const door = room?.tokens.find(({ id, door, publication }) => id === idDoor && door === 'locked' && publication?.visible !== false)
+  const door = room?.tokens.find(({ id, door, publication }) => id === idDoor && (door === 'locked' || spell === 'mute' && door === 'closed') && publication?.visible !== false)
   const actor = room && linkedToken(room, { type: 'hero', id })
   if (!hero || !room || !door || !actor || hero.choices.tracking?.wildShape) return
   const tracking = hero.choices.tracking
   const sheet = deriveCharacter(hero.choices)
-  const source = spellForCalculator(sheet, 'knock')?.casts.find(({ difficulty }) => difficulty !== null)
+  const source = spellForCalculator(sheet, spell)?.casts.find(({ difficulty }) => difficulty !== null)
   const { hp, mana, maxMana, luck } = currentResources(sheet, tracking)
   const { active } = sheetConditionEffects(sheet, tracking)
-  if (!hp || source?.difficulty == null) return
-  const estimate = estimateSpell(sheet, { spellId: 'knock', delivery, mode: 'effect', elvenDiscount: !!source.discount },
+  if (!hp || source?.difficulty == null || spell === 'mute' && active.has('dazed')) return
+  const estimate = estimateSpell(sheet, { spellId: spell, delivery, mode: 'effect', elvenDiscount: !!source.discount },
     { currentHp: hp, currentMana: mana, maximumMana: maxMana, conditionIds: [...active], castMaxModifier: modifierTotal(tracking, 'cast-max') })
   const terrain = leagueCombatTerrain(room)
   const view = gmSquareVisibility({ ...terrain, tokens: terrain.tokens.filter(({ id }) => id !== door.id) })
@@ -58,6 +62,12 @@ export function advanceExplorationKnock(party: PartySave, command: KnockCommand)
   const { exploration, heroes } = party
   if (!exploration || party.battle || party.road?.pending) return
   const pending = exploration.knock
+  if (command.kind === 'mute-end') {
+    const held = doorSilence(exploration, command.door)
+    if (!held || pending || exploration.check || exploration.tracking || exploration.trap || exploration.pickpocket || exploration.collapse) return
+    return { party: { ...party, exploration: { ...exploration, lastDoor: undefined,
+      silences: exploration.silences?.filter(s => s !== held) } }, noisy: false }
+  }
   if (command.kind === 'knock-start' && pending) return
   const target = command.kind === 'knock-start' ? command : pending
   const profile = target && explorationKnockProfile(exploration, heroes, target)
@@ -65,7 +75,7 @@ export function advanceExplorationKnock(party: PartySave, command: KnockCommand)
   const { hero, room, door } = profile
   if (command.kind === 'knock-start') {
     const { hero, door, delivery } = command
-    return { party: { ...party, exploration: { ...exploration, knock: { hero, door, delivery } } }, noisy: false }
+    return { party: { ...party, exploration: { ...exploration, knock: { hero, door, delivery, ...(command.spell && { spell: command.spell }) } } }, noisy: false }
   }
   if (!pending) return
   const check = pending.check
@@ -85,10 +95,18 @@ export function advanceExplorationKnock(party: PartySave, command: KnockCommand)
   const updatedHero = command.takeLuck ? changeCombatLuck(paid, 1) : paid
   if (!updatedHero) return
   const mark = checkAccomplishment(check, passed)
+  const mute = pending.spell === 'mute'
+  const quiet = !mute && !!doorSilence(exploration, door.id)
+  const noisy = passed && !mute && !quiet
+  const continual = mute && passed && group.dice[0][0] === 20 && !command.takeLuck
+  const silences = exploration.silences ?? []
   const resolved: PartySave = { ...party, heroes: heroes.map((entry) => entry === hero ? updatedHero : entry),
     exploration: { ...exploration, knock: undefined, scenes: exploration.scenes + 1,
-      rooms: passed ? exploration.rooms.map((entry) => entry === room
+      silences: mute && passed ? [...silences.filter(s => continual || s.continual || s.hero !== hero.id),
+        { room: room.id, door: door.id, hero: hero.id, ...(continual && { continual: true as const }) }] : exploration.silences,
+      rooms: passed && !mute ? exploration.rooms.map((entry) => entry === room
         ? { ...room, tokens: room.tokens.map((token) => token === door ? openDoor(door) : token) } : entry) : exploration.rooms,
-      lastDoor: { door: door.id, result: passed ? 'opened' : 'failed', noise: passed, brokenPick: false, knock: true } } }
-  return { party: mark ? markExpedition(resolved, mark) : resolved, noisy: passed, anchor: door.id }
+      lastDoor: mute ? passed ? undefined : { door: door.id, result: 'failed', noise: false, brokenPick: false, mute: true }
+        : { door: door.id, result: passed ? 'opened' : 'failed', noise: noisy, brokenPick: false, knock: true, ...(passed && quiet && { quiet: true }) } } }
+  return { party: mark ? markExpedition(resolved, mark) : resolved, noisy, anchor: door.id }
 }

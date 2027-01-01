@@ -186,8 +186,8 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
   return (
     <GmMap
       {...play}
-      onPreviewCell={(point, item) => {
-        if (play.onPreviewCell?.(point, item)) {
+      onPreviewCell={(point, item, arch) => {
+        if (play.onPreviewCell?.(point, item, arch)) {
           setInspection(undefined)
           return true
         }
