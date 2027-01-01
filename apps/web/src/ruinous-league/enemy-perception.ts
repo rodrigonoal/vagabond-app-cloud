@@ -4,7 +4,7 @@ import type { GmCondition, GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 
 // Detection never grants line of effect. Attack and area geometry still check walls.
-export function leagueSensesInvisible(enemy: Pick<GmEnemy, 'profileId' | 'conditions'>, actor: GmToken, target: GmToken) {
+export function leagueSensesInvisible(enemy: Pick<GmEnemy, 'profileId' | 'conditions' | 'effects'>, actor: GmToken, target: GmToken) {
   const senses = gmReferenceProfileById.get(enemy.profileId ?? '')?.stats.Senses
   if (!senses) return false
   const distance = gmActionDistance(actor, target)
@@ -12,7 +12,9 @@ export function leagueSensesInvisible(enemy: Pick<GmEnemy, 'profileId' | 'condit
     const sense = entry.trim()
     const feet = sense.match(/(\d+)'/)
     if (feet && distance > Number(feet[1]) || sense.includes('(Near)') && distance > rangeLimits.near) return false
-    if (sense === 'Blindsight' || sense === 'Echolocation') return true
+    if (sense === 'Blindsight') return true
+    if (sense === 'Echolocation') return !enemy.effects?.some(e =>
+      e.name === 'mute-focus' || e.name.startsWith('mute:') || e.name.startsWith('continual:mute:'))
     if (sense === 'Allsight') return !enemy.conditions.includes('blinded')
     if (sense.startsWith('Telepathy')) return target.heroId !== undefined
     return sense.startsWith('Seismicsense') && [actor, target].every(({ movementMode }) => !movementMode || movementMode === 'walk')

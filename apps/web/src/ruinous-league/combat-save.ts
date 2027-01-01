@@ -1,4 +1,4 @@
-import { voiceSpell } from './spell-speech'
+import { soundSpell, voiceSpell } from './spell-speech'
 import { spellById } from '@vagabond/domain/abilities'
 import { counterOptions } from './spell-counter'
 import type { EnemyExchange } from './enemy-defense'
@@ -215,8 +215,8 @@ function castLog(value: unknown, board: GmEncounter) {
       || Array.isArray(value.damage) && value.damage.some(hit => record(hit) && hit.drained !== undefined)
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0
       || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'frightened' || entry.condition === 'confused'))))
-    && optional(value.continual, flag => flag === true && !value.concentrated && Array.isArray(value.conditions)
-      && value.conditions.some(entry => record(entry) && (entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'frightened' || entry.condition === 'confused')))
+    && optional(value.continual, flag => flag === true && !value.concentrated && (soundSpell(value.voice) && Array.isArray(value.speakers) || Array.isArray(value.conditions)
+      && value.conditions.some(entry => record(entry) && (entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'frightened' || entry.condition === 'confused'))))
     && optional(value.asleep, ids => Array.isArray(ids) && ids.length <= 20 && new Set(ids).size === ids.length
       && ids.every(id => integer(id, 1)))
     && (value.guided === undefined ? value.guideRounds === undefined : Array.isArray(value.guided)
@@ -589,8 +589,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || encounter.tokens.some((token) => token.id === webSource && token.spiderWeb?.hero === Number(id))))
     || !optional(value.damagedGroups, (groups) => Array.isArray(groups) && new Set(groups).size === groups.length
       && groups.every((group) => typeof group === 'string' && enemyGroups.has(group)))
+    || !optional(value.declinedPassage, flag => flag === true && value.contact === undefined)
     || !optional(value.contact, (contact) => record(contact) && Array.isArray(contact.faces) && contact.faces.length === 2
       && optional(contact.voices, heroId)
+      && optional(contact.relay, id => integer(id, 1) && heroId(contact.voices))
       && contact.faces.every((face) => integer(face, 1, 6))
       && (contact.speaker === undefined ? contact.bonus === undefined : heroId(contact.speaker) && integer(contact.bonus, 0, 20))
       && optional(contact.passage, (flag) => flag === true && value.phase === 'victory'))
@@ -864,7 +866,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (!optional(attack.check, checkRoll) || !optional(attack.damage, roll) || !optional(attack.pool, dicePool)
         || !optional(attack.outcome, outcome) || !optional(attack.benefit, (choice) => choice === 'luck' || choice === 'damage'
           || choice === 'effect' && pending.kind === 'cast' && (maintained && (upkeep?.spell === 'light' || upkeep?.spell === 'adhere' || isHazardousGround(upkeep?.spell) || upkeep?.spell === 'gas' || upkeep?.spell === 'zap' && upkeep.paralysis === true
-            || upkeep?.spell === 'frostburn' && upkeep.intense === true) || request.mode === 'both' || request.mode === 'effect' || request.spell === 'shrink' || request.spell === 'doom' || request.spell === 'guide' || request.spell === 'sleep' || isAffliction(request.spell)))
+            || upkeep?.spell === 'frostburn' && upkeep.intense === true) || request.mode === 'both' || request.mode === 'effect' || request.spell === 'shrink' || request.spell === 'doom' || request.spell === 'guide' || request.spell === 'sleep' || soundSpell(request.spell) || isAffliction(request.spell)))
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
           : !missile && attack.outcome && !attack.check && (!(pending.kind === 'weapon' && attack.comboBonus === 'bite' || pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || emptyField || fireWithoutCheck) || attack.outcome !== 'pass'))
         || (attackIce || attackDoor || attackWeb) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return

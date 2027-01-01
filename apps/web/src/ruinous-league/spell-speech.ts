@@ -6,24 +6,26 @@ import { gmLimits, linkedToken, nextGmId, type GmEnemy } from '@vagabond/domain/
 import { leagueEnemyInAntimagic } from './enemy-antimagic'
 import type { LeagueBattle } from './combat-round'
 
-export type VoiceSpell = 'speak' | 'truth'
+export const soundSpell = (spell: unknown): spell is 'babble' | 'amplify' | 'mute' =>
+  spell === 'babble' || spell === 'amplify' || spell === 'mute'
+export type VoiceSpell = 'speak' | 'truth' | 'babble' | 'amplify' | 'mute'
 export const voiceSpell = (spell: unknown): spell is VoiceSpell =>
-  spell === 'speak' || spell === 'truth'
+  spell === 'speak' || spell === 'truth' || soundSpell(spell)
 
 export const nativeSpeaker = (enemy: GmEnemy) =>
   ['goblin', 'bugbear', 'ogre', 'archer'].includes(enemy.profileId ?? '')
 
-export function grantSpeech(enemy: GmEnemy, caster: number, focus: boolean, spell: VoiceSpell): GmEnemy {
+export function grantSpeech(enemy: GmEnemy, caster: number, focus: boolean, spell: VoiceSpell, continual = false): GmEnemy {
   const effects = enemy.effects ?? []
-  const name = spell + ':' + caster
+  const name = (continual ? 'continual:' : '') + spell + ':' + caster
   return { ...enemy, ...(spell === 'speak' && !nativeSpeaker(enemy) && { grantedSpeech: true as const }),
     ...(!focus && effects.length < gmLimits.counters && !effects.some(e => e.name === name)
-      && { effects: [...effects, { id: nextGmId(effects), name, timing: 'round', remaining: 1 }] }) }
+      && { effects: [...effects, { id: nextGmId(effects), name, ...(continual ? { timing: 'manual' as const } : { timing: 'round' as const, remaining: 1 }) }] }) }
 }
 
 function activeVoice(state: LeagueBattle, enemy: GmEnemy, id: number, spell: VoiceSpell) {
   return !leagueEnemyInAntimagic(state.encounter, enemy.id) &&
-    (enemy.effects?.some(e => e.name === spell + ':' + id) ||
+    (enemy.effects?.some(e => e.name === spell + ':' + id || e.name === 'continual:' + spell + ':' + id) ||
       state.focus?.[id]?.some(f => f.spell === spell && f.enemies.includes(enemy.id) && f.paidThrough === state.encounter.time.round))
 }
 
@@ -38,8 +40,24 @@ export function understandsOpposition(state: LeagueBattle, hero: number) {
     && !e.conditions.includes('berserk') && canAnswer(state, e, hero))
 }
 
+export function muted(state: LeagueBattle, enemy: GmEnemy) {
+  return state.heroes.some(hero => activeVoice(state, enemy, hero.id, 'mute'))
+}
+
+export function amplified(state: LeagueBattle, enemy: GmEnemy) {
+  return !muted(state, enemy) && state.heroes.some(hero => activeVoice(state, enemy, hero.id, 'amplify'))
+}
+
+export function relayVoices(state: LeagueBattle, hero: number) {
+  return state.encounter.enemies.filter(e => {
+    if (!e.hp || e.conditions.includes('unconscious') || muted(state, e) || !activeVoice(state, e, hero, 'babble')) return false
+    const token = linkedToken(state.encounter, { type: 'creature', id: e.id })
+    return token && token.publication?.visible !== false && gmTokenSide(token) === 'opposition'
+  })
+}
+
 function canAnswer(state: LeagueBattle, e: GmEnemy, hero: number) {
-  return (nativeSpeaker(e) || activeVoice(state, e, hero, 'speak'))
+  return !muted(state, e) && (nativeSpeaker(e) || activeVoice(state, e, hero, 'speak'))
 }
 
 export type Inquiry = { kind: 'ask'; hero: number; enemy: number; topic: 'defense' | 'attacks' }

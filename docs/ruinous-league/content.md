@@ -54,12 +54,12 @@ Creation or copy through eligiblePartyHero, then advancement through level 4. Ea
 
 ## Spells
 
-Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock and Mute target doors in LeagueKnock. See the Mute cases in the combat round suite and probe-mute-final9. Mute outside this door interaction remains open.
+Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock and Mute target doors in LeagueKnock. See the Mute cases in the combat round suite and probe-mute-final9. Mute also blocks creature replies and echolocation in combat.
 
 | Source | Count | IDs or outcomes |
 | --- | ---: | --- |
 | Mode selector | 15 | adhere · burn · enflesh · erupt · fog · freeze · frostburn · gas · goop · leech · light · moon · sprout · zap · missile |
-| Missing combat path | 4 | amplify · babble · mirage · morph |
+| Communication | 5 | amplify · babble · mute · speak · truth |
 | Inventory | 5 | animate · enchant · forge · junk · mend |
 | Condition (creatures) | 5 | apoplex · charm · color · confuse · fear |
 | Push and water | 1 | aqua |
@@ -71,15 +71,15 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Push | 1 | gust |
 | Hold (creatures) | 1 | hold |
 | Launch and collision | 1 | kinesis |
-| Exploration | 2 | knock · mute |
+| Exploration | 1 | knock |
 | Levitate (beings) | 1 | levitate |
+| Missing combat path | 2 | mirage · morph |
 | Polymorph (willing or unwilling) | 1 | polymorph |
 | Linked portals | 1 | portal |
 | Damage and metal corrosion | 1 | rust |
 | Mobile darkness | 1 | shade |
 | Shrink (beings) | 1 | shrink |
 | Sleep | 1 | sleep |
-| Communication | 2 | speak · truth |
 | Speed (willing or unwilling) | 1 | tempo |
 | Damage and terrain | 1 | terraform |
 | Prevent healing (creatures) | 1 | doom |

@@ -1,4 +1,4 @@
-import { voiceSpell } from './spell-speech'
+import { soundSpell, voiceSpell } from './spell-speech'
 import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { money, coin } from '@vagabond/domain/choices'
 import { beastArea, beastAreaLabel, gasAttack, shockAttack } from './beast-area'
@@ -662,6 +662,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
     {spell.entry.id === 'truth' && <small>{t('O alvo não pode mentir. Depois do teste, pague 1 Mana por resposta sobre defesas ou ataques. O alvo precisa poder falar.',
       'The target cannot lie. After the check, pay 1 Mana per answer about defenses or attacks. The target must be able to speak.')}</small>}
+    {spell.entry.id === 'babble' && <small>{t('Fale pela criatura para pedir passagem, mesmo à distância. Ela não é obrigada a aceitar.',
+      'Ask for passage through the creature, even at a distance. It can still refuse.')}</small>}
+    {spell.entry.id === 'amplify' && <small>{t('Som ×10. Sem surpresa e com Vantagem para localizá-lo pelo som. Não muda a iniciativa deste combate.',
+      'Sound ×10. Cannot surprise others. Favor to find by hearing. Does not change the order of this battle.')}</small>}
+    {spell.entry.id === 'mute' && <small>{t('O alvo não emite sons. Impede respostas e ecolocalização. Não impede Conjuração.',
+      'The target produces no sound. Blocks answers and echolocation. Casting is still possible.')}</small>}
     {speak && <small>{t('Uma criatura sem fala só pode recebê-la uma vez. Se todos puderem conversar, role a Reação. Com 10+, há passagem pacífica.',
       'A speechless creature gains speech only once. If all can communicate, roll Reaction. A 10+ allows peaceful passage.')}</small>}
     {doom && <strong>{t('Sem recuperação de PV', 'Cannot regain HP')}
@@ -1447,7 +1453,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
               : cast.request.spell === 'gas' ? t('1 hora sem Concentração', '1 hour without Focus')
               : cast.request.spell === 'light' ? t('Cegar · Cd4', 'Blind · Cd4')
               : cast.request.spell === 'doom' ? t('Tornar Vulnerável', 'Make Vulnerable')
-              : isAffliction(cast.request.spell) ? t('Duração contínua sem Concentração', 'Continual without Focus')
+              : isAffliction(cast.request.spell) || soundSpell(cast.request.spell) ? t('Duração contínua sem Concentração', 'Continual without Focus')
               : cast.request.spell === 'guide' ? t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')
               : cast.request.spell === 'frostburn' ? t('d6 sem lentidão', 'd6 without slow')
               : cast.request.spell === 'burn' ? t('Começar as chamas em Cd6', 'Start Burning at Cd6')

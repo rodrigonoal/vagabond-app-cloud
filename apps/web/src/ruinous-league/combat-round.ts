@@ -6,7 +6,7 @@ import { dispelPlan, endMagic } from './spell-dispel'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { escapePlants, sproutContest, expireRoundFields, upgradeField, isHazardousGround, isSpellField, syncSpellFields } from './spell-field'
-import { grantSpeech, understandsOpposition, compelAnswer, voiceSpell, type Answer, type Inquiry } from './spell-speech'
+import { soundSpell, amplified, muted, relayVoices, grantSpeech, understandsOpposition, compelAnswer, voiceSpell, type Answer, type Inquiry } from './spell-speech'
 import { doomActive, recordDoom } from './spell-doom'
 import { blindByLight, recordGlow, moonExposure } from './spell-radiance'
 import { liftHeight, recordTempo } from './spell-tempo'
@@ -136,7 +136,8 @@ export type LeagueBattle = {
   beastCombos?: Record<number, BeastCombo>
   sneakUsed?: number[]
   thrownWeapons?: ThrownWeapon[]
-  contact?: { voices?: number; faces: number[]; speaker?: number; bonus?: number; passage?: true }
+  declinedPassage?: true
+  contact?: { relay?: number; voices?: number; faces: number[]; speaker?: number; bonus?: number; passage?: true }
   hunterMarks?: Record<number, number>
   rageAttacks?: number[]
   rageDamage?: number[]
@@ -180,6 +181,7 @@ export type LeagueBattleCommand = Inquiry | BeingOrder | PortalCommand | EscapeC
   | ({ kind: 'hand-change'; cost: 'action' | 'move' } & HandChange)
   | { kind: 'resume-enemy-turn' }
   | { kind: 'passage' }
+  | { kind: 'relay'; hero: number }
   | { kind: 'parley-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
   | { kind: 'parley-accept'; hero: number; takeLuck?: true }
   | { kind: 'surprise-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
@@ -328,13 +330,16 @@ export function beginLeagueBattle(encounter: GmEncounter, heroes: PartyHero[], r
     ...(surpriseEnemies && { surprisedEnemies: true as const }) })
   if (opened.phase !== 'heroes') return opened
   const ready = { ...opened, heroes: opened.heroes.map((hero) => restoreLeagueLeylineMana(opened.encounter, hero)) }
+  // A continual Amplify can still be active on a return to the same room.
+  const opposition = encounter.enemies.filter(e => e.hp && hostile(encounter, e))
+  if (surprised.length && opposition.length && opposition.every(e => amplified(ready, e))) return ready
   const checks = heroes.filter((hero) => surprised.includes(hero.id) && surpriseProfile(hero)).map(({ id }) => id)
   return checks.length ? { ...ready, phase: 'surprise', pending: { kind: 'surprise', heroes: checks } } : ready
 }
 
 export function beginLeagueContact(state: LeagueBattle, voices?: number): LeagueBattle {
   const opposition = state.encounter.enemies.filter((enemy) => enemy.hp && hostile(state.encounter, enemy))
-  if (state.contact || !opposition.length || (voices !== undefined ? !understandsOpposition(state, voices) : !opposition.every(({ profileId }) =>
+  if (state.contact || state.declinedPassage || !opposition.length || (voices !== undefined ? !understandsOpposition(state, voices) : !opposition.every(({ profileId }) =>
     profileId && ['goblin', 'bugbear', 'ogre'].includes(profileId)))) return state
   const dice = leagueDice(state.random)
   const faces = dice.roll([{ sides: 6, count: 2 }]).groups[0].dice.flat()
@@ -353,6 +358,7 @@ export function canPassPeacefully(state: LeagueBattle) {
 export function parleyProfile(state: LeagueBattle, id: number) {
   const { contact, encounter } = state
   if (contact?.voices && !understandsOpposition(state, id)) return
+  if (contact && !contact.voices && !encounter.enemies.some(e => e.hp && hostile(encounter, e) && !muted(state, e))) return
   if (!contact || contact.speaker !== undefined || state.phase !== 'heroes' || encounter.acted?.heroIds.includes(id)
     || encounter.time.round === 1 && (reactionTotal(contact) <= 3 || state.missedFirstTurn?.includes(id))) return
   const hero = state.heroes.find((member) => member.id === id)
@@ -364,11 +370,12 @@ export function parleyProfile(state: LeagueBattle, id: number) {
   const skill = sheet.skillList.find(({ id }) => id === 'influence')
   if (!hp || skill?.difficulty == null || active.has('incapacitated') || active.has('unconscious')) return
   const terrain = leagueCombatTerrain(encounter)
-  const heard = encounter.enemies.some((enemy) => {
+  const relay = relayVoices(state, id)[0]?.id
+  const heard = !!relay || encounter.enemies.some((enemy) => {
     const target = linkedToken(encounter, { type: 'creature', id: enemy.id })
     return enemy.hp && hostile(encounter, enemy) && target && !leagueShotBlock(terrain, actor, target, rangeLimits.near)
   })
-  return { hero, heard, difficulty: skill.difficulty, luck: luck ?? 0, edgeBalance: -Number(active.has('confused')),
+  return { hero, heard, relay, difficulty: skill.difficulty, luck: luck ?? 0, edgeBalance: -Number(active.has('confused')),
     presence: sheet.stats.find(({ id }) => id === 'presence')?.value ?? 0, critical: skill.socialCrit ?? 20 }
 }
 
@@ -397,22 +404,23 @@ function resolveParley(state: LeagueBattle, command: Extract<LeagueBattleCommand
     ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }) }
 }
 
-export function surpriseProfile(hero: PartyHero) {
+export function surpriseProfile(hero: PartyHero, state?: LeagueBattle) {
   const { choices } = hero
   const sheet = deriveCharacter(choices)
   const { hp, luck } = currentResources(sheet, choices.tracking)
   const detect = sheet.skillList.find(({ id }) => id === 'detect')
   const { active } = sheetConditionEffects(sheet, choices.tracking)
   if (hero.fallen || !hp || detect?.difficulty == null) return
-  return { difficulty: detect.difficulty, luck: luck ?? 0,
-    edgeBalance: Number(sheet.countPerk('situational-awareness') > 0) - Number(active.has('confused')) }
+  const loud = state?.encounter.enemies.some(e => e.hp && hostile(state.encounter, e) && amplified(state, e))
+  return { difficulty: detect.difficulty, luck: luck ?? 0, ...(loud && { loud }),
+    edgeBalance: Number(!!loud) + Number(sheet.countPerk('situational-awareness') > 0) - Number(active.has('confused')) }
 }
 
 function resolveSurprise(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'surprise-roll' | 'surprise-accept' }>): LeagueBattle | undefined {
   const pending = state.pending
   if (state.phase !== 'surprise' || pending?.kind !== 'surprise' || pending.heroes[0] !== command.hero) return
   const hero = state.heroes.find(({ id }) => id === command.hero)
-  const profile = hero && surpriseProfile(hero)
+  const profile = hero && surpriseProfile(hero, state)
   if (!hero || !profile) return
   if (command.kind === 'surprise-roll') {
     const rolled = rollCombatCheck(hero, state.random, pending.check, profile.edgeBalance, command.choice)
@@ -1120,7 +1128,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   if (feral || 'weapon' in applied.request || isBeastArea(actionId)) state = withSecondWeapon(state, id, second, combo)
   const spell = 'spell' in applied.request ? applied.request.spell : undefined
   const protections = spell && leagueRestoration(spell)
-  const focused = 'focus' in applied.request && applied.request.focus
+  const focused = 'focus' in applied.request && applied.request.focus && !(receipt && 'mana' in receipt && receipt.continual)
   const upkeep = { paidThrough: state.encounter.time.round, ...('delivery' in applied.request && applied.request.delivery === 'aura' && { aura: true }) }
   const effects = { ...state.effects }
   let focus = state.focus
@@ -1227,7 +1235,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     const voice = applied.request.spell
     if (focused) focus = startLeagueFocus(focus, applied.hero, { spell: voice, source: applied.request.source,
       paidThrough: board.time.round, targets: [], enemies: speakers })
-    board = { ...board, enemies: board.enemies.map(e => speakers.includes(e.id) ? grantSpeech(e, id, !!focused, voice) : e) }
+    board = { ...board, enemies: board.enemies.map(e => speakers.includes(e.id) ? grantSpeech(e, id, !!focused, voice, !!(receipt && 'mana' in receipt && receipt.continual)) : e) }
   }
   const focusDoom = focused && !!doomed?.length
   if (doomed?.length && 'spell' in applied.request) {
@@ -1402,7 +1410,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     ? syncEnchantedGear(syncSummons(syncForgedGear(syncLeagueSpells(endMagic(impacted, applied.removedMagic)))))
     : impacted
   const heard = speakers && spell === 'speak' ? beginLeagueContact(resolved, id)
-    : state.contact?.voices && damage.length ? { ...resolved, contact: undefined } : resolved
+    : state.contact?.voices && damage.length ? { ...resolved, contact: undefined, declinedPassage: true as const } : resolved
   const updated = resolveMorale(rust ? rollRust(heard, id, true) : heard)
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
@@ -1524,7 +1532,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     || command.intense && (upkeep.spell !== 'frostburn' || upkeep.intense || command.damageCrit || command.takeLuck)
     || command.paralyze && (upkeep.spell !== 'zap' || upkeep.paralysis || command.damageCrit || command.takeLuck)
     || command.damageCrit && (!upkeep.damage || command.takeLuck)
-    || command.continual && (!isAffliction(upkeep.spell) || command.takeLuck)
+    || command.continual && (!isAffliction(upkeep.spell) && !soundSpell(upkeep.spell) || command.takeLuck)
     || command.shrinkCrit && (upkeep.spell !== 'shrink' || command.takeLuck)
     || command.guideCrit && (upkeep.spell !== 'guide' || command.takeLuck))
     || command.kind === 'freeze-upkeep-decline' && roll) return
@@ -1592,6 +1600,8 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy =>
       ({ ...enemy, effects: recordShrink(enemy.effects, caster.id, true) }))
     for (const id of targets) effects[id] = recordShrink(effects[id], caster.id, true)
+  } else if (extend && soundSpell(spell)) {
+    for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy => grantSpeech(enemy, caster.id, false, spell, true))
   } else if (extend && isAffliction(spell)) {
     for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy => applyContinual(enemy, spell, caster.id, 'fearOf' in upkeep ? upkeep.fearOf : undefined))
     heroes = heroes.map(member => {
@@ -1735,6 +1745,12 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return updated && command.kind === 'sticky-accept' ? resumeHeroAction(updated, state.pending.resume) : updated
   }
   if (state.pending?.kind === 'sticky') return
+  if (command.kind === 'relay') {
+    if (state.phase !== 'heroes' || state.pending || state.contact || state.declinedPassage || !relayVoices(state, command.hero).length ||
+      !understandsOpposition(state, command.hero)) return
+    const requested = beginLeagueContact(state, command.hero)
+    return requested.contact && { ...requested, contact: { ...requested.contact, relay: relayVoices(state, command.hero)[0].id } }
+  }
   if (command.kind === 'ask') return compelAnswer(state, command)
   if (command.kind === 'parley-roll' || command.kind === 'parley-accept') return resolveParley(state, command)
   if (command.kind === 'passage') {
@@ -1744,7 +1760,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return finishIfDecided({ ...state, contact: { ...state.contact, passage: true }, encounter: { ...state.encounter, tokens } })
   }
   if ((state.contact?.speaker !== undefined || state.contact?.voices && command.kind === 'end-turn') && canPassPeacefully(state))
-    state = { ...state, contact: undefined }
+    state = { ...state, contact: undefined, declinedPassage: true }
   if (command.kind === 'resume-enemy-turn') {
     return canResumeLeagueEnemyTurn(state) ? advanceEnemies({ ...state, pending: undefined }) : undefined
   }

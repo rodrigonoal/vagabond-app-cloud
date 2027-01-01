@@ -1,4 +1,4 @@
-import { voiceSpell, truthOptions } from './spell-speech'
+import { amplified, soundSpell, muted, relayVoices, understandsOpposition, voiceSpell, truthOptions } from './spell-speech'
 import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { money, coin } from '@vagabond/domain/choices'
 import { isHazardousGround, sproutContest, syncSpellFields } from './spell-field'
@@ -105,6 +105,27 @@ type Submit = (command: LeagueBattleCommand) => boolean
 
 const reactionRows = gmRuleTables.find(({ id }) => id === 'reacao')!.rows
 
+function VoiceControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  const voices = battle.heroes.flatMap(hero => {
+    const speakers = relayVoices(battle, hero.id)
+    if (!speakers.length || battle.contact || battle.declinedPassage) return []
+    return [<div className="league-combat-controls" key={hero.id}>
+      <strong>{hero.choices.name} → {speakers.map(e => '#' + e.id).join(', ')}</strong>
+      {understandsOpposition(battle, hero.id) ? <Button variant="outlined" onClick={() => submit({ kind: 'relay', hero: hero.id })}>
+        {t('Pedir passagem · 2d6 ≥ 10', 'Ask for passage · 2d6 ≥ 10')}</Button>
+        : <small>{t('Nem todos entendem o pedido. É preciso o Dom da Fala.', 'Some cannot understand the request. Speak is needed.')}</small>}
+    </div>]
+  })
+  return <>{voices}{battle.encounter.enemies.map(enemy => {
+    if (!enemy.hp || !battle.encounter.tokens.some(token => token.enemyId === enemy.id && token.publication?.visible !== false)) return null
+    const quiet = muted(battle, enemy)
+    return quiet || amplified(battle, enemy) ? <small key={enemy.id}>#{enemy.id} · {quiet
+      ? t('Sem som · sem resposta', 'Silent · cannot answer')
+      : t('Som ×10 · sem surpresa', 'Sound ×10 · cannot surprise')}</small> : null
+  })}</>
+}
+
 function TruthControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
   const t = useT()
   const language = useLanguage()
@@ -137,6 +158,7 @@ function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; acto
   const passage = canPassPeacefully(battle)
   if (!row || !id || !profile && !passage && battle.encounter.time.round > 1) return null
   return <section className="league-combat-controls" aria-label={t('Reação', 'Reaction')}>
+    {contact.relay && <strong>{t('Pedido de passagem pela voz de', 'Passage requested through')} #{contact.relay}</strong>}
     <p>{contact.faces.join(' + ')}{!!contact.bonus && ' + ' + contact.bonus} = {total} · {total >= 12 ? t('Amigável', 'Friendly') : t(...row.result)}</p>
     {contact.voices && !passage && !profile && <p>{t('Para negociar depois, mantenha a fala e reserve uma Ação para Influência.',
       'To parley later, maintain speech and keep an Action for Influence.')}</p>}
@@ -146,6 +168,7 @@ function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; acto
     </Button>
       <small>{t('Encerrar o turno recusa a passagem.', 'Ending the turn declines passage.')}</small>
     </> : profile && (profile.heard ? <>
+      {profile.relay && <small>{t('Pela voz de', 'Through the voice of')} #{profile.relay}</small>}
       <p>{profile.hero.choices.name} · {t('Influência', 'Influence')} {profile.difficulty} · {t('Presença', 'Presence')} +{profile.presence}</p>
       {check && <DiceResults result={check} />}
       <p className="quiet">{t('Nova Reação de 10+ permite passar.', 'A new Reaction of 10+ allows passage.')}</p>
@@ -175,13 +198,13 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
   if (pending?.kind !== 'surprise') return null
   const id = pending.heroes[0]
   const hero = battle.heroes.find(({ id: actor }) => actor === id)
-  const profile = hero && surpriseProfile(hero)
+  const profile = hero && surpriseProfile(hero, battle)
   if (!hero || !profile) return null
   const result = pending.check?.groups[0]
   const passed = result && edgedTotal(result.dice[0], result.edge, 0) >= profile.difficulty
   return <section className="league-combat-controls" aria-label={t('Teste de surpresa', 'Surprise Check')}>
     <h3>{hero.choices.name}</h3>
-    <p>{t('Detecção', 'Detect')} {profile.difficulty}</p>
+    <p>{t('Detecção', 'Detect')} {profile.difficulty}{profile.loud && t(' · Ressoar · Vantagem', ' · Amplify · Favor')}</p>
     {pending.check && <DiceResults result={pending.check} />}
     {result && <p role="status">{passed ? t('Pode agir no primeiro turno', 'Can act on the first Turn')
       : t('Perde o primeiro turno', 'Misses the first Turn')}</p>}
@@ -400,7 +423,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
           ...(critical && { takeLuck: true as const }) })}>
           {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
         </Button>
-        {critical && isAffliction(upkeep.spell) && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, continual: true })}>
+        {critical && (isAffliction(upkeep.spell) || soundSpell(upkeep.spell)) && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, continual: true })}>
           {t('Duração contínua sem Concentração', 'Continual without Focus')}</Button>}
         {critical && upkeep.spell === 'shrink' && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, shrinkCrit: true })}>
           {t('Cd6 rodadas sem Concentração', 'Cd6 rounds without Focus')}</Button>}
@@ -698,7 +721,7 @@ function SpellResult({ result, heroes, map }: {
   if (result.dispelled) return <p role="status">{t('Magia dissipada', 'Magic dispelled')} · {result.dispelled.map(id =>
     id === 'petrification' ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(id)!)).join(', ')} · {result.mana - result.refund} Mana</p>
   if (result.speakers) return <p role="status">{result.voice && result.voice !== 'speak' ? displayName(language, spellById.get(result.voice)!) : t('Fala concedida', 'Speech granted')} · {result.speakers.map(id => '#' + id).join(', ')}
-    {result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')} · {result.mana - result.refund} Mana</p>
+    {result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')} · {result.mana - result.refund} Mana</p>
   if (result.doomed) {
     const names = result.doomed.flatMap(({ target, kind }) => {
       const name = kind === 'hero' ? heroes.find(hero => hero.id === target)?.name
@@ -1085,7 +1108,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (prior.lastAttack !== battle.lastAttack) setRecent(battle.lastAttack)
     else if (prior.lastCast !== battle.lastCast) setRecent(battle.lastCast)
     else if (prior.lastDefense !== battle.lastDefense) setRecent(battle.lastDefense)
-    else if (prior !== battle && prior.answers === battle.answers) setRecent(undefined)
+    else if (prior !== battle && prior.answers === battle.answers && !battle.contact?.relay) setRecent(undefined)
     const trips = takeLeagueInk(battle.encounter)
     const effects = [battle.lastAttack, battle.lastCast, battle.lastOrder, battle.lastDefense, battle.lastRevival, battle.lastLanding].flatMap(takeLeagueInk)
     if (!effects.length && !trips.length) { setLanding(undefined); return }
@@ -1979,6 +2002,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>
             {t('Voltar à forma original', 'Return to original form')}</Button>}
         </div>}
+        {heroTurn && <VoiceControls battle={battle} submit={submit} />}
         {heroTurn && <TruthControls battle={battle} submit={submit} />}
         {battle.contact?.voices && <ContactControls battle={battle} actor={hero?.id} submit={submit} />}
         {outOfActions && endTurn}

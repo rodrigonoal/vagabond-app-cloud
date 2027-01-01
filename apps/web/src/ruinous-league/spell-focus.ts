@@ -1,3 +1,4 @@
+import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import { voiceSpell, type VoiceSpell } from './spell-speech'
 import { rustPlan, type RustFocus } from './spell-rust'
 import { fieldOccupants, isSpellField, type FieldFocus } from './spell-field'
@@ -117,7 +118,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const focused = leagueFreezeFocuses(state.focus)
   if (!focused.length && !Object.values(state.focus ?? {}).some(entries => entries.some(effect => 'enemies' in effect))
     && !encounter.tokens.some(({ spellIce }) => spellIce?.concentrated)
-    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
+    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'mute-focus' || effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
     && !Object.values(state.effects).some((effects) => effects.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))) return state
   const iceIds = new Set(encounter.tokens.filter(({ spellIce }) => spellIce).map(({ id }) => id))
   const liveHeroes = new Set(heroes.filter(({ fallen }) => !fallen).map(({ id }) => id))
@@ -134,6 +135,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
     if (!cold.has(key)) cold.set(key, new Map())
     cold.get(key)!.set(caster, die)
   }
+  const silent = new Set<number>()
   const slowedHeroes = new Set<number>()
   const slowedEnemies = new Set<number>()
   const focus: LeagueFocus = {}
@@ -152,6 +154,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           return [{ ...effect, ...occupants, waiting: waiting || undefined, paidThrough: unwilling ? effect.paidThrough : round }]
         }
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
+        if (effect.spell === 'mute' && effect.paidThrough === round) enemies.forEach(id => silent.add(id))
         if (voiceSpell(effect.spell)) return enemies.length ? [{ ...effect, enemies }] : []
         if (effect.spell === 'rust') {
           const plan = rustPlan(encounter, heroes, effect)
@@ -245,7 +248,9 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
     return recordLeagueCombatHero(hero, next, actor.effects)
   })
   const enemies = encounter.enemies.map((enemy) => {
-    const active = activeEffects(enemy.effects, 'enemy', enemy.id, slowedEnemies.has(enemy.id))
+    const active = activeEffects(enemy.effects, 'enemy', enemy.id, slowedEnemies.has(enemy.id)).filter(e => e.name !== 'mute-focus')
+    if (silent.has(enemy.id) && active.length < gmLimits.counters)
+      active.push({ id: nextGmId(active), name: 'mute-focus', timing: 'round', remaining: 1 })
     const next = enemy.effects || active.length ? { ...enemy, effects: active } : enemy
     return reconcile(next, 'enemy')
   })

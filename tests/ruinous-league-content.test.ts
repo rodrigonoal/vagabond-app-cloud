@@ -334,7 +334,7 @@ function ledger() {
   for (const ancestry of ancestries) row('Ancestry / ' + ancestry.id, ancestry.features.map(feature => feature.id))
   row('Training', Object.keys(skills))
   row('Perks', perks.map(perk => perk.id))
-  section('Spells', 'Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock and Mute target doors in LeagueKnock. See the Mute cases in the combat round suite and probe-mute-final9. Mute outside this door interaction remains open.')
+  section('Spells', 'Grouped by combat picker path. Damage alone leaves non-damage effects open. Knock and Mute target doors in LeagueKnock. See the Mute cases in the combat round suite and probe-mute-final9. Mute also blocks creature replies and echolocation in combat.')
   const spellGroups = Map.groupBy(spells, spell => combatSpellPath(spell)
     ?? (spell.id === 'knock' || spell.id === 'mute' ? 'Exploration' : 'Missing combat path'))
   for (const [label, group] of spellGroups) row(label, group.map(spell => spell.id))

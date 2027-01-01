@@ -1,4 +1,4 @@
-import { voiceSpell, type VoiceSpell } from './spell-speech'
+import { soundSpell, voiceSpell, type VoiceSpell } from './spell-speech'
 import { beastArea, frostAttack, gasAttack, isBeastArea, shockAttack } from './beast-area'
 import { formLevel, planEnemyForms, planForms } from './spell-form'
 import { existingSpellFire } from './combat-conditions'
@@ -121,7 +121,7 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (spell.damageBase) return 'Damage only'
 }
 
-export const leagueSpellHasCriticalEffect = (spell: string) => spell === 'shrink' || spell === 'light' || elementalCondition(spell) || spell === 'adhere' || isHazardousGround(spell) || spell === 'gas' || spell === 'doom' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
+export const leagueSpellHasCriticalEffect = (spell: string) => soundSpell(spell) || spell === 'shrink' || spell === 'light' || elementalCondition(spell) || spell === 'adhere' || isHazardousGround(spell) || spell === 'gas' || spell === 'doom' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
 export const isLeagueMissile = (spell: unknown, mode: unknown) => spell === 'missile' && mode === 'both'
 export const supportsLeagueSpellModes = (spell: string) => spell === 'hand' || spell === 'rust' || spell === 'kinesis' || spell === 'disintegrate' || spell === 'terraform' || spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || sustainedDamage(spell) || spell === 'burn'
 export const supportsLeagueSpellMode = (spell: string, mode: unknown) => supportsLeagueSpellModes(spell)
@@ -855,7 +855,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
       ...(summons && { summons: summons.receipt }), ...(cloud && { cloud: cloud.receipt }), ...(cleared && { dispersed: true as const }),
       ...(rust && { rust }), ...(launched && { launch: launched.receipt }), ...(earth && { earth: earth.change }),
       ...(shrunk && { shrunk, ...(state.benefit === 'effect' && { shrinkCountdown: true as const }) }),
-      ...(counter && { counter }), ...(dispelled.length && { dispelled: dispelled.map(o => o.spell) }), ...(ashes && ashes.length && { ashes }), ...(speakers?.length && { speakers, voice }), ...(glow && { glow }), ...(doomed && { doomed }), ...(tempo && { tempo }),
+      ...(counter && { counter }), ...(dispelled.length && { dispelled: dispelled.map(o => o.spell) }), ...(ashes && ashes.length && { ashes }), ...(speakers?.length && { speakers, voice, ...(soundSpell(voice) && state.benefit === 'effect' && { continual: true as const }) }), ...(glow && { glow }), ...(doomed && { doomed }), ...(tempo && { tempo }),
       ...(enemyForms.length && { enemyForms, enemyBeast: state.request.beast }), ...(forms.length && { forms }),
       ...(asleep && { asleep }),
       ...(isAffliction(state.request.spell) && state.benefit === 'effect' && conditions.length && { continual: true as const }),

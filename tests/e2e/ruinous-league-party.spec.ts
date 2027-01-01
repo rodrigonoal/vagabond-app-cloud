@@ -225,6 +225,53 @@ for (const both of [false, true]) test('Desintegrar · ' + (both ? 'arma e dano'
   await expect(page.getByText(both ? 'Dano fixo 1' : /Lia · Vontade 14/).first()).toBeInViewport()
 })
 
+for (const spell of ['babble', 'mute', 'amplify']) test('Voz · ' + spell, async ({ page }) => {
+  await page.setViewportSize(spell === 'amplify' ? { width: 1040, height: 712 } : spell === 'mute' ? { width: 360, height: 800 } : { width: 390, height: 844 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { 'class-1': 'babble', 'class-2': 'mute', 'class-3': 'amplify', 'class-4': 'truth' }
+  Object.assign(save.battle.encounter.enemies[0], { profileId: 'goblin', goblinRole: 'mage', name: 'Goblin Mago', hp: 6, maxHp: 6, armor: 0, morale: 7 })
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], spell === 'mute' ? 15500 : 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  const picker = page.getByRole('combobox', { name: 'Feitiço' })
+  await expect(picker.locator('option')).toHaveCount(4)
+  await picker.selectOption(spell)
+  if (spell === 'amplify') await page.getByRole('checkbox', { name: /Concentração/ }).check()
+  await expect(button('Preparar Conjuração')).toBeInViewport()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await button(spell === 'mute' ? 'Duração contínua sem Concentração' : 'Confirmar teste').click()
+  if (spell === 'babble') {
+    const offer = button('Pedir passagem · 2d6 ≥ 10')
+    await expect(offer).toBeInViewport()
+    const old = (await offer.boundingBox())!
+    await offer.click()
+    await expect(page.getByText(/5 \+ 5 = 10/)).toBeInViewport()
+    await page.mouse.click(old.x + old.width / 2, old.y + old.height / 2)
+    await page.reload()
+    await expect(button('Aceitar passagem pacífica')).toBeInViewport()
+    await button('Encerrar turno dos heróis').click()
+    await expect(button('Rolar Resistência')).toBeInViewport()
+  } else if (spell === 'mute') {
+    await expect(page.getByText('#4 · Sem som · sem resposta')).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: /Encerrar efeito contínuo/ })).toBeVisible()
+    await button('Encerrar turno dos heróis').click()
+    await expect(button('Rolar Resistência')).toBeInViewport()
+  } else {
+    await expect(page.getByText('#4 · Som ×10 · sem surpresa')).toBeVisible()
+    await button('Encerrar Concentração · Ressoar').click()
+    await expect(page.getByText('#4 · Som ×10 · sem surpresa')).toHaveCount(0)
+  }
+})
+
 test('Compelir à Verdade · conserva respostas sem deslocar o fim do turno', async ({ page }) => {
   await page.setViewportSize({ width: 1040, height: 720 })
   const save = savedCombatFixture('wizard')

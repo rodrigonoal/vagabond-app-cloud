@@ -1,3 +1,5 @@
+import { leagueSensesInvisible } from '../apps/web/src/ruinous-league/enemy-perception'
+import { amplified, muted, relayVoices } from '../apps/web/src/ruinous-league/spell-speech'
 import { checkBeastMorale, summonOptions, summonPlan, syncSummons } from '../apps/web/src/ruinous-league/spell-summon'
 import { beingOptions } from '../apps/web/src/ruinous-league/summon-turn'
 import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
@@ -1400,6 +1402,53 @@ describe('conjuração direta da Liga Ruinosa', () => {
     active.encounter.enemies[0].profileId = 'owl-bear'
     expect(advanceLeagueBattle(active, ask)).toBeUndefined()
   })
+
+  for (const spell of ['amplify', 'babble', 'mute'] as const) {
+    it.each(['round', 'focus', 'critical', 'upkeep'])(spell + ' · hostile voice and duration %s', mode => {
+      const { hero, encounter } = fixture()
+      hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+      encounter.tokens.length = 2
+      encounter.enemies = [{ ...encounter.enemies[0], conditions: ['paralyzed'], morale: null }]
+      const state = beginLeagueBattle(encounter, [hero], mode === 'critical' ? 15500 : 10492)!
+      const restore = (b: typeof state) => {
+        const loaded = readLeagueBattle(JSON.parse(JSON.stringify(b)), b.heroes, () => hero)
+        expect(loaded).toBeDefined()
+        return loaded!
+      }
+      const request = { spell, delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0,
+        ...(mode !== 'round' && { focus: true as const }) } satisfies CastRequest
+      const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+      const rolled = restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+      const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: mode === 'critical' ? 'effect' : undefined })!)
+      const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+      expect(active.lastCast).toMatchObject({ speakers: [4], voice: spell })
+      function check(b: typeof state, on: boolean) {
+        const enemy = b.encounter.enemies[0]
+        expect(muted(b, enemy)).toBe(on && spell === 'mute')
+        expect(leagueSensesInvisible({ ...enemy, profileId: 'bat' }, encounter.tokens[1], encounter.tokens[0])).toBe(!(on && spell === 'mute'))
+        expect(amplified(b, enemy)).toBe(on && spell === 'amplify')
+        expect(relayVoices(b, 1)).toHaveLength(Number(on && spell === 'babble'))
+      }
+      check(active, true)
+      if (spell === 'babble' && mode === 'round') {
+        const deal = restore(advanceLeagueBattle(active, { kind: 'relay', hero: 1 })!)
+        expect(deal.contact).toMatchObject({ faces: [5, 5], relay: 4 })
+        expect(advanceLeagueBattle(deal, { kind: 'relay', hero: 1 })).toBeUndefined()
+        expect(advanceLeagueBattle(deal, { kind: 'passage' })?.contact?.passage).toBe(true)
+        expect(restore(advanceLeagueBattle(deal, { kind: 'end-turn' })!).declinedPassage).toBe(true)
+      }
+      const next = restore(advanceLeagueBattle(active, mode === 'focus' ? { kind: 'drop-focus', hero: 1, spell } : { kind: 'end-turn' })!)
+      if (mode === 'focus' || mode === 'round') return check(next, false)
+      const paid = mode === 'upkeep' ? restore(advanceLeagueBattle({ ...next, random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!) : next
+      const timed = mode === 'upkeep' ? restore(advanceLeagueBattle(paid, { kind: 'freeze-upkeep-accept', caster: 1, continual: true })!) : next
+      expect(timed.focus).toBeUndefined()
+      check(timed, true)
+      if (spell === 'amplify') expect(beginLeagueBattle(timed.encounter, [hero], 42, [1])?.phase).toBe('heroes')
+      const ended = restore(advanceLeagueBattle(timed, { kind: 'dismiss-continual', name: 'continual:' + spell + ':1' })!)
+      check(ended, false)
+      if (spell === 'amplify') expect(beginLeagueBattle(ended.encounter, [hero], 42, [1])?.phase).toBe('surprise')
+    })
+  }
 
   it('Speak · a granted voice enables a truce only while understood, remains spent through reload, and cannot bypass the finale', () => {
     const { hero, encounter } = fixture()
