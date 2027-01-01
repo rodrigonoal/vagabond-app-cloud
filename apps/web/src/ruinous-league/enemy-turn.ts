@@ -53,6 +53,7 @@ export function enemyPassReason(board: GmEncounter, enemy: GmEnemy, heroes: read
   const side = opposition(board, enemy, heroes)
   if (side && !side.targets.length && side.occupants.length) return 'unseen' as const
   if (side && !side.occupants.length && enemy.conditions.includes('charmed')) return 'charmed' as const
+  if (side?.targets.length && side.targets.every(t => Math.abs(gmVerticalSeparation(side.token, t.token)) >= 2)) return 'height' as const
 }
 
 export function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[],

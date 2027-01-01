@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
+import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { heroSizeLabel } from './hero-size'
 import type { GmHero, GmEncounter } from '@vagabond/domain/gm-table'
 import { legacyIdentity } from '@vagabond/domain/appearance'
@@ -51,6 +52,8 @@ export function LeaguePartyRoster({ encounter, members, heroes, selected, locked
       const icons = [heroClass && classIdentityMarker(heroClass, language), ancestry && ancestryMarker(ancestry, language)]
       const status = turn?.(hero)
       const details: string[] = []
+      const height = encounter?.tokens.find(t => t.heroId === id)?.levitating
+      if (height) details.push(t('Altura', 'Height') + ' ' + gmFormatMovement(height, language === 'en'))
       const spent = member?.choices.tracking?.castingHpSpent
       if (spent) details.push(t(`−${spent} PV máximos até o Descanso`, `−${spent} maximum HP until Rest`))
       if (member?.choices.tracking?.activePotions?.some(id => id === 'potion-growth' || id === 'potion-diminution')) {
@@ -64,7 +67,7 @@ export function LeaguePartyRoster({ encounter, members, heroes, selected, locked
       if (status?.suspendedBurn) conditions.push(t('Chamas mágicas suspensas', 'Magical flames suspended'))
       if (status?.petrified || member?.stoneCurse) conditions.push(t('Petrificado', 'Petrified'))
       if (hp && regeneration) conditions.push(`${t('Regeneração', 'Regeneration')} Cd${regeneration.die}`)
-      if (member?.fallen) conditions.push(t('Caído', 'Fallen'))
+      if (member?.fallen) conditions.push(hero.conditions.includes('prone') ? t('Sem PV', 'Fallen') : t('Caído', 'Fallen'))
       if (status?.missed) conditions.push(t('Perdeu o primeiro turno', 'Missed the first Turn'))
       if (status?.warded) details.push(t('Escudo Arcano · +1 Armadura', 'Ward · +1 Armor'))
       if (status?.second && !status.feral) details.push(t('Segunda arma disponível', 'Second weapon ready'))

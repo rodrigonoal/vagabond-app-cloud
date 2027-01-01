@@ -9,7 +9,7 @@ import { leagueEnemySave, leagueSaveRisk } from '../apps/web/src/ruinous-league/
 import { pickpocketProfile } from '../apps/web/src/ruinous-league/exploration-merchants'
 import { savedFloorTrapExploration, savedMerchantExploration } from './fixtures/league-exploration'
 import { advanceExploration, enterExploration } from '../apps/web/src/ruinous-league/exploration'
-import { advanceLeagueBattle, beginLeagueBattle, leagueBattleMoves } from '../apps/web/src/ruinous-league/combat-round'
+import { advanceLeagueBattle, altitudePlan, beginLeagueBattle, leagueBattleMoves, potionFallRisks } from '../apps/web/src/ruinous-league/combat-round'
 import { leagueDiorama } from '../apps/web/src/ruinous-league/league-diorama'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import { describe, expect, it, vi } from 'vitest'
@@ -334,5 +334,62 @@ describe('Size potions', () => {
     const bite = (hero: PartyHero) => formAttacks(board, hero)[0].mechanics.damage
     expect(bite(grown).count).toBe((bite(normal).count ?? 1) + 1)
     expect(bite(agePotions(grown, 360))).toEqual(bite(normal))
+  })
+})
+
+describe('Vertical potion movement', () => {
+  function courtyard(rounds = 360) {
+    const item = 'potion-levitation'
+    const party = drink(stock(item), item)!
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Wolf', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [{ id: 4, profileId: 'wolf', name: 'Wolf', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    const hero = agePotions(party.heroes[0], 360 - rounds)
+    return beginLeagueBattle(board, [hero], 15260)!
+  }
+  const altitude = (feet: number) => ({ kind: 'altitude', hero: 1, feet } as const)
+
+  it('pays both directions with one Move, validates a reload and withholds horizontal flight', () => {
+    const initial = courtyard()
+    const max = altitudePlan(initial, 1)!.rules.remaining!
+    expect(max).toBe(35)
+    for (const feet of [0, -5, 6, 40, Infinity]) expect(advanceLeagueBattle(initial, altitude(feet))).toBeUndefined()
+    const up = advanceLeagueBattle(initial, altitude(15))!
+    const file = { ...stock(), distanceFromTown: 8, heroes: up.heroes, battle: up }
+    const restored = reload(file)!.battle!
+    expect(restored.encounter.tokens[0]).toMatchObject({ levitating: 15, movement: { spent: 15 } })
+    expect(reload({ ...file, battle: { ...up, potionHeights: { 1: 20 } } })).toBeUndefined()
+    expect(advanceLeagueBattle(restored, { kind: 'skip-move', hero: 1 })).toBeUndefined()
+    expect(leagueBattleMoves(restored, 1, 'walk')).toHaveLength(0)
+    expect(leagueBattleMoves(restored, 1, 'fly')).toHaveLength(0)
+    const down = advanceLeagueBattle(restored, altitude(0))!
+    expect(down.lastLanding).toBeUndefined()
+    expect(down.encounter.tokens[0].levitating).toBeUndefined()
+    expect(altitudePlan(down, 1)?.rules.remaining).toBe(5)
+    expect(leagueBattleMoves(down, 1, 'walk').length).toBeGreaterThan(0)
+  })
+
+  it('falls once when the last round passes above a melee foe and never when landing voluntarily', () => {
+    const raised = advanceLeagueBattle(courtyard(1), altitude(10))!
+    expect(potionFallRisks(raised)).toEqual([{ id: 1, feet: 10, dice: 1, land: true }])
+    const suspended = { ...raised, effects: { 1: [{ id: 1, name: 'levitate-focus:1:10', timing: 'round' as const, remaining: 1 }] } }
+    expect(potionFallRisks(suspended)).toEqual([])
+    expect(potionFallRisks(advanceLeagueBattle(raised, altitude(0))!)).toEqual([])
+    const after = advanceLeagueBattle(raised, { kind: 'end-turn' })!
+    expect(after.lastLanding).toHaveLength(1)
+    expect(after.lastLanding?.[0].faces).toHaveLength(1)
+    expect(after.heroes[0].potions).toBeUndefined()
+    expect(after.potionHeights).toBeUndefined()
+    expect(after.encounter.tokens[0].levitating).toBeUndefined()
+    const restored = reload({ ...stock(), distanceFromTown: 8, heroes: after.heroes, battle: after })!
+    expect(restored.heroes[0].choices.tracking?.hp).toBe(after.heroes[0].choices.tracking?.hp)
+    expect(restored.battle?.lastLanding).toEqual(after.lastLanding)
+    expect(after.phase).toBe('defeat')
+    const revived = reload(returnFromDungeonDefeat(restored)!)!
+    expect(leagueCombatHero(revived.heroes[0]).conditions).not.toContain('prone')
   })
 })

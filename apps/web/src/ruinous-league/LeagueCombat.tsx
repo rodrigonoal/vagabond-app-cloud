@@ -1,7 +1,7 @@
 import { beastStatText } from '../sheet/beast-display'
 import { detectingSense } from './enemy-perception'
 import { potionInvisible } from './potion-time'
-import { LeagueMovement } from './LeagueMovement'
+import { LeagueAltitude, LeagueMovement } from './LeagueMovement'
 import { tarContest, underwater } from './tar'
 import { blastTargets } from './flask-area'
 import { gmAttackDamageType } from '@vagabond/domain/gm-hero-combat'
@@ -89,7 +89,7 @@ import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { LeagueSpellbook } from './LeagueSpellbook'
-import { canRecall, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { altitudePlan, potionFallRisks, canRecall, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -1571,6 +1571,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         + t(' rodadas', ' rounds') + ' · ' + (command.cost === 'move'
           ? hero?.conditions.includes('dazed') ? t('Ação e Movimento gastos', 'Action and Move spent') : t('Movimento gasto', 'Move spent')
           : t('1 Ação', '1 Action')))
+    } else if (command.kind === 'altitude' && !next.pending) {
+      const was = marker?.levitating ?? 0
+      setFocusResult(hero?.name + ' · ' + (command.feet ? t('Altura', 'Height') + ' ' + gmFormatMovement(command.feet, english) : t('Pousou', 'Landed'))
+        + t(' · Movimento −', ' · Move −') + gmFormatMovement(Math.abs(command.feet - was), english))
     } else if (command.kind === 'page-master' || command.kind === 'recall') {
       const spell = command.kind === 'page-master' ? command.spell : String(command.replacement.after)
       const title = (id: string) => displayName(language, spellById.get(id)!)
@@ -1650,11 +1654,18 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     (!missed?.includes(entry.id) && !gmImmobile(entry.conditions) &&
       (!battle.encounter.acted?.heroIds.includes(entry.id) || leagueCarriedHold(battle, entry.id, 'action')))).length
   const outOfActions = heroTurn && !remainingActions
-  const endTurn = reaction === undefined && <Button className="league-end-turn" variant={outOfActions && !canPassPeacefully(battle) ? 'contained' : 'outlined'}
+  const soloHeading = living.length === 1 && reaction === undefined && !outOfActions
+  const weaponInfo = held !== 'move' && weapon && <small className="league-weapon-info">{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}
+    {supply && <> · {displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}</>}
+  </small>
+  const [confirmDrop, setConfirmDrop] = useState(false)
+  const falling = heroTurn ? potionFallRisks(battle) : []
+  const endTurn = reaction === undefined && <Button className="league-end-turn" variant={!falling.length && outOfActions && !canPassPeacefully(battle) ? 'contained' : 'outlined'}
     aria-label={t('Encerrar turno dos heróis', 'End Heroes’ turn')}
-    onClick={() => submit({ kind: 'end-turn' })}>{outOfActions ? t('Encerrar turno dos heróis', 'End Heroes’ turn') : <span>
+    onClick={() => falling.length ? setConfirmDrop(true) : submit({ kind: 'end-turn' })}>{falling.length
+      ? t('Encerrar turno · risco de queda', 'End turn · fall risk') : outOfActions ? t('Encerrar turno dos heróis', 'End Heroes’ turn') : <span>
       {t('Encerrar turno', 'End turn')}
-      {heroTurn && <small className="league-actions-left">{remainingActions === 1 ? t('Resta 1 herói', '1 Hero left')
+      {heroTurn && living.length > 1 && <small className="league-actions-left">{remainingActions === 1 ? t('Resta 1 herói', '1 Hero left')
         : t(`Restam ${remainingActions} heróis`, `${remainingActions} Heroes left`)}</small>}
     </span>}</Button>
   const blink = useMemo(() => hero && leagueBlinkPlan(battle, hero.id, heroes), [battle, hero, heroes])
@@ -1882,6 +1893,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       enabled={canUse(battle, hero.id, 'action')}
       move={useMove ? { label: swapCost, drink: key => submit({ kind: 'recovery', hero: hero.id, key, cost: 'move' }) } : undefined}
       drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
+    {(heroTurn || held === 'move') && member && <LeagueAltitude key={'rise-' + hero.id} plan={altitudePlan(battle, hero.id)}
+      hero={member} change={feet => submit({ kind: 'altitude', hero: hero.id, feet })} />}
     {heroTurn && marker && movement && !missed?.includes(hero.id) &&
       <LeagueMovement rules={movement} mode={mode}
         locked={!!(marker.movement?.spent || marker.movement?.extra || marker.movement?.forfeited || battle.skippedMoves.includes(hero.id))}
@@ -1895,6 +1908,19 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const impactTarget = quick && strike ? linkedToken(map, { type: 'creature', id: strike.target })?.id : shot && (shot.ice || shot.door || shot.web ? shot.target
     : linkedToken(map, { type: 'creature', id: shot.target })?.id)
   return <>
+    {confirmDrop && falling.length > 0 && <PlayDialog open title={t('A levitação vai acabar', 'Levitation is ending')}
+      onClose={() => setConfirmDrop(false)} footer={<>
+        <Button onClick={() => setConfirmDrop(false)}>{t('Cancelar', 'Cancel')}</Button>
+        <Button variant="contained" color="error" onClick={() => {
+          if (submit({ kind: 'end-turn' })) setConfirmDrop(false)
+        }}>{t('Encerrar mesmo assim', 'End anyway')}</Button>
+      </>}>
+      <p>{t('Se continuar no ar ao fim da rodada, a queda ignora Armadura e pode matar.',
+        'If still aloft at the end of the round, the fall ignores Armor and can kill.')}</p>
+      {falling.map(({ id, feet, dice, land }) => <p key={id}><strong>{heroes.find(h => h.id === id)?.name} · {gmFormatMovement(feet, english)} · {dice}d6</strong>
+        <br />{land ? t('Ainda pode pousar por ', 'Can still land for ') + gmFormatMovement(feet, english) + t(' de Movimento.', ' of Move.')
+          : t('Não pode pousar com o Movimento atual.', 'Cannot land with the current Move.')}</p>)}
+    </PlayDialog>}
     {hazard && <PlayDialog open title={hazard.burns.length || hazard.restrained ? t('Terreno perigoso', 'Hazardous ground') : t('Gás Tóxico', 'Gas')} onClose={() => setHazard(undefined)}
       footer={<>
         <Button onClick={() => setHazard(undefined)}>{t('Cancelar', 'Cancel')}</Button>
@@ -2177,11 +2203,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           map.tokens.some(token => token.enemyId === hit.enemy && token.publication?.visible !== false) &&
           <small key={hit.enemy} role="status">#{hit.enemy} · {t('Atacou a teia', 'Attacked web')} · {hit.rolled} − 1 · {hit.hp
             ? hit.hp + t(' PV restantes', ' HP left') : t('Teia rompida', 'Web broken')}</small>)}
-        {heroTurn && !battle.encounter.acted?.heroIds.length && battle.passedEnemies && (['unseen', 'immobile', 'charmed', 'adhere'] as const).map(reason => {
+        {heroTurn && !battle.encounter.acted?.heroIds.length && battle.passedEnemies && (['unseen', 'immobile', 'charmed', 'adhere', 'height'] as const).map(reason => {
           const ids = battle.passedEnemies?.filter(row => row.reason === reason && map.tokens.some(token =>
             token.enemyId === row.enemy && token.publication?.visible !== false)).map(row => '#' + row.enemy)
           return ids?.length ? <small key={reason} role="status">{ids.join(', ')} · {reason === 'unseen'
             ? t('Turno sem ataque · Nenhum alvo percebido.', 'No attack this turn · No target detected.')
+            : reason === 'height' ? t('Sem ataque · Alvos em outra altura.', 'No attack · Targets at a different height.')
             : reason === 'adhere' ? t('Limo · gastou a Ação para se mover.', 'Slime · spent its Action to move.')
             : reason === 'charmed' ? t('Sem alvo após o encanto.', 'No target after Charm.')
             : t('Sem ação por condição.', 'Unable to act due to a condition.')}</small> : null
@@ -2333,7 +2360,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             protected={!gmFlankVulnerable(heroes.find(h => h.id === hero.id))} />}
           <div className="league-turn-heading">
             {reaction !== undefined ? <h3>{second === feralAction ? t('Ação da fera', 'Beast Action') : second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
-              : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : living.length === 1 ? <h3 className="league-active-hero">{hero.name}</h3>
+              : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : living.length === 1 ? <div className="league-solo">
+                <h3 className="league-active-hero">{hero.name}</h3>
+                {soloHeading && weaponInfo}
+              </div>
               : <label className="field league-active-hero">{t('Herói', 'Hero')}
               <select value={hero.id} onChange={(event) => chooseHero(Number(event.target.value))}>
                 {living.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
@@ -2365,9 +2395,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 : t('Mirar · ', 'Aim · ') + beastAreaLabel(field, english)}</Button>}
           {held !== 'move' && weapon && <>
             <div className="league-aim">
-              <small>{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}
-                {supply && <> · {displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}</>}
-              </small>
+              {!soloHeading && weaponInfo}
               <label className="league-target"><span>{spellOpen ? t('Alvo do ataque', 'Attack target') : t('Alvo', 'Target')}</span><select value={attackDoor ? `door-${attackDoor.id}` : attackSurface
                 ? `${attackSurface.spiderWeb ? 'web' : 'ice'}-${attackSurface.id}` : target?.id ?? ''} onChange={(event) => {
                 const value = event.target.value

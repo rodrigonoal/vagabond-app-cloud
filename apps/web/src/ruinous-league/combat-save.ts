@@ -424,6 +424,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   const formRounds = value.formRounds
   if (formRounds !== undefined && (!record(formRounds) || !Object.entries(formRounds).every(([key, round]) =>
     round === encounter.time.round && encounter.druidForms?.some(f => String(f.heroId) === key)))) return
+  if (value.potionHeights !== undefined && (!record(value.potionHeights) || !Object.entries(value.potionHeights).every(([key, feet]) =>
+    integer(feet, 5, 90) && Number(feet) % 5 === 0 && heroes.some(h => String(h.id) === key && h.potions?.some(p => p.id === 'potion-levitation')
+      && (encounter.tokens.find(t => t.heroId === h.id)?.levitating ?? 0) >= Number(feet))))) return
   const breathRounds = value.breathRounds
   if (breathRounds !== undefined && (!record(breathRounds) || !Object.entries(breathRounds).every(([key, round]) =>
     heroes.some(h => String(h.id) === key && deriveCharacter(h.choices).natural) && integer(round, 1, encounter.time.round)))) return
@@ -628,7 +631,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || !optional(value.webHits, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.enemy) && integer(entry.rolled, 1) && integer(entry.hp, 0, 4)))
     || !optional(value.passedEnemies, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
-      && entries.every(entry => record(entry) && enemyId(entry.enemy) && ['unseen', 'immobile', 'charmed', 'adhere'].some(r => entry.reason === r)))
+      && entries.every(entry => record(entry) && enemyId(entry.enemy) && ['unseen', 'immobile', 'charmed', 'adhere', 'height'].some(r => entry.reason === r)))
     || !optional(value.investigations, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.enemy) && earthPoint(entry.point, encounter)))
     || !optional(value.shakenAwake, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies

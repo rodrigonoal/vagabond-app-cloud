@@ -3542,6 +3542,79 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Poção de Levitação', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  async function courtyard(page: Page, lastRound = false) {
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    const item = 'potion-levitation'
+    if (!lastRound) c.tracking = { ...c.tracking, inventory: [{ id: item, quantity: 1 }] }
+    const board = party.battle.encounter
+    board.enemies[0].profileId = 'wolf'
+    const heroes = lastRound ? [{ ...party.heroes[0], potions: [{ id: item, rounds: 1 }] }] : party.heroes
+    const battle = beginLeagueBattle(board, heroes, 15260)!
+    if (lastRound) {
+      battle.encounter.acted = { heroIds: [1], enemyIds: [] }
+      party.battle = advanceLeagueBattle(battle, { kind: 'altitude', hero: 1, feet: 10 })!
+    } else party.battle = battle
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify({ ...party, heroes: party.battle.heroes }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    return (name: string) => page.getByRole('button', { name, exact: true })
+  }
+
+  test('sobe, retoma sobre a fera e evita a mordida', async ({ page }) => {
+    const button = await courtyard(page)
+    await button('Beber poção').tap()
+    await button('Beber').tap()
+    await page.getByRole('combobox', { name: /Altura · 0 m/ }).selectOption('10')
+    await button('Subir · −4 m').tap()
+    const roster = page.getByRole('list', { name: 'PV dos heróis' })
+    await expect(roster).toContainText('Movimento 10 m')
+    await page.reload()
+    await expect(roster).toContainText('Altura 4 m')
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText(/Sem ataque · Alvos em outra altura/)).toBeInViewport()
+    await expect(roster).toContainText('4 / 4 PV')
+    await button('Pousar · −4 m').tap()
+    await expect(button('Atacar')).toBeEnabled()
+  })
+
+  for (const land of [true, false]) test('última rodada · ' + (land ? 'volta e pousa' : 'cai uma vez'), async ({ page }) => {
+    const button = await courtyard(page, true)
+    const end = button('Encerrar turno dos heróis')
+    await expect(end).toContainText('risco de queda')
+    await end.tap()
+    const warning = page.getByRole('dialog')
+    await expect(warning).toContainText('Lia · 4 m · 1d6')
+    await expect(warning).toContainText('Ainda pode pousar por 4 m')
+    if (land) {
+      await button('Cancelar').tap()
+      await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Movimento 10 m')
+      await button('Pousar · −4 m').tap()
+      await expect(end).not.toContainText('risco de queda')
+      await end.tap()
+      await button('Obter Vantagem · 1 Sorte').tap()
+      await button('Confirmar Resistência').tap()
+      await expect(page.getByText(/Última defesa · 0 de dano/)).toBeInViewport()
+      await expect(button('Atacar')).toBeEnabled()
+      await expect(button('Atacar')).toBeInViewport({ ratio: 0.99 })
+    } else {
+      await button('Encerrar mesmo assim').tap()
+      const loss = page.getByText(/Queda · Lia · 1d6 .6. · −4 PV/)
+      await expect(loss).toBeInViewport()
+      await page.reload()
+      await expect(loss).toBeInViewport()
+      await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Caído · Sem PV')
+      await button('Avançar até o amanhecer').tap()
+      await expect(page.getByText('De volta à vida')).toBeInViewport()
+    }
+  })
+})
+
 test.describe('Tamanho e fonte da arma', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
 

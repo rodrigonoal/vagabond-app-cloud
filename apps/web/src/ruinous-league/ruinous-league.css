@@ -335,6 +335,15 @@
   justify-content: space-between;
 }
 .league-actor-tools .league-party-actions button { min-width: 2.75rem; }
+.league-altitude {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 1fr);
+  align-items: end;
+  gap: .25rem .6rem;
+  flex-basis: 100%;
+}
+.league-altitude select { min-height: 44px; }
+.league-altitude > small { grid-column: 1 / -1; }
 .league-sheet-short { display: none; }
 .league-actor-tools:has(.league-prepare-breath) .league-sheet-long { display: none; }
 .league-actor-tools:has(.league-prepare-breath) .league-sheet-short { display: inline; }
@@ -800,7 +809,13 @@
   gap: .12rem .65rem;
   font-variant-numeric: tabular-nums;
 }
-.league-aim > small:first-child { width: 100%; color: var(--league-brass); font-weight: bold; }
+.league-turn .league-weapon-info { display: block; width: 100%; color: var(--league-brass); font-weight: bold; }
+.league-solo { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+@media (max-width: 42rem) and (orientation: portrait) {
+  .league-room .league-impact-result { padding-block: .2rem; }
+  .league-room .league-turn .league-aim { column-gap: .35rem; }
+  .league-room .league-turn .league-aim > small { font-size: .82rem; }
+}
 .league-aim .league-target { width: 100%; display: flex; align-items: center; gap: .45rem; color: #c1d9e3; }
 .league-aim .league-target select {
   font-size: 1.16rem;

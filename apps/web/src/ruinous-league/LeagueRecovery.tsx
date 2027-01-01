@@ -31,6 +31,9 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
       ? t('1 hora · tamanho +1 e mais um dado de dano por ataque.', '1 hour · size +1 and one extra damage die per attack.')
       : t('1 hora · tamanho −1 e dados de dano de ataque um passo menores.', '1 hour · size −1 and attack damage dice one step smaller.')}
       {' '}{t('Dano fixo não muda.', 'Fixed damage stays the same.')}</small>
+    if (id === 'potion-levitation') return <small className="league-offer">{t(
+      '1 hora · em combate, gaste Movimento para subir e descer. Pouse antes de andar ou de a poção acabar.',
+      '1 hour · spend Move to rise and descend in combat. Land before walking or before the potion expires.')}</small>
     if (id === 'potion-invisibility') return <small className="league-offer">{t(
       'Invisível por 1 hora ou até atacar ou conjurar, mesmo se falhar. Sentidos especiais ainda podem detectar você.',
       'Invisible for 1 hour or until you attack or Cast, even on a miss. Special senses can still detect you.')}</small>

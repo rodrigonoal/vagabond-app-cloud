@@ -1,4 +1,4 @@
-import { agePotions, revealPotionUser } from './potion-time'
+import { canLevitate, agePotions, revealPotionUser } from './potion-time'
 import { resolveTar, tarContest, type TarContest, type TarCommand } from './tar'
 import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
@@ -134,6 +134,7 @@ export type LeagueBattle = {
   formRounds?: Record<number, number>
   enemyFormRounds?: Record<number, number>
   breathRounds?: Record<number, number>
+  potionHeights?: Record<number, number>
   effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; priorCasualties?: number[]; surrendered?: number[]; pending?: Pending
   checkMarks?: CombatAccomplishment[]
   withdrawal?: { exit: number; round: number; pursued: boolean }
@@ -182,6 +183,7 @@ export type LeagueBattleCommand = SpellbookCommand | TarCommand | Inquiry | Bein
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
+  | { kind: 'altitude'; hero: number; feet: number }
   | { kind: 'movement-mode'; hero: number; mode: GmMovementMode }
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | ReadScroll
@@ -529,7 +531,7 @@ export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovem
   const heroes = leagueBattleHeroes(state)
   const hero = heroes.find((entry) => entry.id === id)
   const token = linkedToken(state.encounter, { type: 'hero', id })
-  if (!hero || !token) return []
+  if (!hero || !token || state.potionHeights?.[id] && mode !== 'fly') return []
   const rules = leagueParticipantMovement(state.encounter, { ...token, movementMode: mode }, hero)
   const movement = token.movement
   if (rules.movementMode !== mode || (movement?.spent || movement?.extra) && token.movementMode !== mode
@@ -702,15 +704,76 @@ export function leagueWithdrawal(state: LeagueBattle) {
   return exit ? { exit, heroes: heroes.map(({ id }) => id), tokens: encounter.tokens.map((token) => party.get(token.id) ?? token) } : obstruction
 }
 
+// Vertical travel uses the normal Move budget, in the same 5 ft increments
+// as the shared range solver. The potion provides no horizontal Fly Speed.
+export function altitudePlan(state: LeagueBattle, id: number) {
+  const member = state.heroes.find(h => h.id === id)
+  const held = heldMoveExchange(state, id)
+  if (!member || !canLevitate(member) || state.skippedMoves.includes(id)
+    || !held && (state.pending || state.phase !== 'heroes' || currentHeldMove(state, id))
+    || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)) return
+  const hero = leagueBattleHeroes(state).find(h => h.id === id)
+  const token = linkedToken(state.encounter, { type: 'hero', id })
+  if (!hero?.hp || !token || token.movement?.forfeited) return
+  const rules = leagueParticipantMovement(state.encounter, token, hero)
+  const movement = token.movement ?? newGmMovement(token)
+  if (rules.prone || rules.unable || (rules.movementMode !== 'walk' && rules.movementMode !== 'fly')
+    || rules.dazed && state.encounter.acted?.heroIds.includes(id) && !movement.dazedAction
+    || leagueGround(leagueCombatTerrain(state.encounter), token, hero).stuck) return
+  const from = token.levitating ?? 0
+  const floor = leagueHeroInAntimagic(state.encounter, id) ? 0 : liftHeight(hero.effects)
+  const options = Array.from({ length: 19 }, (_, i) => i * 5).filter(feet =>
+    feet !== from && feet >= floor && Math.abs(feet - from) <= (rules.remaining ?? 0))
+  return { token, from, options, movement, rules, held }
+}
+
+function changeAltitude(state: LeagueBattle, id: number, feet: number): LeagueBattle | undefined {
+  const plan = altitudePlan(state, id)
+  if (!plan?.options.includes(feet)) return
+  const { token, from, movement, rules, held } = plan
+  const cost = Math.abs(feet - from)
+  const heights = { ...state.potionHeights }
+  if (feet) heights[id] = feet
+  else delete heights[id]
+  const board = rules.dazed ? markActed(state.encounter, 'heroIds', id) : state.encounter
+  const encounter = { ...board, tokens: board.tokens.map(t => t === token ? { ...t,
+    levitating: feet || undefined, movementMode: rules.movementMode,
+    movement: { ...movement, spent: movement.spent + cost, traveled: movement.traveled + cost, dazedAction: rules.dazed || movement.dazedAction },
+  } : t) }
+  const moved = { ...state, encounter, potionHeights: Object.keys(heights).length ? heights : undefined }
+  return held ? { ...moved, holds: moved.holds?.filter(h => h.hero !== id),
+    pending: { kind: 'defense', exchange: { ...held, encounter, heroes: leagueBattleHeroes(moved), movedDuringHold: true } } } : moved
+}
+
+function fallDice(board: GmEncounter, token: GmToken, to: number) {
+  if (token.movementMode === 'fly' || token.movementMode === 'glide'
+    || board.tokens.some(t => t.terrain === 'water' && gmFootprintsOverlap(t, token))) return 0
+  return Math.max(0, Math.floor(((token.levitating ?? 0) - to) / 10))
+}
+
+export function potionFallRisks(state: LeagueBattle) {
+  if (!state.potionHeights) return []
+  return state.heroes.flatMap(hero => {
+    if (hero.fallen || !state.potionHeights?.[hero.id] || !hero.potions?.some(p => p.id === 'potion-levitation' && p.rounds === 1)) return []
+    const token = linkedToken(state.encounter, { type: 'hero', id: hero.id })
+    if (!token?.levitating) return []
+    const floor = leagueHeroInAntimagic(state.encounter, hero.id) ? 0 : liftHeight(state.effects[hero.id]?.filter(e =>
+      e.name.startsWith('levitate-focus:') || e.timing !== 'round' || (e.remaining ?? 0) > 1))
+    const dice = fallDice(state.encounter, token, floor)
+    return dice ? [{ id: hero.id, feet: token.levitating, dice, land: altitudePlan(state, hero.id)?.options.includes(0) }] : []
+  })
+}
+
 // Resolve changes of altitude once, on the same saved transition as the
 // spell. Hovering uses walking speed. It is not a new flight movement mode.
 function syncLevitation(state: LeagueBattle): LeagueBattle {
   const { encounter } = state
   const active = state.phase === 'heroes' || state.phase === 'enemies' || state.phase === 'surprise'
-  if (!encounter.tokens.some(t => t.levitating) && !Object.values(state.effects).some(list => liftHeight(list))
+  if (!state.potionHeights && !encounter.tokens.some(t => t.levitating) && !Object.values(state.effects).some(list => liftHeight(list))
     && !encounter.enemies.some(e => liftHeight(e.effects))) return state
   const dice = leagueDice(state.random)
   const heroes = [...state.heroes], enemies = [...encounter.enemies], effects = { ...state.effects }
+  const heights = { ...state.potionHeights }
   const hits: NonNullable<LeagueBattle['lastLanding']> = []
   const tokens = encounter.tokens.map(token => {
     const member = heroes.findIndex(h => h.id === token.heroId)
@@ -719,11 +782,14 @@ function syncLevitation(state: LeagueBattle): LeagueBattle {
     const hero = member >= 0 ? leagueCombatHero(heroes[member], effects[heroes[member].id]) : undefined
     const actor = hero ?? enemies[enemy]
     const suppressed = hero ? leagueHeroInAntimagic(encounter, actor.id) : leagueEnemyInAntimagic(encounter, actor.id)
-    const feet = active && !suppressed && actor.hp ? liftHeight(actor.effects) : 0
+    const supported = hero && actor.hp && canLevitate(heroes[member]) && heights[hero.id] || 0
+    if (hero && (!supported || !active)) delete heights[hero.id]
+    const feet = active && actor.hp ? Math.max(supported, suppressed ? 0 : liftHeight(actor.effects)) : 0
     if (feet === (token.levitating ?? 0)) return token
-    const count = Math.floor(((token.levitating ?? 0) - feet) / 10)
-    const soft = encounter.tokens.some(t => t.terrain === 'water' && gmFootprintsOverlap(t, token))
-    if (count > 0 && actor.hp && !soft && token.movementMode !== 'fly' && token.movementMode !== 'glide') {
+    // A surviving drinker can descend safely when combat concludes. A
+    // dose that runs out aloft uses the same fall as an expired spell.
+    const count = fallDice(encounter, token, Math.max(feet, supported))
+    if (count > 0 && actor.hp) {
       const faces = dice.roll([{ sides: 6, count }]).groups[0].dice.flat()
       const damage = Math.min(actor.hp, faces.reduce((a, b) => a + b, 0))
       const conditions = [...new Set([...actor.conditions, 'prone' as const])]
@@ -739,9 +805,10 @@ function syncLevitation(state: LeagueBattle): LeagueBattle {
     }
     return { ...token, levitating: feet || undefined }
   })
-  if (!hits.length && tokens.every((t, i) => t === encounter.tokens[i])) return state
+  const retained = Object.keys(heights).length
+  if (!hits.length && retained === Object.keys(state.potionHeights ?? {}).length && tokens.every((t, i) => t === encounter.tokens[i])) return state
   const board = { ...encounter, tokens, enemies }
-  const updated = { ...state, encounter: board, heroes, effects, random: dice.state,
+  const updated = { ...state, potionHeights: retained ? heights : undefined, encounter: board, heroes, effects, random: dice.state,
     ...(hits.length && { lastLanding: hits, fallAfterTurn: recordLeagueFalls(state, state.heroes, heroes) }) }
   const pending = state.pending
   return pending?.kind === 'defense' ? { ...updated, pending: { ...pending, exchange: { ...pending.exchange,
@@ -2002,6 +2069,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return { ...spent, effects, random: rolled.random,
       lastPerformance: { hero: hero.id, benefit: command.benefit, difficulty, passed, roll: rolled.check } }
   }
+  if (command.kind === 'altitude') return changeAltitude(state, command.hero, command.feet)
   if (command.kind === 'movement-mode') {
     const { hero: id, mode } = command
     if (state.phase !== 'heroes' || state.pending || state.skippedMoves.includes(id) || currentHeldMove(state, id)
