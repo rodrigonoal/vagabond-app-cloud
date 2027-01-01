@@ -460,7 +460,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         auras:hero && visibleState && (!previewOnly || token.publication?.showEffects!==false) ? activeAuras(token) : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
         hexCaster: !form && !previewOnly && hexCasters.has(token.id),
-        breathReady: !form && !previewOnly && hero?.hp !== 0 && !states.includes('invisible') &&
+        breathReady: !form && (!previewOnly || projected && visibleState && token.publication?.showEffects !== false)
+          && hero?.hp !== 0 && !states.includes('invisible') &&
           !!hero?.combat?.breathPrepared && !!sprite && 'portrait' in sprite && sprite.portrait?.ancestry === 'draken',
         rage: !form && !!hero && !remains && barbarianRage(hero, hero.conditions) && (!previewOnly ||
           token.publication?.visible !== false && !hero.conditions.includes('invisible') &&

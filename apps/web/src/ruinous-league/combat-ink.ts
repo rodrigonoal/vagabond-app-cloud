@@ -1,5 +1,5 @@
 import { gestureCue } from '../sheet/gm-gesture-cue'
-import { stageArea } from '../sheet/gm-effect-field'
+import { effectField, stageArea } from '../sheet/gm-effect-field'
 import { gmAreaBounds } from '@vagabond/domain/gm-area-geometry'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { spellVisual, type CombatEffect } from '@vagabond/domain/gm-combat-effect'
@@ -67,7 +67,21 @@ export function recordLeagueInk(
   const receipt = updated.lastCast
   if (!receipt || receipt === state.lastCast) return
   const events: CombatEffect[] = []
-  const damageType = gmSpellDamageType(request.spell) ?? 'magic'
+  const damageType = request.breath ? leagueCombatHero(action.hero).combat?.halfDamageType ?? 'magic' : gmSpellDamageType(request.spell) ?? 'magic'
+  if (request.breath) {
+    const area = leagueSpellArea(board, id, request, damageType === 'fire')
+    const cue = effectField(board, undefined, source, { feet: 15, size: 15, area: 'cone', centered: 'actor' }, request.aim, false, area?.cells)
+    for (const hit of receipt.damage) {
+      const target = linkedToken(board, { id: hit.target, type: hit.kind === 'hero' ? 'hero' : 'creature' })
+      if (!target || target.publication?.visible === false) continue
+      events.push({ attacker, targets: [target.id], damageType, gesture: 'breath',
+        result: action.outcome === 'fail' ? 'miss' : hit.immune ? 'immune' : hit.hpLost ? 'damage' : 'contact',
+        ...(action.outcome === 'critical' && { critical: true }),
+        ...(action.outcome !== 'fail' && { cues: hit.defeated ? ['breath', 'defeat'] : ['breath'] }) })
+    }
+    playback.set(receipt, stageArea(events.length ? events : [{ attacker, targets: [], damageType, gesture: 'breath', result: 'contact' }], cue))
+    return
+  }
   const visual = spellVisual(request.spell)
   if (receipt.antimagic || action.outcome === 'fail') {
     if (visual) playback.set(receipt,[{ attacker, targets:[], damageType, visual, method:request.delivery, mode:request.mode, result:'miss', gesture:'cast' }])

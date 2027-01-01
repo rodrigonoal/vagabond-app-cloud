@@ -2087,3 +2087,79 @@ describe('Targeted spell conditions and Hit Dice limits', () => {
     expect(result.encounter.enemies[1].conditions).toContain('unconscious')
   })
 })
+
+describe('Sopro do Dragão', () => {
+  const prepare = { kind: 'prepare-breath', hero: 1 } as const
+  const fire = { kind: 'breath', hero: 1, aim: { x: 2, y: 1 }, breath: { save: 'fortitude', cost: 'move' } } as const
+  const action = { ...fire, breath: { save: 'will', cost: 'action' } } as const
+  function ready(random = 15500) {
+    const { encounter, hero } = fixture()
+    for (const enemy of encounter.enemies) enemy.morale = null
+    const first = beginLeagueBattle(encounter, [hero], random, [], true)!
+    expect(advanceLeagueBattle(first, fire)).toBeUndefined()
+    const prepared = advanceLeagueBattle(first, prepare)!
+    expect(leagueBattleHeroes(prepared)[0].combat?.breathPrepared).toBe(true)
+    expect(prepared.encounter.acted?.heroIds).toEqual([1])
+    expect(advanceLeagueBattle(prepared, prepare)).toBeUndefined()
+    expect(advanceLeagueBattle(prepared, fire)).toBeUndefined()
+    expect(advanceLeagueBattle(prepared, action)).toBeUndefined()
+    const next = advanceLeagueBattle(prepared, { kind: 'end-turn' })!
+    expect(next.encounter.time.round).toBe(2)
+    return next
+  }
+
+  it('only exhales once on a later turn and resumes both an unpaid and rolled cone', () => {
+    const state = ready()
+    const aim = advanceLeagueBattle(state, fire)!
+    const restore = (value: unknown) => readLeagueBattle(JSON.parse(JSON.stringify(value)), state.heroes, () => state.heroes[0])
+    expect(restore(aim)).toBeDefined()
+    expect(restore({ ...aim, breathRounds: { 1: 2 } })).toBeUndefined()
+    expect(restore({ ...aim, skippedMoves: [1] })).toBeUndefined()
+    expect(advanceLeagueBattle(aim, { kind: 'cast-cancel' })).toEqual(state)
+    expect(advanceLeagueBattle(state, { ...fire, aim: { x: 1, y: 0 } })).toBeUndefined()
+    const rolled = advanceLeagueBattle(aim, { kind: 'cast-roll', choice: 'roll' })!
+    expect(advanceLeagueBattle(rolled, { kind: 'cast-cancel' })).toBeUndefined()
+    const hit = advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: 'damage' })!
+    expect(hit.pending).toMatchObject({ cast: { outcome: 'critical', pool: [{ count: 2, sides: 6, explosion: { from: 6, to: 6 } }] } })
+    const restored = restore(hit)!
+    expect(restored).toEqual(hit)
+    const result = advanceLeagueBattle(restored, { kind: 'cast-apply' })!
+    expect(result.lastCast).toMatchObject({ mana: 0, hp: 0, breath: fire.breath })
+    expect(result.lastCast!.damage.map(hit => hit.target)).toEqual([4, 5])
+    expect(result.skippedMoves).toEqual([1])
+    expect(result.encounter.acted?.heroIds).toEqual([])
+    expect(result.breathRounds).toBeUndefined()
+    expect(advanceLeagueBattle(result, action)).toBeUndefined()
+    expect(advanceLeagueBattle(result, { kind: 'cast-apply' })).toBeUndefined()
+    expect(takeLeagueInk(result.lastCast)[0]).toMatchObject({ gesture: 'breath', damageType: 'acid' })
+    expect(takeLeagueInk(result.lastCast)).toEqual([])
+    expect(takeLeagueInk(restore(result)!.lastCast)).toEqual([])
+  })
+
+  it('retains the Action option after spending Move and spends the preparation even on a miss', () => {
+    const state = advanceLeagueBattle(ready(1), { kind: 'skip-move', hero: 1 })!
+    expect(advanceLeagueBattle(state, fire)).toBeUndefined()
+    const aim = advanceLeagueBattle(state, action)!
+    const rolled = advanceLeagueBattle(aim, { kind: 'cast-roll', choice: 'roll' })!
+    const miss = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const result = advanceLeagueBattle(miss, { kind: 'cast-apply' })!
+    expect(result.encounter.acted?.heroIds).toEqual([1])
+    expect(result.lastCast).toMatchObject({ breath: action.breath, mark: 'failed', mana: 0, hp: 0 })
+    expect(result.breathRounds).toBeUndefined()
+    expect(result.encounter.enemies).toEqual(state.encounter.enemies)
+  })
+
+  it('keeps Bless distinct from Favor and allows one d4 reroll for one Luck', () => {
+    const state = ready()
+    state.effects[1] = [{ id: 1, name: 'bless', timing: 'round', remaining: 1 }]
+    const aim = advanceLeagueBattle(state, action)!
+    const rolled = advanceLeagueBattle(aim, { kind: 'cast-roll', choice: 'favor' })!
+    const retry = advanceLeagueBattle(rolled, { kind: 'cast-roll', choice: 'reroll-d4' })!
+    if (rolled.pending?.kind !== 'cast' || retry.pending?.kind !== 'cast') throw Error('missing breath')
+    const { cast } = retry.pending
+    expect(cast.blessing).toBeGreaterThan(0)
+    expect(cast.check).toEqual(rolled.pending.cast.check)
+    expect(cast.hero.choices.tracking?.luck).toBe(rolled.pending.cast.hero.choices.tracking!.luck! - 1)
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(retry)), state.heroes, () => state.heroes[0])).toBeDefined()
+  })
+})

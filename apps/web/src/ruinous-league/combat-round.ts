@@ -1,3 +1,4 @@
+import { gmBreath } from '@vagabond/domain/gm-breath'
 import { recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
 import { endFearTurn } from './spell-fear'
@@ -61,7 +62,7 @@ import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, pl
 import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueEquippedWeapons, leagueSecondWeapon, leagueShotBlock, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
 import type { AttackRequest, LeagueWeaponAttack, ThrownWeapon } from './hero-attack'
 import { leagueSpellResolutionProfile, acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
-import type { CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
+import type { Breath, CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
 import { isLeagueEnfleshEffect, leagueRestoration } from './spell-restoration'
 import { protectedFromAffliction, activeLeagueWards, leagueFocusImmunities, hostileMana, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, resolveLeagueLifeFocus, retainLeagueFocus,
   startLeagueFocus, syncHostileFocus, updateLeaguePaidFocus } from './spell-focus'
@@ -98,6 +99,7 @@ type EnemyBurnLog = { round: number; hits: { enemy: number; damage: number }[]; 
 export type LeagueBattle = {
   encounter: GmEncounter; heroes: PartyHero[]; random: number
   phase: 'surprise' | 'heroes' | 'enemies' | 'victory' | 'defeat' | 'withdrawn'
+  breathRounds?: Record<number, number>
   effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; priorCasualties?: number[]; surrendered?: number[]; pending?: Pending
   checkMarks?: CombatAccomplishment[]
   withdrawal?: { exit: number; round: number; pursued: boolean }
@@ -165,6 +167,8 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'weapon-accept'; benefit?: Parameters<typeof acceptLeagueWeaponCheck>[1] }
   | { kind: 'weapon-reroll-damage'; group: number; die: number; face: number }
   | { kind: 'weapon-apply' }
+  | { kind: 'prepare-breath'; hero: number }
+  | { kind: 'breath'; hero: number; aim: GmPoint; breath: Breath }
   | { kind: 'cast'; hero: number; request: CastRequest }
   | { kind: 'cast-roll'; choice: Parameters<typeof rollLeagueSpellCheck>[1] }
   | { kind: 'cast-cancel' }
@@ -202,7 +206,9 @@ export function leagueBattleHeroes(state: LeagueBattle) {
   const wards = leagueBattleWards(state)
   return state.heroes.map((hero) => {
     const antimagic = leagueHeroInAntimagic(state.encounter, hero.id)
-    return leagueCombatHero(hero, state.effects[hero.id], leagueFocusImmunities(state.focus, hero.id), !antimagic && leagueWarded(wards, hero.id), antimagic)
+    const actor = leagueCombatHero(hero, state.effects[hero.id], leagueFocusImmunities(state.focus, hero.id), !antimagic && leagueWarded(wards, hero.id), antimagic)
+    if (actor.combat && gmBreath(actor)) actor.combat.breathPrepared = !!state.breathRounds?.[hero.id]
+    return actor
   })
 }
 const hostile = (board: GmEncounter, enemy: GmEnemy) => {
@@ -220,7 +226,7 @@ function finishIfDecided(state: LeagueBattle): LeagueBattle {
   const fighting = state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
   if (standing && fighting) return state
   return expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells({ ...state, encounter: expireLeagueWater(state.encounter, true),
-    phase: standing ? 'victory' : 'defeat', secondWeapons: undefined, pending: undefined, focus: undefined, wards: undefined })))
+    phase: standing ? 'victory' : 'defeat', breathRounds: undefined, secondWeapons: undefined, pending: undefined, focus: undefined, wards: undefined })))
 }
 
 function resolveMorale(state: LeagueBattle, endOfRound = false): LeagueBattle {
@@ -695,7 +701,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const priorActions = state.actedBeforeRound ?? (encounter.time.round > 1 ? encounter.heroIds : [])
   const currentActions = encounter.acted?.heroIds.filter((id) =>
     encounter.time.round > 1 || !state.missedFirstTurn?.includes(id)) ?? []
-  const next: LeagueBattle = { ...state, phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [...damagedGroups], sneakUsed: undefined, secondWeapons: undefined,
+  const next: LeagueBattle = { ...state, ...(withdrawn && { breathRounds: undefined }), phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [...damagedGroups], sneakUsed: undefined, secondWeapons: undefined,
     pending: undefined,
     ...(!withdrawn && { actedBeforeRound: [...new Set([...priorActions, ...currentActions])] }),
     lastBurn: hits.length ? { round, hits } : undefined,
@@ -918,6 +924,13 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     conditions: raw.conditions?.filter(({ kind, target, condition }) =>
       kind !== 'hero' || !protectedFromAffliction(state, target, condition)),
   } : raw.strike && raw.hpLost && charmsTarget(state, id, raw.strike.target) ? { ...raw, brokeCharm: true as const } : raw)
+  if ('breath' in applied.request && applied.request.breath) {
+    const breathRounds = { ...state.breathRounds }
+    delete breathRounds[id]
+    state = { ...state, breathRounds: Object.keys(breathRounds).length ? breathRounds : undefined,
+      ...(applied.request.breath.cost === 'move' && { skippedMoves: [...state.skippedMoves, id] }),
+      rageAttacks: [...new Set([...state.rageAttacks ?? [], id])] }
+  }
   const following = !!state.secondWeapons?.[id]
   const consumed = !following && (resume?.held === 'action' || !resume && applied.reaction)
   const second = !following && 'weapon' in applied.request && !applied.hero.fallen
@@ -1342,6 +1355,30 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   if (state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn') return
   if (state.phase === 'enemies' && state.pending?.kind === 'defense' && state.pending.exchange.reaction !== undefined
     && state.secondWeapons?.[state.pending.exchange.reaction] && command.kind !== 'weapon' && command.kind !== 'decline-reaction') return
+  if (command.kind === 'prepare-breath' || command.kind === 'breath') {
+    const id = command.hero
+    const actor = leagueBattleHeroes(state).find(h => h.id === id)
+    if (state.phase !== 'heroes' || state.pending || !actor?.hp || !gmBreath(actor) || gmImmobile(actor.conditions)
+      || state.secondWeapons?.[id] || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)) return
+    const round = state.encounter.time.round
+    const prepared = state.breathRounds?.[id]
+    if (command.kind === 'prepare-breath') {
+      if (prepared || state.encounter.acted?.heroIds.includes(id) || actor.conditions.includes('berserk')) return
+      return { ...state, encounter: markActed(state.encounter, 'heroIds', id), breathRounds: { ...state.breathRounds, [id]: round } }
+    }
+    if (!prepared || prepared >= round || command.breath.cost === 'move' &&
+      (actor.conditions.includes('dazed') || !heroMove(state, { kind: 'skip-move', hero: id }))) return
+    const hero = leagueBattlePartyHero(state, state.heroes.find(h => h.id === id)!)
+    const wards = leagueBattleWards(state)
+    const wardedAllies = state.heroes.filter(h => leagueWarded(wards, h.id, state.encounter)).map(h => h.id)
+    const cast: LeagueSpellCast = { hero, encounter: state.encounter, random: state.random, allies: state.heroes,
+      ...(wardedAllies.length && { wardedAllies }),
+      ...(leagueBlessed(state, id) && { blessed: true }),
+      request: { spell: 'draken-breath', breath: command.breath, delivery: 'cone', aim: command.aim, source: 0, targets: [], damageSteps: 0, tap: 0 } }
+    const plan = leagueSpellResolutionProfile(cast)
+    if (plan?.kind !== 'damage' || charmerInArea(state, id, plan.targets)) return
+    return { ...state, pending: { kind: 'cast', cast } }
+  }
   if (command.kind === 'imbue-prepare') {
     if (state.phase !== 'heroes' || state.pending || leagueHeroInAntimagic(state.encounter, command.hero)
       || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(command.hero)) return

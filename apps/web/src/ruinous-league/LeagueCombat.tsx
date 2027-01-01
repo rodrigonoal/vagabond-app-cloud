@@ -67,6 +67,8 @@ import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySave
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
+import { LeagueBreath, type BreathAim } from './LeagueBreath'
+import { gmBreath } from '@vagabond/domain/gm-breath'
 import { LeagueSpellResolution, LeagueSpellSetup, type SpellPicker, type SpellPreview } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
 import { hostileMana, hostileUpkeep, leagueWardUpkeep } from './spell-focus'
@@ -514,7 +516,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
     </label>}
     {exchange.roll && <DiceResults result={exchange.roll} bonusDie={exchange.blessing ? { label: t('Bênção', 'Bless'), face: exchange.blessing, sides: 4 } : undefined} />}
     {check && result && <strong role="status">{edgedTotal(result.dice[0], result.edge, 0) + (exchange.blessing ?? 0) >= check.difficulty
-      ? t('Sucesso', 'Success') : t('Falha', 'Failure')}{reroll && <small> · {reroll} · {t('−1 Sorte', '−1 Luck')}</small>}</strong>}
+      ? crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success') : t('Falha', 'Failure')}{reroll && <small> · {reroll} · {t('−1 Sorte', '−1 Luck')}</small>}</strong>}
     {rustItem && <p role="status">{t('Contato direto. O item quebra se sair 1 no d6.', 'Direct contact. The item breaks on a 1 on the d6.')}</p>}
     {!rustItem && !check && !choices.length && draft.outcome && <p role="status">
       {draft.outcome === 'fail' ? t('Falha', 'Failure') : t('Sucesso', 'Success')}
@@ -557,6 +559,7 @@ function SpellResult({ result, heroes, map }: {
 }) {
   const language = useLanguage()
   const t = useT()
+  if (result.breath && result.mark === 'failed') return <p role="status">{t('Sopro falhou', 'Breath missed')} · {result.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
   if (result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
@@ -782,6 +785,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [dustedKnuckle, setDustedKnuckle] = useState(false)
   const [activateImbue, setActivateImbue] = useState(true)
   const [benefit, setBenefit] = useState<VirtuosoBenefit>('inspiration')
+  const [cone, setCone] = useState<BreathAim>()
+  const breathButton = useRef<HTMLButtonElement>(null)
   const [chosenGeometry, setGeometry] = useState<CastGeometry>()
   const geometry: CastGeometry = chosenGeometry ?? { delivery: 'touch' }
   const [spellOpen, setSpellOpen] = useState(false)
@@ -808,6 +813,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const chooseHero = (id: number) => {
     if (heroes.find(actor => actor.id === id)?.conditions.includes('berserk')) revealStrike()
     setTrip(undefined)
+    setCone(undefined)
     setRecent(undefined)
     if (id !== hero?.id) setSpellOpen(false)
     setHero(id)
@@ -1194,6 +1200,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const cast = pendingCast
   const canCast = partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow)
   const pickingSpell = !cast && !!hero && spellOpen && !!canCast
+  const breathRound = hero && battle.breathRounds?.[hero.id]
+  const breath = heroTurn && hero && !second && gmBreath(hero)
+  const directing = cone?.battle === battle && cone.hero === hero?.id && breath ? cone : undefined
+  const draft = directing && { delivery: 'cone' as const, breath: { cost: 'action' as const, save: directing.save }, aim: directing.aim }
   const aiming = pickingSpell && (isAreaDelivery(geometry.delivery) || !!geometry.water)
   const confirmed = cast && leagueSpellResolutionProfile(cast)
   const spellMarkers = confirmed && confirmed.kind !== 'water' ? new Set(confirmed.targets.flatMap(target => {
@@ -1201,7 +1211,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       : target.kind === 'ice' ? item.id === target.id : item.enemyId === target.id)
     return token ? [token.id] : []
   })) : pickingSpell ? new Set(castPreview.markers) : undefined
-  const area = cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, leagueCastDamagesIce(cast.request.spell, cast.request.mode))
+  const area = draft && directing ? leagueSpellArea(battle.encounter, directing.hero, draft, sheet?.draconicElement === 'fire')
+    : cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, cast.request.breath ? confirmed?.sheet.draconicElement === 'fire' : leagueCastDamagesIce(cast.request.spell, cast.request.mode))
     : aiming && hero ? leagueSpellArea(battle.encounter, hero.id, geometry, castPreview.iceSurface) : undefined
   const pendingArea = exchange && leaguePendingEnemyArea(exchange)
   const enemyCaster = pendingArea && exchange && linkedToken(battle.encounter, { type: 'creature', id: exchange.enemyId })
@@ -1283,7 +1294,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact?.passage || canPassPeacefully(battle) || battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
         ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
         <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing?.pending?.kind === 'cast'
-          ? t('Conjurando…', 'Casting…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
+          ? landing.pending.cast.request.breath ? t('Sopro…', 'Breath…') : t('Conjurando…', 'Casting…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion && !(landing && room.finale?.room === room.current && landing.encounter.enemies.some(e => e.id === room.finale?.enemy && e.hp))} />}
       </div>
       <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
@@ -1309,15 +1320,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         }} />
     </header>
 
-      <LeagueMap aimAtCell={!!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
+      <LeagueMap aimAtCell={!!directing || !!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
         strikeTarget={impactTarget} selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
-        movementCells={pickingSpell || landing || teleport ? undefined : moves}
-        rangeTargets={teleport ? undefined : landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
+        movementCells={directing || pickingSpell || landing || teleport ? undefined : moves}
+        rangeTargets={directing ? new Set(area?.tokens.map(token => token.id)) : teleport ? undefined : landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
           : spellMarkers ?? (!area && !cast && mark ? new Set([mark.id]) : undefined)}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
           if (landing || battle.pending && reaction === undefined) return true
+          if (directing) { setCone({ ...directing, aim: point }); return true }
           if (teleport) {
             if (blink?.accepts(point)) submit({ kind: 'blink', hero: teleport.hero, point })
             else setTrip({ ...teleport, invalid: true })
@@ -1355,8 +1367,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {quick.damage && <LeagueDamageDice roll={quick.damage} />}
         </div>}
         {inFlight && <div className="league-combat-controls">
-          <h3>{inFlight.hero.choices.name} · {'weapon' in inFlight.request ? t('Ataque', 'Attack') : t('Conjuração', 'Cast')}</h3>
-          {inFlight.check && <DiceResults result={inFlight.check} penaltyDie={impactPenalty
+          <h3>{inFlight.hero.choices.name} · {'weapon' in inFlight.request ? t('Ataque', 'Attack') : inFlight.request.breath ? t('Sopro', 'Breath') : t('Conjuração', 'Cast')}</h3>
+          {inFlight.check && <DiceResults result={inFlight.check}
+            bonusDie={'blessing' in inFlight && inFlight.blessing ? { label: t('Bênção', 'Bless'), face: inFlight.blessing, sides: 4 } : undefined} penaltyDie={impactPenalty
             ? { label: t('Deslocamento', 'Displacement'), face: impactPenalty, sides: 4 } : undefined} />}
           {inFlight.damage && <LeagueDamageDice roll={inFlight.damage} />}
         </div>}
@@ -1384,7 +1397,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           </div>
         </section>
       </div>}
-      <div className="league-combat-side" ref={actionPane} style={landing || teleport ? { display: 'none' } : undefined}>
+      {directing && hero && <LeagueBreath key={hero.id} battle={battle} hero={hero} area={area} cone={directing} change={setCone}
+        cancel={() => { setCone(undefined); requestAnimationFrame(() => breathButton.current?.focus()) }} submit={submit} />}
+      <div className="league-combat-side" ref={actionPane} style={landing || directing || teleport ? { display: 'none' } : undefined}>
         {heroTurn && hero && sheet?.gear.lines.some(line => line.carried && line.item.id === 'golden-needle')
           && living.filter(entry => entry.id !== hero.id && entry.effects?.some(isLeaguePetrification)).map(patient => {
             const command = { kind: 'golden-needle', hero: hero.id, target: patient.id } as const
@@ -1420,6 +1435,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {blink && hero && !pickingSpell && <Button ref={aimButton} variant="outlined" onClick={() => setTrip({ battle, hero: hero.id })}>
           {t('Mirar teletransporte', 'Aim Blink')} · {hero.name} · {gmFormatMovement(rangeLimits.near, english)}
         </Button>}
+        {breath && !breathRound && hero && !pickingSpell && !teleport && !door && !spent &&
+          <Button variant="outlined" disabled={!advanceLeagueBattle(battle, { kind: 'prepare-breath', hero: hero.id })}
+            onClick={() => submit({ kind: 'prepare-breath', hero: hero.id })}>
+            {t('Preparar sopro · 1 Ação · 2d6! no próximo turno', 'Prepare breath · 1 Action · 2d6! next turn')}</Button>}
+        {breath && breathRound && hero && !pickingSpell && !teleport && (breathRound < battle.encounter.time.round
+          ? <Button ref={breathButton} variant="outlined" onClick={() => setCone({ battle, hero: hero.id,
+            save: hero.saves.fortitude === breath.difficulty ? 'fortitude' : 'will',
+            aim: destination && { x: destination.x, y: destination.y } })}>{t('Mirar sopro', 'Aim breath')} · 2d6! · {gmFormatMovement(15, english)}</Button>
+          : <p role="status">{t('Sopro preparado. A partir do próximo turno, use 1 Ação ou abra mão do Movimento.',
+            'Breath prepared. From your next turn, spend 1 Action or skip your Move.')}</p>)}
         {outOfActions && endTurn}
         {heroTurn && continualSpells(battle).map(({ spell, caster, name }) => {
           const title = displayName(language, spellById.get(spell)!)
@@ -1761,7 +1786,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           <p role="status">{benefitNames[battle.lastPerformance.benefit]} · {battle.lastPerformance.passed ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</p>
           <DiceResults result={battle.lastPerformance.roll} />
         </section>}
-        {battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
+        {battle.lastCast?.breath ? <p className="quiet">{t('Sopro', 'Breath')} · {battle.lastCast.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
+          : battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
           {battle.lastCast.hp > 0 && t(` · −${battle.lastCast.hp} PV máximos até o Descanso`, ` · −${battle.lastCast.hp} maximum HP until Rest`)}
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
         {recent !== battle.lastCast && spellResult}

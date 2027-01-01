@@ -55,7 +55,9 @@ export function leagueAreaCells(encounter: GmEncounter, covers: (cell: GmPoint) 
 export function leagueSpellArea(encounter: GmEncounter, heroId: number, draft: CastGeometry, includeIce = false) {
   const terrain = leagueCombatTerrain(encounter)
   const actor = linkedToken(terrain, { type: 'hero', id: heroId })
-  const covers = actor && leagueAreaPredicate(terrain, actor, draft, gmSquareVisibility(terrain),
+  const geometry = 'breath' in draft && draft.breath
+    ? { delivery: 'cone' as const, sizeFeet: 15, aim: draft.aim } : draft
+  const covers = actor && leagueAreaPredicate(terrain, actor, geometry, gmSquareVisibility(terrain),
     includeIce ? gmSquareVisibility(terrain, true) : undefined)
   if (!covers) return
   const cells = leagueAreaCells(encounter, covers)

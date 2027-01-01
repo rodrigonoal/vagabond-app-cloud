@@ -1,3 +1,5 @@
+import { leagueBlessed } from './spell-bless'
+import { leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
 import { validTempo } from './spell-tempo'
 import { usesHitDice } from './spell-hd'
 import { leagueEquippedWeapons } from './hero-attack'
@@ -166,6 +168,8 @@ function attackLog(value: unknown) {
 
 function castLog(value: unknown) {
   return record(value) && integer(value.mana, 0) && integer(value.hp, 0) && integer(value.refund, 0, value.mana)
+    && optional(value.breath, breath => record(breath) && (breath.cost === 'action' || breath.cost === 'move')
+      && (breath.save === 'will' || breath.save === 'fortitude') && !value.mana && !value.hp && !value.antimagic)
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
     && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
       || record(value.tempo) && Array.isArray(value.tempo.recipients) && value.tempo.recipients.length > 0
@@ -300,6 +304,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     const expires = waterUntilRound ?? spellIce?.untilRound
     return expires !== undefined && (expires !== encounter.time.round || value.phase !== 'heroes' && value.phase !== 'enemies')
   })) return
+  const breathRounds = value.breathRounds
+  if (breathRounds !== undefined && (!record(breathRounds) || !Object.entries(breathRounds).every(([key, round]) =>
+    heroes.some(h => String(h.id) === key && deriveCharacter(h.choices).natural) && integer(round, 1, encounter.time.round)))) return
   const wardDecision = record(pending) && pending.kind === 'ward-focus'
   const freezeDamage = record(pending) && pending.kind === 'cast' && record(pending.cast) && record(pending.cast.maintenance)
   const freezeDecision = record(pending) && (pending.kind === 'freeze-focus' || wardDecision || freezeDamage)
@@ -507,6 +514,11 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || attack.scheduledLife !== undefined || attack.ward !== undefined) return
       const attacker = attack.hero.id
       const { request } = attack
+      const breathing = pending.kind === 'cast' && request.spell === 'draken-breath'
+      if (breathing ? !record(request.breath) || !record(breathRounds) || value.phase !== 'heroes'
+        || !integer(breathRounds[String(attacker)], 1, encounter.time.round - 1) || !Array.isArray(request.targets)
+        || !record(request.aim) || request.breath.cost === 'move' && value.skippedMoves.includes(attacker)
+        : request.breath !== undefined) return
       const upkeep = freezeDamage ? hostileUpkeep(focus, encounter.time.round) : undefined
       const maintained = attack.maintenance
       if (maintained !== undefined) {
@@ -637,7 +649,12 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
           : !missile && attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
         || (attackIce || attackDoor || attackWeb) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return
-      if (pending.kind === 'cast' && attack.check && leagueHeroInAntimagic(encounter, Number(attacker))
+      if (breathing) {
+        const blessed = !!leagueBlessed({ ...value, heroes } as LeagueBattle, Number(attacker))
+        if (attack.blessed !== (blessed || undefined) || (blessed && attack.check ? !integer(attack.blessing, 1, 4)
+          : attack.blessing !== undefined) || !leagueBreathProfile(attack as LeagueSpellCast)) return
+      } else if (attack.blessed !== undefined || attack.blessing !== undefined) return
+      if (!breathing && pending.kind === 'cast' && attack.check && leagueHeroInAntimagic(encounter, Number(attacker))
         && (attack.benefit !== undefined || attack.damage !== undefined || attack.outcome && attack.outcome !== 'fail')) return
       if (!optional(pending.warding, (warding) => pending.kind === 'cast' && !!attack.damage && !!attack.outcome
         && record(warding) && warded.includes(warding.target as number) && Array.isArray(warding.resolved)

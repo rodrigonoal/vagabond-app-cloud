@@ -622,6 +622,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   const language = useLanguage()
   if (battle.pending?.kind !== 'cast') return null
   const { cast } = battle.pending
+  const breath = cast.request.breath
   const profile = leagueSpellResolutionProfile(cast)
   if (!profile) return null
   const luck = profile.resources.luck ?? 0
@@ -633,16 +634,16 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   const budget = usesHitDice(cast.request.spell)
     ? planHitDice(cast.request.spell, cast.encounter, cast.request.targets, profile.sheet.level + (cast.request.effectSteps ?? 0)) : undefined
   const edge = profile.kind === 'restoration' ? 0 : profile.edgeBalance + Number(!!cast.valor)
-  return <section className="league-combat-controls league-decision" aria-label={t('Conjuração pendente', 'Pending Cast')}>
+  return <section className="league-combat-controls league-decision" aria-label={breath ? t('Sopro pendente', 'Pending breath') : t('Conjuração pendente', 'Pending Cast')}>
     <div className="league-decision-heading">
-      <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{displayName(language, profile.known.entry)}</h3>
-      <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {cast.maintenance ? 1 + cast.request.damageSteps
-        : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana
+      <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{profile.known ? displayName(language, profile.known.entry) : t('Sopro do Dragão', 'Breath Attack')}</h3>
+      <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {breath ? (breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')) : <>
+        {cast.maintenance ? 1 + cast.request.damageSteps : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana</>}
         {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{!cast.check && !cast.outcome && edge !== 0 && (edge > 0 ? t(' · Vantagem', ' · Favor') : t(' · Desvantagem', ' · Hinder'))}
         {(!cast.check || cast.displacement) && displacedCast(cast.encounter, cast.request) && t(' · Deslocamento −d4', ' · Displacement −d4')}
         {(cast.request.focus || cast.maintenance) && ` · ${t('Concentração', 'Focus')}`}</p>
       {profile.kind === 'damage' && <small>
-        {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}
+        {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}{breath && '!'}{cast.blessed && t(' · Bênção +d4', ' · Bless +d4')}
         {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
           : (profile.mode !== 'damage' || maintainingZap || maintainingCold || cast.maintenance && cast.request.spell === 'leech') && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
@@ -674,7 +675,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       }).join(', ') || '—'}</p>}
     </div>
     {(cast.check || cast.damage) && <div className="league-cast-roll">
-      {cast.check && <DiceResults result={cast.check} penaltyDie={cast.displacement && allTargetsDisplaced(cast)
+      {cast.check && <DiceResults result={cast.check}
+        bonusDie={cast.blessing ? { label: t('Bênção', 'Bless'), face: cast.blessing, sides: 4 } : undefined} penaltyDie={cast.displacement && allTargetsDisplaced(cast)
         ? { label: t('Deslocamento', 'Displacement'), face: cast.displacement, sides: 4 } : undefined} />}
       {cast.displacement && !allTargetsDisplaced(cast) && <strong>{t('Deslocamento', 'Displacement')} · −d4 ({cast.displacement}) = {targetTotal(cast)}</strong>}
       {cast.check && profile.kind !== 'restoration' && <strong role="status">{profile.antimagic
@@ -684,19 +686,19 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
     </div>}
     <div className="league-party-actions">
       {cast.outcome ? <>
-        <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{t('Aplicar Conjuração', 'Apply Cast')}</Button>
+        <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{breath ? t('Aplicar sopro', 'Apply breath') : t('Aplicar Conjuração', 'Apply Cast')}</Button>
         {!!luck && cast.damage && <DamageRerolls roll={cast.damage}
           reroll={face => submit({ kind: 'cast-reroll-damage', ...face })} />}
-        {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{t('Cancelar Conjuração', 'Cancel Cast')}</Button>}
+        {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>}
       </> : !cast.check ? <>
-        <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
+        <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{breath ? t('Rolar sopro', 'Roll breath') : t('Rolar Conjuração', 'Roll Cast')}</Button>
         {profile.kind !== 'restoration' && !profile.antimagic && <StudyRoll hero={cast.hero} edge={edge} roll={() => submit({ kind: 'cast-roll', choice: 'study' })} />}
         {edge >= -1 && edge <= 0 && <Button disabled={!rollLeagueSpellCheck(cast, 'favor')} onClick={() => submit({ kind: 'cast-roll', choice: 'favor' })}>
           {edge < 0
             ? t('Usar Sorte · 1 · Cancelar Desvantagem', 'Spend Luck · 1 · Cancel Hinder')
             : t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}
         </Button>}
-        <Button onClick={() => submit({ kind: 'cast-cancel' })}>{t('Cancelar Conjuração', 'Cancel Cast')}</Button>
+        <Button onClick={() => submit({ kind: 'cast-cancel' })}>{breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>
       </> : <>
         {crit ? <>
           <Button onClick={() => submit({ kind: 'cast-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
@@ -714,6 +716,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
               : t('Paralisar', 'Paralyze')}</Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'cast-accept' })}>{t('Confirmar teste', 'Confirm Check')}</Button>}
         {profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
+        {cast.blessing && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d4' })}>{t('Rerrolar d4 · 1 Sorte', 'Reroll d4 · 1 Luck')}</Button>}
         {cast.displacement && profile.kind !== 'restoration' && !profile.antimagic && <Button disabled={!luck}
           onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d4' })}>{t('Rerrolar d4 · 1 Sorte', 'Reroll d4 · 1 Luck')}</Button>}
         {profile.kind !== 'restoration' && !profile.antimagic && cast.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'cast-roll', choice: 'reroll-d6' })}>
@@ -733,7 +736,8 @@ function ConditionRelief({ spell }: { spell: string }) {
     {' '}<strong>{t('Não recupera PV.', 'Does not restore HP.')}</strong></p>
 }
 
-function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellProfile>>, t: ReturnType<typeof useT>) {
+function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellResolutionProfile>>, t: ReturnType<typeof useT>) {
+  if (!profile.known) return (profile.source.id === 'fortitude' ? t('Fortitude', 'Endure') : t('Vontade', 'Will')) + ' ' + profile.source.difficulty
   const difficulty = `${t('Dificuldade', 'Difficulty')} ${profile.source.difficulty}`
   if (profile.kind !== 'restoration' && profile.antimagic) return t('Falha por antimagia', 'Fails in antimagic')
   if (profile.kind === 'water') return profile.water.occupied ? difficulty : t('Sem teste', 'No Check')

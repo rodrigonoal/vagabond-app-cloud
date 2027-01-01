@@ -4035,6 +4035,57 @@ test.describe('opções por toque', () => {
     await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
   })
 
+  test('Sopro prepara no primeiro turno, avisa sobre Iara e consome apenas o Movimento após recarregar', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const heroes = [...save.heroes, { id: 2, choices: leagueReferenceParty()[1] }]
+    const { encounter } = save.battle
+    encounter.heroIds.push(2)
+    encounter.tokens.push({ id: 5, heroId: 2, name: 'Iara', x: 3, y: 1, kind: 'hero', color: 'green', symbol: 'initials' })
+    const battle = beginLeagueBattle(encounter, heroes, 10492, [], true)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, heroes, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const prepare = button('Preparar sopro · 1 Ação · 2d6! no próximo turno')
+    await expect(prepare).toBeInViewport({ ratio: 1 })
+    await prepare.tap()
+    await expect(page.getByText(/^Sopro preparado/)).toBeInViewport()
+    const aim = button('Mirar sopro · 2d6! · 6 m')
+    await expect(aim).toHaveCount(0)
+    await button('Encerrar turno dos heróis').tap()
+    await aim.tap()
+    const warning = page.getByText('Aliados em risco · Iara')
+    await expect(warning).toBeInViewport({ ratio: 1 })
+    await button('Soprar · 1 Ação').tap()
+    await expect(page.getByText(/Alvos.*Sentinela, Iara/)).toBeInViewport()
+    await button('Cancelar sopro').tap()
+    await button('Selecionar Iara').tap()
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const box = (await grid.boundingBox())!
+    await page.touchscreen.tap(box.x + box.width * 3.5 / 12, box.y + box.height * 5.5 / 9)
+    await expect(grid.locator('.gm-marker[data-token="5"]')).toHaveAttribute('data-y', '5')
+    await button('Selecionar Lia').tap()
+    await aim.tap()
+    await expect(warning).toHaveCount(0)
+    await button('Soprar · Movimento').tap()
+    await button('Rolar sopro').tap()
+    await button('Confirmar teste').tap()
+    const apply = button('Aplicar sopro')
+    await expect(apply).toBeInViewport({ ratio: 1 })
+    await page.reload()
+    await expect(page.getByText('Sopro', { exact: true })).toBeVisible()
+    await expect(page.locator('.quick-dice-chip')).toHaveText(['14d20', '5d6', '5d6', '10Dano'])
+    await apply.tap()
+    await expect(page.getByText('#4 · 9 de dano')).toBeInViewport()
+    await expect(page.getByRole('listitem').filter({ has: button('Selecionar Lia') })).toContainText('1 Ação')
+    await expect(page.locator('.league-party-summary')).toHaveText('Movimento 0 m · 4/4 Mana · Sorte 4')
+    await expect(aim).toHaveCount(0)
+    await expect(prepare).toBeInViewport()
+  })
+
   test('Medo contínuo preserva a fonte e permite tocar o piso junto à parede', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
