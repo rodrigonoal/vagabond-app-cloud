@@ -63,9 +63,14 @@ describe('Alchemist', () => {
   })
 })
 
-function aim(item: Flask, seed = 10492, level = 1, profileId = 'archer') {
+function aim(item: Flask, seed = 10492, level = 1, profileId = 'archer', distance = 1, swimming = false) {
   const battle = fixture(level)
   battle.encounter.enemies[0].profileId = profileId
+  battle.encounter.tokens[1].x = 1 + distance
+  if (swimming) {
+    battle.encounter.tokens[1].movementMode = 'swim'
+    battle.encounter.tokens.push({ id: 8, x: 1 + distance, y: 1, kind: 'object', terrain: 'water', color: 'blue', symbol: 'waves', name: 'Pool' })
+  }
   battle.heroes[0].choices.tracking!.inventory = [{ id: item, quantity: 1 }]
   const request = { weapon: item + '-1', thrown: true, source: flaskSource(item), skill: 'craft', target: 4 } as const
   expect(advanceLeagueBattle(battle, { kind: 'weapon', hero: 1, request: { ...request, source: 'slash' } })).toBeUndefined()
@@ -165,5 +170,36 @@ describe('Blast radius', () => {
     ]))
     expect(battle.effects[1]).toMatchObject([{ name: 'thunderstone', remaining: 2 }])
     expect(battle.encounter.enemies[0].effects).toMatchObject([{ name: 'thunderstone', remaining: 1 }])
+  })
+})
+
+describe('Tanglefoot Bag', () => {
+  it('forces a real contest after spending the enemy Action and holds through reload', () => {
+    const bound = apply(aim('tanglefoot-bag', 10492, 1, 'wolf', 2))
+    expect(bound.lastAttack).toMatchObject({ bound: true, hpLost: 0 })
+    const contest = restore(advanceLeagueBattle(bound, { kind: 'end-turn' })!)
+    expect(contest.pending).toMatchObject({ kind: 'tar', hero: 1, enemy: 4 })
+    expect(advanceLeagueBattle(contest, { kind: 'tar-accept' })).toBeUndefined()
+    const rolled = restore(advanceLeagueBattle(contest, { kind: 'tar-roll', choice: 'roll' })!)
+    expect(advanceLeagueBattle(rolled, { kind: 'tar-release' })).toBeUndefined()
+    expect(advanceLeagueBattle(rolled, { kind: 'tar-accept', takeLuck: true })).toBeUndefined()
+    const held = restore(advanceLeagueBattle(rolled, { kind: 'tar-accept' })!)
+    expect(held.encounter.enemies[0].conditions).toContain('restrained')
+    expect(held.encounter.tokens[1].x).toBe(3)
+    expect(held.encounter.time.round).toBe(2)
+    expect(advanceLeagueBattle(held, { kind: 'tar-accept' })).toBeUndefined()
+    const released = restore(advanceLeagueBattle(contest, { kind: 'tar-release' })!)
+    expect(released.encounter.enemies[0].conditions).not.toContain('restrained')
+    expect(released.encounter.tokens[1].x).toBe(2)
+    expect(released.phase).toBe('heroes')
+    expect(released.random).toBe(contest.random)
+  })
+
+  it('does not prevent an adjacent attack and does not bind underwater', () => {
+    const close = apply(aim('tanglefoot-bag', 10492, 1, 'wolf'))
+    expect(advanceLeagueBattle(close, { kind: 'end-turn' })?.pending?.kind).toBe('defense')
+    const wet = apply(aim('tanglefoot-bag', 10492, 1, 'wolf', 2, true))
+    expect(wet.lastAttack?.bound).toBeUndefined()
+    expect(wet.encounter.enemies[0].conditions).not.toContain('restrained')
   })
 })

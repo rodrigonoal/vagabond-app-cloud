@@ -22,7 +22,7 @@ export function LeagueResume({ party, close }: { party: PartySave; close: () => 
     : pending?.kind === 'cast' && pending.cast.request.breath ? t('Sopro', 'Breath')
     : pending ? {
     defense: t('Defesa', 'Defense'), weapon: t('Ataque', 'Attack'), cast: t('Conjuração', 'Cast'),
-    surprise: t('Surpresa', 'Surprise'), escape: t('Escapar', 'Escape'), sticky: t('Fortitude', 'Endure'), parley: t('Negociação', 'Parley'),
+    tar: t('Bolsa de Piche', 'Tanglefoot Bag'), surprise: t('Surpresa', 'Surprise'), escape: t('Escapar', 'Escape'), sticky: t('Fortitude', 'Endure'), parley: t('Negociação', 'Parley'),
     context: t('Turno inimigo', 'Enemy turn'), 'door-check': t('Porta', 'Door'),
     'portal-check': 'Portal', 'ward-focus': t('Concentração', 'Focus'), 'freeze-focus': t('Concentração', 'Focus'),
   }[pending.kind] : battle ? {

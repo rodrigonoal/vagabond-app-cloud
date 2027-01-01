@@ -1,3 +1,4 @@
+import { landTar } from './tar'
 import { gmHeroForm } from '@vagabond/domain/gm-druid'
 import { beastSizeAllows, landBeastMove, requiresHold, type BeastResult } from './beast-strike'
 import { formAttacks } from './spell-form'
@@ -67,7 +68,7 @@ export type LeagueWeaponAttack = {
     dice?: { check: QuickDiceResult; difficulty: number; displacement?: number; damage?: QuickDiceResult; critical?: true }
     beast?: BeastResult; woke?: true; brokeCharm?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
-    imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true; flask?: Flask; eureka?: true; blast?: BlastHit[] }
+    imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true; flask?: Flask; bound?: true; eureka?: true; blast?: BlastHit[] }
 }
 
 export function leagueEquippedWeapons(hero: PartyHero, includeTwoHanded = false) {
@@ -183,7 +184,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const flask = flaskItem(weapon?.item.id) ? weapon.item.id : undefined
   if (flask ? request.source !== flaskSource(flask) : !physicalSource(request.source)) return
   if (flask === 'levin-shell' && (attackObject || request.imbue)) return
-  const noDamage = flask === 'thunderstone' || flask === 'dwarfblind-stone' || !!natural && !natural.mechanics.damage.base
+  const noDamage = flask === 'tanglefoot-bag' || flask === 'thunderstone' || flask === 'dwarfblind-stone' || !!natural && !natural.mechanics.damage.base
   if (attackObject && noDamage || requiresHold(move) && !conditions.includes('restrained')
     || move === 'web' && (encounter.tokens.length >= gmLimits.tokens || 'effects' in foe && foe.effects?.some(e => e.webSource !== undefined))
     || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
@@ -398,6 +399,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
         ? [token] : hp > 0 ? [{ ...token, spiderWeb: { ...token.spiderWeb, hp } }] : []) }
       : patchGmEnemy(state.encounter, foe.id, (enemy) => {
         const updated = resolveEnemyDeath(enemy, { ...(hp < enemy.hp ? wakeSleeper(enemy) : enemy), hp }, state.request.source)
+        if (flask === 'tanglefoot-bag' && passed) return landTar(state.encounter, updated, hero.id, profile.skill.id)
         if (flask && passed) return flaskContact(updated, flask, defense.immune && !defense.weak, hero.id, potencyBonus(sheet.heroClass?.id, sheet.level))
         return dazed && !gmRecipientImmune({ type: 'creature', id: enemy.id, name: enemy.name, participant: enemy }, 'dazed')
           ? recordLeagueRoundCondition(updated, 'dazed', 'haymaker') : updated
@@ -456,6 +458,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
       }),
       ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
       ...(sneak && { sneak }), ...(eureka && { eureka: true }), ...(flask && { flask }),
+      ...(flask === 'tanglefoot-bag' && passed && board.enemies.find(e => e.id === foe.id)?.effects?.some(e =>
+        e.name === 'tar:' + hero.id + ':' + profile.skill.id) && { bound: true }),
       ...(thrown && !flask && !forged && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
       ...(imbue && { imbue: { spell: imbue.spell, mana: imbue.cast.mana, passed: imbue.passed } }),
       ...(state.flanked && state.damage && (!defense.immune || defense.weak) && { flanked: true as const }),

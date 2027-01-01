@@ -1,3 +1,4 @@
+import { tarContest } from './tar'
 import { flaskItem, flaskSource, physicalSource, weaponFlask } from './alchemy-flask'
 import { validGuise } from './spell-morph'
 import { soundSpell, voiceSpell } from './spell-speech'
@@ -194,6 +195,7 @@ function attackLog(value: unknown) {
       hits.every(hit => record(hit) && (hit.kind === 'hero' || hit.kind === 'enemy') && integer(hit.target, 1)
         && integer(hit.hpLost, 0) && optional(hit.split, flag => flag === true && hit.kind === 'enemy')
         && optional(hit.status, s => s === 'dazed' && value.flask === 'levin-shell' || s === 'deafened' && value.flask === 'thunderstone')))
+    && optional(value.bound, flag => flag === true && value.flask === 'tanglefoot-bag' && record(value.strike) && value.strike.hit === true)
     && optional(value.eureka, flag => flag === true)
     && optional(value.haymaker, (flag) => flag === true && !value.defeated && !value.ice && !value.door && !value.web)
     && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)
@@ -657,6 +659,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     } else if (pending.kind === 'parley') {
       if (!heroId(pending.hero) || !checkRoll(pending.check)
         || !parleyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero))?.heard) return
+    } else if (pending.kind === 'tar') {
+      if (value.phase !== 'enemies' || !heroId(pending.hero) || !enemyId(pending.enemy) || !optional(pending.check, checkRoll)
+        || encounter.acted?.enemyIds.includes(Number(pending.enemy))
+        || tarContest({ ...value, heroes } as LeagueBattle, Number(pending.enemy))?.hero.id !== pending.hero) return
     } else if (pending.kind === 'sticky') {
       if (!optional(pending.blessing, face => !!pending.check && integer(face, 1, 4))) return
       if (!heroId(pending.hero) || !enemyId(pending.enemy) || !optional(pending.check, checkRoll)

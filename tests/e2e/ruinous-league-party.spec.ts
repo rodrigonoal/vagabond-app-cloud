@@ -339,6 +339,35 @@ test.describe('Alquimia no celular', () => {
   })
 })
 
+test('Bolsa de Piche · retoma Ofício na fuga do lobo e preserva o turno', async ({ page }) => {
+  const save = alchemistFixture()
+  save.heroes[0].choices.tracking!.inventory = [{ id: 'tanglefoot-bag', quantity: 1 }]
+  const board = save.battle.encounter
+  board.enemies[0].profileId = 'wolf'
+  board.tokens[1].x = 3
+  save.battle = beginLeagueBattle(board, save.heroes, 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Mirar arremesso · Bolsa de Piche').click()
+  await button('Arremessar').click()
+  await button('Rolar ataque').click()
+  await button('Confirmar ataque').click()
+  await expect(page.getByText(/Acertou · Item gasto · Contido/).first()).toBeInViewport()
+  await button('Encerrar turno dos heróis').click()
+  await expect(page.getByText('Lia → #4 · Ofício 14')).toBeInViewport()
+  await button('Rolar teste').click()
+  await expect(page.getByText('Sucesso · continua contido')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Sucesso · continua contido')).toBeInViewport()
+  await button('Confirmar teste').click()
+  await expect(page.getByText('#4 · Fuga impedida')).toBeInViewport()
+  await expect(button('Mirar arremesso · Bolsa de Piche')).toHaveCount(0)
+})
+
 test('Cápsula elétrica · avisa sobre dano aliado e muda os alvos antes da rolagem', async ({ page }) => {
   const save = alchemistFixture()
   save.heroes[0].choices.tracking!.inventory = [{ id: 'levin-shell', quantity: 1 }]

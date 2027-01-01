@@ -6,7 +6,7 @@ import { gmLimits, nextGmId, type GmEnemy } from '@vagabond/domain/gm-table'
 const sources = {
   'acid-basic': 'acid', 'acid-oxidizing': 'acid', 'acid-defoliator': 'acid',
   'alchemists-fire': 'fire', 'frigid-azote': 'cold', 'holy-water': 'untyped', 'dwarfblind-stone': 'untyped',
-  'levin-shell': 'shock', 'thunderstone': 'untyped',
+  'levin-shell': 'shock', 'thunderstone': 'untyped', 'tanglefoot-bag': 'untyped',
 } as const
 export type Flask = keyof typeof sources
 export type FlaskSource = typeof sources[Flask]

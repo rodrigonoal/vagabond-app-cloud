@@ -1,3 +1,4 @@
+import { resolveTar, tarContest, type TarContest, type TarCommand } from './tar'
 import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -106,6 +107,7 @@ import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 
 type Pending =
   | PortalCheck
+  | TarContest
   | { kind: 'sticky'; blessing?: number; hero: number; enemy: number; check?: QuickDiceResult; resume?: EnemyExchange }
   | { kind: 'parley'; hero: number; check: QuickDiceResult }
   | { kind: 'surprise'; heroes: number[]; check?: QuickDiceResult }
@@ -173,7 +175,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
+export type LeagueBattleCommand = TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -1039,6 +1041,8 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
     const contest = !douse && !gmImmobile(enemy.conditions) && sproutContest(encounter, id)
     if (contest && state.heroes.some(hero => hero.id === contest.caster && !hero.fallen))
       return { ...state, pending: { kind: 'freeze-focus', struggle: id } }
+    const tar = !douse && !gmImmobile(enemy.conditions) && tarContest(state, id)
+    if (tar) return { ...state, pending: { kind: 'tar', hero: tar.hero.id, enemy: id } }
     const cut = !douse && attackBinding(state, enemy)
     if (cut) {
       state = endFearTurn({ ...cut, encounter: markActed(cut.encounter, 'enemyIds', id) }, id)
@@ -1563,6 +1567,26 @@ export function upkeepTargets(board: LeagueBattle['encounter'], upkeep: NonNulla
   return { pass, retained, displaced, ordinary }
 }
 
+function finishStruggle(updated: LeagueBattle, struggle: number, held: boolean): LeagueBattle {
+  const token = linkedToken(updated.encounter, { type: 'creature', id: struggle })
+  let board = updated.encounter
+  const enemy = board.enemies.find(e => e.id === struggle)!
+  if (!held && token && !enemy.conditions.includes('dazed')) {
+    const movement = token.movement ?? newGmMovement(token)
+    const speed = leagueParticipantMovement(board, token, undefined, enemy).effective ?? 0
+    board = { ...board, tokens: board.tokens.map(t => t.id !== token.id ? t : { ...t,
+      movement: { ...movement, enabled: true, spent: Math.max(movement.spent, speed / 2 + movement.extra) } }) }
+    const party = leagueBattleHeroes(updated)
+    const pursuit = planLeaguePursuitMove(board, enemy, party)
+    if (pursuit?.mode) board = applyLeagueEnemyMove(board, enemy, party, pursuit.point, pursuit.mode)
+  }
+  const moved = board.tokens.find(t => t.id === token?.id)
+  const pursued = updated.withdrawal && moved && token && (moved.x !== token.x || moved.y !== token.y)
+  const stepped = checkFieldEntry(endFearTurn({ ...updated, encounter: markActed(board, 'enemyIds', struggle),
+    withdrawal: pursued ? { ...updated.withdrawal!, pursued: true } : updated.withdrawal }, struggle))
+  return stepped.pending ? stepped : advanceEnemies(stepped)
+}
+
 function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand): LeagueBattle | undefined {
   const pending = state.pending
   const { focus } = state
@@ -1619,22 +1643,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     const released = !held && token ? escapePlants(state.encounter, token.id, upkeep.zone) : state.encounter
     const updated = syncLeagueSpells({ ...state, pending: undefined, encounter: released, heroes: withCaster(hero),
       ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }) })
-    let board = updated.encounter
-    const enemy = board.enemies.find(e => e.id === struggle)!
-    if (!held && token && !enemy.conditions.includes('dazed')) {
-      const movement = token.movement ?? newGmMovement(token)
-      const speed = leagueParticipantMovement(board, token, undefined, enemy).effective ?? 0
-      board = { ...board, tokens: board.tokens.map(t => t.id !== token.id ? t : { ...t,
-        movement: { ...movement, enabled: true, spent: Math.max(movement.spent, speed / 2 + movement.extra) } }) }
-      const party = leagueBattleHeroes(updated)
-      const pursuit = planLeaguePursuitMove(board, enemy, party)
-      if (pursuit?.mode) board = applyLeagueEnemyMove(board, enemy, party, pursuit.point, pursuit.mode)
-    }
-    const moved = board.tokens.find(t => t.id === token?.id)
-    const pursued = updated.withdrawal && moved && token && (moved.x !== token.x || moved.y !== token.y)
-    const stepped = checkFieldEntry(endFearTurn({ ...updated, encounter: markActed(board, 'enemyIds', struggle),
-      withdrawal: pursued ? { ...updated.withdrawal!, pursued: true } : updated.withdrawal }, struggle))
-    return stepped.pending ? stepped : advanceEnemies(stepped)
+    return finishStruggle(updated, struggle, held)
   }
   if (!focus) return
   const upgrade = pass && command.kind === 'freeze-upkeep-accept' && (command.paralyze || command.intense || command.hour || command.groundCrit || command.blind || command.vulnerable)
@@ -1820,6 +1829,13 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     })
     return { ...state, encounter, awayHexes: away?.length ? away : undefined }
   }
+  if (command.kind === 'tar-roll' || command.kind === 'tar-accept' || command.kind === 'tar-release') {
+    if (state.pending?.kind !== 'tar') return
+    const next = resolveTar(state, state.pending, command)
+    if (!next || next.pending) return next
+    return finishStruggle(next, state.pending.enemy, !!tarContest(next, state.pending.enemy))
+  }
+  if (state.pending?.kind === 'tar') return
   if (command.kind === 'sticky-roll' || command.kind === 'sticky-accept') {
     if (state.pending?.kind !== 'sticky') return
     const updated = advanceSticky(state, command)

@@ -1,3 +1,4 @@
+import { tarContest, underwater } from './tar'
 import { blastTargets } from './flask-area'
 import { flaskSource, weaponFlask, type Flask } from './alchemy-flask'
 import { MirageControls } from './MirageControls'
@@ -111,6 +112,43 @@ import '../sheet/gm.css'
 type Submit = (command: LeagueBattleCommand) => boolean
 
 const reactionRows = gmRuleTables.find(({ id }) => id === 'reacao')!.rows
+
+function TarControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  const english = useLanguage() === 'en'
+  const pending = battle.pending
+  if (pending?.kind !== 'tar') return null
+  const profile = tarContest(battle, pending.enemy)
+  if (!profile) return null
+  const { hero, difficulty, skill, id, edge, luck } = profile
+  const check = pending.check
+  const held = targetTotal(pending) >= difficulty
+  const title = t('Tentativa de fuga · Bolsa de Piche', 'Escape attempt · Tanglefoot Bag')
+  return <section className="league-combat-controls league-decision" aria-label={title}>
+    <h3>{title}</h3>
+    <p>{hero.choices.name} → #{pending.enemy} · {english ? englishSkills[id] : skill.name} {difficulty}
+      {!check && edge < 0 && t(' · Desvantagem', ' · Hinder')}</p>
+    <small>{t('O inimigo gastou a Ação. Se escapar, recupera metade do movimento.',
+      'The foe spent its Action. If freed, it regains half its Move.')}</small>
+    {check ? <>
+      <DiceResults result={check} />
+      <strong>{held ? t('Sucesso · continua contido', 'Success · still restrained') : t('Falha · o inimigo se solta', 'Failure · the foe escapes')}</strong>
+      <div className="league-party-actions">
+        <Button variant="contained" onClick={() => submit({ kind: 'tar-accept' })}>{t('Confirmar teste', 'Confirm check')}</Button>
+        {check.groups[0].dice[0][0] === 20 && <Button onClick={() => submit({ kind: 'tar-accept', takeLuck: true })}>
+          {t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}</Button>}
+      </div>
+      <CheckRerolls luck={luck} edge={!!check.groups[0].edge} d4={false}
+        roll={choice => choice !== 'reroll-d4' && submit({ kind: 'tar-roll', choice })} />
+    </> : <div className="league-party-actions">
+      <Button variant="contained" onClick={() => submit({ kind: 'tar-roll', choice: 'roll' })}>{t('Rolar teste', 'Roll check')}</Button>
+      <StudyRoll hero={hero} edge={edge} roll={() => submit({ kind: 'tar-roll', choice: 'study' })} />
+      <Button disabled={!luck} onClick={() => submit({ kind: 'tar-roll', choice: 'favor' })}>
+        {edge < 0 ? t('Cancelar Desvantagem · 1 Sorte', 'Cancel Hinder · 1 Luck') : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>
+      <Button onClick={() => submit({ kind: 'tar-release' })}>{t('Soltar o inimigo', 'Release foe')}</Button>
+    </div>}
+  </section>
+}
 
 function VoiceControls({ battle, submit, showDeafened }: { battle: LeagueBattle; submit: Submit; showDeafened: boolean }) {
   const t = useT()
@@ -953,6 +991,7 @@ function BlastWarning({ battle, item, target }: { battle: LeagueBattle; item: Fl
 
 function FlaskPreview({ item }: { item: Flask }) {
   const t = useT()
+  if (item === 'tanglefoot-bag') return t('Contém o alvo até escapar. Não funciona debaixo d’água.', 'Restrains until escape. No effect underwater.')
   if (item === 'thunderstone') return t('Ensurdece até Próximo por um turno.', 'Deafens within Near for one turn.')
   if (item === 'levin-shell') return t('Metade do dano a até 2 m. Sofrer dano deixa Atordoado até o fim do próximo turno.', 'Half damage to Close bystanders. Damage causes Dazed through the next turn.')
   if (item === 'frigid-azote') return t('Metade da Velocidade até o fim do próximo turno do alvo.', 'Half Speed through the target’s next turn.')
@@ -1205,7 +1244,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : battle.pending?.kind === 'ward-focus' ? leagueWardUpkeep(battle.focus, battle.encounter.time.round) : undefined
   const crossing = battle.pending?.kind === 'portal-check' ? battle.pending : undefined
   const portalCaster = crossing && battle.encounter.spellZones?.find(z => z.id === crossing.zone)?.caster
-  const acting = battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape' ? battle.pending.hero : portalCaster ?? maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
+  const acting = battle.pending?.kind === 'tar' || battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape' ? battle.pending.hero : portalCaster ?? maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
   const hero = living.find(({ id }) => id === acting) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
@@ -1502,6 +1541,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setTrip(undefined)
       setFocusResult(t('Teletransporte', 'Blink') + ' · ' + hero?.name + ' → ' + (command.point.x + 1) + ', ' + (command.point.y + 1)
         + t(' · Movimento gasto', ' · Move spent'))
+    } else if (battle.pending?.kind === 'tar' && (command.kind === 'tar-accept' || command.kind === 'tar-release')) {
+      const enemy = battle.pending.enemy
+      setFocusResult('#' + enemy + (tarContest(next, enemy) ? t(' · Fuga impedida', ' · Escape stopped') : t(' · Livre', ' · Free')))
     } else if (command.kind === 'sticky-accept' && battle.pending?.kind === 'sticky') {
       const source = battle.pending.enemy
       const bound = next.effects[command.hero]?.some(effect => effect.restraintSource?.enemy === source)
@@ -1662,10 +1704,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const attackResult = strike && battle.lastAttack && <div role="status">
     <p>{heroes.find(({ id }) => id === strike.hero)?.name} → #{strike.target} · {!strike.hit ? t('Errou', 'Miss')
       : battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP')
-        : battle.lastAttack.flask === 'thunderstone' || beastResult?.status || beastResult?.immune ? t('Acertou', 'Hit') : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
+        : battle.lastAttack.flask === 'tanglefoot-bag' || battle.lastAttack.flask === 'thunderstone' || beastResult?.status || beastResult?.immune ? t('Acertou', 'Hit') : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
       {battle.lastAttack.flask && t(' · Item gasto', ' · Item spent')}
       {blastTarget?.status === 'dazed' && t(' · Atordoado', ' · Dazed')}
       {blastTarget?.status === 'deafened' && t(' · Ensurdecido', ' · Deafened')}
+      {battle.lastAttack.flask === 'tanglefoot-bag' && strike.hit && (battle.lastAttack.bound
+        ? t(' · Contido', ' · Restrained') : t(' · Sem efeito', ' · No effect'))}
       {blastTarget?.split && t(' · Dividiu-se', ' · Split')}
       {battle.lastAttack.flask && strike.hit && map.enemies.find(enemy => enemy.id === strike.target)?.effects?.some(e =>
         e.name === 'frigid-azote' && battle.lastAttack?.flask === e.name || e.name.startsWith('flask:' + battle.lastAttack?.flask + ':' + strike.hero + ':')) &&
@@ -1973,6 +2017,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {patient.name} · {t('−1 Agulha dourada · 1 Ação', '−1 Golden Needle · 1 Action')}
             </Button>
           })}
+        {battle.pending?.kind === 'tar' && <TarControls battle={battle} submit={submit} />}
         {(battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape') && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
         <DefenseControls battle={battle} submit={submit} reroll={reroll && reroll.pending === battle.pending ? reroll.text : undefined} />
         {crossing && <PortalRoll battle={battle} heroes={heroes} submit={submit} />}
@@ -2292,6 +2337,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {reason && <p className="quiet" role="status" id="league-attack-status">{reason}</p>}
               {flask && <small>{t('Uso único, mesmo se errar.', 'Single use, even on a miss.')} {target && !attackSurface && !attackDoor && <FlaskPreview item={flask} />}</small>}
               {flask && target && !attackSurface && !attackDoor && <small><BlastWarning battle={battle} item={flask} target={target.id} /></small>}
+              {flask === 'tanglefoot-bag' && target && underwater(map, target.id) && <strong>{t('Alvo submerso · sem efeito', 'Underwater · no effect')}</strong>}
               {selectedWeapon?.thrown && <p className="quiet">
                 {marker && destination && <strong>{gmFormatMovement(gmActionDistance(marker, destination), english)} · </strong>}
                 {throwBand && <>{throwBand === 'near' ? t('Próximo', 'Near')

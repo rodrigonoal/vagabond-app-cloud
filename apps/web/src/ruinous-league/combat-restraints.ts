@@ -56,10 +56,15 @@ export function syncLeagueRestraints(state: LeagueBattle): LeagueBattle {
   let updated = finished && state.encounter.tokens.some(({ spiderWeb }) => spiderWeb)
     ? { ...state, encounter: { ...state.encounter, tokens: state.encounter.tokens.filter(({ spiderWeb }) => !spiderWeb) } } : state
   for (const enemy of updated.encounter.enemies) {
-    const webs = enemy.effects?.filter(e => e.webSource !== undefined)
+    const webs = enemy.effects?.filter(e => e.webSource !== undefined || e.name.startsWith('tar:'))
     if (!webs?.length) continue
     const target = linkedToken(updated.encounter, { type: 'creature', id: enemy.id })
     const released = webs.reduce((current, effect) => {
+      if (effect.name.startsWith('tar:')) {
+        const owner = Number(effect.name.split(':')[1])
+        return !finished && enemy.hp && target && state.heroes.some(h => h.id === owner && !h.fallen)
+          ? current : gmFinishEffect(current, effect, undefined, true)
+      }
       const web = updated.encounter.tokens.find(t => t.id === effect.webSource && t.spiderWeb?.enemy === enemy.id)
       return enemy.hp && target && web && gmFootprintsOverlap(web, target) ? current : gmFinishEffect(current, effect, undefined, true)
     }, enemy)
