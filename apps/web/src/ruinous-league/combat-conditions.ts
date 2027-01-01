@@ -1,10 +1,11 @@
 import type { GmEncounter } from '@vagabond/domain/gm-table'
+import { gmPotionResistance } from '@vagabond/domain/gm-resolution'
 import { wakeSleeper } from './spell-sleep'
 import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmCountdownFace, GmEnemy, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
 import type { leagueDice } from './league-dice'
-import { isLeaguePetrification, leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
+import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import type { LeagueBattle } from './combat-round'
 
 export const leagueBurns = (effects: readonly GmTimedEffect[] = [], suppressMagic = false) =>
@@ -17,10 +18,13 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   const effects = { ...state.effects }
   const heroes = state.heroes.map((hero) => {
     const active = effects[hero.id] ?? []
-    const counters = active.filter((effect) => effect.name === 'levin-shell' || effect.name === 'thunderstone' || effect.name === 'shade-contact' || effect.name.startsWith('glow:') || effect.name.startsWith('glow-focus:')
-      || effect.condition === 'blinded' && effect.die !== undefined || effect.name === 'doom' || effect.gasCloud || effect.fieldContact || effect.frostburn || effect.charmCaster || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'fear' || effect.name === 'confuse'
-      || effect.name === 'zap' || effect.timing === 'round' && (effect.condition === 'invisible' && effect.name.startsWith('fade:') || effect.die !== undefined
-      && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect))))
+    // Round counters do not travel with the party. End the owned status
+    // before throwing away its timer. Living carriers keep their poison clock.
+    const counters = active.filter(effect => effect.sicknessDamage ? hero.fallen
+      : effect.timing === 'round' && !!effect.condition || effect.burnSource !== undefined && hero.fallen
+      || effect.condition === 'blinded' && effect.die !== undefined || effect.name === 'shade-contact' || effect.name.startsWith('glow:') || effect.name.startsWith('glow-focus:')
+      || effect.name === 'doom' || effect.gasCloud || effect.fieldContact || effect.frostburn || effect.charmCaster
+      || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:'))
     if (!counters.length) return hero
     const actor = counters.reduce((current, counter) => gmFinishEffect(current, counter, undefined, true), leagueCombatHero(hero, active))
     effects[hero.id] = actor.effects ?? []
@@ -96,6 +100,7 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
   cold = hero.effects, bonus = (_caster: number) => 0, moonCaster?: number) {
   let actor = hero
   let damage = 0
+  const resist = (type: 'cold' | 'fire' | 'acid') => Number('heroClass' in hero && gmPotionResistance(hero, type))
   const enemySources: number[] = []
   const casters: number[] = []
   for (const effect of leagueBurns(hero.effects)) {
@@ -106,7 +111,7 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
       ...(potent && { explosion: { from: effect.die, to: effect.die } }) }]).groups[0].dice[0]
     const hp = actor.hp
     const amount = faces.reduce((total, face) => total + face, Number(potent))
-    const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, amount + (effect.burnCaster ? bonus(effect.burnSource!) : 0))
+    const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, Math.max(0, amount + (effect.burnCaster ? bonus(effect.burnSource!) : 0) - resist('fire')))
     const fixed = effect.name.startsWith('hex-burn:') || effect.name.startsWith('flask:alchemists-fire:')
     actor = { ...(fixed ? actor : gmFinishEffect(actor, effect, faces[0])), hp: hp - lost }
     if (lost && effect.burnSource !== undefined) (effect.burnCaster || flask ? casters : enemySources).push(effect.burnSource)
@@ -114,17 +119,17 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
   }
   if (!suppressMagic && actor.hp) {
     if (moonCaster !== undefined) {
-      const lost = Math.min(actor.hp, dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] + bonus(moonCaster))
+      const lost = Math.min(actor.hp, dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] + bonus(moonCaster) - resist('cold'))
       if (lost && moonCaster) casters.push(moonCaster)
       damage += lost
       actor = { ...actor, hp: actor.hp - lost }
     }
     // Ground contact lasts only while a creature stands on the surface.
     // These are fixed dice, not countdowns that can be put out in place.
-    for (const { fieldContact } of cold ?? []) {
+    for (const { fieldContact, name } of cold ?? []) {
       if (!fieldContact?.die || !actor.hp) continue
       const { caster, die } = fieldContact
-      const lost = Math.min(actor.hp, dice.roll([{ sides: die, count: 1 }]).groups[0].dice[0][0] + bonus(caster))
+      const lost = Math.min(actor.hp, dice.roll([{ sides: die, count: 1 }]).groups[0].dice[0][0] + bonus(caster) - resist(name === 'goop' ? 'acid' : 'fire'))
       if (lost) casters.push(caster)
       damage += lost
       actor = { ...actor, hp: actor.hp - lost }
@@ -137,7 +142,7 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
     }
     for (const [caster, sides] of sources) {
       if (!actor.hp) break
-      const lost = Math.min(actor.hp, dice.roll([{ sides, count: 1 }]).groups[0].dice[0][0] + bonus(caster))
+      const lost = Math.min(actor.hp, dice.roll([{ sides, count: 1 }]).groups[0].dice[0][0] + bonus(caster) - resist('cold'))
       if (lost) casters.push(caster)
       damage += lost
       actor = { ...actor, hp: actor.hp - lost }

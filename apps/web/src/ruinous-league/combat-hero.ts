@@ -1,3 +1,4 @@
+import { potionResistances } from './potion-time'
 import { potionModifiers } from '@vagabond/domain/item-use'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
@@ -63,6 +64,8 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
   const { combat } = gmSharedSheetContext(sheet, tracking, choices)
   if(suppressMagic)delete combat.weaponMagic
   const protection = effects.flatMap(({ name, immunities }) => suppressMagic && (name === 'cure' || name === 'hymn') ? [] : immunities ?? [])
+  if (hero.potions?.some(p => p.id === 'potion-freedom')) protection.push('restrained', 'paralyzed')
+  const resistance = potionResistances(hero)
   const immunities = [...new Set([...combat.immunities ?? [], ...protection, ...(suppressMagic ? [] : focus)])]
   const conditions = sheetConditionEffects(sheet, tracking).active
   return {
@@ -75,6 +78,7 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
       reflex: saves.find(({ id }) => id === 'reflex')?.difficulty ?? null,
       will: saves.find(({ id }) => id === 'will')?.difficulty ?? null,
     },
+    ...(resistance.length && { potionResistances: resistance }),
     ...(fly && { potionFlight: fly }),
     conditions: [...conditions], combat: { ...combat, immunities }, effects,
     ...gmHeroAppearance(sheet.heroClass?.id, sheet.ancestry?.id),

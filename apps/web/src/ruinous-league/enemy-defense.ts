@@ -16,7 +16,7 @@ import { recordLeagueTravel } from './league-travel'
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
-import { gmIsAttack, gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
+import { gmProtectedArmor, gmPotionResistance, gmIsAttack, gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, gmResolutionPreview, gmResolutionRecipients, gmResolveEncounterStrike } from '@vagabond/domain/gm-resolution'
 import type { GmResolutionDraft, GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
 import { gmFlankVulnerable, gmFlankers, gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmLimits, gmSizes, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
@@ -49,7 +49,7 @@ export type EnemyExchange = {
   rustContact?: RustContact
   combo?: ComboFollowThrough
   area?: { geometry: FixedArea; action: string; mixed?: true; damage?: QuickDiceResult; weakness?: QuickDiceResult; fatigueRoll?: QuickDiceResult; used?: true }
-  last?: { receipt: GmResolutionReceipt; checkMarks?: CombatAccomplishment[]; fatigue?: number; fatigueRoll?: QuickDiceResult;
+  last?: { receipt: GmResolutionReceipt; potionReduction?: number; checkMarks?: CombatAccomplishment[]; fatigue?: number; fatigueRoll?: QuickDiceResult;
     corrosion?: CorrosionRoll[]; petrified?: true } & StrikeDice
 }
 
@@ -133,9 +133,13 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   const hinder = !!(hints.ward || hints.exposed || !secondary && gmIsAttack(action) && strike.targetTerrain || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
   const balance = Number(hints.enemyExposed || !secondary && gmIsAttack(action) && strike.exposed) - Number(hinder) + Number(leagueVirtuoso(target.participant?.effects, 'resolve'))
   const edge: QuickDiceEdge | undefined = balance ? balance > 0 ? 'favor' : 'hinder' : undefined
-  const bonus = secondary && enemy.profileId === 'spider-giant-crab' ? 2 : 0
+  const status = preview.rules.condition
+  const paralysis = status === 'paralyzed' || status === 'dazed' || strike.rider === 'shock'
+    || secondary && (strike.spiderBite || strike.rider === 'paralysis')
+  const potion = gmPotionResistance(strike.hero, preview.damageType) || paralysis && gmPotionResistance(strike.hero, 'shock')
+  const bonus = (secondary && enemy.profileId === 'spider-giant-crab' ? 2 : 0) + (potion ? 2 : 0)
   const attack = !secondary && gmIsAttack(action)
-  return { save, secondary, actorTerrain: attack && strike.actorTerrain, targetTerrain: attack && strike.targetTerrain, difficulty: difficulty - bonus, edge, criticalAt: hints.criticalAt, unable: hints.unable }
+  return { save, secondary, potion, actorTerrain: attack && strike.actorTerrain, targetTerrain: attack && strike.targetTerrain, difficulty: difficulty - bonus, edge, criticalAt: hints.criticalAt, unable: hints.unable }
 }
 
 export function leagueEnemySaveChoices(state: EnemyExchange, key: string) {
@@ -299,6 +303,8 @@ export function leagueSaveRisk(state: EnemyExchange, key: string, acted?: readon
   const immune = condition && gmRecipientImmune(target, condition)
   const pool = !secondary ? incomingPool(state, strike, acted, missed) : undefined
   return {
+    potionReduction: preview.potionReduction,
+    resisted: immune ? condition : undefined,
     condition: immune ? undefined : condition,
     pulls: !immune && strike.bind === 'tongue',
     paralytic: !immune && (strike.spiderBite || strike.rider === 'paralysis') && !gmRecipientImmune(target, 'paralyzed'),
@@ -354,6 +360,9 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   if (!resolved) return
   let affected = resolved.hero
   let receipt = resolved.receipt
+  if (rolledHit.potionReduction && rolledHit.requiresDamageRoll) {
+    receipt = { ...receipt, armor: rolledHit.damageDefense?.weak ? 0 : receipt.armor ?? gmProtectedArmor(target.participant) }
+  }
   const web = affected && target.token && leagueWebShot(action) && mitigated.condition !== 'none'
     && leagueStrikeHit(draft, receipt.confirmedOutcome) && !gmRecipientImmune(target, 'restrained')
     ? recordLeagueWeb(resolved.encounter, affected, target.token) : undefined
@@ -476,7 +485,9 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   const encounter = queue.length ? board : { ...board, acted: {
     heroIds: board.acted?.heroIds ?? [], enemyIds: [...board.acted?.enemyIds ?? [], enemy.id],
   } }
-  const last: NonNullable<EnemyExchange['last']> = { receipt, ...incoming, ...(petrified && { petrified: true }),
+  const last: NonNullable<EnemyExchange['last']> = { receipt, ...incoming,
+    ...(rolledHit.potionReduction && rolledHit.requiresDamageRoll && { potionReduction: rolledHit.potionReduction }),
+    ...(petrified && { petrified: true }),
     ...(fatigueRoll && { fatigue, fatigueRoll }), ...(sting && { fatigue }), ...(state.checkMarks && { checkMarks: state.checkMarks }) }
   recordLeagueDefense(state.encounter, enemy.id, last, action, confirmedImpact(mitigated, rolledHit),
     target.type === 'creature' ? encounter.enemies.some(e => e.id === target.id && !e.hp) : hero?.hp === 0, activeArea)

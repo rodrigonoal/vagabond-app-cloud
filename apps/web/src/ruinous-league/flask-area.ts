@@ -4,7 +4,7 @@ import { gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
-import { gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
+import { gmPotionResistance, gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmLimits, linkedToken, nextGmId, patchGmEnemy, type GmEnemy, type GmEncounter, type GmHero } from '@vagabond/domain/gm-table'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
@@ -74,7 +74,9 @@ export function detonate(state: LeagueBattle, heroes: GmHero[], applied: LeagueW
       const index = party.findIndex(h => h.id === target)
       const original = heroes.find(h => h.id === target)!
       const { defense, half } = gmHeroDamageDefense(original, gmHeroForm(state.encounter, target), 'shock')
-      hit.hpLost = loss(original, defense.immune, defense.weak, defense.reduction, half)
+      const resisted = gmPotionResistance(original, 'shock') && applied.damage
+        ? applied.damage.groups[0].dice.length + Number(defense.weak) : 0
+      hit.hpLost = loss(original, defense.immune, defense.weak, defense.reduction + resisted, half)
       // The next heroes' turn ends one round later. Preserve the thrower's paid resources.
       const current = party[index]
       const actor = affected({ ...original, hp: original.hp! - hit.hpLost }, thunder, 2, hit)

@@ -1,7 +1,8 @@
+import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { potionRounds, potionTimers, timedDrink } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
-import { isRegenerationPotion, planItemUse, progressRegeneration, recoveryPotion, regenerationDamageRoll } from '@vagabond/domain/item-use'
+import { modifierPotionIds, isRegenerationPotion, planItemUse, progressRegeneration, recoveryPotion, regenerationDamageRoll } from '@vagabond/domain/item-use'
 import { contextualDamageTotal, damageDicePool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
@@ -40,12 +41,18 @@ export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, 
   if (!option) return
   const { line, potion } = option
   if (!potion) {
-    const result = planItemUse(hero.choices, sheet, { key, local: true })
-    if (!result.patch) return
     const id = line.item.id
+    const result = timedDrink(id) && !modifierPotionIds.has(id)
+      ? planInventoryChange(hero.choices, sheet, { id, quantity: line.quantity - 1, carried: line.carried - 1 })
+      : planItemUse(hero.choices, sheet, { key, local: true })
+    if (!result.patch) return
     if (timedDrink(id) && potionTimers(hero).some(p => p.id === id)) return
     const potions = timedDrink(id) ? [...potionTimers(hero), { id, rounds: potionRounds(id) }] : hero.potions
-    return { hero: { ...hero, potions, choices: { ...hero.choices, ...result.patch } }, random: seed }
+    const choices = { ...hero.choices, ...result.patch }
+    if (id === 'potion-freedom' && choices.tracking?.conditions) {
+      choices.tracking = { ...choices.tracking, conditions: choices.tracking.conditions.filter(c => c.id !== 'restrained' && c.id !== 'paralyzed') }
+    }
+    return { hero: { ...hero, potions, choices }, random: seed }
   }
   const dice = leagueDice(seed)
   const pool = damageDicePool(potion.roll)

@@ -116,6 +116,10 @@ export const gmIsAttack = (action?: GmTacticalAction) =>
   action?.kind === 'melee' || action?.kind === 'ranged' || /\bAttack\b/i.test(action?.header ?? '')
 
 type Consequences = ReturnType<typeof gmActionConsequences>
+export function gmPotionResistance(hero?: GmHero, type?: GmDruidDamageType) {
+  return !!hero?.potionResistances?.some(element => element === type)
+}
+
 export function gmHeroDamageDefense(hero: GmHero, form: GmDruidForm | undefined, damageType?: GmDruidDamageType, relic = false) {
   const druid = gmDruidDamageDefense(hero, form, damageType, relic)
   const ancestry = form ? undefined : hero.combat
@@ -186,7 +190,9 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const ancestryHalf = protection?.half ?? false
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
     ? shieldmasterDefenseBonus(draft.modifier) : 0
-  const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
+  const potionReduction = gmPotionResistance(hero, damageType) && rules.damageDice
+    ? rules.damageDice + Number(!!damageDefense?.weak) : 0
+  const reduction = (guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster) + potionReduction
   const damage = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined
     : due && draft.rawDamage !== undefined
@@ -197,7 +203,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, autoHit, extra, damageDue: due, halfDamage: half, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
-    immunity, hints, rules, damageType, damageDefense, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak),
+    immunity, hints, rules, damageType, damageDefense, potionReduction, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak),
     druidReduction: protection?.druidReduction, ancestryReduction: protection?.ancestryReduction ?? 0, poisonReduction: protection?.poisonReduction ?? 0, ancestryHalf,
     needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }

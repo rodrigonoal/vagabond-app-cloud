@@ -1,7 +1,7 @@
 import { coin } from '@vagabond/domain/choices'
 import type { PartySave } from './party-save'
 import { withLeagueProgress } from './advancement'
-import { douseLeagueBurns, leagueBurns, leagueSickness } from './combat-conditions'
+import { expireLeagueCombatConditions, douseLeagueBurns, leagueBurns, leagueSickness } from './combat-conditions'
 import { keepStoneCurse, leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { reuniteDungeonCasualties } from './dungeon-resurrection'
 import { endLeagueRage } from './hero-features'
@@ -58,8 +58,9 @@ export function recordExpeditionTreasure(party: PartySave, value: number): Party
 export function leaveEncounter(party: PartySave): PartySave | undefined {
   const { battle } = party
   if (!battle || battle.phase !== 'victory' && battle.phase !== 'withdrawn' || battle.pending || party.road?.pending) return
-  const heroes = battle.heroes.map((hero) => {
-    const effects = battle.effects[hero.id]
+  const ended = expireLeagueCombatConditions(battle)
+  const heroes = ended.heroes.map((hero) => {
+    const effects = ended.effects[hero.id]
     const doused = endLeagueRage(leagueBurns(effects).length ? recordLeagueCombatHero(hero, douseLeagueBurns(leagueCombatHero(hero, effects)), effects) : hero)
     const sickness = leagueSickness(effects)
     return keepStoneCurse({ ...doused, ...(sickness.length && { sickness }) }, effects)

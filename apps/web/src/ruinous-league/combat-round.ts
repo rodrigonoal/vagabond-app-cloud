@@ -266,6 +266,9 @@ export function leagueBattleHeroes(state: LeagueBattle) {
     const form = !antimagic && gmHeroForm(state.encounter, hero.id)
     if (!form) return actor
     const shaped = gmFormHero(actor, form)
+    if (shaped.combat && hero.potions?.some(p => p.id === 'potion-freedom')) {
+      shaped.combat.immunities = [...new Set([...(shaped.combat.immunities ?? []), 'restrained' as const, 'paralyzed' as const])]
+    }
     return leagueWarded(wards, hero.id) ? { ...shaped, armor: (shaped.armor ?? 0) + 1 } : shaped
   })
 }
@@ -934,7 +937,11 @@ function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
   const recovery = command.kind === 'recovery' ? drinkLeagueRecovery(acting, command.key, state.random,
     leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id)) : undefined
   let treatment: ReturnType<typeof drinkLeagueAntitoxin>
-  if (recovery) treatment = { hero: restoreLeagueMagicConditions(recovery.hero, member, acting), effects }
+  if (recovery) {
+    const free = recovery.hero.potions?.some(p => p.id === 'potion-freedom')
+    treatment = { hero: restoreLeagueMagicConditions(recovery.hero, member, acting),
+      effects: free ? effects.filter(e => e.condition !== 'restrained' && e.condition !== 'paralyzed') : effects }
+  }
   else if (command.kind === 'catalyze') {
     if (gmHeroForm(state.encounter, id)) return
     const crafted = alchemyPlan(member, command.item, command.mana)?.hero

@@ -4,7 +4,11 @@ import type { PartyHero, PartySave } from './party-save'
 export type PotionTimer = { id: string; rounds: number }
 
 export const protectionPotion = (id: string) => id.startsWith('potion-invulnerability-')
-export const timedDrink = (id: string) => modifierPotionIds.has(id) && (protectionPotion(id)
+const elements = ['cold', 'fire', 'shock'] as const
+const leagueDrinks = new Set(['potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
+export const potionResistances = (hero: PartyHero) =>
+  elements.filter(type => hero.potions?.some(p => p.id === 'potion-' + type + '-resistance'))
+export const timedDrink = (id: string) => leagueDrinks.has(id) || modifierPotionIds.has(id) && (protectionPotion(id)
   || id === 'potion-flying' || id.startsWith('potion-speed-') || id === 'potion-giant-strength')
 
 // Six 10-second rounds per minute. Giant Strength has no printed duration,
@@ -12,8 +16,8 @@ export const timedDrink = (id: string) => modifierPotionIds.has(id) && (protecti
 export const potionRounds = (id: string) => protectionPotion(id) ? 6 : 360
 
 export function validTimers(value: unknown, active: string[] = []): value is PotionTimer[] {
-  return Array.isArray(value) && value.length === active.length
-    && value.every(p => p && active.includes(p.id) && modifierPotionIds.has(p.id)
+  return Array.isArray(value) && value.filter(p => modifierPotionIds.has(p?.id)).length === active.length
+    && value.every(p => p && (leagueDrinks.has(p.id) || active.includes(p.id) && modifierPotionIds.has(p.id))
       && Number.isSafeInteger(p.rounds) && p.rounds > 0 && p.rounds <= potionRounds(p.id))
     && new Set(value.map(p => p.id)).size === value.length
 }
@@ -24,10 +28,11 @@ export const potionTimers = (hero: PartyHero): PotionTimer[] => hero.potions
 
 export function agePotions(hero: PartyHero, elapsed: number, dawn = false): PartyHero {
   const tracking = hero.choices.tracking
-  if (!tracking?.activePotions?.length && !(dawn && tracking?.invulnerabilityLocked)) return hero
+  if (!hero.potions?.length && !tracking?.activePotions?.length && !(dawn && tracking?.invulnerabilityLocked)) return hero
   const potions = potionTimers(hero).filter(p => p.rounds > elapsed).map(p => ({ ...p, rounds: p.rounds - elapsed }))
+  const active = potions.map(p => p.id).filter(id => modifierPotionIds.has(id))
   return { ...hero, potions: potions.length ? potions : undefined, choices: { ...hero.choices, tracking: {
-    ...tracking, activePotions: potions.length ? potions.map(p => p.id) : undefined,
+    ...tracking, activePotions: active.length ? active : undefined,
     ...(dawn && { invulnerabilityLocked: undefined }),
   } } }
 }

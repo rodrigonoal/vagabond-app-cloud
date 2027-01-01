@@ -3542,6 +3542,43 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Enguia · resposta no telefone', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+  for (const id of ['potion-freedom', 'potion-shock-resistance']) test('retoma o choque e sai da cidade ao amanhecer · ' + id, async ({ page }) => {
+    const party = savedCombatFixture()
+    const choices = party.heroes[0].choices
+    choices.tracking = { ...choices.tracking, inventory: [{ id, quantity: 1 }] }
+    party.battle.encounter.enemies[0].profileId = 'electric-eel'
+    party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 113)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Beber poção').tap()
+    await button('Beber').tap()
+    await button('Encerrar turno dos heróis').tap()
+    const shock = id === 'potion-shock-resistance'
+    const panel = page.getByRole('region', { name: 'Resistência pendente' })
+    await expect(panel).toContainText(shock ? 'Fortitude 10 · Poção +2 já incluída' : 'Fortitude 12')
+    await expect(panel).toContainText(shock ? '2d6 · Poção −2' : 'Imune a Paralisado')
+    await button('Rolar Resistência').tap()
+    await expect(panel.getByRole('status').filter({ hasText: 'Falha' })).toBeVisible()
+    await expect(panel.locator('.league-save-rerolls button')).toBeInViewport({ ratio: 1 })
+    await page.reload()
+    await expect(button('Confirmar Resistência')).toBeInViewport({ ratio: 1 })
+    await expect(panel.locator('.league-save-rerolls button')).toBeInViewport({ ratio: 1 })
+    await button('Confirmar Resistência').tap()
+    await expect(page.getByText(shock ? /8 de dano · 5 \+ 6 nos dados · Poção −2 · Armadura −1/ : 'Última defesa · 10 de dano · Lia')).toBeVisible()
+    await page.reload()
+    await button('Avançar até o amanhecer').tap()
+    await expect(button('Rumo às ruínas')).toBeEnabled()
+    await button('Rumo às ruínas').tap()
+    await expect(button('Viajar por uma Jornada')).toBeEnabled()
+  })
+})
+
 test('Voo · atravessa o piso, pousa na armadilha e recupera o crítico sem gastar Sorte', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const party = enterExploration(savedFloorTrapExploration())!

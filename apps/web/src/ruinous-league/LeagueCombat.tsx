@@ -627,6 +627,8 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
     risk.pool?.length && (risk.protected ? t('Imune ao dano', 'Immune to damage') : t('Dano base ', 'Base damage ') + labelDice(risk.pool)
       + (enemy?.conditions.includes('frightened') ? t(' −2 por dado', ' −2 per die') : '')
       + (risk.weak ? t(' + fraqueza', ' + weakness') : '') + (risk.half ? t(' · metade se passar', ' · half on pass') : '')),
+    !!risk.potionReduction && !risk.protected && t('Poção −', 'Potion −') + risk.potionReduction,
+    risk.resisted && t('Imune a ', 'Immune to ') + statusRules[risk.resisted][english ? 'en' : 'pt'].name,
     risk.fatigue && (t('Fadiga ', 'Fatigue ') + labelDice(risk.fatigue)),
     risk.condition && ((risk.twoClaws ? t('Se ambas as garras acertarem → ', 'If both claws hit → ') : '')
       + (risk.byFive ? t('Falha por 5+ → ', 'Fail by 5+ → ') : '') + (risk.save ? saveName(risk.save) + ' → ' : '') + statusRules[risk.condition][english ? 'en' : 'pt'].name
@@ -641,6 +643,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
       {exchange.last?.receipt.action === draft.action && exchange.last.receipt.target?.id === draft.target?.id
         && t(' · novo ataque', ' · repeat attack')}</h3>
     <p>{target?.name ?? draft.target?.name}{check && ` · ${name} ${check.difficulty}`}
+      {!guard && check?.potion && t(' · Poção +2 já incluída', ' · Potion +2 included')}
       {!guard && check && !check.unable && target && (result ? exchange.blessing : leagueBlessed(battle, target.id)) && t(' · Bênção +d4', ' · Bless +d4')}
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
@@ -688,9 +691,11 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
         {guards.map(({ weapon, names }) => <option key={weapon} value={weapon}>{names[english ? 1 : 0]}</option>)}
       </select>
     </label>}
-    {exchange.roll && <DiceResults result={exchange.roll} bonusDie={exchange.blessing ? { label: t('Bênção', 'Bless'), face: exchange.blessing, sides: 4 } : undefined} />}
-    {check && result && <strong role="status">{passed
-      ? crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success') : t('Falha', 'Failure')}{reroll && <small> · {reroll} · {t('−1 Sorte', '−1 Luck')}</small>}</strong>}
+    {exchange.roll && <div className="league-cast-roll">
+      <DiceResults result={exchange.roll} bonusDie={exchange.blessing ? { label: t('Bênção', 'Bless'), face: exchange.blessing, sides: 4 } : undefined} />
+      {check && result && <strong role="status">{passed
+        ? crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success') : t('Falha', 'Failure')}{reroll && <small> · {reroll} · {t('−1 Sorte', '−1 Luck')}</small>}</strong>}
+    </div>}
     {rustItem && <p role="status">{t('Contato direto. O item quebra se sair 1 no d6.', 'Direct contact. The item breaks on a 1 on the d6.')}</p>}
     {!rustItem && !check && !choices.length && draft.outcome && <p role="status">
       {draft.outcome === 'fail' ? t('Falha', 'Failure') : t('Sucesso', 'Success')}
@@ -1785,6 +1790,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           && <p className="quiet">{t('Última defesa', 'Last defense')}
           {(battle.lastDefense.receipt.confirmedDamage > 0 || battle.lastDefense.fatigue === undefined && !battle.lastDefense.receipt.confirmedCondition) &&
             t(` · ${battle.lastDefense.receipt.confirmedDamage} de dano`, ` · ${battle.lastDefense.receipt.confirmedDamage} damage`)}
+          {battle.lastDefense.potionReduction && battle.lastDefense.damage && <span>
+            {' · ' + battle.lastDefense.damage.groups.flatMap(group => group.dice.flat()).join(' + ')}
+            {t(' nos dados · Poção −', ' rolled · Potion −')}{battle.lastDefense.potionReduction}
+            {!!battle.lastDefense.receipt.armor && t(' · Armadura −', ' · Armor −') + battle.lastDefense.receipt.armor}
+          </span>}
           {battle.lastDefense.petrified ? t(' · Petrificado', ' · Petrified') : battle.lastDefense.receipt.confirmedCondition &&
             ` · ${statusRules[battle.lastDefense.receipt.confirmedCondition][english ? 'en' : 'pt'].name}`}
           {battle.lastDefense.fatigue !== undefined && t(` · ${battle.lastDefense.fatigue} de Fadiga`, ` · ${battle.lastDefense.fatigue} Fatigue`)}

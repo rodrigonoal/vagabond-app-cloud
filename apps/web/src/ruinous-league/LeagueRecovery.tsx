@@ -24,6 +24,14 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
   const language = useLanguage()
   if (timedDrink(id)) {
     const { speed, armor, fly } = potionModifiers({ activePotions: [id] })
+    if (id === 'potion-freedom') return <small className="league-offer">{t(
+      'Imunidade a Contido e Paralisado por 1 hora. Liberta de amarras.',
+      'Immune to Restrained and Paralyzed for 1 hour. Breaks restraints.')}</small>
+    if (id.endsWith('-resistance')) return <small className="league-offer">{t(
+      '1 hora · −1 de dano por dado e +2 nas Resistências contra ',
+      '1 hour · −1 damage per die and +2 to Saves against ')}
+      {id === 'potion-fire-resistance' ? t('Fogo', 'Fire') : id === 'potion-cold-resistance' ? t('Frio', 'Cold')
+        : t('Choque. +2 também contra Atordoado e Paralisado.', 'Shock. Also +2 against Dazed and Paralyzed.')}</small>
     return <small className="league-offer">{armor
       ? t('Armadura e Resistências', 'Armor and Saves') + ' +' + armor + t(' · 6 rodadas · uma vez por dia', ' · 6 rounds · once per day')
       : fly ? t('Voo', 'Fly') + ' · ' + gmFormatMovement(fly, language === 'en') + t(' · 1 hora · escolha antes de se mover', ' · 1 hour · choose before moving')

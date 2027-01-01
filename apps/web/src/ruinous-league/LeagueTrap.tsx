@@ -49,7 +49,7 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
   const type = useTrapDamageType(profile?.hazard.damageType ?? 'blunt')
   if (!profile) return null
   const { hazard } = profile
-  const { weak, armor, reduction, immuneToTrap, protection } = trapProtection(profile)
+  const { weak, armor, resisted, reduction, immuneToTrap, protection } = trapProtection(profile)
   const room = party.exploration
   const source = room?.rooms.find(area => area.id === room.current)?.tokens.find(token => token.id === room.trap?.token)
   const check = party.exploration?.trap?.check
@@ -68,6 +68,7 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
     : [
       type + ' · ' + ((hazard.count ?? 1) + Number(weak)) + 'd' + hazard.die,
       !!armor && t('Armadura −', 'Armor −') + armor,
+      !!resisted && t('Poção +2 já incluída', 'Potion +2 included'),
       !!reduction && t('Redução −', 'Reduction −') + reduction,
       protection.half && t('Resistência a dano ½', 'Damage resistance ½'),
       hazard.gearLoss && t('ou perder equipamento', 'or lose gear'),

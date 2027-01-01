@@ -151,7 +151,7 @@ const corrosionLog = (value: unknown) => Array.isArray(value) && value.length > 
     && integer(roll.face, 1, 6) && roll.broken === (roll.face === 1))
 
 function exchangeLog(value: unknown) {
-  return record(value) && isGmResolutionReceipt(value.receipt) && strikeDice(value) && optional(value.checkMarks, combatMarks)
+  return record(value) && isGmResolutionReceipt(value.receipt) && strikeDice(value) && optional(value.potionReduction, n => integer(n, 1)) && optional(value.checkMarks, combatMarks)
     && (value.fatigue === undefined ? value.fatigueRoll === undefined : integer(value.fatigue, 0, 5)
       && (value.fatigue === 1 && value.fatigueRoll === undefined || roll(value.fatigueRoll)))
     && optional(value.corrosion, corrosionLog)

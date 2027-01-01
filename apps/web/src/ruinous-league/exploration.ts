@@ -14,6 +14,7 @@ import type { GmEncounter, GmMovementMode, GmToken } from '@vagabond/domain/gm-t
 import type { LeagueBattle } from './combat-round'
 import { beginLeagueBattle, beginLeagueContact } from './combat-round'
 import { checkRoll } from './combat-save'
+import { expireLeagueCombatConditions } from './combat-conditions'
 import { keepStoneCurse, leagueCombatHero, standLeagueHero } from './combat-hero'
 import { advanceLeagueDoor, leagueDoorCanReach, leagueDoorProfile } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
@@ -973,8 +974,9 @@ export function returnFromDungeonDefeat(party: PartySave): PartySave | undefined
   // Early saves can still identify combat deaths from the recorded turns.
   const hasDeathRecord = party.heroes.some(({ id, dungeonDeathDawn }) =>
     dungeonDeathDawn !== undefined || battle.fallAfterTurn?.[id] !== undefined)
-  const heroes = party.heroes.map((member) => {
-    const hero = keepStoneCurse(member, battle.effects[member.id])
+  const ended = expireLeagueCombatConditions({ ...battle, heroes: party.heroes })
+  const heroes = ended.heroes.map((member) => {
+    const hero = keepStoneCurse(member, ended.effects[member.id])
     return hero.dungeonDeathDawn === undefined && (!hasDeathRecord || battle.fallAfterTurn?.[hero.id] !== undefined)
       ? { ...hero, dungeonDeathDawn: dawn } : hero
   })

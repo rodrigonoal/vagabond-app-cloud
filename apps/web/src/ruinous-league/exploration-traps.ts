@@ -6,7 +6,7 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal, edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
-import { gmDamageAfterProtection, gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
+import { gmPotionResistance, gmDamageAfterProtection, gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmAddTimedCondition } from '@vagabond/domain/gm-tactical-events'
 import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
@@ -85,7 +85,8 @@ export function trapCheckProfile(hero: PartyHero, hazard: ExplorationHazard, act
     return
   }
   const difficulty = actor.saves?.[hazard.save]
-  if (difficulty != null) return { difficulty, edge: -Number(actor.conditions.includes('confused')) }
+  const bonus = gmPotionResistance(actor, hazard.damageType) ? 2 : 0
+  if (difficulty != null) return { difficulty: difficulty - bonus, edge: -Number(actor.conditions.includes('confused')) }
 }
 
 export function explorationTrapProfile(party: Pick<PartySave, 'exploration' | 'heroes'>) {
@@ -126,7 +127,8 @@ export function trapProtection({ actor, form, hazard, hero }: NonNullable<Return
   const gasImmune = hazard.gas && (gmHeroDamageDefense(target, form, 'poison').defense.immune
     || gmRecipientImmune({ type: 'hero', id: hero.id, name: actor.name, participant: target, form }, 'sickened'))
   const immuneToTrap = !hazard.pitfall && (hazard.gas ? gasImmune : immune && !weak)
-  return { protection, weak, reduction, armor: weak ? 0 : target.armor ?? 0, immuneToTrap }
+  const resisted = gmPotionResistance(target, hazard.damageType) ? (hazard.count ?? 1) + Number(weak) : 0
+  return { protection, weak, resisted, reduction: reduction + resisted, armor: weak ? 0 : target.armor ?? 0, immuneToTrap }
 }
 
 export function advanceExplorationTrap(party: PartySave, command: TrapCommand): PartySave | undefined {

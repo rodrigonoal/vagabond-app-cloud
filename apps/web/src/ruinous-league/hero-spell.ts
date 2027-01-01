@@ -40,7 +40,7 @@ import { splitLeagueJelly } from './enemy-division'
 import { leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic } from './enemy-antimagic'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmFootprintCenter, gmMovementDistance } from '@vagabond/domain/gm-path'
-import { gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
+import { gmPotionResistance, gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmOpposingTokens, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmLimits, linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
@@ -137,7 +137,7 @@ export const combinesLeagueFreezeDamage = (spell: unknown, water: unknown, mode:
   spell === 'freeze' && water === 'freeze' && mode === 'both'
 
 type SpellTarget = { id: number; kind: 'enemy' | 'hero' | 'ice'; hp: number; armor: number; immune: boolean; weak: boolean;
-  ward: number; invisible: boolean; reduction: number; half: boolean }
+  ward: number; invisible: boolean; resistant?: boolean; reduction: number; half: boolean }
 
 // Preview and resolution use the same pair of footprint cells for sight and range.
 export function leagueSpellReach(terrain: GmEncounter, actor: GmToken, touch: boolean, ice = false) {
@@ -208,7 +208,7 @@ function spellTokenTargets(encounter: GmEncounter, hero: PartyHero, tokens: read
       const { defense, half } = gmHeroDamageDefense(viewed, form, damageType)
       return [{ id: viewed.id, kind: 'hero', hp: viewed.hp, armor: viewed.armor ?? 0,
         weak: defense.weak, immune: defense.immune, ward: 0,
-        invisible: viewed.conditions.includes('invisible'), half, reduction: defense.reduction }]
+        invisible: viewed.conditions.includes('invisible'), resistant: gmPotionResistance(viewed, damageType), half, reduction: defense.reduction }]
     }
     const enemy = encounter.enemies.find(({ id }) => id === token.enemyId)
     if (!enemy || enemy.hp <= 0) return []
@@ -642,7 +642,7 @@ function spellImpacts(state: LeagueSpellCast, profile: Extract<CastProfile, { ki
   const base = state.damage ? contextualDamageTotal({ ...state.damage, groups: state.damage.groups.slice(0, 1) }) ?? 0 : 0
   const weakness = state.damage ? contextualDamageTotal({ ...state.damage, groups: state.damage.groups.slice(1) }) ?? 0 : 0
   let offset = 0
-  return profile.targets.map(({ id, kind, hp, weak, immune, ward, armor, reduction, half }, index) => {
+  return profile.targets.map(({ id, kind, hp, weak, immune, ward, armor, reduction, half, resistant }, index) => {
     let assigned = base
     if (profile.bolts && state.damage) {
       const group = state.damage.groups[0]
@@ -658,7 +658,8 @@ function spellImpacts(state: LeagueSpellCast, profile: Extract<CastProfile, { ki
     const affected = reached && (!immune || weak)
     // Alpha 6 p. 4 applies multipliers before flat Armor.
     const scaled = Math.floor((assigned + (weak ? weakness : 0)) / (half ? 2 : 1) / (partial ? 2 : 1))
-    const damage = !state.damage || !affected ? 0 : Math.max(0, scaled - (weak ? 0 : armor) - reduction)
+    const resisted = resistant && state.damage ? (profile.bolts?.[index] ?? state.damage.groups[0].dice.length) + Number(weak) : 0
+    const damage = !state.damage || !affected ? 0 : Math.max(0, scaled - (weak ? 0 : armor) - reduction - resisted)
     return { target: id, kind, hp: effectiveHp, damage, reached, affected, immune,
       rolled: assigned + (weak ? weakness : 0), scaled, armor: weak || !affected ? 0 : Math.min(Math.max(0, scaled), armor) }
   })

@@ -1,3 +1,9 @@
+import { gmRecipientImmune, gmResolutionPreview, newGmResolution } from '@vagabond/domain/gm-resolution'
+import { expireLeagueCombatConditions, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
+import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
+import { trapCheckProfile } from '../apps/web/src/ruinous-league/exploration-traps'
+import { returnFromDungeonDefeat } from '../apps/web/src/ruinous-league/exploration'
+import { leagueEnemySave, leagueSaveRisk } from '../apps/web/src/ruinous-league/enemy-defense'
 import { savedFloorTrapExploration } from './fixtures/league-exploration'
 import { advanceExploration, enterExploration } from '../apps/web/src/ruinous-league/exploration'
 import { advanceLeagueBattle, beginLeagueBattle, leagueBattleMoves } from '../apps/web/src/ruinous-league/combat-round'
@@ -142,5 +148,102 @@ describe('Flight from the pack', () => {
     expect(triggered.exploration?.trap?.token).toBe(11)
     expect(triggered.heroes[0].potions?.[0].rounds).toBe(240)
     expect(advanceExploration(triggered, move)).toBeUndefined()
+  })
+})
+
+describe('Protection against incoming effects', () => {
+  function eel(hero: PartyHero) {
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Eel', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [{ id: 4, profileId: 'electric-eel', name: 'Eel', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    return beginLeagueBattle(board, [hero], 113)!
+  }
+
+  it.each(['fire', 'cold', 'shock'] as const)('protects against %s per die, independently of other potions', type => {
+    const id = 'potion-' + type + '-resistance'
+    const party = stock(id, 'potion-speed-ii')
+    const together = drink(drink(party, id)!, 'potion-speed-ii')!
+    expect(drink(together, id)).toBeUndefined()
+    const hero = reload(together)!.heroes[0]
+    expect(hero.choices.tracking?.activePotions).toEqual(['potion-speed-ii'])
+    const target = { type: 'hero' as const, id: 1, name: 'Lia', participant: leagueCombatHero(hero) }
+    const enemy = eel(hero).encounter.enemies[0]
+    const attack = { id: type, names: [type, type] as [string, string], header: type, kind: 'cast' as const,
+      procedure: '10 (3d6) ' + type, save: 'reflex' as const, range: { feet: 30 } }
+    const draft = { ...newGmResolution(attack, 'element'), outcome: 'fail' as const, rawDamage: 10 }
+    const raw = gmResolutionPreview(draft, attack, enemy, { ...target, participant: leagueCombatHero(party.heroes[0]) })
+    const after = gmResolutionPreview(draft, attack, enemy, target)
+    expect(after.potionReduction).toBe(3)
+    expect(after.damage).toBe(Math.floor((10 - (target.participant.armor ?? 0) - 3) / (raw.ancestryHalf ? 2 : 1)))
+    const trap = { save: 'reflex' as const, count: 2 as const, damageType: 'fire' as const, die: 6 as const }
+    expect(trapCheckProfile(hero, trap)?.difficulty).toBe(target.participant.saves.reflex! - (type === 'fire' ? 2 : 0))
+    expect(leagueCombatHero(agePotions(hero, 359)).potionResistances).toEqual([type])
+    expect(leagueCombatHero(agePotions(hero, 360)).potionResistances).toBeUndefined()
+    expect(reload({ ...together, heroes: [{ ...hero, potions: [...hero.potions!, { id: 'potion-unknown', rounds: 1 }] }] })).toBeUndefined()
+  })
+
+  it('distinguishes Burning, cold moonlight and acid ground', () => {
+    const cold = 'potion-cold-resistance'
+    const fire = 'potion-fire-resistance'
+    const party = stock(cold, fire)
+    const burn = { id: 1, condition: 'burning', name: '', timing: 'turn-start', die: 4, burnSource: 7 } as const
+    const acid = { id: 2, condition: 'burning', name: 'goop', timing: 'manual', fieldContact: { zone: 1, caster: 2, die: 6 } } as const
+    function loss(hero: PartyHero) {
+      const actor = { ...leagueCombatHero(hero, [burn, acid]), hp: 50 }
+      return startLeagueBurnTurn(actor, leagueDice(81), false, actor.effects, () => 0, 3).damage
+    }
+    const both = drink(drink(party, cold)!, fire)!
+    expect(loss(both.heroes[0])).toBe(loss(party.heroes[0]) - 2)
+  })
+
+  it.each(['potion-shock-resistance', 'potion-freedom', 'potion-cold-resistance'])('resumes Shock, pays %s once and can travel at dawn', id => {
+    const party = drink(stock(id), id)!
+    const battle = advanceLeagueBattle(eel(party.heroes[0]), { kind: 'end-turn' })!
+    const pending = reload({ ...party, battle, distanceFromTown: 8 })!.battle!.pending
+    if (pending?.kind !== 'defense') throw new Error('Expected Shock')
+    const { exchange } = pending
+    const { key } = exchange.queue[0]
+    const shock = id === 'potion-shock-resistance'
+    const freedom = id === 'potion-freedom'
+    const target = { type: 'hero' as const, id: 1, name: 'Lia', participant: exchange.heroes[0] }
+    expect(gmRecipientImmune(target, 'restrained')).toBe(freedom)
+    expect(gmRecipientImmune(target, 'paralyzed')).toBe(freedom)
+    expect(leagueEnemySave(exchange, key)?.difficulty).toBe(target.participant.saves.fortitude! - (shock ? 2 : 0))
+    expect(leagueSaveRisk(exchange, key)?.potionReduction).toBe(shock ? 2 : 0)
+    const rolled = advanceLeagueBattle(battle, { key, kind: 'save-roll', choice: 'roll' })!
+    const saved = advanceLeagueBattle(rolled, { key, kind: 'save-accept' })!
+    const lost = saved.pending ? advanceLeagueBattle(saved, { key, kind: 'save-apply' })! : saved
+    expect(lost.phase).toBe('defeat')
+    expect(lost.lastDefense?.receipt.confirmedDamage).toBe(shock ? 8 : 10)
+    expect(lost.lastDefense?.receipt.confirmedCondition).toBe(freedom ? undefined : 'paralyzed')
+    expect(leagueCombatHero(lost.heroes[0]).conditions).not.toContain('paralyzed')
+    const dead = reload({ ...party, distanceFromTown: 8, heroes: lost.heroes, battle: lost })!
+    const revived = returnFromDungeonDefeat(dead)!
+    const restored = reload(revived)!.heroes[0]
+    expect(restored.potions).toBeUndefined()
+    expect(leagueCombatHero(restored).speed).toBeGreaterThan(0)
+    const old = (note: string) => reload({ ...revived, heroes: [{ ...restored, choices: { ...restored.choices,
+      tracking: { ...restored.choices.tracking, conditions: [{ id: 'paralyzed', note }] } } }] })!.heroes[0]
+    expect(leagueCombatHero(old('')).conditions).not.toContain('paralyzed')
+    expect(leagueCombatHero(old('independent')).conditions).toContain('paralyzed')
+  })
+
+  it('ends a battle countdown without clearing an independent condition, petrification or living venom', () => {
+    const hero = stock().heroes[0]
+    hero.choices.tracking!.conditions = ['dazed', 'paralyzed', 'sickened', 'incapacitated'].map(id => ({ id, note: '' })) as NonNullable<typeof hero.choices.tracking>['conditions']
+    const battle = eel(stock().heroes[0])
+    const after = expireLeagueCombatConditions({ ...battle, heroes: [hero], effects: { 1: [
+      { id: 1, name: '', timing: 'round', die: 4, condition: 'dazed', endsCondition: true },
+      { id: 2, name: '', timing: 'round', die: 4, condition: 'paralyzed', endsCondition: false },
+      { id: 3, name: 'venom', timing: 'round', die: 4, condition: 'sickened', endsCondition: true,
+        sicknessDamage: { interval: 1, untilRoll: 1, poison: true } },
+      { id: 4, name: 'petrification', timing: 'manual', condition: 'incapacitated', endsCondition: true },
+    ] } })
+    expect(after.effects[1].map(e => e.id)).toEqual([3, 4])
+    expect(after.heroes[0].choices.tracking?.conditions?.map(c => c.id)).toEqual(['paralyzed', 'sickened', 'incapacitated'])
   })
 })

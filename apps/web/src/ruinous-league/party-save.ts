@@ -185,7 +185,18 @@ function readSlot(key: string): PartyRead {
         if (lastDawn !== undefined && !isExpeditionRegeneration(lastDawn, elapsedShifts)) return { raw, error: 'invalid' }
         const lastRegeneration = 'lastRegeneration' in saved ? saved.lastRegeneration : undefined
         if (lastRegeneration !== undefined && !isExpeditionRegeneration(lastRegeneration, elapsedShifts)) return { raw, error: 'invalid' }
-        return { raw, party: { version: 1, heroes, elapsedShifts, distanceFromTown, road, expedition, lastExpedition, battle, lastEncounter,
+        // Older versions could discard Shock's Cd4 at dawn while leaving
+        // the automatically recorded paralysis on a resurrected character.
+        const returned = !battle && !distanceFromTown && lastDawn?.shift === elapsedShifts
+          && lastEncounter?.enemies.some(enemy => enemy.profileId === 'electric-eel')
+          ? heroes.map(hero => {
+            const tracking = hero.choices.tracking
+            if (hero.sickness || hero.fallen || !tracking?.conditions?.some(c => c.id === 'paralyzed' && !c.note)
+              || !lastDawn.healing.some(h => h.hero === hero.id && h.name === hero.choices.name.trim())) return hero
+            return { ...hero, choices: { ...hero.choices, tracking: { ...tracking,
+              conditions: tracking.conditions.filter(c => c.id !== 'paralyzed' || c.note) } } }
+          }) : heroes
+        return { raw, party: { version: 1, heroes: returned, elapsedShifts, distanceFromTown, road, expedition, lastExpedition, battle, lastEncounter,
           exploration: exploration && restoreLeagueEncounterTables(exploration, packagedDungeons),
           sicknessRandom, lastSickness, recoveryRandom, lastRecovery, lastRegeneration, lastDawn } }
       }
