@@ -3,6 +3,7 @@ import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from '
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { leagueBlessed } from './spell-bless'
 import { recordGuide, syncGuide } from './spell-guide'
 import { resolveLeagueFade } from './spell-fade'
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
@@ -75,10 +76,10 @@ import { advanceLeagueDoor } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 
 type Pending =
-  | { kind: 'sticky'; hero: number; enemy: number; check?: QuickDiceResult; resume?: EnemyExchange }
+  | { kind: 'sticky'; blessing?: number; hero: number; enemy: number; check?: QuickDiceResult; resume?: EnemyExchange }
   | { kind: 'parley'; hero: number; check: QuickDiceResult }
   | { kind: 'surprise'; heroes: number[]; check?: QuickDiceResult }
-  | { kind: 'escape'; hero: number; save: EscapeSave; check: QuickDiceResult }
+  | { kind: 'escape'; blessing?: number; hero: number; save: EscapeSave; check: QuickDiceResult }
   | { kind: 'weapon'; attack: LeagueWeaponAttack; resume?: EnemyExchange }
   | { kind: 'cast'; cast: LeagueSpellCast; resume?: EnemyExchange; warding?: CastWard }
   | { kind: 'defense'; exchange: EnemyExchange }
@@ -922,6 +923,15 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   })
   let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
+  const blessed = receipt && 'mana' in receipt && receipt.blessed
+  if (blessed && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'bless', targets: blessed, ...(blessed.length > 1 && upkeep) })
+  else if (blessed) {
+    for (const id of blessed) {
+      const current = effects[id] ?? []
+      if (!current.some(effect => effect.name === 'bless') && current.length < gmLimits.counters)
+        effects[id] = [...current, { id: nextGmId(current), name: 'bless', timing: 'round', remaining: 1 }]
+    }
+  }
   const blink = receipt && 'mana' in receipt && receipt.blink
   if (blink && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'blink', targets: blink })
   else if (blink) {
@@ -1495,7 +1505,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     }
   }
   const held = defender && state.heldDefense?.[defender.id]
-  const next = command.kind === 'save-roll' ? rollLeagueEnemySave(exchange, command.key, command.choice, defender, command.weapon, held)
+  const next = command.kind === 'save-roll' ? rollLeagueEnemySave(exchange, command.key, command.choice, defender, command.weapon, held, !!defender && leagueBlessed(state, defender.id))
     : command.kind === 'save-select' ? selectLeagueEnemySave(exchange, command.key, command.save)
     : command.kind === 'save-accept' ? acceptLeagueEnemySave(exchange, command.key, command.benefit, defender, held)
     : command.kind === 'save-apply' ? applyLeagueEnemyStrike(exchange, command.key, wards.some(({ mana }) => mana > 0),

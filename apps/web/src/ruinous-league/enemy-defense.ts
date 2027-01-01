@@ -1,6 +1,6 @@
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
 import { recordLeagueDefense } from './combat-ink'
-import type { CombatRollChoice } from './combat-dice'
+import { blessingDie, type SaveRoll } from './spell-bless'
 import { leagueSensesInvisible } from './enemy-perception'
 import { damageDie } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -36,7 +36,7 @@ export type EnemyExchange = {
   encounter: GmEncounter; heroes: GmHero[]; enemyId: number; random: number; queue: GmResolutionDraft[]
   roll?: QuickDiceResult; reaction?: number; earnedReaction?: number
   held?: 'action' | 'move'; offeredHolds?: number[]; movedDuringHold?: true
-  guardWeapon?: string; selectedSave?: GmSave; incoming?: StrikeDice; checkMarks?: CombatAccomplishment[]
+  blessing?: number; guardWeapon?: string; selectedSave?: GmSave; incoming?: StrikeDice; checkMarks?: CombatAccomplishment[]
   ward?: true | WardCheck
   rustContact?: RustContact
   combo?: ComboFollowThrough
@@ -164,13 +164,20 @@ export function leagueEnemySave(state: EnemyExchange, key: string, hero?: PartyH
   return state.guardWeapon ? guardOption(state, key, hero, state.guardWeapon, held)?.check : strike && pendingSave(strike)
 }
 
-export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: CombatRollChoice, hero?: PartyHero, weapon?: string, held?: string[]): EnemyExchange | undefined {
+export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: SaveRoll, hero?: PartyHero, weapon?: string, held?: string[], blessed = false): EnemyExchange | undefined {
   const strike = currentStrike(state, key)
   if (weapon !== undefined && state.roll) return
   const guard = guardOption(state, key, hero, weapon, held)
   const save = weapon === undefined && !state.guardWeapon ? strike && pendingSave(strike) : guard?.check
   if (!strike || !save || save.unable) return
   if (choice === 'study' && (!hero || hero.id !== strike.hero?.id || !hero.choices.tracking?.counters?.study)) return
+  if (choice === 'reroll-d4') {
+    if (!state.blessing || !state.roll || guard) return
+    const heroes = changeLuck(state, strike.hero, -1)
+    if (!heroes) return
+    const dice = leagueDice(state.random)
+    return { ...state, heroes, blessing: blessingDie(dice), random: dice.state }
+  }
   const favor = choice === 'favor' || choice === 'study'
   const prior = state.roll?.groups[0]
   const reroll = choice === 'reroll-d20' || choice === 'reroll-d6'
@@ -183,7 +190,8 @@ export function rollLeagueEnemySave(state: EnemyExchange, key: string, choice: C
     ...prior, dice: dice.roll([{ sides: 20, count: 1 }]).groups[0].dice,
   } : { ...prior, edge: { ...prior.edge!, faces: dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0] } }] }
     : dice.roll([{ sides: 20, count: 1, edge }])
-  return { ...state, heroes, random: dice.state, roll, guardWeapon: guard?.weapon }
+  const blessing = !prior && blessed && !guard ? blessingDie(dice) : state.blessing
+  return { ...state, heroes, random: dice.state, roll, blessing, guardWeapon: guard?.weapon }
 }
 
 export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit?: 'luck' | 'avoid' | 'reduce', hero?: PartyHero, held?: string[]): EnemyExchange | undefined {
@@ -194,7 +202,7 @@ export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit
   const rolled = state.roll?.groups[0]
   if (!rolled && !check.unable) return
   const face = rolled?.dice[0][0]
-  const total = rolled && edgedTotal(rolled.dice[0], rolled.edge, 0)
+  const total = rolled && edgedTotal(rolled.dice[0], rolled.edge, 0) + (state.blessing ?? 0)
   const critical = face !== undefined && face >= check.criticalAt
   if (critical !== !!benefit || guard && benefit === 'avoid' || !guard && benefit === 'reduce') return
   const heroes = benefit === 'luck' ? changeLuck(state, strike.hero, 1) : state.heroes
@@ -218,7 +226,7 @@ export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit
   const draft: GmResolutionDraft = check.secondary ? { ...strike.draft, secondary: outcome }
     : { ...strike.draft, roll: face, difficulty: check.difficulty, modifier: total === undefined ? 0 : total - face!, outcome,
       ...(benefit === 'avoid' && { damage: 0, condition: 'none' }) }
-  return { ...state, heroes, queue: [draft, ...state.queue.slice(1)], roll: undefined, selectedSave: undefined, checkMarks,
+  return { ...state, heroes, queue: [draft, ...state.queue.slice(1)], roll: undefined, blessing: undefined, selectedSave: undefined, checkMarks,
     earnedReaction: benefit === 'avoid' ? strike.hero?.id : state.earnedReaction }
 }
 

@@ -13,16 +13,16 @@ import { gmLimits, linkedToken, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmHero, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
-import type { CombatRollChoice } from './combat-dice'
+import { changeCombatLuck, checkAccomplishment } from './combat-dice'
+import { rollEscapeSave, type SaveRoll } from './spell-bless'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import type { LeagueBattle } from './combat-round'
 
 export type EscapeSave = Extract<GmSave, 'fortitude' | 'reflex'>
-export type StickyCommand = { kind: 'sticky-roll'; hero: number; choice: CombatRollChoice }
+export type StickyCommand = { kind: 'sticky-roll'; hero: number; choice: SaveRoll }
   | { kind: 'sticky-accept'; hero: number; takeLuck?: true }
-export type EscapeCommand = { kind: 'escape-roll'; hero: number; save: EscapeSave; choice: CombatRollChoice }
+export type EscapeCommand = { kind: 'escape-roll'; hero: number; save: EscapeSave; choice: SaveRoll }
   | { kind: 'escape-accept'; hero: number; takeLuck?: true }
 
 function bind(actor: GmHero, binding: Pick<GmTimedEffect, 'restraintSource' | 'webSource'>): GmHero {
@@ -107,13 +107,13 @@ export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand)
   const check = pending?.kind === 'escape' ? pending.check : undefined
   const replaceHero = (updated: typeof hero) => state.heroes.map((entry) => entry === hero ? updated : entry)
   if (command.kind === 'escape-roll') {
-    const rolled = rollCombatCheck(hero, state.random, check, edgeBalance, command.choice)
+    const rolled = rollEscapeSave(state, hero, check, edgeBalance, command.choice)
     return rolled && { ...state, random: rolled.random, heroes: replaceHero(rolled.hero),
-      pending: { kind: 'escape', hero: id, save, check: rolled.check }, lastEscape: undefined }
+      pending: { kind: 'escape', hero: id, save, check: rolled.check, blessing: rolled.blessing }, lastEscape: undefined }
   }
   const group = check?.groups[0]
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
-  const passed = edgedTotal(group.dice[0], group.edge, 0) >= difficulty
+  const passed = edgedTotal(group.dice[0], group.edge, 0) + (pending?.kind === 'escape' ? pending.blessing ?? 0 : 0) >= difficulty
   const free = passed ? gmFinishEffect(actor, binding, undefined, true) : actor
   const released = passed ? recordLeagueCombatHero(hero, free, [binding]) : hero
   const updatedHero = command.takeLuck ? changeCombatLuck(released, 1) : released
@@ -163,12 +163,12 @@ export function advanceSticky(state: LeagueBattle, command: StickyCommand): Leag
   const { hero, actor, difficulty, edgeBalance } = profile
   const replaceHero = (updated: typeof hero) => state.heroes.map(entry => entry === hero ? updated : entry)
   if (command.kind === 'sticky-roll') {
-    const rolled = rollCombatCheck(hero, state.random, check, edgeBalance, command.choice)
-    return rolled && { ...state, random: rolled.random, heroes: replaceHero(rolled.hero), pending: { ...pending, check: rolled.check } }
+    const rolled = rollEscapeSave(state, hero, check, edgeBalance, command.choice)
+    return rolled && { ...state, random: rolled.random, heroes: replaceHero(rolled.hero), pending: { ...pending, check: rolled.check, blessing: rolled.blessing } }
   }
   const group = check?.groups[0]
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
-  const passed = edgedTotal(group.dice[0], group.edge, 0) >= difficulty
+  const passed = edgedTotal(group.dice[0], group.edge, 0) + (pending.blessing ?? 0) >= difficulty
   const result = passed ? actor : recordLeagueRestraint(actor, { enemy, reach: rangeLimits.close })
   const member = passed ? hero : recordLeagueCombatHero(hero, result)
   const updated = command.takeLuck ? changeCombatLuck(member, 1) : member

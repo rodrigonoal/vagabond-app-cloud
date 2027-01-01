@@ -50,6 +50,19 @@ export function DamageRerolls({ roll, reroll }: { roll: QuickDiceResult; reroll:
 
 // Compare the accepted rolls, including when a reroll pays Luck to get
 // exactly the same face. Never simulate a second throw for the receipt.
+export function SaveRerolls({ luck, edge, blessed, roll }: {
+  luck: number; edge: boolean; blessed: boolean; roll: (choice: 'reroll-d20' | 'reroll-d6' | 'reroll-d4') => void
+}) {
+  const t = useT()
+  const dice = ([20, 6, 4] as const).filter(sides => sides === 20 || (sides === 6 ? edge : blessed))
+  return <div className="league-save-rerolls">
+    <small>{t('Rerrolar · 1 Sorte', 'Reroll · 1 Luck')}</small>
+    {dice.map(sides => <Button key={sides} disabled={!luck} variant="outlined"
+      aria-label={t(`Rerrolar d${sides} · 1 Sorte`, `Reroll d${sides} · 1 Luck`)}
+      onClick={() => roll(`reroll-d${sides}`)}>d{sides}</Button>)}
+  </div>
+}
+
 export function rerollReceipt(command: LeagueBattleCommand, before: LeagueBattle['pending'], after: LeagueBattle['pending']) {
   if (!before || !after || before.kind !== after.kind) return
   const read = (pending: NonNullable<LeagueBattle['pending']>) => {
@@ -63,7 +76,9 @@ export function rerollReceipt(command: LeagueBattleCommand, before: LeagueBattle
     const roll = pending.kind === 'defense' ? pending.exchange.roll : 'check' in pending ? pending.check : action?.check
     const group = roll?.groups[0]
     if (command.choice === 'reroll-d20') return { sides: 20, face: group?.dice[0]?.[0] }
-    if (command.choice === 'reroll-d4') return { sides: 4, face: pending.kind === 'freeze-focus' ? pending.displacement : action?.displacement }
+    if (command.choice === 'reroll-d4') return { sides: 4, face: pending.kind === 'defense' ? pending.exchange.blessing
+      : pending.kind === 'escape' || pending.kind === 'sticky' ? pending.blessing
+      : pending.kind === 'freeze-focus' ? pending.displacement : action?.displacement }
     if (command.choice === 'reroll-d6') return { sides: 6, face: group?.edge?.faces[0] }
   }
   const old = read(before)

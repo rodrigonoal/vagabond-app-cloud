@@ -1,10 +1,11 @@
+import { SaveRerolls } from './LeagueDamage'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { DiceResults } from '../sheet/DiceResults'
 import { useT } from '../sheet/language'
-import type { CombatRollChoice } from './combat-dice'
+import { leagueBlessed, type SaveRoll } from './spell-bless'
 import { leagueEscapeProfile, stickyProfile } from './combat-restraints'
 import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
 import type { LeagueBattle } from './combat-round'
@@ -29,15 +30,15 @@ export function LeagueEscape({ battle, hero, submit }: {
   if (!profile || id === undefined) return null
   const group = pending?.check?.groups[0]
   const hindered = group ? group.edge?.kind === 'hinder' : profile.edgeBalance < 0
-  const passed = group && edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
+  const passed = group && edgedTotal(group.dice[0], group.edge, 0) + (pending?.blessing ?? 0) >= profile.difficulty
   const label = (choice: EscapeSave) => choice === 'fortitude' ? t('Fortitude', 'Endure') : t('Reflexo', 'Reflex')
-  const roll = (choice: CombatRollChoice) => submit(sticky ? { kind: 'sticky-roll', hero: id, choice }
+  const roll = (choice: SaveRoll) => submit(sticky ? { kind: 'sticky-roll', hero: id, choice }
     : { kind: 'escape-roll', hero: id, save, choice })
   const accept = (takeLuck?: true) => submit({ kind: sticky ? 'sticky-accept' : 'escape-accept', hero: id, takeLuck })
   const title = sticky ? t('Contato com o cubo', 'Contact with the Cube') : t('Soltar-se · 1 Ação', 'Escape · 1 Action')
   return <section className="league-combat-controls league-decision" aria-label={title}>
     <h3>{title}</h3>
-    <p>{profile.actor.name} · {'web' in profile && profile.web ? t('Teia', 'Web') : profile.enemy?.name}{(group ? group.edge?.kind === 'favor' : profile.edgeBalance > 0) && ` · ${t('Vantagem', 'Favor')}`}{hindered && ` · ${t('Desvantagem', 'Hinder')}`}</p>
+    <p>{profile.actor.name} · {'web' in profile && profile.web ? t('Teia', 'Web') : profile.enemy?.name}{(group ? group.edge?.kind === 'favor' : profile.edgeBalance > 0) && ` · ${t('Vantagem', 'Favor')}`}{leagueBlessed(battle, id) && t(' · Bênção +d4', ' · Bless +d4')}{hindered && ` · ${t('Desvantagem', 'Hinder')}`}</p>
     {pending ? <p>{label(save)} {profile.difficulty}</p> : <label className="field">{t('Resistência', 'Save')}
       <select value={save} onChange={(event) => setPicked(event.target.value as EscapeSave)}>
         {(['fortitude', 'reflex'] as const).map((choice) => {
@@ -49,25 +50,20 @@ export function LeagueEscape({ battle, hero, submit }: {
     {sticky && !group && <p>{t('Falha · fica Contido. Soltar-se custa 1 Ação com Desvantagem.',
       'Failure · Restrained. Escaping costs 1 Action with Hinder.')}</p>}
     {pending?.check && <>
-      <DiceResults result={pending.check} />
+      <DiceResults result={pending.check} bonusDie={pending.blessing ? { label: t('Bênção', 'Bless'), face: pending.blessing, sides: 4 } : undefined} />
       <strong role="status">{sticky ? passed ? t('Sucesso · livre', 'Success · free') : t('Falha · fica Contido', 'Failure · Restrained')
         : passed ? t('Sucesso · sai com metade do movimento', 'Success · escape with half movement')
         : t('Falha · continua contido', 'Failure · still restrained')}</strong>
     </>}
     <div className="league-party-actions">
       {group ? <>
-        <Button disabled={!profile.luck} onClick={() => roll('reroll-d20')}>
-          {t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}
-        </Button>
-        {group.edge && <Button disabled={!profile.luck} onClick={() => roll('reroll-d6')}>
-          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
-        </Button>}
         {group.dice[0][0] === 20 && <Button onClick={() => accept(true)}>
           {t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}
         </Button>}
         <Button variant="contained" onClick={() => accept()}>
           {sticky ? t('Confirmar Resistência', 'Confirm Save') : t('Confirmar tentativa', 'Confirm attempt')}
         </Button>
+        <SaveRerolls luck={profile.luck} edge={!!group.edge} blessed={!!pending?.blessing} roll={roll} />
       </> : <>
         <Button variant="contained" onClick={() => roll('roll')}>
           {t('Rolar Resistência', 'Roll Save')}

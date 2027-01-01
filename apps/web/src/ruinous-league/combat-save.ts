@@ -198,6 +198,8 @@ function castLog(value: unknown) {
       && integer(water.cells, 1, gmLimits.maxGrid ** 2) && optional(water.temporary, (temporary) => temporary === true && water.operation === 'fill'))
     && optional(value.restored, (hits) => Array.isArray(hits) && hits.length <= 200
       && hits.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hp, 0)))
+    && optional(value.blessed, ids => Array.isArray(ids) && ids.length > 0 && ids.length <= gmLimits.tokens
+      && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
     && optional(value.blink, ids => Array.isArray(ids) && ids.length > 0 && ids.length <= gmLimits.tokens
       && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
     && optional(value.faded, (ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 200
@@ -247,6 +249,7 @@ function exchange(value: unknown, main: GmEncounter) {
       && typeof value.rustContact.key === 'string' && value.rustContact.key.length <= 160
       && (value.rustContact.key === value.rustContact.item || value.rustContact.key.startsWith(`${value.rustContact.item}@`))
       && integer(value.rustContact.copy, 1) : value.rustContact === undefined)
+    && optional(value.blessing, face => !!value.roll && !value.guardWeapon && integer(face, 1, 4))
     && optional(value.roll, checkRoll) && optional(value.reaction, activeHero) && optional(value.earnedReaction, activeHero) && optional(value.last, exchangeLog)
     && (value.selectedSave === undefined ? !choices.length || value.roll === undefined
       : choices.some((save) => save === value.selectedSave) && (value.guardWeapon === undefined || value.selectedSave === 'reflex'))
@@ -452,11 +455,13 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (!heroId(pending.hero) || !checkRoll(pending.check)
         || !parleyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero))?.heard) return
     } else if (pending.kind === 'sticky') {
+      if (!optional(pending.blessing, face => !!pending.check && integer(face, 1, 4))) return
       if (!heroId(pending.hero) || !enemyId(pending.enemy) || !optional(pending.check, checkRoll)
         || !stickyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero), Number(pending.enemy))
         || (value.phase === 'enemies' ? !record(pending.resume) || pending.resume.reaction !== pending.hero
           || pending.resume.held === 'move' || !exchange(pending.resume, encounter) : pending.resume !== undefined)) return
     } else if (pending.kind === 'escape') {
+      if (!optional(pending.blessing, face => !!pending.check && integer(face, 1, 4))) return
       if (value.phase !== 'heroes' || !heroId(pending.hero) || pending.save !== 'fortitude' && pending.save !== 'reflex'
         || !checkRoll(pending.check) || !leagueEscapeProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero), pending.save)) return
     } else if (pending.kind === 'door-check') {

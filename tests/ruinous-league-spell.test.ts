@@ -1,4 +1,5 @@
-import { leagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
+import { leagueBlessed } from '../apps/web/src/ruinous-league/spell-bless'
+import { acceptLeagueEnemySave, leagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
 import { describe, expect, it } from 'vitest'
 import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -1437,6 +1438,67 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(applied.heroes.map(({ choices }) => choices.tracking?.mana)).toEqual([3, 3])
     expect(applied.heroes[1].choices.tracking?.hp).toBe(3)
     expect(applied.encounter.acted?.heroIds).toEqual([])
+  })
+})
+
+describe('Bless on willing heroes', () => {
+  function grant(focus = false, pair = false) {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'bless' }
+    const party = [hero]
+    if (pair) {
+      party.push({ id: 2, choices: { ...hero.choices, name: 'Iara' } })
+      encounter.heroIds.push(2)
+      encounter.tokens.push({ id: 7, name: 'Iara', heroId: 2, kind: 'hero', x: 1, y: 2, color: 'green', symbol: 'initials' })
+      encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    }
+    const start = beginLeagueBattle(encounter, party, 10492)!
+    const pending = advanceLeagueBattle(start, { kind: 'cast', hero: 1, request: {
+      spell: 'bless', delivery: pair ? 'remote' : 'touch', source: 0, targets: pair ? [1, 2] : [1], damageSteps: 0, tap: 0,
+      ...(focus && { focus: true }),
+    } })!
+    const cast = advanceLeagueBattle(pending, { kind: 'cast-apply' })!
+    return readLeagueBattle(JSON.parse(JSON.stringify(cast)), cast.heroes, () => cast.heroes[0])!
+  }
+
+  it('charges only for additional targets on top of delivery and preserves the option to stop', () => {
+    const cast = grant(true, true)
+    expect(cast.lastCast).toMatchObject({ mana: 2, focusMana: 1, blessed: [1, 2] })
+    const next = advanceLeagueBattle(cast, { kind: 'end-turn' })!
+    expect(next.pending?.kind).toBe('ward-focus')
+    const paid = advanceLeagueBattle(next, { kind: 'ward-upkeep', caster: 1, maintain: true })!
+    expect(paid.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(leagueBlessed(paid, 2)).toBe(true)
+    const ended = advanceLeagueBattle(paid, { kind: 'drop-focus', spell: 'bless', hero: 1 })!
+    expect(leagueBlessed(ended, 2)).toBe(false)
+    expect(leagueBlessed(ended, 1)).toBe(false)
+  })
+
+  it('preserves separate dice and a d4 can change the confirmed outcome', () => {
+    const cast = grant()
+    expect(cast.lastCast).toMatchObject({ mana: 0, blessed: [1] })
+    const defense = advanceLeagueBattle(cast, { kind: 'end-turn' })!
+    if (defense.pending?.kind !== 'defense') throw new Error()
+    const { exchange } = defense.pending
+    const key = exchange.queue[0].key
+    const difficulty = leagueEnemySave(exchange, key)!.difficulty
+    const rolled = advanceLeagueBattle(defense, { kind: 'save-roll', key, choice: 'favor' })!
+    const saved = readLeagueBattle(JSON.parse(JSON.stringify(rolled)), rolled.heroes, () => rolled.heroes[0])!
+    if (saved.pending?.kind !== 'defense') throw new Error()
+    expect(saved.pending.exchange).toMatchObject({ blessing: 4, roll: { groups: [{ dice: [[14]], edge: { faces: [5] } }] } })
+    const rerolled = advanceLeagueBattle(saved, { kind: 'save-roll', key, choice: 'reroll-d4' })!
+    if (rerolled.pending?.kind !== 'defense') throw new Error()
+    expect(rerolled.pending.exchange.roll).toEqual(saved.pending.exchange.roll)
+    expect(rerolled.pending.exchange.blessing).toBe(2)
+    expect(rerolled.heroes[0].choices.tracking?.luck).toBe(2)
+    const changed = { ...exchange, roll: { capped: false, groups: [{ sides: 20 as const, dice: [[difficulty - 1]] }] } }
+    expect(acceptLeagueEnemySave(changed, key)?.queue[0].outcome).toBe('fail')
+    expect(acceptLeagueEnemySave({ ...changed, blessing: 1 }, key)?.queue[0]).toMatchObject({ outcome: 'pass', modifier: 1 })
+    expect(acceptLeagueEnemySave({ ...changed, blessing: 1 }, key)?.blessing).toBeUndefined()
+    const invalid = structuredClone(rolled)
+    if (invalid.pending?.kind !== 'defense') throw new Error()
+    invalid.pending.exchange.blessing = 5
+    expect(readLeagueBattle(invalid, invalid.heroes, () => invalid.heroes[0])).toBeUndefined()
   })
 })
 

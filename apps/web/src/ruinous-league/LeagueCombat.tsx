@@ -1,11 +1,12 @@
 import { isLeaguePushSpell } from './spell-push'
 import { sleepRounds } from './spell-sleep'
+import { leagueBlessed } from './spell-bless'
 import { continualSpells, isAffliction } from './spell-affliction'
 import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
 import { leagueEnemyName, leagueRoomLabels } from './room-language'
-import { DamageAccount, LeagueDamageDice, DamageRerolls, rerollReceipt } from './LeagueDamage'
+import { DamageAccount, LeagueDamageDice, DamageRerolls, SaveRerolls, rerollReceipt } from './LeagueDamage'
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
@@ -255,7 +256,7 @@ function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }
   const mana = caster.mana ?? 0
   const cost = protectionUpkeepCost(ward, battle.heroes.find(({ id }) => id === ward.caster)!)
   const title = ward.spell === 'ward' ? t('Escudo Arcano', 'Ward') : ward.spell === 'fade' ? t('Invisibilidade', 'Fade')
-    : ward.spell === 'hymn' ? t('Hino', 'Hymn') : t('Cura', 'Cure')
+    : ward.spell === 'bless' ? t('Bênção', 'Bless') : ward.spell === 'hymn' ? t('Hino', 'Hymn') : t('Cura', 'Cure')
   return <section className="league-combat-controls" aria-label={t('Manutenção de ' + title, title + ' upkeep')}>
     <h3>{t('Manter ' + title, 'Maintain ' + title)}</h3>
     <p>{caster.name} · {recipients}</p>
@@ -411,7 +412,7 @@ function CastWardReaction({ battle, submit }: { battle: LeagueBattle; submit: Su
     incoming={leagueSpellWardImpacts(cast)?.hits.find((hit) => hit.target === target)?.damage} />
 }
 
-function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; submit: Submit; reroll?: string }) {
   const t = useT()
   const english = useLanguage() === 'en'
   const [pickedGuard, setPickedGuard] = useState<{ key: string; weapon: string }>()
@@ -443,6 +444,7 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   return <section className="league-combat-controls league-decision" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
     <h3>{enemy && `#${enemy.id} · `}{leagueEnemyName(enemy, english, true)} · {action?.names[english ? 1 : 0]}</h3>
     <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}
+      {!guard && check && !check.unable && target && (result ? exchange.blessing : leagueBlessed(battle, target.id)) && t(' · Bênção +d4', ' · Bless +d4')}
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
@@ -482,9 +484,9 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
         {guards.map(({ weapon, names }) => <option key={weapon} value={weapon}>{names[english ? 1 : 0]}</option>)}
       </select>
     </label>}
-    {exchange.roll && <DiceResults result={exchange.roll} />}
-    {check && result && <strong role="status">{edgedTotal(result.dice[0], result.edge, 0) >= check.difficulty
-      ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</strong>}
+    {exchange.roll && <DiceResults result={exchange.roll} bonusDie={exchange.blessing ? { label: t('Bênção', 'Bless'), face: exchange.blessing, sides: 4 } : undefined} />}
+    {check && result && <strong role="status">{edgedTotal(result.dice[0], result.edge, 0) + (exchange.blessing ?? 0) >= check.difficulty
+      ? t('Sucesso', 'Success') : t('Falha', 'Failure')}{reroll && <small> · {reroll} · {t('−1 Sorte', '−1 Luck')}</small>}</strong>}
     {rustItem && <p role="status">{t('Contato direto. O item quebra se sair 1 no d6.', 'Direct contact. The item breaks on a 1 on the d6.')}</p>}
     {!rustItem && !check && !choices.length && draft.outcome && <p role="status">
       {draft.outcome === 'fail' ? t('Falha', 'Failure') : t('Sucesso', 'Success')}
@@ -514,8 +516,8 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
         </> : <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key })}>
           {guard ? t('Confirmar Defesa', 'Confirm Guard') : t('Confirmar Resistência', 'Confirm Save')}
         </Button>}
-        {result && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>}
-        {result?.edge && <Button disabled={!luck} onClick={() => submit({ kind: 'save-roll', key, choice: 'reroll-d6' })}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
+        {result && <SaveRerolls luck={luck} edge={!!result.edge} blessed={!!exchange.blessing}
+          roll={choice => submit({ kind: 'save-roll', key, choice })} />}
       </div>}
   </section>
 }
@@ -530,6 +532,8 @@ function SpellResult({ result, heroes, map }: {
   if (result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
+  if (result.blessed) return <p role="status">{t('Bênção · +d4 nas Resistências', 'Bless · +d4 to Saves')} · {result.blessed
+    .map(id => heroes.find(hero => hero.id === id)?.name).join(', ')}</p>
   if (result.blink) return <p role="status">{t('Teletransporte', 'Blink')} · {result.blink
     .map(id => heroes.find(hero => hero.id === id)?.name).filter(Boolean).join(', ')} · {result.mana} Mana</p>
   if (result.pushed) {
@@ -1172,7 +1176,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -1328,13 +1332,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             </Button>
           })}
         {(battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape') && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
-        <DefenseControls battle={battle} submit={submit} />
+        <DefenseControls battle={battle} submit={submit} reroll={reroll && reroll.pending === battle.pending ? reroll.text : undefined} />
         <WardUpkeep battle={battle} submit={submit} />
         <HostileUpkeep battle={battle} submit={submit} />
         <AttackControls battle={battle} submit={submit} clock={room && !room.conclusion ? room.progress ?? 0 : undefined} />
         {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
           : <LeagueSpellResolution battle={battle} targets={targets} submit={submit} />}
-        {reroll && reroll.pending === battle.pending && <div className="league-receipt" role="status">
+        {reroll && reroll.pending === battle.pending && battle.pending.kind !== 'defense' && <div className="league-receipt" role="status">
           {t('Nova rolagem', 'Reroll')} · {reroll.text} · {t('−1 Sorte', '−1 Luck')}
         </div>}
         {focusResult && <div className="league-receipt" role="status">{focusResult}</div>}

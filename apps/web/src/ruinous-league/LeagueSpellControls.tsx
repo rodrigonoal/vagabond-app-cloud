@@ -178,7 +178,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
   const direct = !area && !multi && !selectAlly && !water && !bolts
-  const blinkTouch = spell.entry.id === 'blink' && delivery === 'touch'
+  const quickTouch = (spell.entry.id === 'blink' || spell.entry.id === 'bless') && delivery === 'touch'
   const touchTarget = <label className="field">{t('Alvo', 'Target')}
       <select value={singleTarget?.id ?? ''} onChange={(event) => setChosen([Number(event.target.value)])}>
         {!candidates.length && <option value="">—</option>}
@@ -188,7 +188,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const focusControl = <label className="check-field"><input type="checkbox" checked={focus} onChange={(event) => setFocus(event.target.checked)} />
       {t('Manter Concentração', 'Maintain Focus')}</label>
   function revealReview(select: HTMLElement) {
-    if (!direct && !blinkTouch) return
+    if (!direct && !quickTouch) return
     const panel = select.closest('details')
     requestAnimationFrame(() => {
       const area = panel?.querySelector('.league-cast-review')
@@ -262,6 +262,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const position = moveToCast ?? undefined
   const review = <div className="league-cast-review">
     <ConditionRelief spell={spell.entry.id} />
+    {spell.entry.id === 'bless' && <strong>{t('Bênção · +d4 nas Resistências', 'Bless · +d4 to Saves')}</strong>}
     {spell.entry.id === 'blink' && <strong>{t('Trocar Movimento por salto de até ', 'Trade Move for Blink up to ')}
       {gmFormatMovement(rangeLimits.near, language === 'en')}</strong>}
     {profile?.available && !selectAlly && delivery === 'touch' && targetIds.length > 0 &&
@@ -305,7 +306,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       if (pane && pane.scrollHeight > pane.clientHeight)
         pane.scrollTop += event.currentTarget.getBoundingClientRect().top - pane.getBoundingClientRect().top
       else event.currentTarget.scrollIntoView({ block: 'nearest' })
-      if (limited || affliction || blinkTouch) revealReview(event.currentTarget)
+      if (limited || affliction || quickTouch) revealReview(event.currentTarget)
     }
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
@@ -324,7 +325,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
-        if (usesHitDice(event.target.value) || isAffliction(event.target.value) || event.target.value === 'blink') revealReview(event.currentTarget)
+        if (usesHitDice(event.target.value) || isAffliction(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
         setSpell(event.target.value); setSource(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -434,20 +435,21 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {t(' No crítico, até ', ' On a Crit, up to ')}{budget.critical} {hd}.</p>}
     {guidance && <p className="quiet">{t('Testes que dependem da visão contra o alvo têm Vantagem até o fim da rodada. No crítico, pode durar 1 minuto sem Concentração.',
       'Sight-based Checks against the target have Favor this round. On a Crit, this can last 1 minute without Focus.')}</p>}
-    {blinkTouch && <>
+    {quickTouch && <>
       <div className="league-combat-fields league-blink-fields">{touchTarget}{focusControl}</div>
       {review}
     </>}
     {spell.entry.id === 'blink' && <p className="quiet">{t(
       'Abra mão do Movimento para aparecer em um espaço livre a até ', 'Skip your Move to teleport to an open space within ')}
       {gmFormatMovement(rangeLimits.near, language === 'en')}{t('. Atravesse criaturas, mas paredes bloqueiam o caminho.', '. You can pass through creatures. Walls block the path.')}</p>}
+    {spell.entry.id === 'bless' && <p className="quiet">{t('+d4 nas Resistências até o fim da rodada. Concentração prolonga a duração.', '+d4 to Saves this Round. Focus extends the duration.')}</p>}
     {fade && <p className="quiet">{t('Invisível até o fim da rodada. Concentração prolonga a duração. Atacar ou conjurar encerra o efeito para aquele alvo.',
       'Invisible until the round ends. Focus extends the duration. Attacking or casting ends it for that target.')}</p>}
     {ward && <p className="quiet">{t('+1 Armadura. Para manter a proteção além da rodada, pague 1 Mana por alvo adicional ao conjurar com Concentração e a cada turno em que mantiver o efeito.',
       '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per additional Target when Casting with Focus and each Turn you maintain it.')}</p>}
-    {focus && canFocus && (fade || spell.entry.id === 'hymn' || spell.entry.id === 'cure') &&
+    {focus && canFocus && (fade || spell.entry.id === 'bless' || spell.entry.id === 'hymn' || spell.entry.id === 'cure') &&
       <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
-    {canFocus && !hold && !affliction && !blinkTouch && focusControl}
+    {canFocus && !hold && !affliction && !quickTouch && focusControl}
     {direct && (hold || affliction) && review}
     {affliction && <p className="quiet">{affliction === 'blinded'
       ? t('Sem visão e Vulnerável. Outros sentidos ainda funcionam.', 'Cannot see and is Vulnerable. Other senses still work.')
@@ -471,7 +473,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
-    {!blinkTouch && (!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
+    {!quickTouch && (!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
         onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{!selectAlly && <span aria-hidden="true">#{id} · </span>}{name}{limited && ' · ' + hitDiceLabel(id)}</label>)}
@@ -491,7 +493,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     </>}
     {area && delivery !== 'aura' && profile?.kind === 'damage' && profile.targets.some(({ kind }) => kind === 'hero')
       && <p className="warning">{t('A área também atinge heróis do grupo.', 'The area also hits party Heroes.')}</p>}
-    {!direct && !blinkTouch && review}
+    {!direct && !quickTouch && review}
   </details>
 }
 
@@ -528,6 +530,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       </small>}
       {budget && budget.total > budget.limit && <p className="warning">{t('Exige crítico', 'Crit required')} · {cast.request.targets
         .filter(id => !budget.affected(false).includes(id)).map(id => '#' + id).join(', ')}</p>}
+      {cast.request.spell === 'bless' && <small>{t('+d4 nas Resistências', '+d4 to Saves')}</small>}
       <ConditionRelief spell={cast.request.spell} />
       {profile.kind === 'damage' && cast.request.delivery === 'touch' && profile.targets.map(target => target.kind === 'enemy' &&
         <StickyWarning key={target.id} battle={battle} hero={cast.hero.id} target={target.id} />)}

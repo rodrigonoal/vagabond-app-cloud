@@ -4000,6 +4000,40 @@ test.describe('opções por toque', () => {
     })
   }
 
+  test('Bênção soma um d4 à Resistência, permite rerrolar e acaba na rodada seguinte', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'bless' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('Bênção · +d4 nas Resistências · Lia')).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('Lia · Reflexo 8 · Bênção +d4')).toBeInViewport()
+    await button('Obter Vantagem · 1 Sorte').tap()
+    await page.reload()
+    const dice = page.locator('.quick-dice-chip')
+    await expect(dice).toHaveText(['14d20', '5+d6', '4+d4', '23Teste'])
+    for (const sides of [20, 6, 4]) await expect(button(`Rerrolar d${sides} · 1 Sorte`)).toBeInViewport({ ratio: 1 })
+    await button('Rerrolar d4 · 1 Sorte').tap()
+    await expect(dice).toHaveText(['14d20', '5+d6', '2+d4', '21Teste'])
+    await expect(page.getByText(/d4 · 4 → 2 · −1 Sorte/)).toBeInViewport()
+    await button('Confirmar Resistência').tap()
+    await expect(page.getByText('Última defesa · 0 de dano · Lia')).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('Lia · Reflexo 8', { exact: true })).toBeInViewport()
+    await button('Rolar Resistência').tap()
+    await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
+  })
+
   test('Confusão contínua concede Vantagem e exibe a defesa junto ao mapa', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
