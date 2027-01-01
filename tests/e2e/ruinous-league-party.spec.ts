@@ -3962,11 +3962,49 @@ test.describe('opções por toque', () => {
     expect(await page.evaluate(() => Reflect.get(window, 'pulses'))).toEqual([])
   })
 
-  test('imobiliza a sentinela, retoma a manutenção e encerra a Concentração', async ({ page }) => {
+  for (const [spell, name, condition] of [['hold', 'Imobilizar', 'Paralisado'], ['color', 'Rajada Cromática', 'Cego']] as const) {
+    test(spell === 'hold' ? 'imobiliza a sentinela, retoma a manutenção e encerra a Concentração' : 'cega a sentinela, retoma a manutenção e encerra a Concentração', async ({ page }) => {
+      const save = savedCombatFixture('wizard')
+      const hero = save.heroes[0]
+      hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+      const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+      await page.addInitScript(initial => {
+        if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+      }, JSON.stringify({ ...save, battle }))
+      await page.goto('/liga-ruinosa/index.html')
+      await disconnectInstalledLeague(page)
+      const setup = page.locator('.league-cast-setup')
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await setup.getByText('Conjurar', { exact: true }).tap()
+      await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption(spell)
+      if (spell === 'hold') await expect(setup.getByText(/1\/2 DV/)).toBeInViewport()
+      await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+      await expect(button('Preparar Conjuração')).toBeInViewport({ ratio: 1 })
+      await button('Preparar Conjuração').tap()
+      await button('Rolar Conjuração').tap()
+      await button('Confirmar teste').tap()
+      await expect(page.getByText(`Sentinela · ${condition} · Concentração`)).toBeInViewport()
+      await button('Encerrar turno dos heróis').tap()
+      await expect(page.getByRole('heading', { name: `Manter ${name}` })).toBeInViewport()
+      await expect(page.getByText('Lia → #4 · Dificuldade 14')).toBeInViewport()
+      await button('Manter com Vantagem · 1 Mana e 1 Sorte').tap()
+      await page.reload()
+      await expect(page.getByText('Sucesso · efeito mantido')).toBeInViewport()
+      await button('Confirmar teste').tap()
+      await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('3 / 4 Mana')
+      await expect(page.getByText('Vantagem +d6', { exact: true })).toBeVisible()
+      await button(`Encerrar Concentração · ${name}`).tap()
+      await expect(page.getByText(`Concentração encerrada · ${name}`)).toBeInViewport()
+      await expect(page.getByText('Vantagem +d6', { exact: true })).toHaveCount(0)
+      await expect(page.getByText(`Sentinela · ${condition} · efeito encerrado`)).toBeVisible()
+    })
+  }
+
+  test('Confusão contínua concede Vantagem e exibe a defesa junto ao mapa', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
-    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hold' }
-    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'confuse' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
     await page.addInitScript(initial => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
     }, JSON.stringify({ ...save, battle }))
@@ -3975,26 +4013,20 @@ test.describe('opções por toque', () => {
     const setup = page.locator('.league-cast-setup')
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     await setup.getByText('Conjurar', { exact: true }).tap()
-    await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('hold')
-    await expect(setup.getByText(/1\/2 DV/)).toBeInViewport()
-    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
-    await expect(button('Preparar Conjuração')).toBeInViewport({ ratio: 1 })
     await button('Preparar Conjuração').tap()
     await button('Rolar Conjuração').tap()
-    await button('Confirmar teste').tap()
-    await expect(page.getByText(/Sentinela · Paralisado · Concentração/)).toBeInViewport()
+    await button('Duração contínua sem Concentração').tap()
+    await expect(page.getByText('Sentinela · Confuso · contínuo')).toBeInViewport()
     await button('Encerrar turno dos heróis').tap()
-    await expect(page.getByRole('heading', { name: 'Manter Imobilizar' })).toBeInViewport()
-    await button('Manter com Vantagem · 1 Mana e 1 Sorte').tap()
     await page.reload()
-    await expect(page.getByText('Sucesso · efeito mantido')).toBeInViewport()
-    await button('Confirmar teste').tap()
-    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('3 / 4 Mana')
-    await expect(page.getByText('Vantagem +d6', { exact: true })).toBeVisible()
-    await button('Encerrar Concentração · Imobilizar').tap()
-    await expect(page.getByText('Concentração encerrada · Imobilizar')).toBeInViewport()
-    await expect(page.getByText('Vantagem +d6', { exact: true })).toHaveCount(0)
-    await expect(page.getByText(/Sentinela · Paralisado · efeito encerrado/)).toBeVisible()
+    await expect(page.getByText('Lia · Reflexo 8 · Vantagem')).toBeInViewport()
+    await button('Rolar Resistência').tap()
+    await expect(page.locator('.quick-dice-chip')).toHaveText(['17d20', '4+d6', '21Teste'])
+    await button('Confirmar Resistência').tap()
+    await expect(page.getByText('Última defesa · 0 de dano · Lia')).toBeInViewport()
+    await button('Encerrar efeito contínuo · Confusão · Lia').tap()
+    await expect(page.getByText('Efeito contínuo encerrado')).toBeInViewport()
+    await expect(page.getByText('Sentinela · Confuso · efeito encerrado')).toBeVisible()
   })
 
   test('adormece a sentinela, recarrega e acorda com um crítico por toque', async ({ page }) => {

@@ -20,5 +20,5 @@ export function leagueSensesInvisible(enemy: Pick<GmEnemy, 'profileId' | 'condit
 }
 
 export function leaguePerceived(enemy: GmEnemy, actor: GmToken, target: GmToken, conditions: readonly GmCondition[]) {
-  return !conditions.includes('invisible') || leagueSensesInvisible(enemy, actor, target)
+  return !enemy.conditions.includes('blinded') && !conditions.includes('invisible') || leagueSensesInvisible(enemy, actor, target)
 }

@@ -16,6 +16,7 @@ import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
 import { canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
 import { validExpeditionStock } from './expedition-stock'
 import type { LeagueBattle } from './combat-round'
+import { conditionFocus, isAffliction } from './spell-affliction'
 import { leagueEscapeProfile, stickyProfile } from './combat-restraints'
 import { displacedTarget } from './displacement'
 import { displacedCast } from './hero-spell'
@@ -166,7 +167,9 @@ function castLog(value: unknown) {
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
     && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0
-      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && entry.kind === 'enemy' && entry.condition === 'paralyzed')))
+      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.kind === 'enemy' && entry.condition === 'paralyzed' || entry.condition === 'blinded' || entry.condition === 'confused'))))
+    && optional(value.continual, flag => flag === true && !value.concentrated && Array.isArray(value.conditions)
+      && value.conditions.some(entry => record(entry) && (entry.condition === 'blinded' || entry.condition === 'confused')))
     && optional(value.asleep, ids => Array.isArray(ids) && ids.length <= 20 && new Set(ids).size === ids.length
       && ids.every(id => integer(id, 1)))
     && (value.guided === undefined ? value.guideRounds === undefined : Array.isArray(value.guided)
@@ -207,7 +210,7 @@ function castLog(value: unknown) {
       && conditions.every((condition) => record(condition) && integer(condition.target, 1)
         && (condition.kind === 'hero' || condition.kind === 'enemy')
         && (condition.condition === 'burning' ? condition.die === 4 || condition.die === 6
-          : (condition.condition === 'dazed' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
+          : (condition.condition === 'dazed' || condition.condition === 'blinded' || condition.condition === 'confused' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
             && condition.kind === 'enemy' && Array.isArray(value.asleep) && value.asleep.includes(condition.target)) && condition.die === undefined)))
     && optional(value.wards, (wards) => Array.isArray(wards) && wards.length <= 200
       && new Set(wards.map((item) => record(item) && item.target)).size === wards.length
@@ -310,10 +313,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         && new Set(spells.map((entry) => record(entry) && entry.spell)).size === spells.length
         && spells.every((entry) => record(entry) && typeof entry.spell === 'string' && supportsLeagueFocus(entry.spell)
           && sheet.spells.some(({ entry: known }) => known.id === entry.spell) && Array.isArray(entry.targets)
-          && (entry.targets.length > 0 || entry.spell === 'freeze' || entry.spell === 'guide' || entry.spell === 'hold') && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
+          && (entry.targets.length > 0 || entry.spell === 'freeze' || entry.spell === 'guide' || conditionFocus(entry.spell)) && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
           && (entry.spell === 'life' ? optional(entry.healing, revivalRoll) && entry.targets.every((target) => recentFalls.includes(target)
             && heroes.some((hero) => hero.id === target && (hero.choices.tracking?.fatigue ?? 0) < 5)) : entry.healing === undefined)
-          && (entry.spell === 'freeze' || entry.spell === 'guide' || entry.spell === 'hold' || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
+          && (entry.spell === 'freeze' || entry.spell === 'guide' || conditionFocus(entry.spell) || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
             && integer(entry.paidThrough, Math.max(1, encounter.time.round - Number(entry.spell !== 'ward' ? freezeDecision : wardDecision)), encounter.time.round)
             && entry.targets.every((target) => heroes.some(({ id, fallen }) => id === target && !fallen))
             : entry.source === undefined && (entry.paidThrough === undefined || entry.spell !== 'life'
@@ -328,8 +331,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             && entry.enemies.every((id) => encounter.enemies.some((enemy) => enemy.id === id && enemy.hp > 0))
             && (entry.paidThrough === encounter.time.round || entry.enemies.length > 0 || entry.targets.some((target) => target !== caster.id))
             && optional(entry.damage, (flag) => flag === true && Array.isArray(entry.ice) && entry.ice.length === 0)
-            : entry.spell === 'guide' || entry.spell === 'hold' ? entry.targets.length === 0 && entry.ice === undefined && entry.damage === undefined
-              && Array.isArray(entry.enemies) && entry.enemies.length > 0 && new Set(entry.enemies).size === entry.enemies.length
+            : entry.spell === 'guide' || conditionFocus(entry.spell) ? (entry.targets.length === 0 || isAffliction(entry.spell)) && entry.ice === undefined && entry.damage === undefined
+              && Array.isArray(entry.enemies) && entry.targets.length + entry.enemies.length > 0 && new Set(entry.enemies).size === entry.enemies.length
               && entry.enemies.every(id => encounter.enemies.some(enemy => enemy.id === id && enemy.hp > 0))
             : entry.ice === undefined && entry.enemies === undefined && entry.damage === undefined))
     }))) return
@@ -601,7 +604,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       }
       if (!optional(attack.check, checkRoll) || !optional(attack.damage, roll) || !optional(attack.pool, dicePool)
         || !optional(attack.outcome, outcome) || !optional(attack.benefit, (choice) => choice === 'luck' || choice === 'damage'
-          || choice === 'effect' && pending.kind === 'cast' && (request.mode === 'both' || request.mode === 'effect' || request.spell === 'guide' || request.spell === 'sleep'))
+          || choice === 'effect' && pending.kind === 'cast' && (request.mode === 'both' || request.mode === 'effect' || request.spell === 'guide' || request.spell === 'sleep' || isAffliction(request.spell)))
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
           : !missile && attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
         || (attackIce || attackDoor || attackWeb) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return

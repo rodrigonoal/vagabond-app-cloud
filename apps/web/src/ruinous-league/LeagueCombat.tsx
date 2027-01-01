@@ -1,5 +1,6 @@
 import { isLeaguePushSpell } from './spell-push'
 import { sleepRounds } from './spell-sleep'
+import { continualSpells, isAffliction } from './spell-affliction'
 import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
@@ -270,6 +271,7 @@ function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }
 
 function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
   const t = useT()
+  const language = useLanguage()
   const [pickedSteps, setPickedSteps] = useState(0)
   if (battle.pending?.kind !== 'freeze-focus') return null
   const upkeep = hostileUpkeep(battle.focus, battle.encounter.time.round)
@@ -290,12 +292,20 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const roll = (choice: TargetRoll) => {
     if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
   }
+  const recipients = [
+    ...upkeep.targets.flatMap(id => battle.heroes.find(hero => hero.id === id)?.choices.name ?? []),
+    ...upkeep.enemies.flatMap(id => {
+      const token = linkedToken(battle.encounter, { type: 'creature', id })
+      return token && token.publication?.visible !== false ? [`#${id}`] : []
+    }),
+  ]
+  const spellName = isAffliction(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
   const guide = upkeep.spell === 'guide'
   const hold = upkeep.spell === 'hold'
-  return <section className="league-combat-controls league-decision" aria-label={hold ? t('Manutenção de Imobilizar', 'Hold upkeep') : guide
+  return <section className="league-combat-controls league-decision" aria-label={spellName ? t('Manutenção de ' + spellName, spellName + ' upkeep') : hold ? t('Manutenção de Imobilizar', 'Hold upkeep') : guide
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
-    <h3>{hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
-    <p>{caster.name} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
+    <h3>{spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
+    <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
     {!check && limit > 0 && <label className="field">{t('Dados adicionais', 'Extra damage dice')}
       <select value={damageSteps} onChange={(event) => setPickedSteps(Number(event.target.value))}>
         {Array.from({ length: limit + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
@@ -318,6 +328,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
           ...(critical && { takeLuck: true as const }) })}>
           {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
         </Button>
+        {critical && spellName && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, continual: true })}>
+          {t('Duração contínua sem Concentração', 'Continual without Focus')}</Button>}
         {critical && guide && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, guideCrit: true })}>
           {t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')}</Button>}
         {critical && upkeep.damage && pass
@@ -332,7 +344,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
         </Button>
         <Button onClick={() => {
           if (submit({ kind: 'freeze-upkeep-decline', caster: caster.id })) setPickedSteps(0)
-        }}>{hold ? t('Encerrar Imobilizar', 'End Hold') : guide ? t('Encerrar Marca mística', 'End Guide') : t('Encerrar Congelar', 'End Freeze')}</Button>
+        }}>{spellName ? t('Encerrar ', 'End ') + spellName : hold ? t('Encerrar Imobilizar', 'End Hold') : guide ? t('Encerrar Marca mística', 'End Guide') : t('Encerrar Congelar', 'End Freeze')}</Button>
       </>}
     </div>
   </section>
@@ -567,10 +579,10 @@ function SpellResult({ result, heroes, map }: {
     {conditions?.map(effect => <p key={`${effect.kind}-${effect.target}-${effect.condition}`}>
       {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
       {effect.condition === 'burning' && ` · Cd${effect.die}`}
-      {effect.condition === 'paralyzed' && effect.kind === 'enemy' && (
-        !map.enemies.find(enemy => enemy.id === effect.target)?.conditions.includes('paralyzed')
+      {['blinded', 'confused', 'paralyzed', 'dazed'].includes(effect.condition) && (
+        !(effect.kind === 'enemy' ? map.enemies : heroes).find(actor => actor.id === effect.target)?.conditions.includes(effect.condition)
           ? t(' · efeito encerrado', ' · effect ended')
-          : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
+          : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
     </p>)}
   </div>
 }
@@ -772,6 +784,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     priorBattle.current = battle
     if (prior.lastAttack !== battle.lastAttack) setRecent(battle.lastAttack)
     else if (prior.lastCast !== battle.lastCast) setRecent(battle.lastCast)
+    else if (prior.lastDefense !== battle.lastDefense) setRecent(battle.lastDefense)
     else if (prior !== battle) setRecent(undefined)
     const trips = takeLeagueInk(battle.encounter)
     const effects = [battle.lastAttack, battle.lastCast, battle.lastDefense, battle.lastRevival].flatMap(takeLeagueInk)
@@ -1019,7 +1032,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
-      && (next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
+      && (isAffliction(next.pending.cast.request.spell) || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail'
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
@@ -1042,6 +1055,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(t(`Petrificação desfeita · ${name} · −1 Agulha dourada`, `${name} restored to flesh · −1 Golden Needle`))
     } else if (command.kind === 'drop-focus') {
       setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
+    } else if (command.kind === 'dismiss-continual') {
+      setFocusResult(t('Efeito contínuo encerrado', 'Continual effect ended'))
+    } else if (maintaining && isAffliction(maintaining.spell) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+      const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
+      setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')
+        : command.kind === 'freeze-upkeep-accept' && command.continual ? t('Contínuo', 'Continual') : t('Efeito encerrado', 'Effect ended')))
     } else if (maintaining?.spell === 'hold' && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       setFocusResult(next.focus?.[command.caster]?.some(entry => entry.spell === 'hold')
         ? t('Imobilizar mantido', 'Hold maintained') : t('Imobilizar encerrado', 'Hold ended'))
@@ -1163,7 +1182,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       <span>{last.roll === undefined ? t('Liderança', 'Leadership') : `${last.roll} / ${last.target}`}</span>
     </li>)}
   </ul>
-  const feedback = recent === battle.lastAttack ? attackResult : recent === battle.lastCast ? spellResult : null
+  const defenseResult = battle.lastDefense && !(battle.lastDefense.corrosion && battle.lastDefense.receipt.rawDamage === undefined)
+          && <p className="quiet">{t('Última defesa', 'Last defense')}
+          {(battle.lastDefense.receipt.confirmedDamage > 0 || !battle.lastDefense.fatigueRoll && !battle.lastDefense.receipt.confirmedCondition) &&
+            t(` · ${battle.lastDefense.receipt.confirmedDamage} de dano`, ` · ${battle.lastDefense.receipt.confirmedDamage} damage`)}
+          {battle.lastDefense.petrified ? t(' · Petrificado', ' · Petrified') : battle.lastDefense.receipt.confirmedCondition &&
+            ` · ${statusRules[battle.lastDefense.receipt.confirmedCondition][english ? 'en' : 'pt'].name}`}
+          {battle.lastDefense.fatigueRoll && t(` · ${battle.lastDefense.fatigue} de Fadiga`, ` · ${battle.lastDefense.fatigue} Fatigue`)}
+          {battle.lastDefense.receipt.target && ` · ${battle.lastDefense.receipt.target.name}`}</p>
+  const feedback = !recent ? null : recent === battle.lastAttack ? attackResult
+    : recent === battle.lastCast ? spellResult : recent === battle.lastDefense ? defenseResult : null
   const inFlight = landing?.pending?.kind === 'weapon' ? landing.pending.attack
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
   const actorTools = hero && <div className="league-actor-tools">
@@ -1594,13 +1622,17 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </section>}
         {reaction !== undefined && actorTools}
         {!showMorale && moraleLog}
+        {heroTurn && continualSpells(battle).map(({ spell, caster, name }) => <Button variant="outlined" key={name}
+          onClick={() => submit({ kind: 'dismiss-continual', name })}>
+          {t('Encerrar efeito contínuo', 'End continual effect')} · {displayName(language, spellById.get(spell)!)} · {heroes.find(hero => hero.id === caster)?.name}
+        </Button>)}
         {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
           <h3>{t('Concentração', 'Focus')}</h3>
           {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {
             const { spell, targets } = effect
             const name = displayName(language, spellById.get(spell)!)
             const recipients = targets.map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
-            if (effect.spell === 'freeze' || effect.spell === 'guide' || effect.spell === 'hold') {
+            if ('enemies' in effect) {
               recipients.push(...map.enemies.filter(({ id }) => effect.enemies.includes(id) && linkedToken(map, { type: 'creature', id }))
                 .map(({ name }) => name))
               if (effect.spell === 'freeze' && effect.ice.length) recipients.push(t('Água congelada', 'Frozen water'))
@@ -1617,14 +1649,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </section>}
         {activeWards.length > 0 && <p className="quiet">{t('Escudo Arcano · +1 Armadura', 'Ward · +1 Armor')} · {heroes
           .filter(({ id }) => activeWards.some(({ targets }) => targets.includes(id))).map(({ name }) => name).join(', ')}</p>}
-        {battle.lastDefense && !(battle.lastDefense.corrosion && battle.lastDefense.receipt.rawDamage === undefined)
-          && <p className="quiet">{t('Última defesa', 'Last defense')}
-          {(battle.lastDefense.receipt.confirmedDamage > 0 || !battle.lastDefense.fatigueRoll && !battle.lastDefense.receipt.confirmedCondition) &&
-            t(` · ${battle.lastDefense.receipt.confirmedDamage} de dano`, ` · ${battle.lastDefense.receipt.confirmedDamage} damage`)}
-          {battle.lastDefense.petrified ? t(' · Petrificado', ' · Petrified') : battle.lastDefense.receipt.confirmedCondition &&
-            ` · ${statusRules[battle.lastDefense.receipt.confirmedCondition][english ? 'en' : 'pt'].name}`}
-          {battle.lastDefense.fatigueRoll && t(` · ${battle.lastDefense.fatigue} de Fadiga`, ` · ${battle.lastDefense.fatigue} Fatigue`)}
-          {battle.lastDefense.receipt.target && ` · ${battle.lastDefense.receipt.target.name}`}</p>}
+        {recent !== battle.lastDefense && defenseResult}
         {battle.lastDefense?.ward && <div className="league-combat-controls">
           <p>{t('Redução de Escudo Arcano', 'Ward reduction')}</p>
           <DiceResults result={battle.lastDefense.ward} />

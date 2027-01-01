@@ -1,3 +1,4 @@
+import { leagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
 import { describe, expect, it } from 'vitest'
 import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -1484,11 +1485,11 @@ describe('Blink', () => {
   })
 })
 
-describe('Hit Dice limits for Sleep and Hold', () => {
+describe('Targeted spell conditions and Hit Dice limits', () => {
   const sleep: CastRequest = { ...request, spell: 'sleep', damageSteps: 0 }
   function cast(seed = 10492, spell = sleep, profileId = 'archer', armor = 0, benefit?: 'effect' | 'luck') {
     const { encounter, hero } = fixture()
-    if (spell.spell === 'hold') hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hold' }
+    if (spell.spell !== 'sleep') hero.choices.spells = { ...hero.choices.spells, 'class-1': spell.spell }
     // Keep the encounter active even when one member is disabled.
     encounter.enemies = encounter.enemies.map(enemy => ({ ...enemy, morale: 12 }))
     encounter.enemies[0] = { ...encounter.enemies[0], profileId, armor }
@@ -1504,6 +1505,55 @@ describe('Hit Dice limits for Sleep and Hold', () => {
     expect(result?.lastCast).toEqual(applied.lastCast)
     return result
   }
+
+  it.each([['color', 'blinded'], ['confuse', 'confused']] as const)('applies %s on a hit, survives a reload and ends with Focus', (spell, condition) => {
+    const result = cast(10492, { ...sleep, spell, focus: true })
+    expect(result.lastCast).toMatchObject({ mana: 1, concentrated: true })
+    expect(result.encounter.enemies.every(enemy => enemy.conditions.includes(condition))).toBe(true)
+    const ended = advanceLeagueBattle(result, { kind: 'drop-focus', spell, hero: 1 })!
+    expect(ended.encounter.enemies.every(enemy => !enemy.conditions.includes(condition))).toBe(true)
+    const next = advanceLeagueBattle(result, { kind: 'end-turn' })!
+    if (spell === 'color') {
+      expect(next.pending?.kind).toBe('freeze-focus')
+      const paid = advanceLeagueBattle(next, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'favor' })!
+      const resumed = readLeagueBattle(JSON.parse(JSON.stringify(paid)), paid.heroes, () => paid.heroes[0])!
+      const failed = advanceLeagueBattle(resumed, { kind: 'freeze-upkeep-accept', caster: 1 })!
+      expect(failed.focus).toBeUndefined()
+      expect(failed.encounter.enemies.every(enemy => !enemy.conditions.includes(condition))).toBe(true)
+      expect(failed.heroes[0].choices.tracking?.mana).toBe(2)
+      expect(failed.heroes[0].choices.tracking?.luck).toBe(3)
+      // Independent successful and critical upkeep rolls, holding all costs constant.
+      for (const [seed, continual] of [[10492, undefined], [15500, true]] as const) {
+        const success = advanceLeagueBattle({ ...next, random: seed }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+        const active = advanceLeagueBattle(success, { kind: 'freeze-upkeep-accept', caster: 1, continual })!
+        expect(active.heroes[0].choices.tracking?.mana).toBe(2)
+        expect(active.encounter.enemies.every(enemy => enemy.conditions.includes(condition))).toBe(true)
+        expect(!!active.focus).toBe(!continual)
+      }
+    } else {
+      expect(next.pending?.kind).toBe('defense')
+      if (next.pending?.kind !== 'defense') throw new Error()
+      const exchange = next.pending.exchange
+      expect(leagueEnemySave(exchange, exchange.queue[0].key)?.edge).toBe('favor')
+    }
+  })
+
+  it('restores sight after one round and retains a critical Color until released for free', () => {
+    const ordinary = cast(10492, { ...sleep, spell: 'color' })
+    const after = advanceLeagueBattle(ordinary, { kind: 'end-turn' })!
+    expect(after.encounter.enemies.every(enemy => !enemy.conditions.includes('blinded'))).toBe(true)
+    expect(advanceLeagueBattle(after, { kind: 'end-turn' })?.pending?.kind).toBe('defense')
+    const result = cast(15500, { ...sleep, spell: 'color', focus: true }, 'archer', 0, 'effect')
+    expect(result.lastCast?.continual).toBe(true)
+    expect(result.focus).toBeUndefined()
+    const next = advanceLeagueBattle(result, { kind: 'end-turn' })!
+    expect(next.pending).toBeUndefined()
+    expect(next.encounter.enemies.every(enemy => enemy.conditions.includes('blinded'))).toBe(true)
+    expect(advanceLeagueBattle(next, { kind: 'dismiss-continual', name: 'continual:color:2' })).toBeUndefined()
+    const ended = advanceLeagueBattle(next, { kind: 'dismiss-continual', name: 'continual:color:1' })!
+    expect(ended.encounter.enemies.every(enemy => !enemy.conditions.includes('blinded'))).toBe(true)
+    expect(ended.encounter.acted).toEqual(next.encounter.acted)
+  })
 
   const hold = { ...sleep, spell: 'hold' }
 
