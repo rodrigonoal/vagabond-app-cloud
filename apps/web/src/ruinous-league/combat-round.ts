@@ -90,7 +90,7 @@ type EnemyBurnLog = { round: number; hits: { enemy: number; damage: number }[]; 
 export type LeagueBattle = {
   encounter: GmEncounter; heroes: PartyHero[]; random: number
   phase: 'surprise' | 'heroes' | 'enemies' | 'victory' | 'defeat' | 'withdrawn'
-  effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; surrendered?: number[]; pending?: Pending
+  effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; priorCasualties?: number[]; surrendered?: number[]; pending?: Pending
   checkMarks?: CombatAccomplishment[]
   withdrawal?: { exit: number; round: number; pursued: boolean }
   holds?: Hold[]
@@ -207,7 +207,9 @@ function finishIfDecided(state: LeagueBattle): LeagueBattle {
 
 function resolveMorale(state: LeagueBattle, endOfRound = false): LeagueBattle {
   let { encounter } = state
-  const opposition = encounter.enemies.filter((enemy) => enemy.kind !== 'npc' && hostile(encounter, enemy))
+  // Remains persist on revisits. Only losses during this battle affect group size and Morale.
+  const opposition = encounter.enemies.filter((enemy) => enemy.kind !== 'npc' && hostile(encounter, enemy)
+    && !state.priorCasualties?.includes(enemy.id))
   const groups = new Map(opposition.sort((a, b) => a.id - b.id).map((enemy) => [enemy.group ?? '', enemy]))
   const surrendered = new Set(state.surrendered)
   const dice = leagueDice(state.random)
@@ -248,10 +250,11 @@ export function beginLeagueBattle(encounter: GmEncounter, heroes: PartyHero[], r
     if (entries.length) effects[hero.id] = entries
   }
   encounter = aimLeagueAntimagic(encounter, heroes.map((hero) => leagueCombatHero(hero)))
+  const priorCasualties = encounter.enemies.filter(enemy => !enemy.hp).map(enemy => enemy.id)
   const opened = finishIfDecided({ encounter: { ...encounter, moraleRecords: undefined, acted: { heroIds: [], enemyIds: [] }, time: { ...encounter.time, round: 1 },
     tokens: encounter.tokens.map((token) => ({ ...token, movement: undefined })) },
     heroes: heroes.map((hero) => hero.sickness || hero.stoneCurse ? { ...hero, sickness: undefined, stoneCurse: undefined } : hero),
-    random: (random >>> 0) || 1, phase: 'heroes', effects, skippedMoves: [], damagedGroups: [],
+    random: (random >>> 0) || 1, phase: 'heroes', effects, skippedMoves: [], damagedGroups: [], ...(priorCasualties.length && { priorCasualties }),
     ...(surpriseEnemies && { surprisedEnemies: true as const }) })
   if (opened.phase !== 'heroes') return opened
   const ready = { ...opened, heroes: opened.heroes.map((hero) => restoreLeagueLeylineMana(opened.encounter, hero)) }
@@ -607,11 +610,16 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     const token = linkedToken(afterEnemyCounters, { type: 'creature', id: enemy.id })
     return token ? [token] : []
   })
+  const damagedGroups = new Set<string>()
   const burns = withdrawn ? [] : restored.map(hero => {
     const burn = startLeagueBurnTurn(hero, dice, leagueHeroInAntimagic(afterEnemyCounters, hero.id))
     const { actor } = burn
     const token = linkedToken(afterEnemyCounters, { type: 'hero', id: hero.id })
-    if (!actor.hp || !token || !cubes.some(cube => gmFootprintsOverlap(cube, token))) return burn
+    const cube = token && cubes.find(other => gmFootprintsOverlap(other, token))
+    for (const enemy of enemies) {
+      if (burn.enemySources.includes(enemy.id) || actor.hp && cube?.enemyId === enemy.id) damagedGroups.add(enemy.group ?? '')
+    }
+    if (!actor.hp || !cube) return burn
     // Engulfer lasts only while sharing the space. The printed 2d4 is not a countdown.
     const [[a], [b]] = dice.roll([{ sides: 4, count: 2 }]).groups[0].dice
     const lost = Math.min(actor.hp, a + b)
@@ -632,7 +640,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const priorActions = state.actedBeforeRound ?? (encounter.time.round > 1 ? encounter.heroIds : [])
   const currentActions = encounter.acted?.heroIds.filter((id) =>
     encounter.time.round > 1 || !state.missedFirstTurn?.includes(id)) ?? []
-  const next: LeagueBattle = { ...state, phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [], sneakUsed: undefined, secondWeapons: undefined,
+  const next: LeagueBattle = { ...state, phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [...damagedGroups], sneakUsed: undefined, secondWeapons: undefined,
     pending: undefined,
     ...(!withdrawn && { actedBeforeRound: [...new Set([...priorActions, ...currentActions])] }),
     lastBurn: hits.length ? { round, hits } : undefined,
@@ -706,16 +714,12 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   const { encounter } = state
   const dice = leagueDice(state.random)
   const hits: EnemyBurnLog['hits'] = []
-  const damagedGroups = new Set(state.damagedGroups)
   let board = encounter
   for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
     if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length) continue
     const { actor, damage } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id))
     board = patchGmEnemy(board, enemy.id, () => resolveEnemyDeath(enemy, actor, 'fire'))
-    if (damage > 0) {
-      hits.push({ enemy: enemy.id, damage })
-      damagedGroups.add(enemy.group ?? '')
-    }
+    if (damage > 0) hits.push({ enemy: enemy.id, damage })
   }
   const rolls: ReinforcementRoll[] = []
   if (!state.surprisedEnemies) {
@@ -729,7 +733,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   }
   const heroes = state.heroes.map((hero) => state.rageAttacks?.includes(hero.id) || state.rageDamage?.includes(hero.id) ? hero : endLeagueRage(hero))
   const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined,
-    rageAttacks: undefined, rageDamage: undefined, ...(hits.length && { damagedGroups: [...damagedGroups] }),
+    rageAttacks: undefined, rageDamage: undefined,
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
     lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
   return advanceEnemies(hits.length ? resolveMorale(turn) : turn)

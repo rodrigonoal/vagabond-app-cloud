@@ -1319,6 +1319,7 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const dice = leagueDice(1)
     const tick = startLeagueBurnTurn(stacked, dice)
     expect(tick.damage).toBe(2)
+    expect(tick.enemySources).toEqual([8, 9])
     expect(tick.actor.effects).toMatchObject([{ die: 4, burnSource: 8 }])
     const last = startLeagueBurnTurn(tick.actor, leagueDice(1))
     expect(last).toMatchObject({ damage: 1, actor: { hp: 27, effects: [], conditions: [] } })
@@ -1529,6 +1530,28 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(advanceLeagueBattle(victory, { kind: 'end-turn' })).toBeUndefined()
   })
 
+  it('keeps earlier casualties on the board without rolling Morale on an immune hit after reload', () => {
+    const { encounter, heroes, random } = fixture('skeleton', 11000)
+    const [foe] = encounter.enemies
+    Object.assign(foe, { hp: 4, maxHp: 4, morale: 12 })
+    encounter.enemies.push({ ...foe, id: 9, hp: 0, remains: 'natural' })
+    encounter.tokens.push({ ...encounter.tokens[1], id: 3, enemyId: 9, x: 3 })
+    const saved = JSON.parse(JSON.stringify(beginLeagueBattle(encounter, heroes, random)))
+    const reload = (raw: unknown) => readLeagueBattle(raw, heroes, () => heroes[0])
+    expect(reload({ ...saved, priorCasualties: [8] })).toBeUndefined()
+    expect(reload({ ...saved, priorCasualties: [9, 9] })).toBeUndefined()
+    const resumed = reload(saved)!
+    expect(resumed.priorCasualties).toEqual([9])
+    const rolled = advanceLeagueBattle(advanceLeagueBattle(resumed, attack)!, { kind: 'weapon-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    const settled = accepted.pending ? advanceLeagueBattle(accepted, { kind: 'weapon-apply' })! : accepted
+    expect(settled.encounter.enemies.map(enemy => enemy.hp)).toEqual([4, 0])
+    expect(settled.encounter.moraleRecords).toBeUndefined()
+    const dice = leagueDice(random)
+    dice.roll([{ sides: 20, count: 1 }])
+    expect(settled.random).toBe(dice.state)
+  })
+
   it('checks a group after its first loss and keeps surrendered creatures alive on the map', () => {
     const state = fixture()
     const [foe] = state.encounter.enemies
@@ -1553,6 +1576,17 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(settled.encounter.tokens.find(({ enemyId }) => enemyId === 10)?.side).toBeUndefined()
     const resumed: LeagueBattle = JSON.parse(JSON.stringify(settled))
     expect(advanceLeagueBattle(resumed, { kind: 'weapon', hero: 1, request: { ...sword, target: 9 } })).toBeUndefined()
+  })
+
+  it('counts damage dealt by the group, not fire damage suffered by an enemy', () => {
+    const state = fixture('archer', 1)
+    const [foe] = state.encounter.enemies
+    foe.morale = 12
+    foe.effects = [{ id: 1, name: 'Fire', condition: 'burning', die: 4, timing: 'turn-start', burnSource: 1, burnCaster: true }]
+    state.surprisedEnemies = true
+    const next = advanceLeagueBattle(state, { kind: 'end-turn' })!
+    expect(next.encounter.enemies[0].hp).toBeLessThan(foe.hp)
+    expect(next.encounter.moraleRecords?.[0].checked).toContain('damage-free-1')
   })
 
   it('checks groups that dealt no damage and stops checking a group after three passes', () => {

@@ -423,7 +423,7 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
   const name = guard ? (english ? englishSkills[guard.skill.id] : guard.skill.name) : check && saveName(check.save)
   const rustItem = exchange.rustContact && itemById.get(exchange.rustContact.item)
   return <section className="league-combat-controls league-decision" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
-    <h3>{leagueEnemyName(enemy, english)} · {action?.names[english ? 1 : 0]}</h3>
+    <h3>{enemy && `#${enemy.id} · `}{leagueEnemyName(enemy, english, true)} · {action?.names[english ? 1 : 0]}</h3>
     <p>{target?.name}{check && ` · ${name} ${check.difficulty}`}
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
@@ -437,7 +437,10 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
       && advanceLeagueBattle(battle, { kind: 'hold-defense', hero: defender.id }) &&
       <Button onClick={() => submit({ kind: 'hold-defense', hero: defender.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
     {!!heldWeapons?.length && <p className="quiet">{t('Defesa até rolar o dado de dano da arma.', 'Defense until you roll the weapon’s damage die.')}</p>}
-    <FlankNote names={threats.map(p=>leagueEnemyName(exchange.encounter.enemies.find(e=>e.id===p.enemyId), english)||p.name||'#'+p.id)} protected={!gmFlankVulnerable(target)}/>
+    <FlankNote names={threats.map(p => {
+      const foe = exchange.encounter.enemies.find(e => e.id === p.enemyId)
+      return foe ? `#${foe.id} · ${leagueEnemyName(foe, english, true)}` : p.name || '#' + p.id
+    })} protected={!gmFlankVulnerable(target)}/>
     {leaguePendingEnemyArea(exchange) && <p className="quiet">{t('Área destacada no mapa.', 'Affected area highlighted on the map.')}</p>}
     {leagueAutomaticStrike(exchange, key) && <p>{t('Acerto automático após os golpes anteriores.', 'Automatic hit after the earlier strikes.')}</p>}
     {choices.length > 0 && !result && <label className="field">
@@ -568,7 +571,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   return <section className="league-combat-controls league-decision" aria-label={t('Ataque pendente', 'Pending attack')}>
     <div className="league-decision-heading">
       <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
-      {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english)}</p>}
+      {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english, true)}</p>}
       {!attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] ? t('Segunda arma', 'Second weapon')
         : battle.pending.resume?.held || leagueCarriedHold(battle, attack.hero.id, 'action') ? t('Ação preparada', 'Held Action')
         : attack.reaction ? t('Ação imediata', 'Immediate Action') : t('1 Ação', '1 Action')}
@@ -737,7 +740,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
   const map = useMemo(() => {
-    const terrain = leagueRoomLabels(leagueCombatTerrain(battle.encounter), english)
+    const terrain = leagueRoomLabels(leagueCombatTerrain(battle.encounter), english, true)
     const loot = new Set(room?.containers?.filter(({ room: id }) => id === room.current).map(({ token }) => token))
     return { ...terrain, tokens: terrain.tokens.filter((token) => token.publication?.visible !== false
       && (token.door || token.terrain || !loot.has(token.id))),
@@ -998,13 +1001,19 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const highlighted = pickingSpell && castPreview.position ? [{ ...castPreview.position, tone: 'reachable' as const }]
     : (waterAndDamage ? area?.cells ?? waterCells : waterCells ?? area?.cells)?.map((point) => ({ ...point, tone: 'spell-target' as const }))
     ?? (coverage ? leagueAreaCells(battle.encounter, coverage).map((point) => ({ ...point, tone: 'enemy-area' as const })) : undefined)
-  const morale = battle.encounter.moraleRecords?.flatMap(({ group, last }) => {
+  const morale = battle.encounter.moraleRecords?.flatMap(({ group, last, checked }) => {
     if (!last || last.round < battle.encounter.time.round - 1) return []
     const members = map.enemies.filter((enemy) => enemy.hp > 0 && (enemy.group ?? '') === group
       && enemy.kind !== 'npc' && linkedToken(map, { type: 'creature', id: enemy.id }))
     if (!members.length) return []
-    const surrendered = members.filter(({ id }) => battle.surrendered?.includes(id)).map(({ name }) => name).join(', ')
-    return [{ group, last, surrendered }]
+    const surrendered = members.filter(({ id }) => battle.surrendered?.includes(id)).map(({ id, name }) => `${name} #${id}`).join(', ')
+    const trigger = checked.at(-1)
+    const reason = trigger === 'first-fall' ? t('Primeira morte', 'First casualty')
+      : trigger === 'half-disabled' ? t('Metade do grupo incapacitada', 'Half the group incapacitated')
+      : trigger?.startsWith('leader-') ? t('Líder morto', 'Leader killed')
+      : trigger?.startsWith('half-hp-') ? t('Abaixo da metade dos PV', 'Below half HP')
+      : trigger?.startsWith('damage-free-') ? t(`Rodada ${last.round} sem causar dano`, `No damage dealt in round ${last.round}`) : undefined
+    return [{ group, last, surrendered, reason }]
   })
 
   const attackResult = strike && battle.lastAttack && <div role="status">
@@ -1016,6 +1025,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
   const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
+  const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
+    {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
+      <span>{surrendered ? t(`Rendição · ${surrendered}`, `Surrender · ${surrendered}`)
+        : last.passed ? t('Moral mantida', 'Morale held') : t('Moral quebrada', 'Morale broken')}
+        {reason && <><br /><small>{reason}</small></>}</span>
+      <span>{last.roll === undefined ? t('Liderança', 'Leadership') : `${last.roll} / ${last.target}`}</span>
+    </li>)}
+  </ul>
   const feedback = recent === battle.lastAttack ? attackResult : recent === battle.lastCast ? spellResult : null
   const inFlight = landing?.pending?.kind === 'weapon' ? landing.pending.attack
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
@@ -1121,6 +1139,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             ? t('O desabamento parou. Ainda há inimigos na sala.', 'The collapse has stopped. Enemies remain in the room.')
             : battle.phase === 'victory' && t('O desabamento parou. Volte a Llerirell para receber XP.', 'The collapse has stopped. Return to Llerirell to earn XP.')}
         </div>}
+        {showMorale && moraleLog}
         {outOfActions && endTurn}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
           {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
@@ -1197,7 +1216,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           reaction={actionWindow || !!carriedAction} submit={submit}
           geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls league-turn" aria-label={t('Ações do herói', 'Hero actions')}>
-          {exposed && <FlankNote names={exposed.map(p => map.enemies.find(e => e.id === p.enemyId)?.name || p.name || '#' + p.id)}
+          {exposed && <FlankNote names={exposed.map(p => {
+            const foe = map.enemies.find(e => e.id === p.enemyId)
+            return foe ? `#${foe.id} · ${foe.name}` : p.name || '#' + p.id
+          })}
             protected={!gmFlankVulnerable(heroes.find(h => h.id === hero.id))} />}
           <div className="league-turn-heading">
             {reaction !== undefined ? <h3>{second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
@@ -1363,13 +1385,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {!door && routeControls}
         </section>}
         {reaction !== undefined && actorTools}
-        {!!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
-          {morale.map(({ group, last, surrendered }) => <li key={group}>
-            <span>{surrendered ? t(`Rendição · ${surrendered}`, `Surrender · ${surrendered}`)
-              : last.passed ? t('Moral mantida', 'Morale held') : t('Moral quebrada', 'Morale broken')}</span>
-            <span>{last.roll === undefined ? t('Liderança', 'Leadership') : `${last.roll} / ${last.target}`}</span>
-          </li>)}
-        </ul>}
+        {!showMorale && moraleLog}
         {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
           <h3>{t('Concentração', 'Focus')}</h3>
           {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {

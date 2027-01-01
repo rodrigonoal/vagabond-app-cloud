@@ -60,15 +60,17 @@ export function igniteLeagueSpell<T extends GmHero | GmEnemy>(actor: T, caster: 
 export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: ReturnType<typeof leagueDice>, suppressMagic = false) {
   let actor = hero
   let damage = 0
+  const enemySources: number[] = []
   for (const effect of leagueBurns(hero.effects)) {
     if (!actor.hp || !effect.die) break
     const face = dice.roll([{ sides: effect.die, count: 1 }]).groups[0].dice[0][0]
     const hp = actor.hp
     const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, face)
     actor = { ...gmFinishEffect(actor, effect, face), hp: hp - lost }
+    if (lost && !effect.burnCaster && effect.burnSource !== undefined) enemySources.push(effect.burnSource)
     damage += lost
   }
-  return { actor, damage }
+  return { actor, damage, enemySources }
 }
 
 export function douseLeagueBurns<T extends GmHero | GmEnemy>(hero: T, suppressMagic = false) {

@@ -7,23 +7,25 @@ const objects = new Map([
   ['Armadilha', 'Trap'], ['Água', 'Water'], ['Gelo', 'Ice'], ['Teia', 'Web'],
 ])
 
-export function leagueEnemyName(enemy: GmEnemy | undefined, english: boolean) {
-  const profile = english && enemy?.profileId && gmEncounterCreatureById.get(enemy.profileId)
+export function leagueEnemyName(enemy: GmEnemy | undefined, english: boolean, showId = false) {
+  const profile = enemy?.profileId && gmEncounterCreatureById.get(enemy.profileId)
   if (!profile || !enemy) return enemy?.name
   const role = enemy.goblinRole
   const base = profile.name + (role === 'mage' ? ' Mago' : role === 'warrior' ? ' Guerreiro' : '')
   const suffix = enemy.name.slice(base.length)
   if (!enemy.name.startsWith(base) || suffix && !/^ \d+$/.test(suffix)) return enemy.name
-  return profile.original + (role === 'mage' ? ' Mage' : role === 'warrior' ? ' Warrior' : '') + suffix
+  // Encounter-generated ordinals can differ from the actual board ID on revisits.
+  const label = english ? profile.original + (role === 'mage' ? ' Mage' : role === 'warrior' ? ' Warrior' : '') : base
+  return showId ? label : label + suffix
 }
 
 // Localize the displayed board only. Preserve player names, custom fixtures and saved encounter identities.
-export function leagueRoomLabels(room: GmEncounter, english: boolean): GmEncounter {
-  if (!english) return room
-  const enemies = room.enemies.map(enemy => ({ ...enemy, name: leagueEnemyName(enemy, true) ?? enemy.name }))
+export function leagueRoomLabels(room: GmEncounter, english: boolean, showId = false): GmEncounter {
+  if (!english && !showId) return room
+  const enemies = room.enemies.map(enemy => ({ ...enemy, name: leagueEnemyName(enemy, english, showId) ?? enemy.name }))
   const tokens = room.tokens.map(token => {
     if (token.heroId !== undefined) return token
-    const name = token.enemyId === undefined ? objects.get(token.name) : enemies.find(enemy => enemy.id === token.enemyId)?.name
+    const name = token.enemyId === undefined ? english && objects.get(token.name) : enemies.find(enemy => enemy.id === token.enemyId)?.name
     return name && name !== token.name ? { ...token, name } : token
   })
   return { ...room, enemies, tokens }

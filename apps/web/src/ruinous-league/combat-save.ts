@@ -402,6 +402,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       && contact.faces.every((face) => integer(face, 1, 6))
       && (contact.speaker === undefined ? contact.bonus === undefined : heroId(contact.speaker) && integer(contact.bonus, 0, 20))
       && optional(contact.passage, (flag) => flag === true && value.phase === 'victory'))
+    || !optional(value.priorCasualties, (ids) => Array.isArray(ids) && new Set(ids).size === ids.length
+      && ids.every((id) => integer(id, 1) && encounter.enemies.some((enemy) => enemy.id === id && enemy.hp === 0)))
     || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
       && enemies.every((id) => integer(id, 1) && neutralEnemies.has(id) && encounter.enemies.some((enemy) => enemy.id === id)))
     || !optional(value.checkMarks, combatMarks)
