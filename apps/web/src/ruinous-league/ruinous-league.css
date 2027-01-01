@@ -716,7 +716,7 @@
 .league-aim .league-target option { color: #f0f5f7; background-color: var(--league-deep); }
 .league-turn .league-combat-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .league-turn .league-combat-fields > label:first-child { grid-column: 1 / -1; }
-.league-turn .quiet { color: #c1d9e3; }
+:is(.league-turn, .league-decision) .quiet { color: #c1d9e3; }
 .league-turn .check-field { color: #f7f3e8; }
 .league-turn .league-combat-controls { --paper: var(--league-deep); }
 
@@ -938,3 +938,9 @@
 .league-collapse button.MuiButton-contained:is(:hover, :focus-visible) { background: #ffdc9c; }
 .league-door-impact { display: flex; flex-wrap: wrap; gap: .12rem .65rem; font-size: .92rem; }
 .league-door-impact span:last-child { flex-basis: 100%; }
+
+.league-merchant { grid-template-columns: minmax(0, 1fr); }
+.league-merchant summary { cursor: pointer; color: var(--league-sea); }
+.league-merchant small { font-size: .88rem; line-height: 1.35; }
+.league-merchant select { text-overflow: ellipsis; }
+.league-merchant .MuiButton-root { min-height: 44px; }

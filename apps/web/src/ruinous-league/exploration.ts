@@ -56,6 +56,7 @@ import { combineLeagueTreasure, restoreLeagueTreasure } from './exploration-room
 import { placeLeagueEnemy } from './enemy-placement'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
+import { changeLeagueArmor } from './hero-armor'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
 import { applyLeagueWeaponAttack, beginLeagueWeaponAttack, rollLeagueWeaponCheck } from './hero-attack'
@@ -92,6 +93,7 @@ export type ExplorationCommand = DoorCommand | ContainerCommand | TrapCommand | 
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
   | { kind: 'explore-cure'; hero: number; target: number; delivery: 'touch' | 'remote'; steps: number }
   | ReadScroll
+  | { kind: 'armor-change'; hero: number; armor: string }
   | ({ kind: 'hand-change' } & HandChange)
   | { kind: 'container-pick'; hero: number; token: number; disarm?: true }
   | { kind: 'travel-room'; hero: number; door: number }
@@ -700,6 +702,14 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     if (!choices) return
     const heroes = party.heroes.map(entry => entry === hero ? { ...hero, choices } : entry)
     return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1, 'scroll')
+  }
+  if (command.kind === 'armor-change') {
+    if (exploration.check || exploration.trap) return
+    const hero = party.heroes.find(({ id }) => id === command.hero)
+    const updated = hero && changeLeagueArmor(hero, command.armor)
+    if (!updated) return
+    const heroes = party.heroes.map(entry => entry === hero ? updated : entry)
+    return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1, 'armor')
   }
   if (command.kind === 'hand-change') {
     const hero = party.heroes.find(({ id }) => id === command.hero)

@@ -2356,6 +2356,34 @@ test('retoma a fechadura de um recipiente trancado após recarregar offline', as
   expect(opened.check).toBeUndefined()
 })
 
+test('compara a armadura da mercadora, tira a leve e veste a pesada em duas cenas', async ({ page }) => {
+  const party = savedMerchantExploration()
+  party.heroes[0].choices = { ...leagueReferenceParty()[0], tracking: { currency: 3 * coin.gold } }
+  party.exploration!.merchants![0].stock.push({ id: 'heavy-armor', quantity: 1 })
+  await page.setViewportSize({ width: 1060, height: 720 })
+  await page.addInitScript(initial => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify(party))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
+  await page.locator('.gm-grid').getByRole('button', { name: /Mercadora da galeria/ }).click()
+  const vendor = page.getByRole('region', { name: 'Mercadora da galeria' })
+  await vendor.getByRole('combobox', { name: 'Item para comprar' }).selectOption('heavy-armor')
+  await expect(vendor.getByText(/Armadura 2 → 4.*Reflexo 11 → 13/)).toBeVisible()
+  await expect(vendor.getByText(/Tirar e vestir · 2 Cenas/)).toBeVisible()
+  await vendor.getByRole('button', { name: 'Comprar uma unidade' }).click()
+  const sheet = page.getByRole('button', { name: 'Ficha do herói', exact: true })
+  await vendor.getByRole('button', { name: 'Ver equipamento na ficha' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: /Tirar Armadura Leve.*1 → 2/ }).dblclick()
+  await expect(dialog.getByText('Sem armadura', { exact: true })).toBeVisible()
+  await page.reload()
+  await sheet.click()
+  await dialog.getByRole('button', { name: /Vestir Armadura Pesada.*2 → 3/ }).click()
+  await expect(dialog.getByText(/Vestiu · Armadura Pesada.*3\/36/)).toBeVisible()
+  await expect(dialog.getByText(/Vestindo · Armadura Pesada/)).toBeVisible()
+})
+
 test('compra e vende com a mercadora e restaura o estoque offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
@@ -2384,6 +2412,7 @@ test('compra e vende com a mercadora e restaura o estoque offline', async ({ pag
   await expect(buy.locator('option[value="rations"]')).toHaveCount(0)
   const sell = vendor.getByRole('combobox', { name: 'Item para vender' })
   await sell.selectOption('rations')
+  await expect(vendor.getByText(/Após a venda.*Carga.*Restam ×0/)).toBeVisible()
   await vendor.getByRole('button', { name: 'Vender uma unidade' }).click()
   await expect(vendor.getByRole('status').filter({ hasText: /Lia.*Vendeu.*\+/ })).toBeVisible()
   await expect(buyUnit).toBeDisabled()
@@ -2411,6 +2440,7 @@ for (const passed of [true, false]) {
     const pickpocket = vendor.getByRole('button', { name: 'Furtar uma unidade' })
     await wares.selectOption('greataxe')
     await expect(pickpocket).toHaveCount(0)
+    await expect(vendor.getByText(/furtar itens de até 1 espaço/)).toBeVisible()
     await wares.selectOption('potion-healing-i')
     await pickpocket.click()
     await expect(vendor.getByText('Desvantagem', { exact: true })).toBeVisible()

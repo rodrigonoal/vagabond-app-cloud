@@ -48,18 +48,27 @@ export function explorationMerchant(party: PartySave, token: number) {
   return party.exploration?.merchants?.find((vendor) => vendor.room === party.exploration?.current && vendor.token === token)
 }
 
-export function pickpocketProfile(party: Pick<PartySave, 'heroes' | 'exploration' | 'battle' | 'road'>, { hero: id, token, item }: Trade) {
+type TradeParty = Pick<PartySave, 'heroes' | 'exploration' | 'battle' | 'road'>
+
+export function pickpocketProfile(party: TradeParty, attempt: Trade) {
+  const result = pickpocketOptions(party, attempt)
+  return typeof result === 'string' ? undefined : result
+}
+
+export function pickpocketOptions(party: TradeParty, { hero: id, token, item }: Trade) {
   const merchant = party.exploration?.merchants?.find((entry) => entry.room === party.exploration?.current && entry.token === token)
   const actor = explorationActorAt(party, token, id)
   const stock = merchant?.stock.find((entry) => stockItemKey(entry) === item)
   const gear = stock && itemById.get(stock.id)
-  if (!merchant || merchant.theft === 'caught' || !actor || !stock || gear?.slots == null || stackSlots(gear.slots, 1) > 1
-    || actor.sheet.gear.hands >= 2 || actor.hero.choices.tracking?.wildShape) return
+  if (!merchant || merchant.theft === 'caught' || !actor || !stock) return
+  if (gear?.slots == null || stackSlots(gear.slots, 1) > 1) return 'size'
+  if (actor.hero.choices.tracking?.wildShape) return 'shape'
+  if (actor.sheet.gear.hands >= 2) return 'hands'
   const { hero, sheet } = actor
   const difficulty = sheet.skillList.find((skill) => skill.id === 'finesse')?.difficulty
   if (difficulty == null) return
   const receipt = planInventoryReceipt(hero.choices, sheet, { ...stock, quantity: 1 })
-  if (!receipt.patch) return
+  if (!receipt.patch) return receipt.error === 'capacity' ? 'capacity' : 'unavailable'
   const conditions = sheetConditionEffects(sheet, hero.choices.tracking).active
   // Merchants watch visible Heroes within arm’s reach. A caught attempt ends trade until the ruin shifts.
   const edge = -Number(!conditions.has('invisible')) - Number(conditions.has('confused'))

@@ -11,13 +11,15 @@ import type { GmHero } from '@vagabond/domain/gm-table'
 import { statusRules } from '@vagabond/rulebook/status'
 import { displayName, englishSkills, localizedSkillList, useLanguage, useT } from '../sheet/language'
 import { PlayDialog } from '../sheet/PlayDialog'
+import { LeagueArmor } from './LeagueArmor'
 import { LeagueEnchantment } from './LeagueEnchantment'
 import type { PartyHero } from './party-save'
 
-export function LeagueHeroSheet({ member, hero, close, change, combat, read, conclusion }: {
+export function LeagueHeroSheet({ member, hero, close, change, combat, read, conclusion, armor }: {
   member: PartyHero; hero: GmHero; close: () => void
   change?: (hand: Hand, item: string, cost: 'action' | 'move') => boolean
   read?: (weapon: string) => boolean; conclusion?: boolean
+  armor?: { progress: number; change: (item: string) => boolean }
   combat?: { action: boolean; move: boolean }
 }) {
   const t = useT()
@@ -116,6 +118,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
       </label>
     })}
     {failed && <Toast severity="error">{t('A troca de equipamento não foi concluída.', 'The equipment swap could not be completed.')}</Toast>}
+    {!draft && <LeagueArmor member={member} progress={armor?.progress ?? 0} conclusion={conclusion} change={armor?.change} />}
     {!draft && <LeagueEnchantment state={choices} sheet={sheet} mode={combat ? 'combat' : conclusion ? 'conclusion' : 'ruins'} read={read} />}
     <h3>{t('Resistências', 'Saves')}</h3>
     <dl className="reference-facts">{saves.map(([label, value]) => <div key={label ?? ''}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>

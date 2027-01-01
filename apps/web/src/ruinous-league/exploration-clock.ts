@@ -27,6 +27,7 @@ export const collapseCauses = {
   steal: ['Furtar', 'Pick pockets'],
   imbue: ['Imbuir arma', 'Imbue weapon'],
   cure: ['Conjurar Restauração', 'Cast Cure'],
+  armor: ['Vestir ou tirar armadura', 'Don or doff armor'],
   scroll: ['Ler pergaminho', 'Read scroll'],
 } as const
 export type CollapseCause = keyof typeof collapseCauses

@@ -27,7 +27,7 @@ export function collapseRisk(room: Exploration, command: ExplorationCommand) {
     case 'door-roll': return !room.check?.check
     case 'pickpocket-roll': return !room.pickpocket?.check
     case 'explore-move': case 'door-break': case 'container-search': case 'search-area':
-    case 'read-scroll': case 'imbue-prepare': case 'explore-cure': return true
+    case 'armor-change': case 'read-scroll': case 'imbue-prepare': case 'explore-cure': return true
     default: return false
   }
 }

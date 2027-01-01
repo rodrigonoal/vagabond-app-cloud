@@ -1,3 +1,4 @@
+import { leagueReferenceParty } from './fixtures/league-reference-party'
 import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { leagueTravel } from '../apps/web/src/ruinous-league/league-travel'
 import { describe, expect, it } from 'vitest'
@@ -669,6 +670,31 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(advanceExploration(failed, pick)).toBeUndefined()
     expect(advanceExploration(failed, { kind: 'door-accept' })).toBeUndefined()
     expect(readExploration(JSON.parse(JSON.stringify(failed.exploration)), failed.heroes)).toBeDefined()
+  })
+
+  it('takes separate scenes to doff and don carried armor, including the final segment', () => {
+    const party = savedMerchantExploration()
+    party.heroes[0].choices = { ...leagueReferenceParty()[0], tracking: { currency: 3 * coin.gold } }
+    party.exploration!.merchants![0].stock.push({ id: 'heavy-armor', quantity: 1 })
+    const entered = enterExploration(party)!
+    const don = { kind: 'armor-change', hero: 1, armor: 'heavy-armor' } as const
+    const doff = { ...don, armor: '' }
+    expect(advanceExploration(entered, don)).toBeUndefined()
+    const bought = advanceExploration(entered, { kind: 'merchant-buy', token: 11, hero: 1, item: 'heavy-armor' })!
+    expect(advanceExploration(bought, don)).toBeUndefined()
+    const bare = advanceExploration(bought, doff)!
+    expect(advanceExploration(bare, doff)).toBeUndefined()
+    expect(advanceExploration(bare, { ...don, armor: 'medium-armor' })).toBeUndefined()
+    expect(bought.exploration).toMatchObject({ scenes: 1, progress: 1 })
+    expect(bare.exploration).toMatchObject({ scenes: 2, progress: 2 })
+    expect(deriveCharacter(bare.heroes[0].choices).gear.wornArmor).toBeUndefined()
+    const full = advanceExploration(bare, don)!
+    expect(full.exploration).toMatchObject({ scenes: 3, progress: 3 })
+    expect(deriveCharacter(full.heroes[0].choices).gear).toMatchObject({ armorRating: 4, armorPenalty: 3, restrained: false })
+    expect(readExploration(JSON.parse(JSON.stringify(full.exploration)), full.heroes)).toBeDefined()
+    const collapse = advanceExploration(advanceExplorationClock(full, 32), doff)!
+    expect(collapse.exploration?.collapse).toMatchObject({ cause: 'armor', from: 35 })
+    expect(readExploration(JSON.parse(JSON.stringify(collapse.exploration)), collapse.heroes)).toBeDefined()
   })
 
   it('transfers stock and coin between a nearby merchant and the selected Hero', () => {

@@ -108,7 +108,11 @@ export default function LeagueExploration({ exploration, party, save }: {
   // A fresh decision begins at the top of the action pane, leaving the camera untouched.
   useLayoutEffect(() => {
     if (actions.current) actions.current.scrollTop = 0
-    if (pendingHero !== undefined) actions.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+    if (pendingHero !== undefined) {
+      const button = actions.current?.querySelector<HTMLElement>('[data-league-response]:not(:disabled)')
+        ?? actions.current?.querySelector<HTMLElement>('button:not(:disabled)')
+      button?.focus({ preventScroll: true })
+    }
   }, [selected, pendingHero, navigator, search, exploration.current])
   const active = heroes.find(({ id, hp }) => id === (pendingHero ?? navigator) && !!hp) ?? heroes.find(({ hp }) => !!hp)
   const member = party.heroes.find(({ id }) => id === active?.id)
@@ -139,7 +143,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const merchant = object && explorationMerchant(party, object.id)
   const finds = encounter.tokens.filter(({ id }) => {
     const stored = explorationContainer(party, id)
-    return !!explorationMerchant(party, id) || !!stored && !depleted(id) && (selected === id || !stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
+    return id !== merchant?.token && !!explorationMerchant(party, id) || !!stored && !depleted(id) && (selected === id || !stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
   })
   const disarming = exploration.check?.disarm
   const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
@@ -292,11 +296,11 @@ export default function LeagueExploration({ exploration, party, save }: {
           </section>}
         {!exploration.tracking && !search && <>
           {!gate && approachButton && <section className="league-combat-controls league-decision">
-            <h3>{object?.name} · {member?.choices.name}</h3>
+            {!merchant && <h3>{object?.name} · {member?.choices.name}</h3>}
             {approachButton}
           </section>}
-          {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={object.id + '-' + active.id} merchant={merchant} name={object.name}
-            party={party} active={active.id} submit={submit} />}
+          {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={exploration.current + '-' + object.id} merchant={merchant} name={object.name}
+            party={party} active={active.id} submit={submit} inspect={openHeroSheet} />}
           {container && !exploration.trap && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
           {container && object && !exploration.trap && disarmAvailable && (!exploration.check || disarming) &&
             <DoorControls battle={containerLockBoard(board, container)} hero={active?.id} openHeroSheet={openHeroSheet}
@@ -309,7 +313,7 @@ export default function LeagueExploration({ exploration, party, save }: {
             ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
           {exploration.trap && <LeagueTrap party={party} submit={submit} />}
-          {!exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
+          {!object && !exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
             name={heroes.find(hero => hero.id === exploration.lastTrap?.hero)?.name} />}
           {!active && party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined) &&
             <Button variant="contained" onClick={() => {
@@ -382,6 +386,8 @@ export default function LeagueExploration({ exploration, party, save }: {
             ].filter(Boolean).join(' · ')
             : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
         </>}
+          {object && !exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
+            name={heroes.find(hero => hero.id === exploration.lastTrap?.hero)?.name} />}
         <div className="league-actor-tools">
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
             {t('Ficha do herói', 'Hero sheet')}
@@ -397,6 +403,14 @@ export default function LeagueExploration({ exploration, party, save }: {
           valid={(command) => !!advanceExploration(party, command)} submit={submit} />}
         {heroSheetOpen && active && member && <LeagueHeroSheet key={`hero-sheet-${active.id}`} member={member} hero={active}
           conclusion={!!exploration.conclusion}
+          armor={pendingHero === undefined && !member.choices.tracking?.wildShape ? {
+            progress: exploration.progress ?? 0,
+            change: armor => {
+              const command = { kind: 'armor-change', hero: active.id, armor } as const
+              if (collapseRisk(exploration, command)) setHeroSheetOpen(false)
+              return submit(command)
+            },
+          } : undefined}
           read={pendingHero === undefined && !member.choices.tracking?.wildShape ? weapon => {
             const command = { kind: 'read-scroll', hero: active.id, weapon } as const
             if (collapseRisk(exploration, command) && advanceExploration(party, command)) {
