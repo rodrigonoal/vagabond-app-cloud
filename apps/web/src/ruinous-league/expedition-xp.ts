@@ -9,7 +9,7 @@ import { endLeagueRage } from './hero-features'
 export const xpAccomplishments = ['quest', 'failed', 'boss', 'hindered', 'discovery', 'treasure'] as const
 type Accomplishment = typeof xpAccomplishments[number]
 export type CombatAccomplishment = Extract<Accomplishment, 'failed' | 'hindered'>
-const treasureGoal = 50 * coin.gold
+export const treasureGoal = 50 * coin.gold
 export type Expedition = { startedAt: number; marks: Accomplishment[]; treasureValue?: number
   // The questionnaire stops at 50 gold. Only newer saves know the full haul.
   collectedValue?: number }

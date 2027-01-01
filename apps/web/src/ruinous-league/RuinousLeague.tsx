@@ -32,6 +32,7 @@ import { advanceTownTime, leagueDate } from './town-time'
 import { TownMarket } from './TownMarket'
 import { TownStudy } from './TownStudy'
 import { LeagueRoad } from './LeagueRoad'
+import { ExpeditionTreasure, useAccomplishments } from './ExpeditionGoals'
 import { xpAccomplishments } from './expedition-xp'
 import { LeagueCollapse } from './LeagueCollapse'
 import { returnFromCollapse } from './exploration-clock'
@@ -98,14 +99,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
   const waking = party?.heroes.filter(hero => hero.dungeonDeathDawn === firstResurrection)
     .map(hero => hero.choices.name.trim() || `#${hero.id}`).join(', ')
   const wait = party && firstResurrection < Infinity ? Math.max(0, firstResurrection - party.elapsedShifts) : 0
-  const accomplishments = {
-    quest: t('Concluiu a missão', 'Completed a quest'),
-    failed: t('Resolveu um teste que falhou', 'Let a failed check resolve'),
-    boss: t('Derrotou um chefe', 'Defeated a boss'),
-    hindered: t('Passou num teste com Desvantagem', 'Passed a Hindered check'),
-    discovery: t('Fez uma descoberta', 'Made a discovery'),
-    treasure: t('Recolheu pelo menos 50 ouros em tesouro', 'Looted treasure worth at least 50 gold'),
-  }
+  const accomplishments = useAccomplishments()
 
   useEffect(() => {
     const raw = saved.raw
@@ -214,8 +208,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
         </div>}
         {lastExpedition && <div className="league-expedition-summary">
           <div>
-            <h3>{t('Tesouro coletado', 'Treasure collected')} · {lastExpedition.collectedValue === undefined && lastExpedition.marks.includes('treasure') && '≥ '}
-              {money(lastExpedition.collectedValue ?? lastExpedition.treasureValue ?? 0, english)}</h3>
+            <h3>{t('Tesouro coletado', 'Treasure collected')} · <ExpeditionTreasure expedition={lastExpedition} /></h3>
             {lastExpedition.marks.length > 0 && <ul>{lastExpedition.marks.map(mark =>
               <li key={mark} data-earned="true">{accomplishments[mark]} · +1 XP</li>)}</ul>}
             {!lastExpedition.marks.length && <p className="quiet">{t('Nenhuma meta de XP cumprida.', 'No XP goals met.')}</p>}

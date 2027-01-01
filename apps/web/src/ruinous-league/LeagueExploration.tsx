@@ -226,7 +226,7 @@ export default function LeagueExploration({ exploration, party, save }: {
         </Button>)}</div>
     </section>}
     {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
-    {pendingHero === undefined && !search && <PassageList room={exploration}
+    {pendingHero === undefined && !search && <PassageList room={exploration} expedition={party.expedition}
       doors={encounter.tokens.filter((token) => !!token.door)} selected={object?.door ? gate?.id : undefined} choose={id => {
         if (actions.current) actions.current.scrollTop = 0
         setSelected(id)

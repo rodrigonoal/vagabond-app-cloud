@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
-import { money } from '@vagabond/domain/choices'
+import { ExpeditionGoals, ExpeditionTreasure } from './ExpeditionGoals'
 import { JourneyMap } from './JourneyMap'
 import { LeaguePartyRoster } from './LeaguePartyRoster'
 import { Compass, Footprints, Coins, Tent, Leaf } from 'lucide-react'
@@ -63,7 +63,11 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
     return { hero, able, speed, difficulty, edge, scout: sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
   })
   const navigators = travelers.filter(({ able }) => able)
-  const navigator = navigators.find(({ hero }) => hero.id === navigatorId) ?? navigators[0]
+  // A dungeon visit remounts this view. Only infer the previous navigator if
+  // the saved travel receipt names exactly one eligible party member.
+  const prior = !atTown && journey?.navigator ? navigators.filter(entry => entry.name === journey.navigator) : []
+  const navigator = navigators.find(({ hero }) => hero.id === navigatorId)
+    ?? (prior.length === 1 ? prior[0] : navigators[0])
   const allAble = travelers.every(({ able }) => able)
   const fatigued = travelers.filter(({ hero }) => (hero.travelShifts ?? 0) >= 2).map(({ name }) => name)
   const destination = navigator && direction ? Math.min(ruinsDistance, Math.max(0,
@@ -128,13 +132,20 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
       <JourneyMap here={here} destination={pending?.destination} />
       <div className="league-road-options">
         {inTown && !!tired.length && <p className="league-depart"><strong>{t('Fadiga', 'Fatigue')}</strong> · {tired.join(' · ')}</p>}
-        {inTown && !tired.length && <p className="league-depart">{t('Escolha o navegador e o ritmo. A entrada nas ruínas é opcional.',
+        {inTown && expedition && <div className="league-haul">
+          <strong>{faces?.[0] === 1 && faces[1] === 2 ? t('Desvio · A expedição continua', 'Detour · Expedition still in progress')
+            : t('A expedição continua', 'Expedition still in progress')}</strong>
+          <span>{t(`O grupo não avançou. Saia e volte a Llerirell para receber +${expedition.marks.length} XP por herói.`,
+            `No ground gained. Leave and return to Llerirell to collect +${expedition.marks.length} XP per Hero.`)}</span>
+          <ExpeditionGoals expedition={expedition} road />
+        </div>}
+        {inTown && !expedition && !tired.length && <p className="league-depart">{t('Escolha o navegador e o ritmo. A entrada nas ruínas é opcional.',
           'Choose your navigator and pace. You decide when to enter the ruins.')}</p>}
         {pending && <RoadResolution party={party} save={save} />}
         {!pending && !inTown && expedition && bringHome && <div className="league-haul">
           <Coins size={18} aria-hidden="true" />
-          <strong>{t('Tesouro coletado', 'Treasure collected')} · {expedition.collectedValue === undefined && expedition.marks.includes('treasure') && '≥ '}
-            {money(collected, english)}</strong>
+          <strong>{t('Tesouro coletado', 'Treasure collected')} · <ExpeditionTreasure expedition={expedition} /></strong>
+          <ExpeditionGoals expedition={expedition} road />
           <span>{t(`Em Llerirell · +${expedition.marks.length} XP por herói`, `In Llerirell · +${expedition.marks.length} XP per Hero`)}</span>
         </div>}
         {!pending && !inTown && !bringHome && (!atRuins || canEnter) && <p className="league-depart">{atRuins

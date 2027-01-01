@@ -152,6 +152,12 @@ export function roadCheckPasses(check: RoadCheck, difficulty: number | null | un
 
 export type RoadCritical = 'luck' | 'save' | 'forage'
 
+export function roadCheckMark(check: RoadCheck, passed: boolean, critical?: RoadCritical) {
+  if (check.face === undefined) return
+  if (!passed) return critical === 'save' ? undefined : 'failed'
+  if (check.edge === -1) return 'hindered'
+}
+
 export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): PartySave | undefined {
   const road = party.road
   const pending = road?.pending
@@ -179,8 +185,8 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const dice = roadDice(road.random)
   const find = passes && check.kind === 'forage' ? { hero: hero.id, face: dice.roll(6)[0], doubled: critical === 'forage' } : undefined
   const updated = { ...party, heroes }
-  const resolved = !passes ? markExpedition(updated, 'failed')
-    : passedCheck && check.edge === -1 ? markExpedition(updated, 'hindered') : updated
+  const mark = roadCheckMark(check, passedCheck, critical)
+  const resolved = mark ? markExpedition(updated, mark) : updated
   const effect = check.kind === 'reflex' ? { kind: 'hp' as const, amount: (current.hp ?? 0) - hp }
     : check.kind === 'endure' ? { kind: 'fatigue' as const, amount: fatigue - current.fatigue } : undefined
   const receipts = effect ? [...road.receipts ?? [], { name: hero.choices.name, ...effect }] : road.receipts

@@ -1,3 +1,5 @@
+import { ExpeditionGoals } from './ExpeditionGoals'
+import type { Expedition } from './expedition-xp'
 import Button from '@mui/material/Button'
 import type { GmToken } from '@vagabond/domain/gm-table'
 import { useT } from '../sheet/language'
@@ -127,8 +129,8 @@ function routeToStairs(room: Exploration, visibleDoors: GmToken[]) {
   return []
 }
 
-export function PassageList({ room, doors, selected, choose }: {
-  room: Exploration; doors: GmToken[]; selected?: number; choose: (id: number) => void
+export function PassageList({ room, expedition, doors, selected, choose }: {
+  room: Exploration; expedition?: Expedition; doors: GmToken[]; selected?: number; choose: (id: number) => void
 }) {
   const t = useT()
   const name = usePassageName()
@@ -136,7 +138,10 @@ export function PassageList({ room, doors, selected, choose }: {
   if (!doors.length) return null
   const route = routeToStairs(room, doors)
   return <section className="league-passages league-combat-controls league-decision" aria-label={t('Passagens visíveis', 'Visible passages')}>
-    <h3>{t('Passagens', 'Passages')} <small>{t('· Inspecione grátis', '· Inspect for free')}</small></h3>
+    <div className="league-passage-title">
+      <h3>{t('Passagens', 'Passages')} <small>{t('· Inspecione grátis', '· Inspect for free')}</small></h3>
+      {expedition && <ExpeditionGoals expedition={expedition} />}
+    </div>
     <div className="league-party-actions">{doors.map((door) =>
       <Button key={door.id} variant="outlined" aria-pressed={selected === door.id} onClick={() => choose(door.id)}>
         {direction(door) && <strong>{direction(door)}</strong>}

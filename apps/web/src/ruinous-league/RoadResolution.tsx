@@ -7,7 +7,7 @@ import { DiceResults } from '../sheet/DiceResults'
 import { ChoiceField, ChoiceOption, Selection } from '../sheet/Selection'
 import { useT } from '../sheet/language'
 import type { PartySave } from './party-save'
-import { canForage, claimRoadFind, resolveRoadCheck, roadCheckData, roadCheckPasses, roadFindYield, rollRoadCheck } from './road-rules'
+import { canForage, claimRoadFind, resolveRoadCheck, roadCheckData, roadCheckPasses, roadCheckMark, roadFindYield, rollRoadCheck } from './road-rules'
 import type { RoadCritical } from './road-rules'
 import type { RoadFind } from './road-state'
 import '../sheet/quick-dice.css'
@@ -91,6 +91,8 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
   const face = check.face
   const crit = face === 20
   const passed = roadCheckPasses(check, difficulty)
+  const goal = roadCheckMark(check, passed)
+  const canAvoid = crit && !passed && (check.kind === 'reflex' || check.kind === 'endure')
   return <section className="league-road-check" aria-label={check.kind === 'forage' ? t('Coleta em resolução', 'Resolving a forage')
     : t('Complicação em resolução', 'Resolving a complication')}>
     <h3>{check.kind === 'forage' && t('Coleta · ', 'Forage · ')}{name} · {label} {difficulty ?? '—'} · {t('Sorte', 'Luck')} {luck}</h3>
@@ -113,6 +115,12 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
         edge: { kind: check.edge === 1 ? 'favor' : 'hinder', faces: [check.edgeFace] },
       }) }] }} />
       <p role="status">{crit ? t('Crítico', 'Critical') : passed ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</p>
+      {goal && party.expedition && !party.expedition.marks.includes(goal) && <small className="league-goal-hint">
+        {canAvoid ? t('Se escolher Sorte e aceitar a falha', 'If you choose Luck and accept the failure')
+          : goal === 'failed' ? t('Se aceitar a falha', 'If you accept the failure')
+            : t('Se mantiver o sucesso com Desvantagem', 'If you keep the Hindered success')}
+        {t(' · +1 XP por herói em Llerirell', ' · +1 XP per Hero in Llerirell')}
+      </small>}
       <div className="league-party-actions">
         <Button disabled={!luck} onClick={() => roll('reroll')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
         {check.edgeFace !== undefined && <Button disabled={!luck} onClick={() => roll('edge')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}

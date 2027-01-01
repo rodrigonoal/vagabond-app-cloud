@@ -846,6 +846,12 @@
   .league-combat-layout .gm-panel-heading { padding-bottom: 0; }
   .league-combat-layout .gm-map-help { margin: .1rem 0; }
 }
+.league-passage-title { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .25rem; }
+.league-passage-title .league-xp { color: var(--league-brass); gap: .3rem; padding: 0 .25rem; font-size: .86rem; }
+.league-goal-list { list-style: none; margin: .75rem 0; padding: 0; }
+.league-goal-list li { display: flex; gap: .5rem; justify-content: space-between; border-top: 1px solid var(--rule); padding: .5rem 0; }
+.league-goal-list b { white-space: nowrap; }
+.league-goal-list li[data-earned=true], .league-goal-hint { color: var(--accent); font-weight: bold; }
 .league-passages h3 small { font-weight: normal; color: var(--muted); font-size: .86rem; }
 .league-passages .league-party-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: .3rem; }
 .league-passages .league-party-actions button {
