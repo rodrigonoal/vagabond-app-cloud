@@ -16,7 +16,7 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   const effects = { ...state.effects }
   const heroes = state.heroes.map((hero) => {
     const active = effects[hero.id] ?? []
-    const counters = active.filter((effect) => effect.name.startsWith('continual:') || effect.name === 'color' || effect.name === 'confuse'
+    const counters = active.filter((effect) => effect.frostburn || effect.name.startsWith('continual:') || effect.name === 'color' || effect.name === 'confuse'
       || effect.name === 'zap' || effect.timing === 'round' && (effect.condition === 'invisible' && effect.name.startsWith('fade:') || effect.die !== undefined
       && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect))))
     if (!counters.length) return hero
@@ -30,7 +30,7 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
     ? { ...encounter, enemies: encounter.enemies.map(wakeSleeper) } : encounter }
 }
 
-export function recordLeagueFreeze(effects: GmTimedEffect[] = [], name: 'freeze' | 'freeze-focus' = 'freeze'): GmTimedEffect[] {
+export function recordLeagueFreeze(effects: GmTimedEffect[] = [], name: 'freeze' | 'freeze-focus' | 'frostburn-slow' = 'freeze'): GmTimedEffect[] {
   if (effects.length >= gmLimits.counters || effects.some((entry) => entry.name === name && entry.speedPenalty)) return effects
   return [...effects, { id: nextGmId(effects), name, timing: 'round', remaining: 1, speedPenalty: leagueFreezeSpeedPenalty }]
 }
@@ -62,7 +62,32 @@ export function igniteLeagueSpell<T extends GmHero | GmEnemy>(actor: T, caster: 
     ? { ...burning, conditions: [...new Set([...burning.conditions, 'burning' as const])] } : burning
 }
 
-export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: ReturnType<typeof leagueDice>, suppressMagic = false) {
+// Frostburn has a fixed damage die, unlike the countdown in Burn. Keep
+// its source so releasing one caster never removes another caster's fire.
+export function frostburn<T extends GmHero | GmEnemy>(actor: T, caster: number, die: 4 | 6, focus: boolean): T {
+  const name = (focus ? 'frostburn-focus:' : 'frostburn:') + caster + ':' + die
+  const next = recordLeagueRoundCondition(actor, 'burning', name)
+  if (next === actor) return actor
+  const effects = next.effects?.map(effect => effect.name === name ? { ...effect, frostburn: true as const } : effect)
+  return { ...next, effects: die === 4 ? recordLeagueFreeze(effects, 'frostburn-slow') : effects }
+}
+
+export function syncFrostburn<T extends GmHero | GmEnemy>(actor: T, active?: Map<number, 4 | 6>): T {
+  for (const effect of actor.effects ?? []) {
+    if (!effect.frostburn || !effect.name.startsWith('frostburn-focus:')) continue
+    const [, caster, die] = effect.name.split(':')
+    if (active?.get(Number(caster)) !== Number(die)) actor = gmFinishEffect(actor, effect, undefined, true)
+  }
+  for (const [caster, die] of active ?? []) actor = frostburn(actor, caster, die, true)
+  if (actor.effects?.some(effect => effect.name === 'frostburn-slow')
+    && !actor.effects.some(effect => effect.frostburn && effect.name.endsWith(':4'))) {
+    return { ...actor, effects: actor.effects.filter(effect => effect.name !== 'frostburn-slow') }
+  }
+  return actor
+}
+
+export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: ReturnType<typeof leagueDice>, suppressMagic = false,
+  cold = hero.effects) {
   let actor = hero
   let damage = 0
   const enemySources: number[] = []
@@ -74,6 +99,20 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
     actor = { ...gmFinishEffect(actor, effect, face), hp: hp - lost }
     if (lost && !effect.burnCaster && effect.burnSource !== undefined) enemySources.push(effect.burnSource)
     damage += lost
+  }
+  if (!suppressMagic && actor.hp) {
+    const sources = new Map<number, 4 | 6>()
+    for (const effect of cold ?? []) {
+      if (!effect.frostburn) continue
+      const [, caster, die] = effect.name.split(':').map(Number)
+      if (caster > 0 && (die === 4 || die === 6)) sources.set(caster, sources.get(caster) === 6 ? 6 : die)
+    }
+    for (const sides of sources.values()) {
+      if (!actor.hp) break
+      const lost = Math.min(actor.hp, dice.roll([{ sides, count: 1 }]).groups[0].dice[0][0])
+      damage += lost
+      actor = { ...actor, hp: actor.hp - lost }
+    }
   }
   return { actor, damage, enemySources }
 }

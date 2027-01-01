@@ -4035,6 +4035,44 @@ test.describe('opções por toque', () => {
     await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
   })
 
+  test('Fogo Frio queima no turno da sentinela e mantém a lentidão após rerrolar offline', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'frostburn' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Confirmar teste').tap()
+    await expect(page.getByText('Sentinela · Em Chamas · d4 · −4 m · Concentração')).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('Dano das chamas · Sentinela −3 PV')).toBeInViewport()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    await expect(page.getByText('Em chamas d4 · −4 m', { exact: true })).toBeInViewport()
+    await button('Manter · 1 Mana').tap()
+    await page.reload()
+    await expect(page.getByText('Falha · confirmar encerra o efeito')).toBeInViewport()
+    await button('Rerrolar d20 · 1 Sorte').tap()
+    await expect(page.getByText('Nova rolagem · d20 · 6 → 17 · −1 Sorte')).toBeInViewport()
+    await button('Confirmar teste').tap()
+    await expect(page.getByText('Fogo Frio · Concentração', { exact: true })).toBeInViewport()
+    await expect(page.getByText('Rodada 1 · Dano das chamas · Sentinela −3 PV')).toBeInViewport()
+    await page.reload()
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+    expect(saved.heroes[0].choices.tracking).toMatchObject({ mana: 3, luck: 3 })
+    expect(saved.encounter.enemies[0]).toMatchObject({ hp: 9, effects: [{ frostburn: true }, { speedPenalty: 10 }] })
+  })
+
   test('Relâmpago conserva paralisia e dano na manutenção sem consumir a próxima ação', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

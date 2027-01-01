@@ -17,7 +17,7 @@ import { leagueRecentDeaths, recordLeagueFalls } from '../apps/web/src/ruinous-l
 import { leagueWardOptions } from '../apps/web/src/ruinous-league/spell-ward'
 import { leagueCastWardKey } from '../apps/web/src/ruinous-league/cast-ward'
 import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
-import { igniteLeagueSpell, leagueBurns, recordLeagueBurn, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
+import { frostburn, syncFrostburn, igniteLeagueSpell, leagueBurns, recordLeagueBurn, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
 import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { leaguePushDestination } from '../apps/web/src/ruinous-league/spell-push'
 import { leagueCombatTerrain, leagueHeroInAntimagic, leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-antimagic'
@@ -920,6 +920,51 @@ describe('conjuração direta da Liga Ruinosa', () => {
       expect(next.encounter.time.round).toBe(2)
       expect(next.encounter.enemies[0].conditions).toEqual([])
     }
+  })
+
+  it.each(['effect', 'both'] as const)('keeps %s Frostburn as fixed d4, offers stronger fire instead of the slow on a critical upkeep', mode => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'frostburn' }
+    encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'frostburn', mode, delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    expect(leagueSpellProfile(encounter, hero, { ...request, mode: 'damage' })).toBeUndefined()
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const tested = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const applied = advanceLeagueBattle(advanceLeagueBattle(tested, { kind: 'cast-accept' })!, { kind: 'cast-apply' })!
+    const restore = (state: typeof battle) => readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, () => hero)!
+    expect(applied.lastCast?.conditions).toEqual([{ target: 4, kind: 'enemy', condition: 'burning', die: 4, frostburn: true }])
+    const enemy = restore(applied).encounter.enemies[0]
+    expect(enemy.effects).toMatchObject([{ frostburn: true, remaining: 1 }, { speedPenalty: 10 }])
+    expect(leagueBurns(enemy.effects)).toHaveLength(0)
+    const next = advanceLeagueBattle({ ...applied, random: 1 }, { kind: 'end-turn' })!
+    expect(next.lastEnemyBurn?.hits).toEqual([{ enemy: 4, damage: 1 }])
+    expect(next.encounter.enemies[0].hp).toBe(enemy.hp - 1)
+    expect(next.pending?.kind).toBe('freeze-focus')
+    const crit = advanceLeagueBattle({ ...restore(next), random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+    const upgrade = { kind: 'freeze-upkeep-accept', caster: 1, intense: true } as const
+    expect(advanceLeagueBattle(crit, { ...upgrade, takeLuck: true })).toBeUndefined()
+    let intense = advanceLeagueBattle(restore(crit), upgrade)!
+    if (mode === 'both') intense = advanceLeagueBattle(restore(intense), { kind: 'cast-apply' })!
+    const stronger = restore(intense).encounter.enemies[0]
+    expect(stronger.effects).toMatchObject([{ frostburn: true }])
+    expect(startLeagueBurnTurn(stronger, leagueDice(15500)).damage).toBe(6)
+    expect(startLeagueBurnTurn(stronger, leagueDice(15500), true).damage).toBe(0)
+    const released = advanceLeagueBattle(intense, { kind: 'drop-focus', hero: 1, spell: 'frostburn' })!
+    expect(released.encounter.enemies[0].conditions).toEqual(['paralyzed'])
+    expect(released.encounter.enemies[0].effects).toEqual([])
+  })
+
+  it('only stacks Frostburn from distinct casters and releases their effects independently', () => {
+    const enemy = fixture().encounter.enemies[0]
+    const first = frostburn(enemy, 1, 4, true)
+    const both = frostburn(frostburn(first, 1, 4, true), 2, 6, true)
+    expect(startLeagueBurnTurn(both, leagueDice(1)).damage).toBeGreaterThan(1)
+    const single = syncFrostburn(both, new Map([[2, 6]]))
+    expect(single.conditions).toContain('burning')
+    expect(single.effects).toMatchObject([{ frostburn: true }])
+    expect(startLeagueBurnTurn(single, leagueDice(1)).damage).toBe(1)
+    expect(syncFrostburn(single).conditions).toEqual([])
   })
 
   it.each(['effect', 'both'] as const)('maintains the %s mode of a critical Zap through a saved round', mode => {

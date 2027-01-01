@@ -1,5 +1,5 @@
 import { recordLeagueTravel } from './league-travel'
-import { afflictions, isAffliction } from './spell-affliction'
+import { afflictions, elementalCondition, isAffliction } from './spell-affliction'
 import { planHitDice, usesHitDice } from './spell-hd'
 import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { guided } from './spell-guide'
@@ -54,7 +54,7 @@ type CastOutcome = 'pass' | 'fail' | 'critical'
 type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
-  ({ condition: 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'confused' } | { condition: 'burning'; die: 4 | 6 })
+  ({ condition: 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
 export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; woke?: true; immune?: true; defeated?: true }[];
   continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
@@ -83,9 +83,9 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (spell.damageBase) return 'Damage only'
 }
 
-export const leagueSpellHasCriticalEffect = (spell: string) => spell === 'zap' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
+export const leagueSpellHasCriticalEffect = (spell: string) => elementalCondition(spell) || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
 export const isLeagueMissile = (spell: unknown, mode: unknown) => spell === 'missile' && mode === 'both'
-export const supportsLeagueSpellModes = (spell: string) => spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || spell === 'zap' || spell === 'burn'
+export const supportsLeagueSpellModes = (spell: string) => spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || elementalCondition(spell) || spell === 'burn'
 export const supportsLeagueSpellMode = (spell: string, mode: unknown) => supportsLeagueSpellModes(spell)
   && (mode === 'damage' || mode === 'effect' && spell !== 'missile' || mode === 'both' && spell !== 'enflesh')
 export const leagueCastDamagesIce = (spell: unknown, mode: unknown) =>
@@ -193,7 +193,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (request.bolts !== undefined && !isLeagueMissile(request.spell, request.mode)) return
   if (!known || source?.difficulty == null || !resources.hp || request.mode !== undefined && !supportsLeagueSpellMode(request.spell, request.mode)
     || request.focus && (!supportsLeagueFocus(request.spell) || active.has('dazed'))) return
-  if (request.focus && (request.spell === 'freeze' || request.spell === 'zap') && !request.water && (!request.mode || request.mode === 'damage')) return
+  if (request.focus && (request.spell === 'freeze' || elementalCondition(request.spell)) && !request.water && (!request.mode || request.mode === 'damage')) return
   if (request.iceTargets && (request.water || !leagueCastDamagesIce(request.spell, request.mode))) return
   if (request.temporaryWater && request.water !== 'fill' || request.water && !isLeagueWaterOperation(request.spell, request.water)) return
   const combined = combinesLeagueFreezeDamage(request.spell, request.water, request.mode)
@@ -353,7 +353,7 @@ export function leagueSpellResolutionProfile(state: LeagueSpellCast): ReturnType
   const sheet = deriveCharacter(hero.choices)
   const resources = currentResources(sheet, hero.choices.tracking)
   const { active } = sheetConditionEffects(sheet, hero.choices.tracking)
-  if (request.spell !== 'freeze' && request.spell !== 'zap') return
+  if (request.spell !== 'freeze' && !elementalCondition(request.spell)) return
   const known = spellForCalculator(sheet, request.spell)
   const source = known?.casts[request.source]
   const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: 'touch', mode: 'damage', damageSteps: request.damageSteps })
@@ -382,7 +382,7 @@ export function acceptLeagueSpellCheck(state: LeagueSpellCast, benefit?: CastBen
   const profile = leagueSpellResolutionProfile(state)
   if (!profile || profile.kind === 'restoration' || !profile.available || !state.check || state.outcome || state.receipt
     || leagueSpellCritical(state) !== !!benefit) return
-  if (benefit === 'effect' && !(state.maintenance && state.request.spell === 'zap') && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
+  if (benefit === 'effect' && !(state.maintenance && elementalCondition(state.request.spell)) && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
     || benefit === 'damage' && (profile.kind !== 'damage' || !profile.damage)) return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
   if (!hero) return
@@ -534,13 +534,14 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     if (!asleep && !guide && affected && !immune && hp > hpLost && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(state.request.spell)) {
       const criticalEffect = state.benefit === 'effect'
       const condition = isAffliction(state.request.spell) ? afflictions[state.request.spell]
-        : state.request.spell === 'burn' ? 'burning' : criticalEffect ? 'paralyzed' : 'dazed'
+        : state.request.spell === 'burn' || state.request.spell === 'frostburn' ? 'burning' : criticalEffect ? 'paralyzed' : 'dazed'
       const hero = state.hero.id === target ? state.hero : state.allies?.find(({ id }) => id === target)
       const recipient = kind === 'hero'
         ? { type: 'hero' as const, id: target, name: '', participant: hero && leagueCombatHero(hero), form: gmHeroForm(state.encounter, target) }
         : { type: 'creature' as const, id: target, name: '', participant: state.encounter.enemies.find(({ id }) => id === target) }
       if (!gmRecipientImmune(recipient, condition)) {
-        conditions.push(condition === 'burning' ? { target, kind, condition, die: criticalEffect ? 6 : 4 } : { target, kind, condition })
+        conditions.push(condition === 'burning' ? { target, kind, condition, die: criticalEffect ? 6 : 4,
+          ...(state.request.spell === 'frostburn' && { frostburn: true }) } : { target, kind, condition })
       }
     }
     const woke = kind === 'enemy' && hpLost > 0 && hpLost < hp && sleepRounds(state.encounter.enemies.find(enemy => enemy.id === target))

@@ -1,4 +1,4 @@
-import { afflictions, isAffliction } from './spell-affliction'
+import { afflictions, elementalCondition, isAffliction } from './spell-affliction'
 import { planHitDice, targetHitDice, usesHitDice } from './spell-hd'
 import { StickyWarning } from './LeagueEscape'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -96,7 +96,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     ?? spells.find(({ entry }) => entry.id !== 'life' || leagueRecentDeaths(battle, battle.heroes).length) ?? spells[0]
   if (!spell) return null
   const fire = leagueCastDamagesIce(spell?.entry.id, mode)
-  const shock = spell.entry.id === 'zap'
+  const elemental = elementalCondition(spell.entry.id)
   const freezing = spell?.entry.id === 'freeze'
   const limited = usesHitDice(spell?.entry.id) ? spell.entry.id : undefined
   const hold = limited === 'hold'
@@ -120,7 +120,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const fade = spell.entry.id === 'fade'
   const ward = spell.entry.id === 'ward'
   const selectMode = supportsLeagueSpellModes(spell.entry.id)
-  const canFocus = supportsLeagueFocus(spell.entry.id) && (!freezing && !shock || mode !== 'damage')
+  const canFocus = supportsLeagueFocus(spell.entry.id) && (!freezing && !elemental || mode !== 'damage')
   const focusPlan = focus && canFocus ? planLeagueFocus(battle.focus, hero, spell.entry.id) : undefined
   const deaths = spell.entry.id === 'life' ? leagueRecentDeaths(battle, battle.heroes) : undefined
   const candidates = selectAlly ? (leagueRestorationCandidates(battle.encounter, hero, geometry, battle.heroes, deaths, petrified) ?? [])
@@ -269,8 +269,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {profile?.available && !selectAlly && delivery === 'touch' && targetIds.length > 0 &&
       <StickyWarning battle={battle} hero={hero.id} target={targetIds[0]} />}
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}
-      {shock && mode !== 'damage' && t(' · Atordoado', ' · Dazed')}</strong>}
+      {spell.entry.id === 'zap' && mode !== 'damage' && t(' · Atordoado', ' · Dazed')}</strong>}
 
+    {spell.entry.id === 'frostburn' && mode !== 'damage' &&
+      <small>{t('Em chamas d4 · Velocidade −4 m', 'Burning d4 · Speed −10 ft')}</small>}
     {affliction && <small>{statusRules[affliction][language].name} · {focus ? t('Concentração', 'Focus') : t('nesta rodada', 'this Round')}</small>}
     {budget && !budget.blocked && targetIds.length > 0 && <small>{budget.total}/{budget.limit} {hd} · {(hold ? t('Paralisia nesta rodada', 'Paralysis this Round') : t('Sono por 1 min', 'Asleep for 1 min'))}</small>}
     {budget?.valid && budget.total > budget.limit && <p className="warning">{t('Exige crítico', 'Crit required')} · {targetIds
@@ -309,7 +311,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       if (pane && pane.scrollHeight > pane.clientHeight)
         pane.scrollTop += event.currentTarget.getBoundingClientRect().top - pane.getBoundingClientRect().top
       else event.currentTarget.scrollIntoView({ block: 'nearest' })
-      if (limited || affliction || shock || quickTouch) revealReview(event.currentTarget)
+      if (limited || affliction || elemental || quickTouch) revealReview(event.currentTarget)
     }
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
@@ -328,7 +330,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
-        if (usesHitDice(event.target.value) || isAffliction(event.target.value) || event.target.value === 'zap' || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
+        if (usesHitDice(event.target.value) || isAffliction(event.target.value) || elementalCondition(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
         setSpell(event.target.value); setSource(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -354,7 +356,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         })[id]}</option>)}
       </select></label>
     </div>
-    {direct && !pushing && !limited && !affliction && !shock && review}
+    {direct && !pushing && !limited && !affliction && !elemental && review}
     <div className="league-combat-fields">
       {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
         <select value={source} onChange={(event) => setSource(Number(event.target.value))}>
@@ -366,7 +368,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {selectMode && <label className="field">{t('Modo de Conjuração', 'Cast mode')}
         <select value={water === 'freeze' ? waterAndDamage ? 'freeze-water-both' : 'freeze-water' : mode} onChange={(event) => {
           const value = event.target.value
-          if (shock) revealReview(event.currentTarget)
+          if (elemental) revealReview(event.currentTarget)
           const freezeWater = value === 'freeze-water' || value === 'freeze-water-both'
           if (freezeWater !== (water === 'freeze')) setGeometry({ ...geometry, aim: undefined, water: freezeWater ? 'freeze' : undefined })
           if (freezeWater) setMode(value === 'freeze-water-both' ? 'both' : 'effect')
@@ -385,7 +387,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
             {1 + sheet.level + step} {hd} · +{step} Mana</option>)}
         </select>
       </label>}
-      {(hold || affliction || shock && canFocus) && <label className="check-field league-hold-focus">
+      {(hold || affliction || elemental && canFocus) && <label className="check-field league-hold-focus">
         <input type="checkbox" aria-label={t('Manter Concentração', 'Maintain Focus')} aria-describedby="league-hold-cost"
           checked={focus} onChange={(event) => setFocus(event.target.checked)} />
         <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{t('1 Mana/rodada extra', '1 Mana/extra Round')}</small></span>
@@ -418,7 +420,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         </select>
       </label>}
     </div>
-    {direct && (pushing || limited || shock) && !hold && review}
+    {direct && (pushing || limited || elemental) && !hold && review}
     {water === 'fill' && <label className="check-field"><input type="checkbox" checked={temporaryWater}
       onChange={(event) => setTemporaryWater(event.target.checked)} />{t('Secar a água ao fim da rodada', 'Dry up the water at the end of the Round')}</label>}
     {canPushAlly && (!area || delivery === 'aura') && <label className="check-field"><input type="checkbox" checked={pushAllies}
@@ -431,6 +433,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {selectMode && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
       ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
         : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
+      : spell.entry.id === 'frostburn'
+      ? t('d4 no início do turno do alvo. O crítico troca a lentidão por chamas de d6. Calor extremo apaga as chamas.',
+        'd4 at the start of the target’s turn. A Crit trades the slowdown for d6 flames. Extreme heat ends the effect.')
       : spell.entry.id === 'burn'
       ? t('Deixa o alvo Em Chamas (Cd4). No crítico, pode começar em Cd6.', 'Leaves the Target Burning (Cd4). On a Crit, it can start at Cd6.')
       : focus ? t('Atordoado enquanto durar a Concentração. No crítico, pode paralisar.', 'Dazed while Focus lasts. On a Crit, you can paralyze instead.')
@@ -454,12 +459,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per additional Target when Casting with Focus and each Turn you maintain it.')}</p>}
     {focus && canFocus && (fade || spell.entry.id === 'bless' || spell.entry.id === 'hymn' || spell.entry.id === 'cure') &&
       <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
-    {canFocus && !hold && !affliction && !shock && !quickTouch && focusControl}
+    {canFocus && !hold && !affliction && !elemental && !quickTouch && focusControl}
     {direct && (hold || affliction) && review}
     {affliction && <p className="quiet">{affliction === 'blinded'
       ? t('Sem visão e Vulnerável. Outros sentidos ainda funcionam.', 'Cannot see and is Vulnerable. Other senses still work.')
       : t('Desvantagem em testes e Resistências. Vantagem ao resistir às ações do alvo.', 'Hinder on Checks and Saves. Favor on Saves against the target’s Actions.')}</p>}
-    {focus && canFocus && (freezing || guidance || hold || affliction || shock) && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
+    {focus && canFocus && (freezing || guidance || hold || affliction || elemental) && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
       'To maintain the effect on other creatures, spend 1 Mana and make a Cast Check each Round.')}</p>}
     {focus && spell.entry.id === 'life' && <p className="quiet">{t('A ressurreição acontece no início do próximo turno dos heróis.',
       'Revival happens at the start of the next Heroes’ Turn.')}</p>}
@@ -511,8 +516,9 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   if (!profile) return null
   const luck = profile.resources.luck ?? 0
   const crit = leagueSpellCritical(cast)
-  const shock = cast.maintenance && battle.focus?.[cast.hero.id]?.find(entry => entry.spell === cast.request.spell)
-  const maintainingZap = shock && shock.spell === 'zap' ? shock : undefined
+  const maintained = cast.maintenance && battle.focus?.[cast.hero.id]?.find(entry => entry.spell === cast.request.spell)
+  const maintainingZap = maintained && maintained.spell === 'zap' ? maintained : undefined
+  const maintainingCold = maintained && maintained.spell === 'frostburn' ? maintained : undefined
   const hold = cast.request.spell === 'hold'
   const budget = usesHitDice(cast.request.spell)
     ? planHitDice(cast.request.spell, cast.encounter, cast.request.targets, profile.sheet.level + (cast.request.effectSteps ?? 0)) : undefined
@@ -528,8 +534,10 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       {profile.kind === 'damage' && <small>
         {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}
         {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
-          : (profile.mode !== 'damage' || maintainingZap) && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
+          : (profile.mode !== 'damage' || maintainingZap || maintainingCold) && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
+          : cast.request.spell === 'frostburn' ? cast.benefit === 'effect' || maintainingCold?.intense
+            ? t('Em chamas d6', 'Burning d6') : t('Em chamas d4 · −4 m', 'Burning d4 · −10 ft')
           : budget ? (hold ? t('Paralisia nesta rodada', 'Paralysis this Round') : t('Sono por 1 min', 'Asleep for 1 min')) + ' · ' + budget.total + '/' + budget.limit + t(' DV', ' HD')
           : cast.request.spell === 'zap' ? cast.benefit === 'effect' || maintainingZap?.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
           : isAffliction(cast.request.spell) ? statusRules[afflictions[cast.request.spell]][language].name
@@ -586,6 +594,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
             {budget ? t('Dobrar o nível', 'Double level') + ' · ' + budget.critical + t(' DV', ' HD')
               : isAffliction(cast.request.spell) ? t('Duração contínua sem Concentração', 'Continual without Focus')
               : cast.request.spell === 'guide' ? t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')
+              : cast.request.spell === 'frostburn' ? t('d6 sem lentidão', 'd6 without slow')
               : cast.request.spell === 'burn' ? t('Começar as chamas em Cd6', 'Start Burning at Cd6')
               : t('Paralisar', 'Paralyze')}</Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'cast-accept' })}>{t('Confirmar teste', 'Confirm Check')}</Button>}

@@ -23,7 +23,7 @@ export function endPetrification(hero: PartyHero, effects: GmTimedEffect[]) {
 export const isLeagueRayEffect = (effect: GmTimedEffect) => isLeaguePetrification(effect)
   || effect.name === 'muddle' && effect.condition === 'confused' || effect.name === 'enrage' && effect.condition === 'berserk'
 
-export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => isLeagueRayEffect(effect) || effect.burnCaster === true
+export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => isLeagueRayEffect(effect) || effect.burnCaster === true || effect.frostburn === true
   || effect.condition === 'invisible' && effect.name.startsWith('fade:')
   || effect.name.startsWith('continual:') || ['color', 'color-focus', 'confuse', 'confuse-focus', 'zap', 'zap-focus', 'zap-critical-focus'].includes(effect.name)
 

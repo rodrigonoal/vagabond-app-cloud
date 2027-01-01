@@ -16,7 +16,7 @@ import type { LeagueWard } from './spell-ward'
 import type { LeagueBattle } from './combat-round'
 import type { GmTimedEffect } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
-import { recordLeagueFreeze, recordLeagueRoundCondition } from './combat-conditions'
+import { syncFrostburn, recordLeagueFreeze, recordLeagueRoundCondition } from './combat-conditions'
 
 type ProtectionFocus = { spell: 'bless' | 'cure' | 'hymn' | 'fade'; targets: number[]; paidThrough?: number; aura?: boolean }
 export type LifeFocus = { spell: 'life'; targets: number[]; healing?: QuickDiceResult }
@@ -25,7 +25,8 @@ export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; 
 type EnemyFocus = { spell: 'guide' | 'hold' | Affliction; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: never }
 type BlinkFocus = { spell: 'blink'; targets: number[] }
 type ShockFocus = { spell: 'zap'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true; paralysis?: true }
-type ActiveFocus = ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type FrostburnFocus = { spell: 'frostburn'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true; intense?: true }
+type ActiveFocus = FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
   spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'guide' || conditionFocus(spell)
@@ -95,6 +96,11 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const liveEnemies = new Set(encounter.enemies.filter(({ hp }) => hp > 0).map(({ id }) => id))
   const ice = new Set<number>()
   const afflictions = new Set<string>()
+  const cold = new Map<string, Map<number, 4 | 6>>()
+  function chill(key: string, caster: number, die: 4 | 6) {
+    if (!cold.has(key)) cold.set(key, new Map())
+    cold.get(key)!.set(caster, die)
+  }
   const slowedHeroes = new Set<number>()
   const slowedEnemies = new Set<number>()
   const focus: LeagueFocus = {}
@@ -104,7 +110,10 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
       if ('enemies' in effect && effect.spell !== 'freeze') {
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
         const targets = effect.targets.filter(id => liveHeroes.has(id))
-        if (effect.spell !== 'guide' && effect.paidThrough === round) {
+        if (effect.spell === 'frostburn' && effect.paidThrough === round) {
+          enemies.forEach(id => chill('enemy:' + id, caster, effect.intense ? 6 : 4))
+          targets.forEach(id => chill('hero:' + id, caster, effect.intense ? 6 : 4))
+        } else if (effect.spell !== 'guide' && effect.paidThrough === round) {
           const kind = effect.spell === 'zap' && effect.paralysis ? 'zap-critical' : effect.spell
           enemies.forEach(id => afflictions.add(`enemy:${id}:${kind}`))
           targets.forEach(id => afflictions.add(`hero:${id}:${kind}`))
@@ -141,10 +150,10 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
       }
       else if (effect) actor = gmFinishEffect(actor, effect, undefined, true)
     }
-    return actor
+    return syncFrostburn(actor, cold.get(side + ':' + actor.id))
   }
   const party = heroes.map(hero => {
-    if (!effects[hero.id].some(isFocusedCondition) && !afflictions.size) return hero
+    if (!effects[hero.id].some(isFocusedCondition) && !afflictions.size && !cold.has('hero:' + hero.id)) return hero
     const actor = leagueCombatHero(hero, effects[hero.id])
     const next = reconcile(actor, 'hero')
     if (next === actor) return hero
