@@ -1,5 +1,6 @@
 import { fieldOccupants, isSpellField, type FieldFocus } from './spell-field'
 import { recordDoom } from './spell-doom'
+import { isGlow, syncGlow, type GlowFocus } from './spell-radiance'
 import { syncTempo } from './spell-tempo'
 import { syncCharms, conditionFocus, focusedConditions, isFocusedCondition, type Affliction } from './spell-affliction'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
@@ -33,10 +34,10 @@ type LeechFocus = { spell: 'leech'; source: number; enemies: number[]; targets: 
 type EnemyFormFocus = { spell: 'polymorph'; source: number; enemies: number[]; targets: number[]; paidThrough: number; aura?: boolean; damage?: never }
 type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: number[]; paidThrough: number; feet: number; aura?: boolean; damage?: never }
 type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
-type ActiveFocus = FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type ActiveFocus = GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -112,8 +113,8 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const focused = leagueFreezeFocuses(state.focus)
   if (!focused.length && !Object.values(state.focus ?? {}).some(entries => entries.some(effect => 'enemies' in effect))
     && !encounter.tokens.some(({ spellIce }) => spellIce?.concentrated)
-    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
-    && !Object.values(state.effects).some((effects) => effects.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))) return state
+    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
+    && !Object.values(state.effects).some((effects) => effects.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))) return state
   const iceIds = new Set(encounter.tokens.filter(({ spellIce }) => spellIce).map(({ id }) => id))
   const liveHeroes = new Set(heroes.filter(({ fallen }) => !fallen).map(({ id }) => id))
   const liveEnemies = new Set(encounter.enemies.filter(({ hp }) => hp > 0).map(({ id }) => id))
@@ -167,6 +168,10 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           const paidThrough = !enemies.length && targets.length === 1 ? round : effect.paidThrough
           return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough }] : []
         }
+        if (effect.spell === 'light' || effect.spell === 'moon') {
+          const targets = effect.targets.filter(id => liveHeroes.has(id))
+          return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough: !enemies.length && !effect.damage ? round : effect.paidThrough }] : []
+        }
         const condition = effect.spell === 'guide' || effect.spell === 'leech' || effect.spell === 'frostburn' ? undefined : focusedConditions[effect.spell]
         const targets = effect.targets.filter(id => liveHeroes.has(id) && !(condition && protectedFromAffliction(state, id, condition)))
         // A willing ally doesn't impose a hostile upkeep Check.
@@ -202,7 +207,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const effectsFor = (prior: GmTimedEffect[] = [], slowed: boolean) => slowed ? recordLeagueFreeze(prior, 'freeze-focus')
     : prior.filter(({ name }) => name !== 'freeze-focus')
   const activeEffects = (prior: GmTimedEffect[] | undefined, side: 'hero' | 'enemy', id: number, slowed: boolean) => {
-    const active = syncTempo(effectsFor(prior, slowed), focus, round, side, id)
+    const active = syncGlow(syncTempo(effectsFor(prior, slowed), focus, round, side, id), focus, round, side, id)
     return afflictions.has(side + ':' + id + ':doom') ? recordDoom(active, 'doom-focus') : active.filter(e => e.name !== 'doom-focus')
   }
   const effects = Object.fromEntries(heroes.map(({ id }) =>

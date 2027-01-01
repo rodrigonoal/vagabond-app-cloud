@@ -28,6 +28,14 @@ type Props = Pick<
 const noop = () => {}
 const saveMap = () => false
 const key = 'vagabond-league-view'
+function readAmbient() {
+  try {
+    const saved = sessionStorage.getItem(key + '-ambient')
+    return saved === 'lit' || saved === 'dim' || saved === 'dark' ? saved : undefined
+  } catch {
+    return undefined
+  }
+}
 function readView() {
   try {
     return sessionStorage.getItem(key) !== 'tactical'
@@ -82,7 +90,7 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
   const [diorama, setDiorama] = useState(readView)
   const [inspection, setInspection] = useState<{ board: Props['encounter']; text: string }>()
   const hint = inspection?.board === encounter ? inspection.text : resume
-  const [ambient, setAmbient] = useState<GmConditionLight>()
+  const [ambient, setAmbient] = useState<GmConditionLight | undefined>(readAmbient)
   const [lamps, setLamps] = useState<LeagueLamps>({})
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
   const board = diorama ? leagueDiorama(encounter, heroes, outdoors, light, lamps) : leagueTactical(encounter)
@@ -114,7 +122,10 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
         className="gm-button"
         aria-label={t('Luz ambiente', 'Ambient light')}
         value={light}
-        onChange={(event) => setAmbient(event.target.value as GmConditionLight)}
+        onChange={(event) => {
+          setAmbient(event.target.value as GmConditionLight)
+          try { sessionStorage.setItem(key + '-ambient', event.target.value) } catch { /* use the in-memory setting */ }
+        }}
       >
         <option value="lit">{t('Luz plena', 'Daylight')}</option>
         <option value="dim">{t('Penumbra', 'Dim light')}</option>

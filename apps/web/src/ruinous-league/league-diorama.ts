@@ -1,3 +1,4 @@
+import { withGlow } from './spell-radiance'
 import { ancestries } from '@vagabond/rulebook/people'
 import { randomAppearance } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
@@ -87,7 +88,7 @@ export function leagueDiorama(
       return { ...t, scenery: outdoors ? 'boulder' : cave ? 'stalagmite' : 'pillar' }
     return t
   })
-  return {
+  return withGlow({
     ...board,
     tokens,
     surface: board.surface ?? (outdoors ? 'grass' : 'stone'),
@@ -97,5 +98,5 @@ export function leagueDiorama(
       ...board.lighting,
       ambient,
     },
-  }
+  }, heroes)
 }

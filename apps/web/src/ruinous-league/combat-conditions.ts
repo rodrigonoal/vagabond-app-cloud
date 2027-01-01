@@ -17,7 +17,8 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   const effects = { ...state.effects }
   const heroes = state.heroes.map((hero) => {
     const active = effects[hero.id] ?? []
-    const counters = active.filter((effect) => effect.name === 'doom' || effect.gasCloud || effect.fieldContact || effect.frostburn || effect.charmCaster || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'fear' || effect.name === 'confuse'
+    const counters = active.filter((effect) => effect.name.startsWith('glow:') || effect.name.startsWith('glow-focus:')
+      || effect.condition === 'blinded' && effect.die !== undefined || effect.name === 'doom' || effect.gasCloud || effect.fieldContact || effect.frostburn || effect.charmCaster || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'fear' || effect.name === 'confuse'
       || effect.name === 'zap' || effect.timing === 'round' && (effect.condition === 'invisible' && effect.name.startsWith('fade:') || effect.die !== undefined
       && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect))))
     if (!counters.length) return hero
@@ -92,7 +93,7 @@ export function syncFrostburn<T extends GmHero | GmEnemy>(actor: T, active?: Map
 }
 
 export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: ReturnType<typeof leagueDice>, suppressMagic = false,
-  cold = hero.effects, bonus = (_caster: number) => 0) {
+  cold = hero.effects, bonus = (_caster: number) => 0, moonCaster?: number) {
   let actor = hero
   let damage = 0
   const enemySources: number[] = []
@@ -109,6 +110,12 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
     damage += lost
   }
   if (!suppressMagic && actor.hp) {
+    if (moonCaster !== undefined) {
+      const lost = Math.min(actor.hp, dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] + bonus(moonCaster))
+      if (lost && moonCaster) casters.push(moonCaster)
+      damage += lost
+      actor = { ...actor, hp: actor.hp - lost }
+    }
     // Ground contact lasts only while a creature stands on the surface.
     // These are fixed dice, not countdowns that can be put out in place.
     for (const { fieldContact } of cold ?? []) {

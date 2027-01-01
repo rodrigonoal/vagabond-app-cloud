@@ -1,3 +1,4 @@
+import { moonExposure, withGlow } from '../apps/web/src/ruinous-league/spell-radiance'
 import { halfCovered, disperseGas, fogHindersCast, fieldFootprint, fieldOccupants, syncSpellFields } from '../apps/web/src/ruinous-league/spell-field'
 import { enemyDoomed } from '../apps/web/src/ruinous-league/spell-doom'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
@@ -1052,6 +1053,69 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(paid.focus).toBeUndefined()
     expect(paid.encounter.enemies[0].conditions).toContain('sickened')
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
+  })
+
+  it.each(['light', 'moon'] as const)('%s · willing light moves with a hero, expires and releases without losing a held light', spell => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    encounter.tokens[0].lights = [{ id: 'torch-basic', on: true }]
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'wererat', conditions: ['paralyzed'], morale: null }]
+    encounter.tokens.length = 2
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell, mode: 'effect', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, willing: true } satisfies CastRequest
+    expect(leagueSpellProfile(encounter, hero, { ...request, mode: 'both' })).toBeUndefined()
+    const sources = (state: NonNullable<ReturnType<typeof beginLeagueBattle>>) => withGlow(state.encounter, leagueBattleHeroes(state)).tokens[0].lights?.map(light => light.id)
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(sources(active)).toEqual(['torch-basic', spell])
+    expect(moonExposure(active.encounter, leagueBattleHeroes(active)).size).toBe(Number(spell === 'moon'))
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(next.encounter.enemies[0].hp < 18).toBe(spell === 'moon')
+    expect(sources(next)).toEqual(['torch-basic'])
+    const held = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: { ...request, focus: true } })!)
+    const focused = restore(advanceLeagueBattle(held, { kind: 'cast-apply' })!)
+    const moved = restore(advanceLeagueBattle(focused, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 3 } })!)
+    const board = withGlow(moved.encounter, leagueBattleHeroes(moved))
+    expect(board.tokens[0]).toMatchObject({ y: 3, lights: [{ id: 'torch-basic' }, { id: spell }] })
+    board.tokens.push({ id: 8, name: 'Wall', x: 1, y: 2, width: 3, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    expect(moonExposure(board, leagueBattleHeroes(moved)).size).toBe(0)
+    const sustained = restore(advanceLeagueBattle(moved, { kind: 'end-turn' })!)
+    expect(sustained.pending).toBeUndefined()
+    expect(sources(sustained)).toEqual(['torch-basic', spell])
+    const dropped = restore(advanceLeagueBattle(sustained, { kind: 'drop-focus', hero: 1, spell })!)
+    expect(sources(dropped)).toEqual(['torch-basic'])
+    expect(leagueBattleHeroes(dropped)[0].mana).toBe(leagueBattleHeroes(state)[0].mana)
+  })
+
+  it('Light · a critical Cast can blind without dealing damage, then sustain the source', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'light' }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 15500)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell: 'light', mode: 'effect', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const rolled = restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: 'effect' })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(active.encounter.enemies[0]).toMatchObject({ hp: 18, conditions: expect.arrayContaining(['blinded']) })
+    expect(active.encounter.enemies[0].effects).toContainEqual(expect.objectContaining({ condition: 'blinded', die: 4 }))
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(next.pending?.kind).toBe('freeze-focus')
+    const paid = restore(advanceLeagueBattle({ ...next, random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!)
+    const lit = restore(advanceLeagueBattle(paid, { kind: 'freeze-upkeep-accept', caster: 1, blind: true })!)
+    expect(lit.encounter.enemies[0].conditions).toContain('blinded')
+    expect(withGlow(lit.encounter, leagueBattleHeroes(lit)).tokens[1].lights?.[0]?.id).toBe('light')
+    expect(leagueBattleHeroes(lit)[0].mana).toBe(leagueBattleHeroes(state)[0].mana! - 1)
   })
 
   it('Portal · links both openings, charges only the traveler and saves the unwilling Cast Check once', () => {
@@ -2582,6 +2646,15 @@ describe('Witch · Maldição', () => {
     const rolled = advanceLeagueBattle(aim, { kind: 'cast-roll', choice: 'roll' })!
     return advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
   }
+  it.each(['light', 'moon'])('%s · a Witch can keep the source on the hexed target and release it', spell => {
+    const pending = ready(prepare(1, spell), spell, [4], { mode: 'effect', focus: true })
+    const applied = restore(advanceLeagueBattle(pending, { kind: 'cast-apply', hex: 4 })!)
+    expect(applied.focus?.[1]).toBeUndefined()
+    expect(withGlow(applied.encounter, leagueBattleHeroes(applied)).tokens[1].lights?.[0]?.id).toBe(spell)
+    const released = restore(advanceLeagueBattle(applied, { kind: 'end-hex', hero: 1 })!)
+    expect(withGlow(released.encounter, leagueBattleHeroes(released)).tokens[1].lights).toBeUndefined()
+  })
+
   it('lets the Witch decline, excludes the one hexed recipient from Focus, and plays one cue after accepting', () => {
     const pending = restore(ready(prepare(), 'color', [4, 5], { focus: true }))
     expect(advanceLeagueBattle(pending, { kind: 'cast-apply', hex: 9 })).toBeUndefined()

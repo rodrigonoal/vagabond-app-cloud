@@ -374,6 +374,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
           <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, groundCrit: true })}>
             {ground.adhesiveLevel ? t('Dobrar o nível · ', 'Double level · ') + ground.adhesiveLevel * 2 + t(' DV', ' HD')
               : ground.kind === 'erupt' ? t('Magma · Em chamas d8', 'Magma · Burning d8') : t('Lodo · Conter', 'Goo · Restrain')}</Button>}
+        {critical && upkeep.spell === 'light' && pass &&
+          <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, blind: true })}>{t('Cegar · Cd4', 'Blind · Cd4')}</Button>}
         {critical && upkeep.spell === 'gas' && pass &&
           <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, hour: true })}>{t('1 hora sem Concentração', '1 hour without Focus')}</Button>}
         {critical && upkeep.spell === 'doom' && !upkeep.vulnerable && pass &&
@@ -666,7 +668,7 @@ function SpellResult({ result, heroes, map }: {
   result.damage.forEach(({ target, kind, immune, hpLost, defeated }, index) => {
     const label = kind === 'hero' ? heroes.find(hero => hero.id === target)?.name
       : map.tokens.some(token => token.enemyId === target) ? `#${target}` : undefined
-    if (!label || result.cloud && !result.damageSummary && !immune) return
+    if (!label || (result.cloud || result.glow) && !result.damageSummary && !immune) return
     if (!immune && !hpLost && !result.damageSummary && result.conditions?.some(effect =>
       effect.kind === (kind ?? 'enemy') && effect.target === target)) return
     const outcome = (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))
@@ -676,8 +678,14 @@ function SpellResult({ result, heroes, map }: {
     else groups.set(key, { labels: [label], outcome, index })
   })
   const conditions = result.conditions?.filter(effect => effect.kind === 'hero' || map.tokens.some(token => token.enemyId === effect.target))
-  if (!groups.size && !conditions?.length && !result.cloud) return null
+  if (!groups.size && !conditions?.length && !result.glow && !result.cloud) return null
   return <div role="status">
+    {result.glow && <p>{displayName(language, spellById.get(result.glow.spell)!)} · {gmFormatMovement(rangeLimits.near, language === 'en')}
+      {' · '}{result.glow.recipients.flatMap(({ target, kind }) => kind === 'hero' ? heroes.find(h => h.id === target)?.name ?? []
+        : map.tokens.some(token => token.enemyId === target) ? ['#' + target] : []).join(', ')}
+      {result.hex && t(' · Maldição em #', ' · Hex on #') + result.hex}
+      {result.concentrated ? t(' · Concentração', ' · Focus') : !result.hex && t(' · nesta rodada', ' · this Round')}
+      {' · '}{result.mana - result.refund} Mana</p>}
     {result.cloud && <p>{displayName(language, spellById.get(result.cloud.spell)!)}
       {result.cloud.spell === 'adhere' && <>{t(' · Limo até ', ' · Slime up to ')}
         {map.spellZones?.find(zone => zone.id === result.cloud?.zone)?.adhesiveLevel}{t(' DV · mover custa 1 Ação', ' HD · moving costs 1 Action')}</>}
@@ -715,8 +723,8 @@ function SpellResult({ result, heroes, map }: {
       {(effect.condition === 'burning' ? effect.frostburn : ['berserk', 'blinded', 'charmed', 'frightened', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
         !(effect.kind === 'enemy' ? map.enemies : heroes).find(actor => actor.id === effect.target)?.conditions.includes(effect.condition)
           ? t(' · efeito encerrado', ' · effect ended')
-          : effect.kind === 'enemy' && result.hex === effect.target ? t(' · Maldição contínua', ' · Continual Hex')
-          : result.beastArea === shockAttack ? ' · Cd4' : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
+          : effect.kind === 'enemy' && result.hex === effect.target && !result.glow ? t(' · Maldição contínua', ' · Continual Hex')
+          : result.beastArea === shockAttack || result.glow?.spell === 'light' ? ' · Cd4' : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
     </p>)}
   </div>
 }
@@ -1007,7 +1015,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
@@ -1269,7 +1277,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (!next || !save(next)) return false
     if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
@@ -1439,7 +1447,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -1468,7 +1476,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       if (heroTurn && effect === shapeFocus) return null
       const { spell, targets } = effect
       const name = displayName(language, spellById.get(spell)!)
-      const recipients = targets.map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
+      const recipients = targets.filter(id => spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
       if ('enemies' in effect) {
         recipients.push(...map.enemies.filter(({ id }) => effect.enemies.includes(id) && linkedToken(map, { type: 'creature', id }))
           .map(({ name }) => name))

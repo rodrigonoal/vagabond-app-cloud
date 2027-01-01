@@ -4464,6 +4464,38 @@ test.describe('opções por toque', () => {
     await expect(actor).toHaveAttribute('data-x', '9')
   })
 
+  for (const [spell, name] of [['light', 'Luz'], ['moon', 'Luar']]) test(`${name} · iluminar o próprio herói pelo mapa e soltar após recarregar`, async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { 'class-1': spell, 'class-2': 'burn', 'class-3': 'shade', 'class-4': 'levitate' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    const canvas = grid.locator('canvas[data-battlefield=ready]')
+    const cell = async (x: number, y: number) => {
+      const box = (await grid.boundingBox())!
+      await page.touchscreen.tap(box.x + box.width * (x - .5) / 12, box.y + box.height * (y - .5) / 9)
+    }
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    await expect(canvas).toBeVisible()
+    await page.getByLabel('Luz ambiente').selectOption('dark')
+    await expect(canvas).toHaveAttribute('data-sources', '0')
+    await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).tap()
+    await cell(2, 2)
+    await page.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Conjurar · Lia').tap()
+    await expect(canvas).toHaveAttribute('data-sources', '1')
+    await page.reload()
+    await expect(canvas).toHaveAttribute('data-ambient', 'dark')
+    await expect(canvas).toHaveAttribute('data-sources', '1')
+    await button('Encerrar Concentração · ' + name).tap()
+    await expect(canvas).toHaveAttribute('data-sources', '0')
+  })
+
   test('Portal · duas aberturas e uma passagem hostil por toque sobrevivem à recarga', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
