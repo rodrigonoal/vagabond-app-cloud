@@ -105,7 +105,9 @@ export function recordLeagueCombatHero(hero: PartyHero, resolved: GmHero, expire
     ...(fatigue !== (choices.tracking?.fatigue ?? 0) && { fatigue }),
     conditions: [...recorded, ...additions.map((id) => ({ id, note: '' }))],
   })
-  return { ...hero, ...(resolved.hp === 0 && { fallen: true as const }), choices: { ...choices, tracking } }
+  const anger = hero.anger?.die && !tracking.conditions?.some(c => c.id === 'berserk' && c.note === hero.anger?.id)
+    ? undefined : hero.anger
+  return { ...hero, ...(hero.anger && { anger }), ...(resolved.hp === 0 && { fallen: true as const }), choices: { ...choices, tracking } }
 }
 
 export function standLeagueHero(hero: PartyHero): PartyHero {

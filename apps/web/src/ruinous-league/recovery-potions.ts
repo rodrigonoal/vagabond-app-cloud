@@ -1,11 +1,11 @@
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
-import { potionRounds, potionTimers, timedDrink } from './potion-time'
+import { angerDie, potionRounds, potionTimers, timedDrink } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { modifierPotionIds, isRegenerationPotion, planItemUse, progressRegeneration, recoveryPotion, regenerationDamageRoll } from '@vagabond/domain/item-use'
 import { contextualDamageTotal, damageDicePool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
-import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
+import { addSheetConditions, currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { leagueDice } from './league-dice'
 import { sickenedHealingPenalty } from './combat-dice'
 import type { PartyHero, PartySave } from './party-save'
@@ -23,7 +23,7 @@ function recoveryStock(hero: PartyHero, doomed = false) {
   const options = available ? sheet.gear.lines.flatMap((line) => {
     if (line.carried <= 0) return []
     const potion = recoveryPotion(line.item.id, sheet)
-    const useful = timedDrink(line.item.id) || (!potion ? isRegenerationPotion(line.item.id) && !choices.tracking?.regenerationPotion
+    const useful = !!angerDie(line.item.id) || timedDrink(line.item.id) || (!potion ? isRegenerationPotion(line.item.id) && !choices.tracking?.regenerationPotion
       : potion.resource === 'hp' ? !doomed && resources.hp! < resources.maxHp!
       : resources.mana !== null && resources.maxMana !== null && resources.mana < resources.maxMana && !choices.tracking?.manaPotionLocked)
     return useful ? [{ line, potion }] : []
@@ -42,13 +42,19 @@ export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, 
   const { line, potion } = option
   if (!potion) {
     const id = line.item.id
-    const result = timedDrink(id) && !modifierPotionIds.has(id)
+    const die = angerDie(id)
+    const result = die || timedDrink(id) && !modifierPotionIds.has(id)
       ? planInventoryChange(hero.choices, sheet, { id, quantity: line.quantity - 1, carried: line.carried - 1 })
       : planItemUse(hero.choices, sheet, { key, local: true })
     if (!result.patch) return
     if (timedDrink(id) && potionTimers(hero).some(p => p.id === id)) return
     const potions = timedDrink(id) ? [...potionTimers(hero), { id, rounds: potionRounds(id) }] : hero.potions
     const choices = { ...hero.choices, ...result.patch }
+    if (die) {
+      const tracking = addSheetConditions(sheet, choices.tracking, [{ id: 'berserk', note: id }])
+      if (!tracking.conditions?.some(c => c.id === 'berserk' && c.note === id)) return
+      return { hero: { ...hero, anger: { id, die }, choices: { ...choices, tracking } }, random: seed }
+    }
     if (id === 'potion-freedom' && choices.tracking?.conditions) {
       choices.tracking = { ...choices.tracking, conditions: choices.tracking.conditions.filter(c => c.id !== 'restrained' && c.id !== 'paralyzed') }
     }

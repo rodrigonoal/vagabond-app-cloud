@@ -9,13 +9,13 @@ import { leagueEnemySave, leagueSaveRisk } from '../apps/web/src/ruinous-league/
 import { pickpocketProfile } from '../apps/web/src/ruinous-league/exploration-merchants'
 import { savedFloorTrapExploration, savedMerchantExploration } from './fixtures/league-exploration'
 import { advanceExploration, enterExploration } from '../apps/web/src/ruinous-league/exploration'
-import { advanceLeagueBattle, altitudePlan, beginLeagueBattle, leagueBattleMoves, potionFallRisks } from '../apps/web/src/ruinous-league/combat-round'
+import { advanceLeagueBattle, altitudePlan, beginLeagueBattle, leagueBattleMoves, leagueWithdrawal, potionFallRisks } from '../apps/web/src/ruinous-league/combat-round'
 import { leagueDiorama } from '../apps/web/src/ruinous-league/league-diorama'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import { describe, expect, it, vi } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { advancedPlayClass } from './fixtures/class-play'
-import { agePotions } from '../apps/web/src/ruinous-league/potion-time'
+import { agePotions, tickAnger } from '../apps/web/src/ruinous-league/potion-time'
 import { readPartySave, type PartyHero, type PartySave } from '../apps/web/src/ruinous-league/party-save'
 import { advanceExplorationScene } from '../apps/web/src/ruinous-league/exploration-clock'
 import { advanceTownTime } from '../apps/web/src/ruinous-league/town-time'
@@ -391,5 +391,53 @@ describe('Vertical potion movement', () => {
     expect(after.phase).toBe('defeat')
     const revived = reload(returnFromDungeonDefeat(restored)!)!
     expect(leagueCombatHero(revived.heroes[0]).conditions).not.toContain('prone')
+  })
+})
+
+describe('Potion of Anger', () => {
+  it.each(['i', 'ii', 'iii'])('rank %s blocks fear, steps only on a 1 and ends on the d4', rank => {
+    const id = 'potion-anger-' + rank
+    const party = stock(id)
+    party.heroes[0].choices.tracking!.conditions = [{ id: 'frightened', note: '' }]
+    const saved = reload(drink(party, id)!)!
+    let hero = saved.heroes[0]
+    expect(availableLeagueRecovery(hero)).toHaveLength(0)
+    expect(leagueCombatHero(hero).conditions).toContain('berserk')
+    expect(leagueCombatHero(hero).conditions).not.toContain('frightened')
+    const die = 2 + rank.length * 2
+    expect(hero.anger).toEqual({ id, die })
+    expect(reload({ ...saved, heroes: [{ ...hero, anger: { id, die: 10 } }] })).toBeUndefined()
+    const same = tickAnger(hero, leagueDice(15260), 1)
+    expect(same.anger!.roll).toBeGreaterThan(1)
+    expect(same.anger!.die).toBe(die)
+    for (let d = die; d >= 4; d -= 2) {
+      hero = reload({ ...saved, heroes: [tickAnger(hero, leagueDice(1), 1)] })!.heroes[0]
+      expect(hero.anger!.roll).toBe(1)
+      expect(hero.anger!.die).toBe(d === 4 ? undefined : d - 2)
+    }
+    expect(leagueCombatHero(hero).conditions).not.toContain('berserk')
+    expect(advanceExplorationScene(saved, 0).heroes[0].anger).toBeUndefined()
+    expect(reload(advanceTownTime(saved, 1)!)!.heroes[0].anger).toBeUndefined()
+  })
+
+  it('ends Focus on drinking, prevents withdrawal after reload and cannot be cancelled like Barbarian Rage', () => {
+    const party = stock('potion-anger-iii')
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Wolf', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [{ id: 4, profileId: 'wolf', name: 'Wolf', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    const battle = beginLeagueBattle(board, party.heroes, 15260)!
+    battle.focus = { 1: [{ spell: 'ward', targets: [1], source: 0, paidThrough: 1 }] }
+    const key = availableLeagueRecovery(party.heroes[0])[0].line.key
+    const used = advanceLeagueBattle(battle, { kind: 'recovery', key, hero: 1 })!
+    expect(used.focus?.[1]).toBeUndefined()
+    expect(used.encounter.acted?.heroIds).toContain(1)
+    const restored = reload({ ...party, distanceFromTown: 8, heroes: used.heroes, battle: used })!.battle!
+    expect(leagueWithdrawal(restored)?.blocked).toBe('berserk')
+    expect(advanceLeagueBattle(restored, { kind: 'prepare-breath', hero: 1 })).toBeUndefined()
+    expect(advanceLeagueBattle(restored, { kind: 'end-turn' })!.heroes[0].anger?.die).toBe(8)
   })
 })

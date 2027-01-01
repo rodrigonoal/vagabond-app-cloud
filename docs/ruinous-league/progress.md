@@ -671,3 +671,9 @@ At 360 × 800 in probe-lift-edge9 0001–0003 the final turn looked safe. The fa
 Alpha pp. 11, 13, 87. Vertical Move shares the existing 5 ft steps and 90 ft ceiling in combat. No lateral flight from Levitation. Exploration stays on the floor. A surviving drinker can descend on leaving initiative. Expiring aloft uses spell fall rules, including water, flight and remaining spell support. At the shrine after Rest a revived character stands if able to pay the ordinary movement cost. Annotated conditions remain untouched.
 
 npm run typecheck and the 25-file rules selection passed (1,068 tests). Headed Playwright passed 28/28 including all three vertical potion cases, held moves and actions, dawn, the five-hero encounter, thrown weapon recovery, trap and potion regressions.
+
+### Anger I–III
+
+Targeted phone UI, 390 × 844. In probe-anger-before9 0001–0003 I saw the unused vial in Carga. In probe-anger9 0001–0009 I saw the tradeoff, drank, reloaded and dodged the bite with Reflex 19. The next turn kept the result 3, Cd4, fear protection and the withdrawal restriction. Attack and cancel retained the same countdown. This was an unattractive trade against an ordinary wolf. There is no printed damage bonus for the drink.
+
+Alpha pp. 11 and 86. Rank starts Cd4/6/8. The first test of all three ranks and probe-anger-air9 0001–0002 caught the last die vanishing silently. In probe-anger-air-ready9 0001–0003 at 360 × 800 I ended the round above the wolf again. A visible 1 ended Berserk, restored breath preparation and persisted after reload alongside the remaining 359 rounds of Levitation. The shared condition ends Focus and blocks other Use Actions. Normal Barbarian Rage retains its own ending rule. Time outside battle rolls the countdown on the recovery random stream. Typecheck passed, 1,072 rules tests across 25 files and 16 headed Playwright checks passed, including repeated reload, held actions and Barbarian Rage.

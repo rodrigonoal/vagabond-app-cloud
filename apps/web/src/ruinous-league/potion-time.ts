@@ -1,5 +1,40 @@
+import { leagueDice } from './league-dice'
+import { gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
 import { modifierPotionIds } from '@vagabond/domain/item-use'
 import type { PartyHero, PartySave } from './party-save'
+
+export type Anger = { id: string; die?: 4 | 6 | 8; roll?: number }
+
+export const angerDie = (id: string) => id === 'potion-anger-i' ? 4 : id === 'potion-anger-ii' ? 6 : id === 'potion-anger-iii' ? 8 : undefined
+
+export function validAnger(value: unknown): value is Anger {
+  if (!value || typeof value !== 'object' || !('id' in value) || typeof value.id !== 'string') return false
+  const max = angerDie(value.id)
+  if (!max) return false
+  const die = 'die' in value ? value.die : undefined
+  if (die === undefined) return 'roll' in value && value.roll === 1
+  if (die !== 4 && die !== 6 && die !== 8 || die > max) return false
+  return 'roll' in value ? typeof value.roll === 'number' && Number.isInteger(value.roll)
+    && value.roll >= 1 && value.roll <= die && (value.roll !== 1 || die < max) : die === max
+}
+
+export function tickAnger(hero: PartyHero, dice: ReturnType<typeof leagueDice>, elapsed: number): PartyHero {
+  const { anger, choices } = hero
+  if (!anger || elapsed <= 0) return hero
+  const conditions = choices.tracking?.conditions
+  const ours = (c: { id: string; note: string }) => c.id === 'berserk' && c.note === anger.id
+  if (!anger.die || !conditions?.some(ours)) return { ...hero, anger: undefined }
+  let die: Anger['die'] = anger.die
+  let roll = 0
+  while (elapsed > 0 && die) {
+    elapsed--
+    roll = dice.roll([{ sides: die, count: 1 }]).groups[0].dice[0][0]
+    die = gmStepCountdown(die, roll) as Anger['die']
+  }
+  if (die) return { ...hero, anger: { id: anger.id, die, roll } }
+  return { ...hero, anger: elapsed === 0 ? { id: anger.id, roll } : undefined,
+    choices: { ...choices, tracking: { ...choices.tracking, conditions: conditions.filter(c => !ours(c)) } } }
+}
 
 export type PotionTimer = { id: string; rounds: number }
 
@@ -46,5 +81,7 @@ export function agePotions(hero: PartyHero, elapsed: number, dawn = false): Part
 }
 
 export function advancePotionTime(party: PartySave, elapsed: number, dawn = false) {
-  return { ...party, heroes: party.heroes.map(hero => agePotions(hero, elapsed, dawn)) }
+  const dice = leagueDice(party.recoveryRandom ?? party.elapsedShifts)
+  const heroes = party.heroes.map(hero => agePotions(tickAnger(hero, dice, elapsed), elapsed, dawn))
+  return { ...party, heroes, ...(party.heroes.some(h => h.anger?.die) && { recoveryRandom: dice.state }) }
 }

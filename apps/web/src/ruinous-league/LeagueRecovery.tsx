@@ -4,7 +4,7 @@ import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { itemById } from '@vagabond/domain/gear'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
-import { potionTimers, protectionPotion, timedDrink } from './potion-time'
+import { angerDie, potionTimers, protectionPotion, timedDrink } from './potion-time'
 import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
@@ -25,6 +25,12 @@ import type { RecoveryReceipt } from './recovery-potions'
 export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Character; inspiration?: boolean }) {
   const t = useT()
   const language = useLanguage()
+  const anger = angerDie(id)
+  if (anger) return <small className="league-offer">
+    {t('Fúria', 'Berserk')} · Cd{anger}. {t(
+      'Perde o Foco e não sente medo. Só pode atacar, saltar ou correr como Ação. Não pode recuar. A cada rodada, 1 reduz o dado e encerra a Fúria no d4.',
+      'Lose Focus and ignore fear. Only Attack, Jump or Rush as Actions. No withdrawal. Each round a 1 steps the die down, ending Berserk on d4.')}
+  </small>
   if (timedDrink(id)) {
     const { speed, armor, fly, size } = potionModifiers({ activePotions: [id] })
     if (size) return <small className="league-offer">{size > 0
@@ -102,13 +108,13 @@ function DrinkPreview({ hero, id, count, combat, inspiration, encounter }: {
   const health = recoveryPotion(id, sheet)?.resource !== 'mana'
   const sick = health && sheetConditionEffects(sheet, tracking).active.has('sickened')
   return <div className="league-drink-preview">
-    <strong>{hero.choices.name}{timedDrink(id) ? '' : ' · ' + (health ? t('PV', 'HP') + ' ' + hp + '/' + maxHp : 'Mana ' + mana + '/' + maxMana)}</strong>
+    <strong>{hero.choices.name}{timedDrink(id) || angerDie(id) ? '' : ' · ' + (health ? t('PV', 'HP') + ' ' + hp + '/' + maxHp : 'Mana ' + mana + '/' + maxMana)}</strong>
     {protectionPotion(id) && <span>{t('Armadura', 'Armor')} {before.armor} → {after.armor}</span>}
     {id.startsWith('potion-speed-') && <span>{speed(before.speed)} → {speed(after.speed)}</span>}
     {['potion-growth', 'potion-diminution', 'potion-giant-strength'].includes(id) &&
       <BodyPreview hero={hero} id={id} encounter={encounter} />}
     <PotionEffect id={id} sheet={sheet} inspiration={inspiration} />
-    {!timedDrink(id) && sick && <small>{t('Enjoado · −2 por dado de cura', 'Sickened · −2 per healing die')}</small>}
+    {!timedDrink(id) && !angerDie(id) && sick && <small>{t('Enjoado · −2 por dado de cura', 'Sickened · −2 per healing die')}</small>}
     <span>{t('Na mochila', 'Carried')} {count} → {count - 1}{combat && t(' · 1 Ação', ' · 1 Action')}</span>
   </div>
 }
@@ -122,12 +128,20 @@ export function LeagueRecovery({ encounter, move, hero, exploring, enabled = tru
   const options = availableLeagueRecovery(hero, doomed)
   const selected = options.find(({ line }) => line.key === picked) ?? options[0]
   const timers = potionTimers(hero)
-  const blocked = selected && protectionPotion(selected.line.item.id) && hero.choices.tracking?.invulnerabilityLocked
+  const blocked = selected && angerDie(selected.line.item.id) && sheetConditionEffects(deriveCharacter(hero.choices), hero.choices.tracking).immune.has('berserk')
+    ? t('Imune a Fúria.', 'Immune to Berserk.')
+    : selected && protectionPotion(selected.line.item.id) && hero.choices.tracking?.invulnerabilityLocked
     ? t('Invulnerabilidade já usada hoje. Aguarde o amanhecer.', 'Invulnerability already used today. Wait for dawn.')
     : timers.some(p => p.id === selected?.line.item.id) ? t('Esta poção já está ativa.', 'This potion is already active.') : undefined
-  const active = timers.map(({ id, rounds }) => <small className="league-potion-time" role="status" key={id}>{displayName(language, itemById.get(id)!)} · {
+  const { anger } = hero
+  const active = <>
+    {anger && <small className="league-potion-time" role="status">{t('Fúria', 'Berserk')}
+      {anger.roll && t(' · rolou ', ' · rolled ') + anger.roll}
+      {anger.die ? ' · Cd' + anger.die + t(' · sem recuo', ' · no withdrawal') : t(' · terminou', ' · ended')}</small>}
+    {timers.map(({ id, rounds }) => <small className="league-potion-time" role="status" key={id}>{displayName(language, itemById.get(id)!)} · {
     exploring && rounds % 60 === 0 ? rounds / 60 + (rounds === 60 ? t(' Cena', ' Scene') : t(' Cenas', ' Scenes'))
-      : rounds + (rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds'))}</small>)
+      : rounds + (rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds'))}</small>)}
+  </>
   if (!selected) return <>{active}</>
   return <>
     <Button disabled={!enabled && !move} aria-haspopup="dialog" onClick={() => { setOpen(true); setFailed(false) }}>

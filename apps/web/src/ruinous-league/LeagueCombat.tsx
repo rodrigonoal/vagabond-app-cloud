@@ -1556,8 +1556,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (next.lastCast !== battle.lastCast && (next.lastCast?.disguises || next.lastCast?.counter || next.lastCast?.dispelled || next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
-    const drank = command.kind === 'recovery' && next.heroes.find(h => h.id === command.hero)?.potions?.find(p =>
-      !member?.potions?.some(prior => prior.id === p.id))
+    const drinker = command.kind === 'recovery' && next.heroes.find(h => h.id === command.hero)
+    const drank = drinker && (drinker.anger?.die ? drinker.anger : drinker.potions?.find(p =>
+      !member?.potions?.some(prior => prior.id === p.id)))
     if (drank || command.kind === 'page-master' || command.kind === 'recall') {
       // After the modal restores its trigger, keep the cost and next action together.
       requestAnimationFrame(() => {
@@ -1567,8 +1568,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       })
     }
     if (command.kind === 'recovery' && drank) {
-      setFocusResult(hero?.name + ' · ' + displayName(language, itemById.get(drank.id)!) + ' · ' + drank.rounds
-        + t(' rodadas', ' rounds') + ' · ' + (command.cost === 'move'
+      setFocusResult(hero?.name + ' · ' + displayName(language, itemById.get(drank.id)!) + ' · '
+        + ('rounds' in drank ? drank.rounds + t(' rodadas', ' rounds') : 'Cd' + drank.die) + ' · ' + (command.cost === 'move'
           ? hero?.conditions.includes('dazed') ? t('Ação e Movimento gastos', 'Action and Move spent') : t('Movimento gasto', 'Move spent')
           : t('1 Ação', '1 Action')))
     } else if (command.kind === 'altitude' && !next.pending) {
@@ -1878,7 +1879,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const facing = marker && hero && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
     turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />
   const actorTools = hero && <div className="league-actor-tools">
-    {breath && !breathRound && hero && !pickingSpell && !teleport && !door && !spent &&
+    {breath && !breathRound && hero && !hero.conditions.includes('berserk') && !pickingSpell && !teleport && !door && !spent &&
       <Button className="league-prepare-breath" variant="outlined" disabled={!advanceLeagueBattle(battle, { kind: 'prepare-breath', hero: hero.id })}
         onClick={() => submit({ kind: 'prepare-breath', hero: hero.id })}>
         {t('Preparar sopro · 1 Ação · 2d6! no próximo turno', 'Prepare breath · 1 Action · 2d6! next turn')}</Button>}

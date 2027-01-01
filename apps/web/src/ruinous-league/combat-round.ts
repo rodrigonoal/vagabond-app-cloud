@@ -1,4 +1,4 @@
-import { canLevitate, agePotions, revealPotionUser } from './potion-time'
+import { tickAnger, canLevitate, agePotions, revealPotionUser } from './potion-time'
 import { resolveTar, tarContest, type TarContest, type TarCommand } from './tar'
 import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
@@ -896,7 +896,18 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const afterTicks = { ...state, encounter: afterEnemyCounters, effects: Object.fromEntries(standing.map(({ id, effects }) => [id, effects ?? []])) }
   const recovery = withdrawn ? undefined : resolveLeagueLifeFocus(retainLeagueFocus(state.focus,
     afterDamage.map((hero) => leagueBattlePartyHero(afterTicks, hero))), afterDamage)
-  const resolvedHeroes = (recovery?.heroes ?? afterDamage).map(hero => agePotions(hero, 1))
+  const resolvedHeroes = (recovery?.heroes ?? afterDamage).map(hero => {
+    const aged = agePotions(tickAnger(hero, dice, 1), 1)
+    // An overlapping Enrage may have started while the potion owned Berserk.
+    // Hand the status back to its surviving counters until the last one ends.
+    const effects = afterTicks.effects[hero.id]
+    if (!hero.anger?.die || aged.anger?.die || !effects?.some(e => e.condition === 'berserk')) return aged
+    const tracking = aged.choices.tracking
+    if (tracking?.conditions?.some(c => c.id === 'berserk')) return aged
+    afterTicks.effects[hero.id] = effects.map(e => e.condition === 'berserk' ? { ...e, endsCondition: true } : e)
+    return { ...aged, choices: { ...aged.choices, tracking: { ...tracking,
+      conditions: [...tracking?.conditions ?? [], { id: 'berserk' as const, note: '' }] } } }
+  })
   const landing = new Set(resolvedHeroes.filter((hero, index) =>
     state.heroes[index].choices.tracking?.activePotions?.includes('potion-flying')
     && !hero.choices.tracking?.activePotions?.includes('potion-flying')).map(h => h.id))
@@ -1024,8 +1035,12 @@ function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
     ...(recovery && { random: recovery.random, lastRecovery: recovery.receipt }),
     effects: { ...state.effects, [id]: treatment.effects },
     heroes: state.heroes.map((entry) => entry.id === id ? treatment.hero : entry) }
-  return resume ? recordExchange(updated, { ...resume, random: updated.random, reaction: undefined, held: undefined,
-    heroes: leagueBattleHeroes(updated) }) : updated
+  const synced = treatment.hero.anger?.die && state.focus?.[id]?.length
+    ? finishIfDecided({ ...updated, focus: retainLeagueFocus(state.focus, updated.heroes.map(h => leagueBattlePartyHero(updated, h))) })
+    : updated
+  if (!resume || synced.phase === 'defeat' || synced.phase === 'victory') return synced
+  return recordExchange(synced, { ...resume, random: synced.random, reaction: undefined, held: undefined,
+    encounter: synced === updated ? resume.encounter : synced.encounter, heroes: leagueBattleHeroes(synced) })
 }
 
 function offerHeld(state: LeagueBattle, exchange: EnemyExchange): EnemyExchange {

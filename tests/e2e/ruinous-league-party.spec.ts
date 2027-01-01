@@ -3542,6 +3542,41 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Poção de Fúria', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+  test('preserva o dado por rodada e mantém o ataque sem oferecer o preparo do sopro', async ({ page }) => {
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    c.tracking = { ...c.tracking, inventory: [{ id: 'potion-anger-i', quantity: 1 }] }
+    party.battle.encounter.enemies[0].profileId = 'wolf'
+    party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Beber poção').tap()
+    await expect(page.getByRole('dialog')).toContainText('Não pode recuar')
+    await button('Beber').tap()
+    await expect(page.getByText('Fúria · Cd4 · sem recuo')).toBeInViewport()
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Em Fúria')
+    await button('Encerrar turno dos heróis').tap()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    const result = page.getByText('Fúria · rolou 3 · Cd4 · sem recuo')
+    await expect(result).toBeInViewport()
+    await expect(page.getByRole('button', { name: /Preparar sopro/ })).toHaveCount(0)
+    await button('Atacar').tap()
+    await button('Cancelar ataque').tap()
+    await page.reload()
+    await expect(result).toBeInViewport()
+    await expect(button('Atacar')).toBeEnabled()
+  })
+})
+
 test.describe('Poção de Levitação', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 
