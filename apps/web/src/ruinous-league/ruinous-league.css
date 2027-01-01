@@ -585,7 +585,7 @@
 
 /* Keep the expedition controls in a single strip, with the same space for a
    turn and one status line in either phase. Additional conditions can wrap. */
-:is(.league-room, .league-road, .league-road-forecast) {
+:is(.league-room, .league-road, .league-road-forecast, .league-preparation) {
   --league-brass: #f3c574;
   --league-sea: #81dfcc;
   --league-water: #183541;
@@ -1177,4 +1177,58 @@
   .league-room .league-actor-tools:has(.league-provision-launch) .league-prepare-breath { flex-basis: 7rem; }
   .league-room .league-actor-tools .league-provision-launch { flex: 1 1 6rem; }
   .league-room .league-actor-tools:has(.league-provision-launch) > small[role=status] { line-height: 1.15; }
+}
+
+/* Town keeps the party overview above the current Hero's services. Each card
+   remains reachable through the roster, touch scrolling or normal Tab order. */
+.ruinous-league:has(> .league-preparation) { max-width: 62rem; }
+.league-location:has(+ .league-preparation) { border: 0; padding-bottom: 0; margin-bottom: .65rem; }
+.league-preparation .league-party-roster { margin: 0; border-radius: .55rem .55rem 0 0; }
+.league-preparation .league-party-roster li { min-height: 4.65rem; }
+.league-preparation .league-party-roster li[data-selected=true] {
+  box-shadow: inset 0 2px var(--hero-ink);
+  background: #255361;
+}
+@media (min-width: 42rem), (orientation: landscape) {
+  .league-preparation .league-party-roster li { flex: 1 0 20%; padding-inline: .5rem; }
+  .league-preparation .league-mini .pixel-sprite { width: calc(1.95rem * var(--portrait-span, 1)); }
+}
+@media (min-width: 42rem) and (max-width: 56rem), (max-width: 42rem) and (orientation: landscape) {
+  .league-preparation .league-party-roster li { min-width: 7rem; }
+  .league-preparation .league-party-roster .league-party-icons { display: none; }
+}
+.league-preparation .league-party-roster li:first-child:last-child { min-height: 3.65rem; }
+.league-preparation .league-party {
+  margin: 0;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.league-preparation .league-party > li {
+  min-width: 0;
+  align-content: start;
+  border-radius: 0 0 .45rem .45rem;
+  scroll-snap-align: start;
+  scroll-margin-block-start: 4.5rem;
+}
+.league-preparation .league-party-actions { gap: .25rem .4rem; }
+.league-preparation .league-party-actions :is(a,button) { min-height: 44px; }
+.league-preparation .league-party > li > .league-party-actions {
+  width: 100%;
+  border-top: 1px solid var(--rule);
+  padding-top: .55rem;
+}
+.ruinous-league .league-preparation h2 { font-size: 1.25rem; margin-block: .35rem; }
+.league-preparation .league-copy-note { font-size: .86rem; color: var(--muted); }
+@media (max-width: 49rem) {
+  .league-preparation .league-party > li { padding: .6rem; gap: .45rem; }
+  .league-preparation .league-party > li > div:first-child {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .55rem; font-size: .9rem;
+  }
+  .league-preparation .league-hero-resources { gap: .4rem; font-size: .9rem; }
+  .league-preparation .league-hero-resources > div { padding: .3rem .4rem; }
+  .league-preparation .league-party-actions :is(button,a) { padding-inline: .4rem; }
 }

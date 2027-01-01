@@ -13,8 +13,9 @@ import type { PartyHero, PartySave } from './party-save'
 
 const preparationSupplies = ['rations', 'waterskin', 'torch-basic', 'lockpick', 'materials', 'antitoxin', 'potion-healing-i', 'potion-mana-i', 'potion-regeneration-i']
 
-export function TownSupplies({ owner, party, save, heroes, change }: {
+export function TownSupplies({ owner, party, save, heroes, change, prepare }: {
   owner: number
+  prepare: (id: number) => void
   party: PartySave
   save: (party: PartySave) => boolean
   heroes: (PartyHero & { sheet: Character })[]
@@ -24,6 +25,7 @@ export function TownSupplies({ owner, party, save, heroes, change }: {
   const language = useLanguage()
   const english = language === 'en'
   const [selected, setSelected] = useState<number>()
+  const [purchasedBy, setPurchasedBy] = useState<number>()
   const [donor, setDonor] = useState<number>()
   const buyers = heroes.filter(hero => !hero.fallen)
   const buyer = buyers.find(hero => hero.id === selected)
@@ -33,11 +35,19 @@ export function TownSupplies({ owner, party, save, heroes, change }: {
   return <>
     <button className="inventory-shop-trigger" type="button" aria-haspopup="dialog"
       aria-label={t(`Comprar suprimentos para ${name}`, `Buy supplies for ${name}`)}
-      disabled={!buyers.some(hero => hero.id === owner)} onClick={() => setSelected(owner)}>
+      disabled={!buyers.some(hero => hero.id === owner)} onClick={() => { setPurchasedBy(undefined); setSelected(owner) }}>
       <Store size={16} aria-hidden="true" />{t('Loja', 'Shop')}
     </button>
     {buyer && <InventoryShopCatalog state={buyer.choices} sheet={buyer.sheet} stock={preparationSupplies}
-      close={() => setSelected(undefined)} change={patch => change(buyer.id, patch)}
+      close={() => {
+        setSelected(undefined)
+        // Let the modal restore focus before moving to the last actual buyer.
+        if (purchasedBy !== undefined && purchasedBy !== owner) requestAnimationFrame(() => prepare(purchasedBy))
+      }} change={patch => {
+        if (!change(buyer.id, patch)) return false
+        setPurchasedBy(buyer.id)
+        return true
+      }}
       shopper={<label className="field league-buyer">{t('Quem compra e carrega?', 'Who pays and carries?')}
         <select value={buyer.id} onChange={event => setSelected(Number(event.target.value))}>
           {buyers.map(({ id, sheet, choices }) => <option key={id} value={id}>
@@ -62,7 +72,9 @@ export function TownSupplies({ owner, party, save, heroes, change }: {
           <small>{label(buyer)} · {money(funds(buyer), english)} → {money(0, english)}
             {' · '}{t('Carga', 'Load')} {buyer.sheet.gear.occupied} → {plan.sheet.gear.occupied}/{plan.sheet.gear.capacity}</small>
           <button type="button" onClick={() => {
-            if (save(plan.party)) purchased(label(buyer) + ' · ' + t('Compra registrada', 'Purchased') + ' · '
+            if (!save(plan.party)) return
+            setPurchasedBy(buyer.id)
+            purchased(label(buyer) + ' · ' + t('Compra registrada', 'Purchased') + ' · '
               + purchase.quantity + ' × ' + displayName(language, itemById.get(purchase.id)!) + ' · ' + label(payer) + ' −' + cost)
           }}>{t('Comprar com', 'Buy with')} {cost} {t('de', 'from')} {label(payer)}</button>
         </div>

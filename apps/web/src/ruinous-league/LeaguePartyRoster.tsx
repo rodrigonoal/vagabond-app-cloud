@@ -15,7 +15,8 @@ import { PlayDialog } from '../sheet/PlayDialog'
 import { leagueDate } from './town-time'
 import type { PartyHero } from './party-save'
 
-export function LeaguePartyRoster({ encounter, members, heroes, selected, locked, select, turn, pendingHero, recentDeaths }: {
+export function LeaguePartyRoster({ encounter, members, heroes, selected, locked, select, turn, pendingHero, recentDeaths, preparing }: {
+  preparing?: boolean
   encounter?: GmEncounter
   recentDeaths?: readonly number[]
   members: readonly PartyHero[]
@@ -83,7 +84,7 @@ export function LeaguePartyRoster({ encounter, members, heroes, selected, locked
       if (status?.second && !status.feral) details.push(t('Segunda arma disponível', 'Second weapon ready'))
       if (status?.hold) details.push(status.hold === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move'))
       if (status?.reaction) details.push(t('Reação disponível', 'Reaction available'))
-      if (id === selected) summary = [
+      if (!preparing && id === selected) summary = [
         status?.movement,
         mana != null && maxMana != null && `${mana}/${maxMana} Mana`,
         luck != null && t(`Sorte ${luck}`, `Luck ${luck}`),
@@ -91,9 +92,10 @@ export function LeaguePartyRoster({ encounter, members, heroes, selected, locked
       ].filter(Boolean).join(' · ')
       return <li key={id} data-alert={conditions.length > 0 || details.length > 0 || undefined} data-selected={id === selected} data-injured={hp != null && maxHp != null && hp < maxHp}>
         <span className="league-mini" aria-hidden="true"><Sprite portrait={combat?.sprite ?? legacyIdentity(hero.ancestry)} east /></span>
-        <button type="button" aria-label={fallen ? t(`Retorno de ${name}`, `${name}’s return`) : t(`Selecionar ${name}`, `Select ${name}`)}
-          aria-pressed={fallen ? undefined : id === selected} aria-haspopup={fallen ? 'dialog' : undefined}
-          disabled={!fallen && (locked || !hp || !!member?.stoneCurse)} onClick={() => fallen ? setInspecting(id) : select(id)}>
+        <button type="button" aria-label={preparing ? t(`Preparar ${name}`, `Prepare ${name}`) : fallen ? t(`Retorno de ${name}`, `${name}’s return`) : t(`Selecionar ${name}`, `Select ${name}`)}
+          aria-pressed={fallen && !preparing ? undefined : id === selected} aria-haspopup={fallen && !preparing ? 'dialog' : undefined}
+          disabled={!preparing && !fallen && (locked || !hp || !!member?.stoneCurse)}
+          onClick={() => fallen && !preparing ? setInspecting(id) : select(id)}>
           <strong>{name}</strong>
           <span className="league-party-icons">{icons.map((icon) => icon && <icon.icon key={icon.label}
             size={14} color={icon.color} role="img" aria-label={icon.label} />)}</span>
@@ -114,7 +116,7 @@ export function LeaguePartyRoster({ encounter, members, heroes, selected, locked
       </li>
     })}
   </ul>
-  return <>{cards}{compact && <div className="league-party-summary">{summary}</div>}
+  return <>{cards}{compact && !preparing && <div className="league-party-summary">{summary}</div>}
     {casualty && <PlayDialog open title={casualty.choices.name || `#${casualty.id}`} onClose={() => setInspecting(undefined)}>
       <p><strong>{t(`Llerirell · Amanhecer do dia ${dawn}`, `Llerirell · Dawn of day ${dawn}`)}</strong></p>
       <p>{t('Quem cai nas ruínas ressuscita em Llerirell. Os sobreviventes podem continuar ou voltar à cidade.',

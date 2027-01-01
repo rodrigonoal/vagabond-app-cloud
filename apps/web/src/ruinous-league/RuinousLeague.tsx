@@ -1,3 +1,5 @@
+import { LeaguePartyRoster } from './LeaguePartyRoster'
+import { leagueCombatHero } from './combat-hero'
 import { LeagueLayHands } from './LeagueLayHands'
 import { gaseous } from './potion-time'
 import { TravelSpellbook } from './LeagueSpellbook'
@@ -9,7 +11,7 @@ import { PartyTransfer } from './PartyTransfer'
 import { ReadyParty } from './ReadyParty'
 import { Toast } from '../sheet/Toast'
 import { routePath } from '../navigation'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import { ClipboardPlus, Sunrise, Trash2, Trophy } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -102,6 +104,27 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
     Math.min(earliest, dungeonDeathDawn ?? Infinity), Infinity) ?? Infinity
   const date = party && leagueDate(party.elapsedShifts)
   const heroes = useMemo(() => party?.heroes.map((hero) => ({ ...hero, sheet: deriveCharacter(hero.choices) })), [party])
+  const cards = useRef<HTMLUListElement>(null)
+  const [preparing, setPreparing] = useState<number>()
+  const townRoster = useMemo(() => atTown && heroes?.length && !inside && !party?.battle
+    ? heroes.map(hero => leagueCombatHero(hero)) : undefined, [atTown, heroes, inside, party?.battle])
+  useEffect(() => {
+    if (!townRoster?.some(hero => hero.id === preparing)) setPreparing(undefined)
+  }, [townRoster, preparing])
+  const active = townRoster?.find(({ id }) => id === preparing) ?? townRoster?.[0]
+  const prepare = (id: number) => {
+    const index = townRoster?.findIndex(hero => hero.id === id) ?? -1
+    const card = cards.current?.children[index]
+    if (!card) return
+    setPreparing(id)
+    card.querySelector('h3')?.focus({ preventScroll: true })
+    const list = cards.current
+    if (list) list.scrollLeft = index * list.clientWidth
+    const tools = card.querySelector('.league-party-actions')
+    if (tools && tools.getBoundingClientRect().top + 44 > window.innerHeight) {
+      card.scrollIntoView({ block: 'nearest', inline: 'start' })
+    }
+  }
   const equippedHero = heroes?.find(h => h.id === equipmentId && !gaseous(h))
   const removingHero = heroes?.find(({ id }) => id === removingId)
   const advancingHero = heroes?.find(({ id }) => id === advancingId)
@@ -256,7 +279,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
       {party.lastSickness && <p role="status">{t('Dano por enjoo', 'Sickness damage')} · {party.lastSickness.hits.map(({ name, damage, fallen }) =>
         `${name} −${damage} ${t('PV', 'HP')}${fallen ? t(' · morreu', ' · died') : ''}`).join(' · ')}</p>}
     </div>}
-    {!party?.battle && !inside && <section aria-labelledby="league-party-heading">
+    {!party?.battle && !inside && <section className={townRoster ? 'league-preparation' : undefined} aria-labelledby="league-party-heading">
       <h2 id="league-party-heading" className={atTown && !heroes?.length ? 'sr-only' : undefined}>{atTown ? t('Preparar o grupo', 'Prepare the party') : t('Grupo', 'Party')}</h2>
       {party && !heroes?.length && atTown && <div className="league-arrival">
         <div><h3>{t('O que vocês vão trazer de volta?', 'What will you bring back?')}</h3>
@@ -267,7 +290,9 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
         </div>
         <ReadyParty accept={choices => commit({ ...party, heroes: choices.map((hero, index) => ({ id: index + 1, choices: hero })) })} />
       </div>}
-      {atTown && <p className="league-copy-note">{t('Prepare um herói ou um grupo de nível 1 a 4. A Liga salva suas próprias cópias neste navegador.',
+      {townRoster && party && <LeaguePartyRoster members={party.heroes} heroes={townRoster} selected={active?.id}
+        locked={false} select={prepare} preparing />}
+      {atTown && !townRoster && <p className="league-copy-note">{t('Prepare um herói ou um grupo de nível 1 a 4. A Liga salva suas próprias cópias neste navegador.',
         'Prepare one Hero or a party at Levels 1–4. The League saves its own copies in this browser.')}</p>}
       {saved.error && <div className="league-save-error">
         <p role="alert">{saved.error === 'invalid' ? t('A partida local está ilegível ou é de outra versão.',
@@ -283,7 +308,11 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
         'The change was not saved. Check local storage and try again.')}</Toast>}
       {party && !heroes?.length && !atTown && <LeagueStranded party={party} save={commit} />}
       {heroes?.length === 0 && <p className="quiet">{t('O grupo está vazio.', 'The party is empty.')}</p>}
-      {party && !!heroes?.length && <ul className="league-party" aria-label={t('Heróis do grupo', 'Party Heroes')}>
+      {party && !!heroes?.length && <ul className="league-party" ref={cards} onScroll={townRoster ? event => {
+        const { scrollLeft, clientWidth } = event.currentTarget
+        const hero = townRoster[Math.round(scrollLeft / clientWidth)]
+        if (hero) setPreparing(hero.id)
+      } : undefined} aria-label={t('Heróis do grupo', 'Party Heroes')}>
         {heroes.map((hero) => {
           const { id, choices, sheet } = hero
           const current = currentResources(sheet, choices.tracking)
@@ -293,7 +322,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
           const description = [sheet.ancestry, sheet.heroClass].flatMap((entry) => entry
             ? [titleCase(characterName(entry, choices.gender, english))] : []).join(' · ')
           return <li key={id}>
-            <div><h3>{name}</h3><span className="quiet">{description} · {t('Nível', 'Level')} {sheet.level}
+            <div><h3 tabIndex={townRoster ? -1 : undefined}>{name}</h3><span className="quiet">{description} · {t('Nível', 'Level')} {sheet.level}
               {hero.fallen && ` · ${hero.dungeonDeathDawn === undefined ? t('Morto', 'Dead')
                 : hero.dungeonDeathDawn > party.elapsedShifts ? t('Ressuscita ao amanhecer', 'Returns at dawn')
                   : t('Aguarda em Llerirell', 'Waiting in Llerirell')}`}
@@ -326,7 +355,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
                 return !!next && commit(next)
               }} />}
               {atTown && <>
-                <TownSupplies owner={id} party={party} save={commit} heroes={heroes} change={reviseHero} />
+                <TownSupplies owner={id} party={party} save={commit} heroes={heroes} change={reviseHero} prepare={prepare} />
                 <TownMarket state={choices} sheet={sheet} change={(patch) => reviseHero(id, patch)} />
                 <TownStudy party={party} hero={hero} sheet={sheet} save={commit} />
                 {!hero.fallen && !hero.stoneCurse && crafts.length > 0 && <GeneralCraft state={choices} sheet={sheet} items={crafts} luckPerShift={merchantShiftLuck(hero) ? 1 : 0}
@@ -348,6 +377,9 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
           </li>
         })}
       </ul>}
+      {townRoster && <p className="league-copy-note">{t(
+        'Fichas de nível 1 a 4 · A Liga salva cópias neste navegador.',
+        'Level 1–4 sheets · The League saves copies in this browser.')}</p>}
       {party && atTown && <div className="league-party-actions">
         {draft && source && eligiblePartyHero(draft, source) && <Button variant="contained" onClick={() => addHero(draft)}
           startIcon={<ClipboardPlus size={16} aria-hidden="true" />}>
