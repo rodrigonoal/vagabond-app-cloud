@@ -30,6 +30,12 @@ async function showMovement(inspector: Locator) {
   if (await movement.getAttribute('open') === null) await movement.locator(':scope > summary').click()
 }
 
+// With one legal recipient the GM now gets a prefilled draft. To exercise
+// manual targeting, put Nilo within the same reach as Iara.
+function twoBiteTargets(encounter: GmEncounter) {
+  Object.assign(encounter.tokens.find(token => token.heroId === 11)!, { x: 0, y: 1 })
+}
+
 async function openBats(page: Page, withHeroes = false, change?: (encounter: GmEncounter) => void) {
   const table = initialGmTable()
   const encounter = table.sessions[0].encounters[0]
@@ -159,6 +165,7 @@ test('realça o alcance de ataques e Conjuração sem escolher nem deslocar alvo
   await expect(bat).toHaveAttribute('aria-pressed', 'false')
   await inspector.getByText('Regras e alcance atual', { exact: true }).click()
   await expect.poll(()=>cellsFor(page,'range')).toHaveLength(9)
+  await expect(inspector.getByText('Alvos geométricos nas posições atuais.', { exact: false })).toBeVisible()
   await selectChoice(selection, 'spell-adhere')
   await page.getByRole('button',{name:'Ajustes do feitiço'}).click()
   await selectChoice(inspector.getByLabel('Método de entrega'), 'cone')
@@ -169,6 +176,8 @@ test('realça o alcance de ataques e Conjuração sem escolher nem deslocar alvo
   await expect(hero).toHaveAttribute('data-y', '2')
   await expect(bat).toHaveAttribute('data-y', '1')
   await expect(bat).toHaveAttribute('aria-pressed', 'false')
+  // Spell adjustments reopen the inspector after the quick cast panel unmounts it.
+  await inspector.getByText('Regras e alcance atual', { exact: true }).click()
   await expect(inspector.getByText('Alvos geométricos nas posições atuais.', { exact: false })).toBeVisible()
 })
 
@@ -375,7 +384,13 @@ test('recomenda a prioridade do perfil e muda a zona no limiar de PV', async ({ 
   await expect(inspector.getByText('Alvos potenciais', { exact: true }).locator('..')).toContainText('Iara')
   await expect(inspector.getByText('Teste do jogador', { exact: true }).locator('..')).toContainText('Reflexo')
   await inspector.getByRole('button', { name: 'Mordida', exact: true }).click()
+  await expectChoice(inspector.getByLabel('Alvo escolhido pelo mestre'), 'hero-10')
+  await expect(page.locator('.gm-map-scroll[data-targeting]')).toBeFocused()
+  // The compact layout restores focus to the target when reopening its inspector.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Cancelar seleção de alvo', exact: true }).click()
   await expect(inspector.getByLabel('Alvo escolhido pelo mestre')).toBeFocused()
+  await page.setViewportSize({ width: 1440, height: 940 })
   await inspector.getByRole('button', { name: 'Descartar resolução' }).click()
   const reduceHp = inspector.getByRole('button', { name: 'Reduzir PV em 1' })
   await reduceHp.click()
@@ -408,7 +423,7 @@ test('mantém a sequência da oposição e o encerramento sob controle do mestre
 })
 
 test('retoma o resultado informado pelos jogadores e aplica consequências em uma confirmação', async ({ page }) => {
-  await openBats(page, true)
+  await openBats(page, true, twoBiteTargets)
   const bat = page.locator('.gm-marker[data-token="1"]')
   const inspector = page.getByRole('region', { name: 'Participante selecionado' })
   await bat.click()
@@ -530,6 +545,9 @@ test('posiciona uma criatura Enorme junto à borda, com a ocupação inferida do
   await page.getByRole('group', { name: 'Girar participante' }).getByRole('button', { name: 'Girar à direita', exact: true }).click()
   await expect(crocodile).toHaveAttribute('data-facing', 'west')
   await grid.click({ position: { x: cell * 7.5, y: cell * 4.5 } })
+  // This placement crosses the wall and needs a deliberate GM override.
+  await expect(crocodile).toHaveAttribute('data-x', '8')
+  await page.getByRole('button', { name: 'Continuar mesmo assim' }).click()
   await expect(inspector.getByText('Centro do movimento · 7,5 × 4,5', { exact: true })).toBeVisible()
   await expect(crocodile).toHaveAttribute('data-facing', 'north')
   await expect(inspector.getByText('Enorme · 8 quadrados ocupados · 4 × 2', { exact: true })).toBeVisible()
@@ -623,6 +641,8 @@ test('preserva a posição, a frente e a contagem de um dragão já salvo', asyn
 test('desenha alcance e movimento a partir da silhueta ocupada, inclusive nas reentrâncias', async ({ page }) => {
   await openBats(page, false, (encounter) => {
     const crocodile = encounter.enemies[0]
+    // The test shape starts at x=5. Do not embed its tail in the fixture wall.
+    encounter.tokens = encounter.tokens.filter(token => token.symbol !== 'wall')
     Object.assign(crocodile, { name: 'Crocodilo Gigante', profileId: 'alligator-crocodile-giant' })
     Object.assign(encounter.tokens[0], { ...gmParseFootprint('#####\n.###.', 8, 30)!, x: 5, y: 4, speeds: { walk: 5 } })
     Object.assign(encounter.tokens[1], { x: 4, y: 6 })
@@ -693,11 +713,23 @@ test('desconta as diagonais exatas e avisa quando o mestre excede os 12 metros',
   await expect(inspector.getByText('Limite de movimento excedido.', { exact: true })).toBeVisible()
 })
 
-test('preenche a expansão euclidiana da peça 4 × 2 e gira a área junto com ela', async ({ page }) => {
+test('a parede impede a expansão da peça 4 × 2 atrás do obstáculo', async ({ page }) => {
   await openBats(page, false, (encounter) => {
     encounter.tokens = [
       { ...encounter.tokens[0]!, x: 2, y: 4, width: 4, height: 2, speeds: { walk: 15 } },
       { id: 3, name: 'Parede', kind: 'object', color: 'ink', symbol: 'wall', x: 7, y: 4 },
+    ]
+  })
+  await page.locator('.gm-grid .gm-marker[data-token="1"]').click()
+  await containsCell(page,'movement',6,4).toBe(true)
+  await containsCell(page,'movement',7,4).toBe(false)
+  await containsCell(page,'movement',8,4).toBe(false)
+})
+
+test('preenche a expansão euclidiana da peça 4 × 2 e gira a área junto com ela', async ({ page }) => {
+  await openBats(page, false, (encounter) => {
+    encounter.tokens = [
+      { ...encounter.tokens[0]!, x: 2, y: 4, width: 4, height: 2, speeds: { walk: 15 } },
     ]
   })
   const grid = page.locator('.gm-grid')
@@ -733,7 +765,7 @@ test.describe('assistência tática no celular', () => {
   test.use({ hasTouch: true })
 
   test('mantém o giro acessível e leva a Ação escolhida ao teste do jogador', async ({ page }) => {
-    await openBats(page, true)
+    await openBats(page, true, twoBiteTargets)
     await page.setViewportSize({ width: 390, height: 844 })
     const bat = page.locator('.gm-marker[data-token="1"]')
     const inspector = page.getByRole('region', { name: 'Participante selecionado' })
@@ -872,6 +904,8 @@ test('o arqueiro vê o bloqueio e pode alternar entre a ação e o movimento', a
   await expect(page.locator('.gm-marker[data-token="11"]')).not.toHaveAttribute('data-tactical-target', 'true')
   await expect(page.locator('.gm-marker[data-token="10"]')).toHaveAttribute('data-tactical-target', 'true')
   const toggle = page.locator('.gm-turn-bar').getByRole('button', { name: /Arco longo/ })
+  await expect(toggle).toBeDisabled()
+  await page.getByRole('button', { name: 'Cancelar seleção de alvo', exact: true }).click()
   await toggle.click()
   await expect.poll(()=>cellsFor(page,'blocked')).toHaveLength(0)
   await expect.poll(()=>cellsFor(page,'movement')).not.toHaveLength(0)
