@@ -1,3 +1,4 @@
+import { flaskSource, weaponFlask, type Flask } from './alchemy-flask'
 import { MirageControls } from './MirageControls'
 import type { GmMirage } from '@vagabond/domain/gm-table'
 import { visibleDisguises } from './spell-morph'
@@ -878,7 +879,11 @@ function SpellResult({ result, heroes, map }: {
 
 function StrikePreview({ preview, request, pending }: { pending?: boolean; preview: NonNullable<ReturnType<typeof leagueWeaponPreview>>; request: AttackRequest }) {
   const t = useT()
-  const source = request.source === 'pierce' ? t('Perfuração', 'Pierce')
+  const source = request.source === 'acid' ? t('Ácido', 'Acid')
+    : request.source === 'fire' ? t('Fogo', 'Fire')
+    : request.source === 'cold' ? t('Frio', 'Cold')
+    : request.source === 'untyped' ? t('Dano', 'Damage')
+    : request.source === 'pierce' ? t('Perfuração', 'Pierce')
     : request.source === 'slash' ? t('Corte', 'Slash') : t('Contusão', 'Blunt')
   const language = useLanguage()
   const { move } = preview
@@ -927,8 +932,22 @@ function HoldDefense({ trade }: { trade: () => void }) {
   </div>
 }
 
+function FlaskPreview({ item }: { item: Flask }) {
+  const t = useT()
+  if (item === 'frigid-azote') return t('Metade da Velocidade até o fim do próximo turno do alvo.', 'Half Speed through the target’s next turn.')
+  if (item === 'dwarfblind-stone') return t('Cega quem tem Visão no Escuro (Cd6).', 'Blinds targets with Darksight (Cd6).')
+  if (item === 'alchemists-fire') return t('Em Chamas até apagar com uma Ação (d6).', 'Burning until doused with an Action (d6).')
+  if (item === 'holy-water') return t('Dano e Em Chamas (Cd4) só contra mortos-vivos e infernais.', 'Damage and Burning (Cd4) only against Undead or Hellspawn.')
+  if (item === 'acid-defoliator') return t('Em Chamas (Cd4) em plantas ou madeira.', 'Burning (Cd4) on plants or wood.')
+  if (item === 'acid-oxidizing') return t('Em Chamas (Cd4) em metal.', 'Burning (Cd4) on metal.')
+  return t('Em Chamas (Cd4) ao acertar.', 'Burning (Cd4) on hit.')
+}
+
 function WeaponImmunity({ source }: { source?: AttackRequest['source'] }) {
   const t = useT()
+  if (source === 'acid') return t('Imune a Ácido', 'Immune to Acid')
+  if (source === 'fire') return t('Imune a Fogo', 'Immune to Fire')
+  if (source === 'cold') return t('Imune a Frio', 'Immune to Cold')
   if (source === 'pierce') return t('Imune a Perfuração', 'Immune to Pierce')
   if (source === 'blunt') return t('Imune a Contusão', 'Immune to Blunt')
   if (source === 'slash') return t('Imune a Corte', 'Immune to Slash')
@@ -943,6 +962,7 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
   const door = attack.request.door && battle.encounter.tokens.find(token => token.id === attack.request.target)
   const lethal = door && clock === explorationClockLimit - 1
   const luck = attack.hero.choices.tracking?.luck ?? deriveCharacter(attack.hero.choices).luck ?? 0
+  const flask = weaponFlask(attack.request.weapon)
   const crit = leagueWeaponCheckCritical(attack)
   const object = attack.request.ice || attack.request.door || attack.request.web
   const preview = leagueWeaponPreview(attack)
@@ -972,6 +992,7 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
     </div>
     {attack.request.weapon === 'unarmed' && !object && <StickyWarning battle={battle} hero={attack.hero.id} target={attack.request.target} />}
     {preview && !preview.immune && !attack.damage && <StrikePreview pending preview={preview} request={attack.request} />}
+    {flask && <small>{t('Uso único.', 'Single use.')} {enemy && <FlaskPreview item={flask} />}</small>}
     {door && clock !== undefined && <strong>{lethal
       ? t('35 → 36/36 · O golpe mata todo o grupo, mesmo sem causar dano.', '35 → 36/36 · The blow kills the party even if it deals no damage.')
       : t(`Golpe na porta · ${clock} → ${clock + 1}/36`, `Door strike · ${clock} → ${clock + 1}/36`)}</strong>}
@@ -1169,7 +1190,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
     (battle.lastCast?.disguises || battle.lastCast?.counter || battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
-  const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
+  const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.flask || battle.lastAttack?.haymaker || battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
   const projected = landing && (delayCast || delayWake || delayRevert) ? landing.encounter : battle.encounter
@@ -1204,7 +1225,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       return match && sheet?.gear.equipped.some((other) => other !== match && other.line === match.line)
         ? { ...option, label: `${option.label} #${match.copy}` } : option
     })
-  const throwingOptions = attacks.filter(option => option.thrown)
   const hands = partyHero && sheet && handLoadout(partyHero.choices, sheet.gear)
   const needsFreeHand = !second && hands?.left && hands.right && sheet?.gear.lines.some(line =>
     line.carried && line.item.weapon?.properties.includes('thrown') &&
@@ -1217,13 +1237,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     ?? attacks.find(({ attack }) => attack.mechanics.ammunition)
     ?? attacks.find(option => !option.thrown && sheet?.gear.equipped.some(({ line, copy }) => option.id === `${line.key}-${copy}`))
     ?? attacks[0]
+  const throwingOptions = attacks.filter(option => option.thrown && option !== selectedWeapon)
   const weapon = selectedWeapon?.attack
   const ammo = weapon?.mechanics.ammunition
   const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
   const sourceKey = `${hero?.id}:${weapon?.id}`
   const weaponType = weapon?.id.replace(leagueEnchantedId(''), '').replace(/(@[^@]+)?-\d+$/, '')
   const beastAttack = natural.find(({ id }) => id === weapon?.id)?.attack
-  const source = sourceChoice?.key === sourceKey ? sourceChoice.value
+  const flask = weapon && weaponFlask(weapon.id)
+  const source = flask ? flaskSource(flask) : sourceChoice?.key === sourceKey ? sourceChoice.value
     : beastAttack?.naturalSource ?? (
       ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
       : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const)
@@ -1617,6 +1639,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     <p>{heroes.find(({ id }) => id === strike.hero)?.name} → #{strike.target} · {!strike.hit ? t('Errou', 'Miss')
       : battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP')
         : beastResult?.status || beastResult?.immune ? t('Acertou', 'Hit') : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
+      {battle.lastAttack.flask && t(' · Frasco gasto', ' · Flask spent')}
+      {battle.lastAttack.flask && strike.hit && map.enemies.find(enemy => enemy.id === strike.target)?.effects?.some(e =>
+        e.name === 'frigid-azote' && battle.lastAttack?.flask === e.name || e.name.startsWith('flask:' + battle.lastAttack?.flask + ':' + strike.hero + ':')) &&
+        <> · {battle.lastAttack.flask === 'frigid-azote' ? t('Velocidade pela metade', 'Half Speed')
+          : battle.lastAttack.flask === 'dwarfblind-stone' ? t('Cego Cd6', 'Blinded Cd6')
+            : battle.lastAttack.flask === 'alchemists-fire' ? t('Em Chamas d6', 'Burning d6') : t('Em Chamas Cd4', 'Burning Cd4')}</>}
+      {battle.lastAttack.eureka && t(' · Eureca · +1 Dado de Estudo', ' · Eureka · +1 Studied Die')}
       {beastStatus && ' · ' + beastStatus}
       {beastResult?.status === 'paralyzed' && t(' e Enjoado Cd4', ' and Sickened Cd4')}
       {beastResult?.immune && t(' · Imune ao efeito', ' · Immune to effect')}
@@ -2226,12 +2255,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {guideRounds > 1 ? t(` · ${guideRounds} rodadas`, ` · ${guideRounds} Rounds`) : t(' · nesta rodada', ' · this Round')}
               </small>}
               {reason && <p className="quiet" role="status" id="league-attack-status">{reason}</p>}
+              {flask && <small>{t('Uso único, mesmo se errar.', 'Single use, even on a miss.')} {target && !attackSurface && <FlaskPreview item={flask} />}</small>}
               {selectedWeapon?.thrown && <p className="quiet">
                 {marker && destination && <strong>{gmFormatMovement(gmActionDistance(marker, destination), english)} · </strong>}
                 {throwBand && <>{throwBand === 'near' ? t('Próximo', 'Near')
                   : throwBand === 'hindered' ? t('Distante com Desvantagem', 'Far with Hinder')
                   : t('Distante sem penalidade de alcance', 'Far without range penalty')}. </>}
-                {t('A arma cai junto ao alvo.', 'The weapon lands by the target.')}
+                {!flask && t('A arma cai junto ao alvo.', 'The weapon lands by the target.')}
               </p>}
             </div>
             {firingPosition && target && <Button onClick={() => {
@@ -2268,7 +2298,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           }}>{t('Guardar', 'Stow')} {displayName(language, hands.left.line.item)} · {swapCost}</Button>}
           {held !== 'move' && !!throwingOptions.length && <div className="league-party-actions">
             {throwingOptions.map(({id, label}) => <Button key={id} size="small"
-              variant="outlined" aria-pressed={selectedWeapon.id === id} disabled={selectedWeapon.id === id}
+              variant="outlined"
               onClick={() => { if (!attackDoor) setDoor(undefined); setWeapon(id); setSkill('') }}>
               {t('Mirar arremesso', 'Aim throw')} · {label}
             </Button>)}
@@ -2283,7 +2313,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
               {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
             </select></label>
-            {(!beastAttack || !!beastAttack.mechanics.damage.base) && <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource({ key: sourceKey, value: event.target.value as AttackRequest['source'] })}>
+            {!flask && (!beastAttack || !!beastAttack.mechanics.damage.base) && <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource({ key: sourceKey, value: event.target.value as AttackRequest['source'] })}>
               <option value="blunt">{t('Contusão', 'Blunt')}</option><option value="pierce">{t('Perfuração', 'Pierce')}</option>
               <option value="slash">{t('Corte', 'Slash')}</option>
             </select></label>}

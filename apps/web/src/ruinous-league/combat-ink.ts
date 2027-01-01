@@ -70,7 +70,7 @@ export function recordLeagueInk(
         ...(charge && {visual:charge,method:'imbue',mode:'damage'}),
         ...(receipt.strike.hit && action.outcome === 'critical' && {critical:true}),
         ...cue,
-        ...(request.thrown && cue.gesture !== 'card' && prop && hand && {flight: { hand, prop, element, returning: !receipt.thrown }}),
+        ...(request.thrown && cue.gesture !== 'card' && prop && hand && {flight: { hand, prop, element, returning: !receipt.thrown && !receipt.flask }}),
       },
     ])
     return

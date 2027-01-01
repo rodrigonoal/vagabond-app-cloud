@@ -100,13 +100,16 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
   const casters: number[] = []
   for (const effect of leagueBurns(hero.effects)) {
     if (!actor.hp || !effect.die) break
-    const face = dice.roll([{ sides: effect.die, count: 1 }]).groups[0].dice[0][0]
+    const flask = effect.name.startsWith('flask:')
+    const potent = flask && effect.name.endsWith(':1')
+    const faces = dice.roll([{ sides: effect.die, count: 1,
+      ...(potent && { explosion: { from: effect.die, to: effect.die } }) }]).groups[0].dice[0]
     const hp = actor.hp
-    const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, face + (effect.burnCaster ? bonus(effect.burnSource!) : 0))
-    // Hex changes the duration, but the victim can still extinguish the flames.
-    actor = { ...(effect.name.startsWith('hex-burn:') ? actor : gmFinishEffect(actor, effect, face)), hp: hp - lost }
-    if (lost && effect.burnCaster && effect.burnSource) casters.push(effect.burnSource)
-    if (lost && !effect.burnCaster && effect.burnSource !== undefined) enemySources.push(effect.burnSource)
+    const amount = faces.reduce((total, face) => total + face, Number(potent))
+    const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, amount + (effect.burnCaster ? bonus(effect.burnSource!) : 0))
+    const fixed = effect.name.startsWith('hex-burn:') || effect.name.startsWith('flask:alchemists-fire:')
+    actor = { ...(fixed ? actor : gmFinishEffect(actor, effect, faces[0])), hp: hp - lost }
+    if (lost && effect.burnSource !== undefined) (effect.burnCaster || flask ? casters : enemySources).push(effect.burnSource)
     damage += lost
   }
   if (!suppressMagic && actor.hp) {

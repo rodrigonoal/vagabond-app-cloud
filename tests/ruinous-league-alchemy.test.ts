@@ -1,3 +1,7 @@
+import { leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-antimagic'
+import { flaskContact, flaskSource, type Flask } from '../apps/web/src/ruinous-league/alchemy-flask'
+import { startLeagueBurnTurn, douseLeagueBurns } from '../apps/web/src/ruinous-league/combat-conditions'
+import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { newEncounter } from '@vagabond/domain/gm-table'
@@ -6,8 +10,8 @@ import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
 import { alchemyPlan, prepareAlchemy } from '../apps/web/src/ruinous-league/alchemy'
 import { advancedPlayClass } from './fixtures/class-play'
 
-function fixture() {
-  const choices = advancedPlayClass('alchemist', 1)
+function fixture(level = 1) {
+  const choices = advancedPlayClass('alchemist', level)
   choices.name = 'Lia'
   choices.tracking = { ...choices.tracking, currency: 0, inventory: [
     { id: 'alchemy-tools', quantity: 1 }, { id: 'materials', materialValue: 500, quantity: 2 },
@@ -56,5 +60,78 @@ describe('Alchemist', () => {
     expect(alchemyPlan(candle.hero!, craft.item, 0)).toMatchObject({ error: 'materials', materials: 499 })
     expect(alchemyPlan({ ...hero, choices: { ...hero.choices, stored: { 'alchemy-tools': 1 } } }, craft.item, 0)?.error).toBe('tools')
     expect(alchemyPlan({ ...hero, choices: advancedPlayClass('wizard', 1) }, craft.item, 0)).toBeUndefined()
+  })
+})
+
+function aim(item: Flask, seed = 10492, level = 1, profileId = 'archer') {
+  const battle = fixture(level)
+  battle.encounter.enemies[0].profileId = profileId
+  battle.heroes[0].choices.tracking!.inventory = [{ id: item, quantity: 1 }]
+  const request = { weapon: item + '-1', thrown: true, source: flaskSource(item), skill: 'craft', target: 4 } as const
+  expect(advanceLeagueBattle(battle, { kind: 'weapon', hero: 1, request: { ...request, source: 'slash' } })).toBeUndefined()
+  return restore(advanceLeagueBattle({ ...battle, random: seed }, { kind: 'weapon', hero: 1, request })!)
+}
+
+function apply(aimed: ReturnType<typeof fixture>, favor = false) {
+  const rolled = restore(advanceLeagueBattle(aimed, { kind: 'weapon-roll', choice: favor ? 'favor' : 'roll' })!)
+  const accepted = restore(advanceLeagueBattle(rolled, { kind: 'weapon-accept' })
+    ?? advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit: 'luck' })!)
+  const applied = restore(advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!)
+  expect(applied.thrownWeapons ?? []).toHaveLength(0)
+  expect(applied.heroes[0].choices.tracking?.inventory ?? []).toHaveLength(0)
+  expect(advanceLeagueBattle(applied, { kind: 'weapon-apply' })).toBeUndefined()
+  return applied
+}
+
+describe('Glass Bottle attacks', () => {
+  it('can cancel for free but consumes one dose even on a miss', () => {
+    const aimed = aim('acid-basic', 1)
+    expect(advanceLeagueBattle(aimed, { kind: 'weapon-cancel' })?.heroes[0].choices.tracking?.inventory).toHaveLength(1)
+    const result = apply(aimed)
+    expect(result.lastAttack?.strike?.hit).toBe(false)
+    expect(result.encounter.enemies[0].conditions).toEqual([])
+  })
+
+  it('replays the d6 hit, armor, single Cd4, dousing and nonmagical source', () => {
+    const battle = apply(aim('acid-basic'), true)
+    expect(battle.lastAttack).toMatchObject({ flask: 'acid-basic', hpLost: 4 })
+    const actor = flaskContact(battle.encounter.enemies[0], 'acid-basic', false, 1, 0)
+    expect(actor.effects).toHaveLength(1)
+    const burn = startLeagueBurnTurn(actor, leagueDice(battle.random), true)
+    expect(burn).toMatchObject({ damage: 2, casters: [1], enemySources: [] })
+    expect(douseLeagueBurns(burn.actor, true).conditions).not.toContain('burning')
+  })
+
+  it.each(['acid-defoliator', 'acid-oxidizing', 'holy-water', 'dwarfblind-stone'] as const)('checks the actual recipient of %s', item => {
+    const battle = apply(aim(item), true)
+    expect(battle.encounter.enemies[0].conditions).toEqual([])
+    expect(battle.lastAttack?.hpLost).toBe(item.startsWith('acid') ? 4 : 0)
+  })
+
+  it('only burns qualifying creatures with holy water', () => {
+    expect(apply(aim('holy-water', 10492, 1, 'skeleton'), true).encounter.enemies[0].conditions).toContain('burning')
+  })
+
+  it('keeps fixed fire even on a 1 and preserves other sources when applying acid', () => {
+    const enemy = apply(aim('alchemists-fire'), true).encounter.enemies[0]
+    const { actor } = startLeagueBurnTurn(enemy, leagueDice(1))
+    expect(actor.effects?.[0].die).toBe(6)
+    expect(flaskContact(actor, 'acid-basic', false, 1, 0).effects).toHaveLength(2)
+  })
+
+  it('halves movement before subtracting feet already spent', () => {
+    const { encounter } = apply(aim('frigid-azote'), true)
+    const foe = encounter.enemies[0]
+    const token = { ...encounter.tokens[1], speeds: { walk: 30 }, movement: { enabled: true, spent: 5 } }
+    expect(leagueParticipantMovement(encounter, token, undefined, foe)).toMatchObject({ effective: 15, remaining: 10 })
+  })
+
+  it('awards Eureka once for Craft by 10 and applies Potency to the initial and ongoing damage', () => {
+    const battle = apply(aim('acid-basic', 15260, 4), true)
+    expect(battle.lastAttack).toMatchObject({ eureka: true, hpLost: 2 })
+    expect(battle.heroes[0].choices.tracking?.counters?.study).toBe(1)
+    const enemy = battle.encounter.enemies[0]
+    expect(enemy.effects?.[0].name).toBe('flask:acid-basic:1:1')
+    expect(startLeagueBurnTurn(enemy, leagueDice(1)).damage).toBe(2)
   })
 })

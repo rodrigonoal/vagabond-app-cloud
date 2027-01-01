@@ -98,11 +98,13 @@ export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, h
   const actor = hero ?? enemy
   const cold = actor?.effects?.some(e => e.name.startsWith('hex-freeze:') || e.name.startsWith('hex-frostburn:') && e.name.endsWith(':4'))
   const tempo = tempoChange(actor?.effects) - (cold && !actor?.effects?.some(e => e.speedPenalty) ? 10 : 0)
-  if (!tempo && !actor?.effects?.some(({ name }) => name === 'freeze' || name === 'freeze-focus' || name === 'frostburn-slow') || !token || !tokenInAntimagic(board, token)) {
-    return gmParticipantMovement(token, hero, enemy, form, tempo)
-  }
-  const effects = actor?.effects?.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus' && name !== 'frostburn-slow')
-  return gmParticipantMovement(token, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form)
+  const suppressed = token && (tempo || actor?.effects?.some(({ name }) => name === 'freeze' || name === 'freeze-focus' || name === 'frostburn-slow'))
+    && tokenInAntimagic(board, token)
+  const effects = suppressed ? actor?.effects?.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus' && name !== 'frostburn-slow') : actor?.effects
+  const movement = gmParticipantMovement(token, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form, suppressed ? 0 : tempo)
+  if (!effects?.some(e => e.name === 'frigid-azote') || !movement.effective) return movement
+  const effective = Math.floor(movement.effective / 2)
+  return { ...movement, effective, remaining: (movement.remaining ?? 0) - movement.effective + effective }
 }
 
 // Resolve ground hazards for this actor before querying the shared path solver.

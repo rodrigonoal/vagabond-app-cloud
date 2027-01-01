@@ -283,6 +283,38 @@ function alchemistFixture() {
   return save
 }
 
+test.describe('Alquimia no celular', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  test('Catalisar · troca Movimento, arremessa e recarrega o dano sem duplicar o frasco', async ({ page }) => {
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(alchemistFixture()))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Catalisar').tap()
+    await button('Usar · abrir mão do Movimento').tap()
+    const aim = button('Mirar arremesso · Ácido básico')
+    await aim.tap()
+    await expect(page.getByText(/Uso único, mesmo se errar/)).toBeInViewport()
+    await expect(button('Arremessar')).toBeInViewport()
+    await expect(page.getByRole('combobox', { name: 'Fonte de dano' })).toHaveCount(0)
+    await button('Arremessar').tap()
+    await button('Usar Sorte · 1 · Vantagem').tap()
+    await button('Confirmar ataque').tap()
+    await page.reload()
+    await expect(button('Aplicar resultado')).toBeInViewport()
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText(/−4 PV · Frasco gasto · Em Chamas Cd4/).first()).toBeInViewport()
+    await expect(aim).toHaveCount(0)
+    await page.reload()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText(/Dano das chamas · Sentinela −2 PV/)).toBeInViewport()
+    await expect(button('Rolar Resistência')).toBeInViewport()
+  })
+})
+
 test('Catalisar · cria fórmula e produto comum sem gastar Jornada nem ignorar um cobre', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const { heroes } = alchemistFixture()

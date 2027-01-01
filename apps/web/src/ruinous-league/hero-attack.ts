@@ -6,7 +6,9 @@ import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { leagueSensesInvisible } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
-import { damageDie, damageRollText } from '@vagabond/domain/attack-dice'
+import { flaskItem, flaskContact, flaskSource, holyTarget, physicalSource, type Flask, type FlaskSource } from './alchemy-flask'
+import { planStudy } from '@vagabond/domain/sheet-study'
+import { damageDie, damageRollText, potencyBonus } from '@vagabond/domain/attack-dice'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { skills } from '@vagabond/domain/choices'
 import type { Purchase, Skill } from '@vagabond/domain/choices'
@@ -42,7 +44,7 @@ import { guided } from './spell-guide'
 import { leagueReadyImbue } from './hero-imbue'
 import { recordLeagueRoundCondition } from './combat-conditions'
 
-type DamageSource = 'blunt' | 'pierce' | 'slash'
+type DamageSource = FlaskSource | 'blunt' | 'pierce' | 'slash'
 export type AttackRequest = { weapon: string; skill: Skill; target: number; source: DamageSource; ammunition?: string; ice?: true; door?: true; web?: true; thrown?: true;
   mark?: true; rage?: true; imbue?: true; dustedKnuckle?: true }
 type AttackOutcome = 'pass' | 'fail' | 'critical'
@@ -64,7 +66,7 @@ export type LeagueWeaponAttack = {
     dice?: { check: QuickDiceResult; difficulty: number; displacement?: number; damage?: QuickDiceResult; critical?: true }
     beast?: BeastResult; woke?: true; brokeCharm?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
-    imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
+    imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true; flask?: Flask; eureka?: true }
 }
 
 export function leagueEquippedWeapons(hero: PartyHero, includeTwoHanded = false) {
@@ -84,10 +86,10 @@ export function leagueSecondWeapon(before: PartyHero, after: PartyHero, request:
 export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(hero.choices)) {
   const { choices } = hero
   const { gear } = sheet
-  const canDrop = (line: typeof gear.lines[number]) => !!itemById.get(line.item.id)?.weapon && !line.item.consumable
+  const throwable = (line: typeof gear.lines[number]) => flaskItem(line.item.id) || !!itemById.get(line.item.id)?.weapon && !line.item.consumable
     && validExpeditionStock([{ id: line.item.id, metal: line.metal?.id, quantity: 1 }])
   const held = gear.equipped.flatMap(({ line, copy }) => {
-    if (!canDrop(line) || gear.ritualDagger?.line === line && gear.ritualDagger.copy === copy) return []
+    if (!throwable(line) || gear.ritualDagger?.line === line && gear.ritualDagger.copy === copy) return []
     const attack = gear.attacks.find(({ id }) => id === `${line.key}-${copy}`)
     return attack?.properties.some(({ id, active }) => id === 'thrown' && active) ? [{ attack, line, copy, drawnChoices: undefined }] : []
   })
@@ -95,7 +97,7 @@ export function leagueThrowableWeapons(hero: PartyHero, sheet = deriveCharacter(
   const free = handIds.find((hand) => !loadout[hand])
   if (!free) return held
   const carried = gear.lines.flatMap((line) => {
-    if (!line.carried || !line.item.weapon?.properties.includes('thrown') || held.some((entry) => entry.line === line) || !canDrop(line)) return []
+    if (!line.carried || !line.item.weapon?.properties.includes('thrown') || held.some((entry) => entry.line === line) || !throwable(line)) return []
     const option = handChoices(gear, loadout, free, line.key).find((choice) => choice.kind === 'weapon' && choice.hands === 1
       && !(gear.ritualDagger?.line === line && gear.ritualDagger.copy === choice.copy))
     if (option?.kind !== 'weapon') return []
@@ -175,7 +177,11 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const ranged = !!thrown || beast && attack.closeHindered || skill.id === 'ranged' || !!attack.mechanics.ammunition
   const throwBand = thrown && leagueThrowBand(sight, actor, target, attack, !!request.ice)
   const conditions: readonly GmCondition[] = foe.conditions
-  const noDamage = !!natural && !natural.mechanics.damage.base
+  const equipped = sheet.gear.equipped.find(({ line, copy }) => line.key + '-' + copy === attack.id)
+  const weapon = thrown?.line ?? equipped?.line
+  const flask = flaskItem(weapon?.item.id) ? weapon.item.id : undefined
+  if (flask ? request.source !== flaskSource(flask) : !physicalSource(request.source)) return
+  const noDamage = flask === 'dwarfblind-stone' || !!natural && !natural.mechanics.damage.base
   if (attackObject && noDamage || requiresHold(move) && !conditions.includes('restrained')
     || move === 'web' && (encounter.tokens.length >= gmLimits.tokens || 'effects' in foe && foe.effects?.some(e => e.webSource !== undefined))
     || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
@@ -196,24 +202,25 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const ammunition = ammo && (request.ammunition
     ? ammo.find(({ item }) => item.id === request.ammunition)
     : ammo.find(({ item }) => item.ammunition?.container) ?? ammo[0])
-  const spent = thrown?.line ?? (ammunition && !ammunition.item.ammunition?.container
+  const spent = flask ? weapon : thrown?.line ?? (ammunition && !ammunition.item.ammunition?.container
     ? sheet.gear.lines.find(({ item, carried }) => item.id === ammunition.item.id && carried > 0) : undefined)
   if (ammo && !ammunition || ammunition && !ammunition.item.ammunition?.container && !spent) return
 
-  const weapon = thrown?.line ?? sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)?.line
-  const defense = noDamage ? { weak: false, immune: false } : weaponDefense(foe.profileId, request.source, weapon?.metal?.id,
+  const defense = flask === 'holy-water' && !holyTarget(encounter.enemies.find(e => !attackObject && e.id === foe.id))
+    ? { weak: false, immune: true } : noDamage ? { weak: false, immune: false } : weaponDefense(foe.profileId, request.source, weapon?.metal?.id,
     !!weapon?.item.relic || sheet.gear.enchantments.has(attack.id) || beast && sheet.features.some(f => f.id === 'druid-savagery') || attack.notes.some(({ id }) => id === 'weapon-bonus'),
     attack.notes.some(({ id }) => id === 'silver' || id === 'blessed-weapon'))
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
     || attack.properties.some(({ id, active }) => id === 'keen' && active)) ? sheet.sneakAttackDice : undefined
-  return { sheet, attack, move, noDamage, damage, criticalDamage, foe, skill, active, spent, thrown, target, sneak, defense, actorTerrain, targetTerrain, edgeBalance: favor - hinder, meleeContact: close && !ranged,
+  return { sheet, attack, move, flask, equipped, noDamage, damage, criticalDamage, foe, skill, active, spent, thrown, target, sneak, defense, actorTerrain, targetTerrain, edgeBalance: favor - hinder, meleeContact: close && !ranged,
     autoCritical: !thrown && close && conditions.includes('unconscious') }
 }
 
 function weaponDefense(profileId: string | undefined, source: DamageSource, metal: string | undefined, relic: boolean, silvered: boolean) {
   const profile = gmReferenceProfileById.get(profileId ?? '')?.stats
   const matches = (entry: string) => {
+    if (!physicalSource(source)) return entry === source
     if (entry === source || entry === 'physical') return true
     if (entry === 'physical from non-relics') return !relic
     if (entry === 'silvered weapons') return metal === 'silver' || silvered
@@ -361,10 +368,10 @@ export function rerollLeagueWeaponDamage(state: LeagueWeaponAttack, groupIndex: 
 export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = false): LeagueWeaponAttack | undefined {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
   if (!profile || !state.outcome || state.receipt) return
-  const { sheet, defense, foe, spent, thrown, target } = profile
+  const { sheet, defense, foe, spent, thrown, target, flask } = profile
   const { hero } = state
   const ammo = spent && planInventoryChange(hero.choices, sheet, { id: spent.item.id, quantity: spent.quantity - 1, carried: spent.carried - 1,
-    ...(thrown && { metal: spent.metal?.id, removeCopy: thrown.copy }) })
+    ...((thrown || flask) && { metal: spent.metal?.id, removeCopy: thrown?.copy ?? profile.equipped?.copy }) })
   if (ammo && 'error' in ammo) return
   const rating = foe.armor ?? 0
   const sneak = defense.immune && !defense.weak ? undefined : sneakAttack(state, profile)
@@ -389,6 +396,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
         ? [token] : hp > 0 ? [{ ...token, spiderWeb: { ...token.spiderWeb, hp } }] : []) }
       : patchGmEnemy(state.encounter, foe.id, (enemy) => {
         const updated = resolveEnemyDeath(enemy, { ...(hp < enemy.hp ? wakeSleeper(enemy) : enemy), hp }, state.request.source)
+        if (flask && passed) return flaskContact(updated, flask, defense.immune && !defense.weak, hero.id, potencyBonus(sheet.heroClass?.id, sheet.level))
         return dazed && !gmRecipientImmune({ type: 'creature', id: enemy.id, name: enemy.name, participant: enemy }, 'dazed')
           ? recordLeagueRoundCondition(updated, 'dazed', 'haymaker') : updated
       })
@@ -422,10 +430,13 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
       tracking: { ...tracking, details, mana: imbue.mana - imbue.cast.mana } } }
   }
   const dice = leagueDice(state.random)
-  const corrosion = passed && profile.meleeContact && leagueCorrodesOnContact(foe.profileId)
+  const eureka = profile.skill.id === 'craft' && margin !== undefined && margin >= 10
+    && planStudy(updatedHero.choices, sheet, { method: 'dice', id: 'eureka' })
+  if (eureka) updatedHero = { ...updatedHero, choices: { ...updatedHero.choices, ...eureka } }
+  const corrosion = !flask && passed && profile.meleeContact && leagueCorrodesOnContact(foe.profileId)
     ? corrodeLeagueWeapon(updatedHero, state.request.weapon, dice) : undefined
   const forged = thrown && hero.choices.tracking?.equipmentState?.find(e => e.item === thrown.line.key && e.copy === thrown.copy)?.forged
-  if (thrown && forged) encounter = forgeToken(encounter, thrown.line.key, forged, target) ?? encounter
+  if (thrown && !flask && forged) encounter = forgeToken(encounter, thrown.line.key, forged, target) ?? encounter
   if (corrosion) encounter = leaveBrokenGear(encounter, hero.id, corrosion.rolls)
   return { ...state, hero: corrosion?.hero ?? updatedHero, random: dice.state,
     encounter: state.reaction ? encounter : { ...encounter, acted: {
@@ -442,7 +453,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
           ...(passed && defense.immune && !defense.weak && { source: state.request.source }) },
       }),
       ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
-      ...(sneak && { sneak }), ...(thrown && !forged && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
+      ...(sneak && { sneak }), ...(eureka && { eureka: true }), ...(flask && { flask }),
+      ...(thrown && !flask && !forged && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
       ...(imbue && { imbue: { spell: imbue.spell, mana: imbue.cast.mana, passed: imbue.passed } }),
       ...(state.flanked && state.damage && (!defense.immune || defense.weak) && { flanked: true as const }),
       ...(haymakerApplied && { haymaker: true as const }),

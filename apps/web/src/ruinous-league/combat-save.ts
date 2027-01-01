@@ -1,3 +1,4 @@
+import { flaskItem, flaskSource, physicalSource, weaponFlask } from './alchemy-flask'
 import { validGuise } from './spell-morph'
 import { soundSpell, voiceSpell } from './spell-speech'
 import { spellById } from '@vagabond/domain/abilities'
@@ -176,7 +177,7 @@ function attackLog(value: unknown) {
     && optional(value.door, (door) => door === true && value.ice === undefined && integer(value.hpLost, 0, 1000))
     && optional(value.web, (web) => web === true && value.ice === undefined && value.door === undefined && integer(value.hpLost, 0, 4))
     && optional(value.strike, (strike) => record(strike) && integer(strike.hero, 1) && integer(strike.target, 1)
-      && optional(strike.source, source => source === 'blunt' || source === 'pierce' || source === 'slash')
+      && optional(strike.source, source => physicalSource(source) || typeof value.flask === 'string' && flaskItem(value.flask) && source === flaskSource(value.flask))
       && bool(strike.hit) && bool(strike.immune) && !value.ice && !value.door && !value.web)
     && optional(value.sneak, (dice) => integer(dice, 1, 4) && !value.ice && !value.door && !value.web)
     && optional(value.thrown, thrownWeapon)
@@ -187,6 +188,8 @@ function attackLog(value: unknown) {
       && optional(entry.healed, hp => integer(hp, 1, Number(value.hpLost)))
       && optional(entry.status, s => s === 'restrained' || s === 'blinded' || s === 'paralyzed')
       && optional(entry.immune, flag => flag === true))
+    && optional(value.flask, item => typeof item === 'string' && flaskItem(item) && value.thrown === undefined)
+    && optional(value.eureka, flag => flag === true)
     && optional(value.haymaker, (flag) => flag === true && !value.defeated && !value.ice && !value.door && !value.web)
     && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)
     && optional(value.corrosion, corrosionLog)
@@ -735,8 +738,11 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         const bonus = !attackIce && !attackDoor && !attackWeb && typeof request.weapon === 'string'
           ? comboBonus(encounter, Number(attacker), combo?.combo, Number(request.target), request.weapon) : undefined
         if (combo && request.weapon !== combo.weapon || attack.comboBonus !== bonus || bonus === 'bite' && attack.check !== undefined) return
+        const flask = typeof request.weapon === 'string' && weaponFlask(request.weapon)
+        // Older equipped bottles used the physical damage picker.
+        if (flask && !request.thrown && physicalSource(request.source)) request.source = flaskSource(flask)
         if (typeof request.weapon !== 'string' || !skillIds.some((skill) => skill === request.skill)
-          || !['blunt', 'pierce', 'slash'].some((source) => source === request.source)
+          || (flask ? request.source !== flaskSource(flask) : !physicalSource(request.source))
           || !optional(request.ice, (ice) => ice === true && request.door === undefined)
           || !optional(request.door, (door) => door === true)
           || !optional(request.web, (web) => web === true && request.ice === undefined && request.door === undefined)
