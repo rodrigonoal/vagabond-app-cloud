@@ -4,7 +4,7 @@ import { hasVerticalPoses } from '../art/monster-render'
 import { leaguePerceived } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
-import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
+import { gmVerticalSeparation, gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmRouteRequest } from '@vagabond/domain/gm-path'
@@ -122,7 +122,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
     const range = action.range?.feet
     const origins = gmFootprintCells(actor)
     return gmEnemyActionCanTarget(action, target.conditions) && gmFootprintCells(target.token).some((cell) =>
-      origins.some((origin) => (range == null || gmActionCellDistance([origin], cell) <= range) && visible(origin, cell)))
+      origins.some((origin) => (range == null || gmActionCellDistance([origin], cell, undefined, gmVerticalSeparation(actor, target.token)) <= range) && visible(origin, cell)))
   }
   const orderFrom = (position: Position) => distanceToParty(at(token, position), targets)
   if (enemy.goblinRole === 'warrior') {

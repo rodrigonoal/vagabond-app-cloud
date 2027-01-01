@@ -190,18 +190,22 @@ export function gmCreatureActions(enemy: GmEnemy | undefined): GmTacticalAction[
 }
 
 type Heights=import('./gm-relief').ReliefIndex
+export const gmVerticalSeparation = (actor: GmToken, target: GmToken) =>
+  Math.floor((actor.levitating ?? 0) / feetPerSquare) - Math.floor((target.levitating ?? 0) / feetPerSquare)
+
 export function gmActionDistance(actor: GmToken, target: GmToken, at?:Heights) {
   const origins = gmFootprintCells(actor)
-  return Math.min(...gmFootprintCells(target).map((cell) => gmActionCellDistance(origins, cell,at)))
+  const rise = gmVerticalSeparation(actor, target)
+  return Math.min(...gmFootprintCells(target).map(cell => gmActionCellDistance(origins, cell, at, rise)))
 }
 
-export function gmActionCellDistance(origins: readonly GmPoint[], cell: GmPoint, at?:Heights) {
+export function gmActionCellDistance(origins: readonly GmPoint[], cell: GmPoint, at?:Heights, rise = 0) {
   let minimum = Infinity
   for (const origin of origins) {
     const dx = Math.abs(origin.x - cell.x)
     const dy = Math.abs(origin.y - cell.y)
     // Close reach includes every adjacent square in Vagabond, including diagonals.
-    const dz = at ? Math.abs((at(origin.x,origin.y)?.level??0)-(at(cell.x,cell.y)?.level??0)) : 0
+    const dz = Math.abs(rise + (at?.(origin.x,origin.y)?.level ?? 0) - (at?.(cell.x,cell.y)?.level ?? 0))
     const distance = dx <= 1 && dy <= 1 && dz<=1 ? Math.max(dx, dy,dz) : dz?Math.hypot(dx,dy,dz):Math.hypot(dx,dy)
     minimum = Math.min(minimum, distance)
   }

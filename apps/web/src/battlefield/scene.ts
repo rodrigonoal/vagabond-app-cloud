@@ -23,6 +23,7 @@ export type Appearance = {
   breathReady?: boolean
   airborne?: boolean
   health?: number | null
+  levitating?: number
   sprite?: PublicToken['sprite']
   remains?: PublicToken['remains']
   east?: boolean

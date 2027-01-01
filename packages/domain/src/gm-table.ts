@@ -178,6 +178,7 @@ export type GmToken = {
   lastActivation?: {id:string;round:number;targets:number[]}
   spellFocus?: {spell:string; mode:'damage'|'effect'|'both'; glyph?:number; holder?:number; weapon?:string
     aura?:{deliverySteps:number; damageSteps:number; effectSteps:number; paidRound?:number; wardTargets?:number[]; contested?:boolean}}[]
+  levitating?: number
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -625,7 +626,7 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.lastActivation, item => record(item) && text(item.id) && integer(item.round) &&
     Array.isArray(item.targets) && item.targets.length>0 && item.targets.length<=gmLimits.tokens && item.targets.every(id)) &&
   optional(value.surgeRound, integer) && optional(value.quickeningRound, integer) &&
-  optional(value.biteSpent, flag => flag === true) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
+  optional(value.biteSpent, flag => flag === true) && optional(value.levitating, feet => feet === 1 || integer(feet, 5, 90) && Number(feet) % 5 === 0) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 export const isGmMapImage = (value: unknown): value is string => text(value, gmUnderlayLimits.dataLength) &&

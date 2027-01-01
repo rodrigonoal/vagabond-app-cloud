@@ -12,7 +12,7 @@ import { skills } from '@vagabond/domain/choices'
 import type { Purchase, Skill } from '@vagabond/domain/choices'
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { equipInHand, handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
-import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
+import { gmVerticalSeparation, gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
@@ -118,7 +118,7 @@ export function leagueShotBlock(terrain: GmEncounter, actor: GmToken, target: Gm
   let inRange = false
   for (const cell of gmFootprintCells(target)) {
     for (const origin of origins) {
-      if (reach !== null && gmActionCellDistance([origin], cell) > reach) continue
+      if (reach !== null && gmActionCellDistance([origin], cell, undefined, gmVerticalSeparation(actor, target)) > reach) continue
       inRange = true
       if (visible(origin, cell)) return
     }

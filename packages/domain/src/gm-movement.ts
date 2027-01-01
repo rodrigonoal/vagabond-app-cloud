@@ -76,7 +76,7 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
   const intersecting = terrain.filter((marker) => marker.id !== token.id && gmFootprintsOverlap(marker, body))
   const wall = intersecting.some(solidTerrain)
   const difficult = movementMode !== 'fly' && movementMode !== 'glide' && intersecting.some(({ terrain }) =>
-    terrain === 'magical' || terrain === 'difficult' && !treadsLightly ||
+    !token.levitating && (terrain === 'magical' || terrain === 'difficult' && !treadsLightly) ||
     terrain === 'water' && movementMode !== 'swim' || terrain === 'climb' && movementMode !== 'climb' && movementMode !== 'cling')
   return { wall, difficult }
 }

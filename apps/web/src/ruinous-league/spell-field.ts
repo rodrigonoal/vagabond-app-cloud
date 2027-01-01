@@ -54,7 +54,7 @@ export function disperseGas(board: GmEncounter, wind: GmPoint[]) {
   return spellZones?.length === board.spellZones?.length ? board : { ...board, spellZones }
 }
 
-const grounded = (token: GmToken) => token.movementMode !== 'fly' && token.movementMode !== 'glide'
+const grounded = (token: GmToken) => !token.levitating && token.movementMode !== 'fly' && token.movementMode !== 'glide'
 const suppressedAt = (board: GmEncounter, token: GmToken) => token.heroId
   ? leagueHeroInAntimagic(board, token.heroId) : !!token.enemyId && leagueEnemyInAntimagic(board, token.enemyId)
 

@@ -8,11 +8,11 @@ import { leagueCombatHero } from './combat-hero'
 import type { LeagueBattle } from './combat-round'
 import { applyLeagueSpellCast, type LeagueSpellCast } from './hero-spell'
 import { afflictions, isAffliction } from './spell-affliction'
-import { validTempo } from './spell-tempo'
+import { validTempo, validLift } from './spell-tempo'
 
 // The GM records the Witch, target and spell IDs. Each manual effect on the
 // recipient additionally keeps the original parameter (e.g. Fear's source).
-const spells = ['shade', 'light', 'moon', 'sleep', 'hold', 'guide', 'freeze', 'tempo', 'doom', 'zap', 'burn', 'frostburn', 'leech']
+const spells = ['levitate', 'shade', 'light', 'moon', 'sleep', 'hold', 'guide', 'freeze', 'tempo', 'doom', 'zap', 'burn', 'frostburn', 'leech']
 export const canHex = (spell: string) => isAffliction(spell) || spells.includes(spell)
 export type HexSpell = { spell: string; value: number }
 export type AwayHex = { hero: number; spells: HexSpell[] }
@@ -112,7 +112,7 @@ function effectValue(cast: LeagueSpellCast, target: number) {
 }
 
 export function validHexSpell({ spell, value }: HexSpell) {
-  return canHex(spell) && Number.isSafeInteger(value) && (spell === 'tempo' ? validTempo(value)
+  return canHex(spell) && Number.isSafeInteger(value) && (spell === 'levitate' ? validLift(value) : spell === 'tempo' ? validTempo(value)
     : spell === 'fear' ? value > 0 : spell === 'burn' || spell === 'frostburn' ? value === 4 || value === 6 : value === 0 || value === 1)
 }
 

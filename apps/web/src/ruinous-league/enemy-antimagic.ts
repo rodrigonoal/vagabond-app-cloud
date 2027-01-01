@@ -111,7 +111,7 @@ export function leagueGround(terrain: GmEncounter, token: GmToken, hero?: GmHero
   const zones = terrain.spellZones
   if (!zones?.some(z => z.kind === 'adhere' || z.kind === 'sprout' || z.kind === 'goop' && z.critical))
     return { board: terrain, stuck: false }
-  const grounded = token.movementMode !== 'fly' && token.movementMode !== 'glide'
+  const grounded = !token.levitating && token.movementMode !== 'fly' && token.movementMode !== 'glide'
   const enemy = terrain.enemies.find(e => e.id === token.enemyId)
   const hd = gmReferenceProfileById.get(enemy?.profileId ?? '')?.hd ?? hero?.level ?? 1
   const affected = zones.filter(z => !z.adhesiveLevel || grounded && hd <= z.adhesiveLevel)

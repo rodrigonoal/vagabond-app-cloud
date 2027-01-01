@@ -34,10 +34,11 @@ type LeechFocus = { spell: 'leech'; source: number; enemies: number[]; targets: 
 type EnemyFormFocus = { spell: 'polymorph'; source: number; enemies: number[]; targets: number[]; paidThrough: number; aura?: boolean; damage?: never }
 type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: number[]; paidThrough: number; feet: number; aura?: boolean; damage?: never }
 type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
-type ActiveFocus = GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type LiftFocus = Omit<TempoFocus, 'spell'> & { spell: 'levitate' }
+type ActiveFocus = LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -113,8 +114,8 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const focused = leagueFreezeFocuses(state.focus)
   if (!focused.length && !Object.values(state.focus ?? {}).some(entries => entries.some(effect => 'enemies' in effect))
     && !encounter.tokens.some(({ spellIce }) => spellIce?.concentrated)
-    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
-    && !Object.values(state.effects).some((effects) => effects.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))) return state
+    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
+    && !Object.values(state.effects).some((effects) => effects.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))) return state
   const iceIds = new Set(encounter.tokens.filter(({ spellIce }) => spellIce).map(({ id }) => id))
   const liveHeroes = new Set(heroes.filter(({ fallen }) => !fallen).map(({ id }) => id))
   const liveEnemies = new Set(encounter.enemies.filter(({ hp }) => hp > 0).map(({ id }) => id))
@@ -163,9 +164,9 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           }
           return enemies.length || targets.length ? [{ ...effect, enemies, targets }] : []
         }
-        if (effect.spell === 'tempo') {
+        if (effect.spell === 'tempo' || effect.spell === 'levitate') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
-          const paidThrough = !enemies.length && targets.length === 1 ? round : effect.paidThrough
+          const paidThrough = !enemies.length && (effect.spell === 'levitate' || targets.length === 1) ? round : effect.paidThrough
           return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough }] : []
         }
         if (effect.spell === 'light' || effect.spell === 'moon' || effect.spell === 'shade') {

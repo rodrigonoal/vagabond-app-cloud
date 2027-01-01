@@ -12,7 +12,7 @@ import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { fearSources } from './spell-fear'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { isGlow, shadeRisk } from './spell-radiance'
-import { tempoFeet } from './spell-tempo'
+import { tempoFeet, liftFeet } from './spell-tempo'
 import { disperseGas, fieldFootprint, halfCovered, isSpellField, isHazardousGround } from './spell-field'
 import { leechActive } from './spell-leech'
 import { charmsTarget, charmerInArea, afflictions, sustainedDamage, isAffliction } from './spell-affliction'
@@ -166,7 +166,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
   const fearedTokens = spell.entry.id === 'fear' ? fearSources(battle.encounter) : []
   const fearOf = (fearedTokens.find(token => token.id === feared) ?? fearedTokens.find(token => token.heroId === hero.id) ?? fearedTokens[0])?.id
-  const tempo = spell.entry.id === 'tempo'
+  const lift = spell.entry.id === 'levitate'
+  const tempo = lift || spell.entry.id === 'tempo'
   const glow = isGlow(spell.entry.id)
   const alliesAvailable = shade || glow && mode === 'effect' || tempo || spell.entry.id === 'apoplex' && battle.heroes.some(member => member.id !== hero.id && !member.fallen)
   const allyCast = alliesAvailable && willing
@@ -233,7 +234,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }
   const request = { ...geometry, ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: shade || morph || tempo || restorative || aqua || gust || guidance || doom || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
-    ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((morph || tempo || limited) && { effectSteps: damageSteps }), ...(tempo && faster && { faster: true as const }),
+    ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((morph || tempo || limited) && { effectSteps: damageSteps }), ...(!lift && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { ...(aqua && { pushSizeSteps }), pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
@@ -448,7 +449,11 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
     {doom && <strong>{t('Sem recuperação de PV', 'Cannot regain HP')}
       {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
-    {tempo && <strong>{t('Velocidade ', 'Speed ')}{faster ? '+' : '−'}{gmFormatMovement(Math.abs(tempoFeet(request)), language === 'en')}
+    {lift && <strong>{t('Levitar · ', 'Levitate · ')}{gmFormatMovement(liftFeet(request), language === 'en')}
+      {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
+    {lift && liftFeet(request) >= 10 && <strong>{t('Queda em piso duro · ', 'Fall on hard ground · ')}
+      {Math.floor(liftFeet(request) / 10)}d6{t(' sem Armadura', ' ignoring Armor')}</strong>}
+    {tempo && !lift && <strong>{t('Velocidade ', 'Speed ')}{faster ? '+' : '−'}{gmFormatMovement(Math.abs(tempoFeet(request)), language === 'en')}
       {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
     {spell.entry.id === 'bless' && <strong>{t('Bênção · +d4 nas Resistências', 'Bless · +d4 to Saves')}</strong>}
     {spell.entry.id === 'blink' && <strong>{t('Trocar Movimento por salto de até ', 'Trade Move for Blink up to ')}
@@ -591,7 +596,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
-        if (event.target.value === 'doom' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
+        if (event.target.value === 'doom' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
         setGates({}); setSide(1)
         setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setSlimeSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
@@ -691,7 +696,13 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
             {1 + sheet.level + step} {hd} · +{step} Mana</option>)}
         </select>
       </label>}
-      {tempo && <>
+      {lift && <label className="field">{t('Altura', 'Height')}
+        <select value={damageSteps} onChange={event => { setDamageSteps(Number(event.target.value)); revealReview(event.currentTarget) }}>
+          {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>
+            {gmFormatMovement(liftFeet({ effectSteps: step }), language === 'en')} · +{step} Mana</option>)}
+        </select>
+      </label>}
+      {tempo && !lift && <>
         <label className="field">{t('Velocidade', 'Speed')}
           <select value={faster ? 'faster' : 'slower'} onChange={event => {
             setFaster(event.target.value === 'faster')
@@ -824,7 +835,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
     {!portal && canFocus && !doom && !tempo && !hold && (!affliction || allyCast) && !sustained && !quickTouch && focusControl}
     {direct && (morph || tempo || hold || doom || affliction) && review}
-    {tempo && focus && <p className="quiet">{t('1 Mana por alvo adicional ao conjurar e a cada rodada. Alvos involuntários exigem novo teste a cada rodada.',
+    {lift && <p className="quiet">{t('Flutua sobre o solo. Use a caminhada para passar por limo e terreno difícil sem tocá-los. A queda causa dano a partir de 4 m.',
+      'Hover over solid ground. Walk across slime and Difficult Terrain without touching them. Falling deals damage from 10 ft.')}</p>}
+    {!lift && tempo && focus && <p className="quiet">{t('1 Mana por alvo adicional ao conjurar e a cada rodada. Alvos involuntários exigem novo teste a cada rodada.',
       'Spend 1 Mana per extra target now and each Round. Unwilling targets require a new Check each Round.')}</p>}
     {affliction && <p className="quiet">{affliction === 'berserk'
       ? t('Só pode atacar, saltar ou correr. Não pode se concentrar, sentir medo ou testar Moral.',
@@ -934,6 +947,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : isHazardousGround(cast.request.spell) ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
             (cast.benefit === 'effect' ? cast.request.spell === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
           : cast.request.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
+          : cast.request.spell === 'levitate' ? t('Altura · ', 'Height · ') + gmFormatMovement(liftFeet(cast.request), language === 'en')
           : cast.request.spell === 'shade' ? t('Escuridão · ', 'Darkness · ') + gmFormatMovement(rangeLimits.close, language === 'en')
           : isGlow(cast.request.spell) ? t('luz de ', 'light radius ') + gmFormatMovement(rangeLimits.near, language === 'en') + (cast.benefit === 'effect' ? t(' · Cego Cd4', ' · Blinded Cd4') : '')
           : cast.request.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')

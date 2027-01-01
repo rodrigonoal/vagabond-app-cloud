@@ -6,7 +6,7 @@ import { gmBreath } from '@vagabond/domain/gm-breath'
 import { escapePlants, sproutContest, expireRoundFields, upgradeField, isHazardousGround, isSpellField, syncSpellFields } from './spell-field'
 import { doomActive, recordDoom } from './spell-doom'
 import { blindByLight, recordGlow, moonExposure } from './spell-radiance'
-import { recordTempo } from './spell-tempo'
+import { liftHeight, recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
 import { endFearTurn } from './spell-fear'
 import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, activeUngarmax, applyContinual, conditionFocus, dismissContinual, sustainedDamage, isAffliction } from './spell-affliction'
@@ -53,7 +53,7 @@ import { endPetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCom
 import { advanceLeagueEscape, advanceSticky, stickyProfile, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
 import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
-import { recordLeagueBlink, recordLeagueInk, recordLeagueRevival } from './combat-ink'
+import { recordLeagueBlink, recordLeagueInk, recordLeagueLanding, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
 import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
@@ -135,6 +135,7 @@ export type LeagueBattle = {
   fallAfterTurn?: Record<number, number>
   focus?: LeagueFocus
   wards?: LeagueWard[]
+  lastLanding?: { target: number; side: 'hero' | 'enemy'; faces: number[]; damage: number }[]
   lastBurn?: StatusDamageLog
   lastEnemyBurn?: EnemyBurnLog
   webHits?: { enemy: number; rolled: number; hp: number }[]
@@ -656,8 +657,54 @@ export function leagueWithdrawal(state: LeagueBattle) {
   return exit ? { exit, heroes: heroes.map(({ id }) => id), tokens: encounter.tokens.map((token) => party.get(token.id) ?? token) } : obstruction
 }
 
+// Resolve changes of altitude once, on the same saved transition as the
+// spell. Hovering uses walking speed. It is not a new flight movement mode.
+function syncLevitation(state: LeagueBattle): LeagueBattle {
+  const { encounter } = state
+  const active = state.phase === 'heroes' || state.phase === 'enemies' || state.phase === 'surprise'
+  if (!encounter.tokens.some(t => t.levitating) && !Object.values(state.effects).some(list => liftHeight(list))
+    && !encounter.enemies.some(e => liftHeight(e.effects))) return state
+  const dice = leagueDice(state.random)
+  const heroes = [...state.heroes], enemies = [...encounter.enemies], effects = { ...state.effects }
+  const hits: NonNullable<LeagueBattle['lastLanding']> = []
+  const tokens = encounter.tokens.map(token => {
+    const member = heroes.findIndex(h => h.id === token.heroId)
+    const enemy = enemies.findIndex(e => e.id === token.enemyId)
+    if (member < 0 && enemy < 0) return token
+    const hero = member >= 0 ? leagueCombatHero(heroes[member], effects[heroes[member].id]) : undefined
+    const actor = hero ?? enemies[enemy]
+    const suppressed = hero ? leagueHeroInAntimagic(encounter, actor.id) : leagueEnemyInAntimagic(encounter, actor.id)
+    const feet = active && !suppressed && actor.hp ? liftHeight(actor.effects) : 0
+    if (feet === (token.levitating ?? 0)) return token
+    const count = Math.floor(((token.levitating ?? 0) - feet) / 10)
+    const soft = encounter.tokens.some(t => t.terrain === 'water' && gmFootprintsOverlap(t, token))
+    if (count > 0 && actor.hp && !soft && token.movementMode !== 'fly' && token.movementMode !== 'glide') {
+      const faces = dice.roll([{ sides: 6, count }]).groups[0].dice.flat()
+      const damage = Math.min(actor.hp, faces.reduce((a, b) => a + b, 0))
+      const conditions = [...new Set([...actor.conditions, 'prone' as const])]
+      if (hero) {
+        const updated = { ...hero, hp: actor.hp - damage, conditions }
+        effects[hero.id] = updated.effects ?? []
+        heroes[member] = recordLeagueCombatHero(heroes[member], updated, hero.effects)
+      } else {
+        const foe = enemies[enemy]
+        enemies[enemy] = resolveEnemyDeath(foe, wakeSleeper({ ...foe, hp: foe.hp - damage, conditions }))
+      }
+      hits.push({ target: actor.id, side: hero ? 'hero' : 'enemy', faces, damage })
+    }
+    return { ...token, levitating: feet || undefined }
+  })
+  if (!hits.length && tokens.every((t, i) => t === encounter.tokens[i])) return state
+  const board = { ...encounter, tokens, enemies }
+  const updated = { ...state, encounter: board, heroes, effects, random: dice.state,
+    ...(hits.length && { lastLanding: hits, fallAfterTurn: recordLeagueFalls(state, state.heroes, heroes) }) }
+  const pending = state.pending
+  return pending?.kind === 'defense' ? { ...updated, pending: { ...pending, exchange: { ...pending.exchange,
+    encounter: board, heroes: leagueBattleHeroes(updated), random: dice.state } } } : updated
+}
+
 function syncLeagueSpells(state: LeagueBattle) {
-  const frozen = syncSpellFields(syncForms(syncGuide(syncHostileFocus(state))))
+  const frozen = syncSpellFields(syncLevitation(syncForms(syncGuide(syncHostileFocus(state)))))
   if (!Object.values(frozen.effects).some((effects) => effects.some((effect) => effect.name.startsWith('fade:')))
     && !Object.values(frozen.focus ?? {}).some((entries) => entries.some((entry) => entry.spell === 'fade'))) return frozen
   return { ...frozen, ...resolveLeagueFade(frozen) }
@@ -1151,13 +1198,14 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const speed = receipt && 'mana' in receipt && receipt.tempo
   const tempo = speed && speed.recipients.some(ordinary) ? { ...speed, recipients: speed.recipients.filter(ordinary) } : undefined
   if (tempo && 'spell' in applied.request) {
-    if (focused) focus = startLeagueFocus(focus, applied.hero, { ...upkeep, spell: 'tempo', feet: tempo.feet,
+    const movingSpell = tempo.levitate ? 'levitate' : 'tempo'
+    if (focused) focus = startLeagueFocus(focus, applied.hero, { ...upkeep, spell: movingSpell, feet: tempo.feet,
       source: applied.request.source,
       targets: tempo.recipients.filter(hit => hit.kind === 'hero').map(hit => hit.target),
       enemies: tempo.recipients.filter(hit => hit.kind === 'enemy').map(hit => hit.target) })
     else for (const { target, kind } of tempo.recipients) {
-      if (kind === 'hero') effects[target] = recordTempo(effects[target], tempo.feet, id)
-      else board = patchGmEnemy(board, target, enemy => ({ ...enemy, effects: recordTempo(enemy.effects, tempo.feet, id) }))
+      if (kind === 'hero') effects[target] = recordTempo(effects[target], tempo.feet, id, false, movingSpell)
+      else board = patchGmEnemy(board, target, enemy => ({ ...enemy, effects: recordTempo(enemy.effects, tempo.feet, id, false, movingSpell) }))
     }
   }
   const drained = receipt && 'mana' in receipt && spell === 'leech' ? receipt.damage.filter(hit => hit.drained !== undefined) : []
@@ -1548,11 +1596,17 @@ function checkFieldEntry(state: LeagueBattle): LeagueBattle {
 }
 
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
-  const resolved = resolveCommand(state, command)
+  const resolved = resolveCommand(state.lastLanding ? { ...state, lastLanding: undefined } : state, command)
   const result = resolved && checkFieldEntry(syncForms(resolved))
-  const final = result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
+  const bound = result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
+  const lifted = bound && syncLevitation(bound)
+  const settled = lifted && (lifted !== bound || lifted.lastLanding && (lifted.phase === 'heroes' || lifted.phase === 'enemies'))
+    ? finishIfDecided(lifted) : lifted
+  const final = settled?.lastLanding && !settled.heroes.some(hero => !hero.fallen) && settled.phase !== 'defeat'
+    ? { ...settled, phase: 'defeat' as const, pending: undefined } : settled
   const traveler = command.kind === 'portal-cross' ? command.token
     : command.kind === 'portal-accept' && state.pending?.kind === 'portal-check' ? state.pending.token : undefined
+  if (final?.lastLanding) recordLeagueLanding(final)
   if (final && traveler) {
     const before = state.encounter.tokens.find(t => t.id === traveler)
     const after = final.encounter.tokens.find(t => t.id === traveler)
@@ -1755,6 +1809,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     if (!defense && (state.phase !== 'heroes' || pending)) return
     if (command.spell === 'ward' && defense?.exchange.ward) return
     const previous = state.focus?.[command.hero]
+    if (defense && command.spell === 'levitate' && previous?.some(e => e.spell === 'levitate' && e.feet >= 10)) return
     if (defense && command.spell === 'polymorph' && previous?.some(effect => effect.spell === 'polymorph' &&
       'enemies' in effect && effect.enemies.includes(defense.exchange.enemyId))) return
     const remaining = previous?.filter(({ spell }) => spell !== command.spell)

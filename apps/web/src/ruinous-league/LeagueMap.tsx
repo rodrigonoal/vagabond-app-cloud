@@ -116,7 +116,9 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
     try { sessionStorage.setItem(key + '-lamps', JSON.stringify(switches)) } catch { /* in-memory fallback */ }
   }, [switches, lamps])
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
-  const visible = diorama ? leagueDiorama(encounter, heroes, outdoors, light, switches) : leagueTactical(encounter)
+  const projected = encounter.tokens.some(t => t.levitating) ? { ...encounter, tokens: encounter.tokens.map(t =>
+    t.levitating ? { ...t, movementMode: 'fly' as const } : t) } : encounter
+  const visible = diorama ? leagueDiorama(projected, heroes, outdoors, light, switches) : leagueTactical(projected)
   const zones = visible.spellZones ?? []
   const board: GmEncounter = !shade.size ? visible : { ...visible, spellZones: [...zones,
     { kind: 'shade', id: nextGmId(zones), duration: 'round', caster: 0, cells: [...shade.values()] }] }

@@ -175,6 +175,19 @@ export function recordLeagueBlink(board: GmEncounter, token: number) {
     method: 'touch', mode: 'effect', damageType: 'magic', result: 'contact' }])
 }
 
+export function recordLeagueLanding({ encounter, lastLanding }: LeagueBattle) {
+  if (!lastLanding) return
+  const hits: CombatEffect[] = []
+  for (const { side, target } of lastLanding) {
+    const actor = linkedToken(encounter, { type: side === 'hero' ? 'hero' : 'creature', id: target })
+    if (!actor || actor.publication?.visible === false) continue
+    const down = side === 'enemy' && !encounter.enemies.find(enemy => enemy.id === target)?.hp
+    hits.push({ attacker: actor.id, method: 'touch', targets: [actor.id], hurt: [actor.id], damageType: 'blunt',
+      result: 'damage', cues: [down ? 'defeat' : 'condition'] })
+  }
+  if (hits.length) playback.set(lastLanding, hits)
+}
+
 export function recordLeagueRevival({ encounter, lastRevival }: LeagueBattle) {
   if (!lastRevival) return
   const targets: number[] = []

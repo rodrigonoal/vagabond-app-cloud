@@ -1055,6 +1055,73 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
   })
 
+  it('Levitate · walking above slime keeps its ordinary speed, dropping on it sticks without a fall', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'levitate' }
+    encounter.spellZones = [{ id: 1, caster: 1, kind: 'adhere', duration: 'round', adhesiveLevel: 2, cells: [{ x: 1, y: 2 }, { x: 1, y: 3 }] }]
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'levitate', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, willing: true, focus: true } satisfies CastRequest
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const active = advanceLeagueBattle(ready, { kind: 'cast-apply' })!
+    expect(active.encounter.tokens[0].levitating).toBe(1)
+    expect(leagueBattleMoves(active, 1, 'walk')).toContainEqual(expect.objectContaining({ x: 1, y: 3, cost: 10 }))
+    const moved = advanceLeagueBattle(active, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 3 } })!
+    const loaded = readLeagueBattle(JSON.parse(JSON.stringify(moved)), moved.heroes, () => hero)!
+    expect(leagueDifficultFooting(loaded.encounter, loaded.encounter.tokens[0], leagueBattleHeroes(loaded)[0])).toBe(false)
+    const landed = advanceLeagueBattle(loaded, { kind: 'drop-focus', hero: 1, spell: 'levitate' })!
+    expect(landed.encounter.tokens[0].levitating).toBeUndefined()
+    expect(leagueBattleMoves(landed, 1, 'walk')).toEqual([])
+    expect(landed.lastLanding).toBeUndefined()
+    expect(landed.random).toBe(active.random)
+  })
+
+  it('Levitate · releasing the last hero high above the floor can end the fight', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'levitate' }
+    hero.choices.tracking = { hp: 1 }
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'levitate', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, effectSteps: 2, tap: 0, willing: true, focus: true } satisfies CastRequest
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const active = advanceLeagueBattle(ready, { kind: 'cast-apply' })!
+    const dropped = advanceLeagueBattle(active, { kind: 'drop-focus', hero: 1, spell: 'levitate' })!
+    expect(dropped.phase).toBe('defeat')
+    expect(dropped.heroes[0].fallen).toBeTruthy()
+    expect(dropped.lastLanding).toMatchObject([{ target: 1, side: 'hero', damage: 1 }])
+    const loaded = readLeagueBattle(JSON.parse(JSON.stringify(dropped)), dropped.heroes, () => hero)!
+    expect(loaded.phase).toBe('defeat')
+    expect(loaded.random).toBe(dropped.random)
+  })
+
+  it.each([1, 18])('Levitate · height changes Touch reach, dropping an enemy with %i HP ignores Armor once', hp => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'levitate' }
+    encounter.enemies = [{ ...encounter.enemies[0], hp, armor: 9, morale: null }]
+    encounter.tokens.length = 2
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell: 'levitate', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, effectSteps: 2, tap: 0, focus: true } satisfies CastRequest
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const rolled = restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(active.encounter.tokens[1].levitating).toBe(10)
+    expect(leagueBattleHeroes(active)[0].mana).toBe(leagueBattleHeroes(state)[0].mana! - 2)
+    expect(leagueSpellProfile(active.encounter, hero, request)).toBeUndefined()
+    const landed = advanceLeagueBattle(active, { kind: 'drop-focus', hero: 1, spell: 'levitate' })!
+    expect(landed.phase).toBe(hp === 1 ? 'victory' : 'heroes')
+    expect(landed.lastLanding).toEqual([{ target: 4, side: 'enemy', faces: [5], damage: Math.min(hp, 5) }])
+    expect(landed.encounter.enemies[0]).toMatchObject({ hp: Math.max(0, hp - 5), conditions: expect.arrayContaining(['prone']) })
+    expect(takeLeagueInk(landed.lastLanding)).toMatchObject([{ targets: [2], result: 'damage' }])
+    const again = restore(landed)
+    expect(again.random).toBe(landed.random)
+    expect(takeLeagueInk(again.lastLanding)).toEqual([])
+    expect(advanceLeagueBattle(again, { kind: 'drop-focus', hero: 1, spell: 'levitate' })).toBeUndefined()
+  })
+
   it.each(['archer', 'goblin', 'skeleton'])('Shade · %s inside a mobile aura, extinguish once and restore sight on exit', profile => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'shade' }

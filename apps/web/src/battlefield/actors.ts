@@ -373,10 +373,13 @@ export class Actors {
               : Math.min((width * canvas.width) / Math.max(1, right - left), height * aspect) * factor
         const h = (w * canvas.height) / canvas.width
         const x = center.x - Math.min(width, 1) / 2 + (anchor?.x ?? width * (0.5 + (east ? -1 : 1) * (fit?.x ?? 0)))
+        // A modest gap keeps the footprint readable. Picking, casting tips and
+        // animation masks all use this origin. The contact stays on the floor.
+        const lift = look.levitating && !remains ? Math.min(.38, .13 + .025 * look.levitating) : 0
         const y =
           (row + (anchor?.y ?? height * (remains ? 0.55 : 0.91))) * pitch +
           (pose ? (0.5 - pose.support) * pose.span : 0) +
-          (body?.depth ?? 0)
+          (body?.depth ?? 0) - lift
         const ax = anchor || !grounded ? (left + right) / (2 * canvas.width) : 0.5
         const ay = remains
           ? 0.73
@@ -424,7 +427,7 @@ export class Actors {
             source: contact,
             smooth: true,
             x,
-            y: base - (body?.depth ?? 0),
+            y: base + lift - (body?.depth ?? 0),
             w: pose ? Math.min(width * 0.96, pose.shadow * w) : anchor ? Math.min(width * 0.9, w * 0.76) : sole,
             h: pose?.long ? pose.span * 0.76 : Math.min(0.14, sole * 0.32),
             ax: 0.5,

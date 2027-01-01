@@ -4496,6 +4496,47 @@ test.describe('opções por toque', () => {
     await expect(canvas).toHaveAttribute('data-sources', '0')
   })
 
+  test('Levitar · atravessa o limo pelo mapa e pousa depois de recarregar', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'levitate' }
+    save.battle.encounter.spellZones = [{ id: 1, caster: 1, kind: 'adhere', duration: 'round', adhesiveLevel: 2,
+      cells: [{ x: 1, y: 2 }, { x: 1, y: 3 }] }]
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    const canvas = grid.locator('canvas[data-battlefield=ready]')
+    const cell = async (x: number, y: number) => {
+      const box = (await grid.boundingBox())!
+      await page.touchscreen.tap(box.x + box.width * (x - .5) / 12, box.y + box.height * (y - .5) / 9)
+    }
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    await expect(canvas).toBeVisible()
+    await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).tap()
+    await cell(2, 2)
+    await page.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Conjurar · Lia').tap()
+    // At 360 px the scene suppresses all nameplates. Read the height on
+    // the visible Focus line and verify the corresponding airborne marker.
+    await expect(grid.locator('.gm-marker[data-kind=hero][data-airborne]')).toHaveCount(1)
+    await expect(page.getByText('Lia · Levitar · Lia · 0,4 m')).toBeInViewport()
+    await expect(grid.getByText(/Lia ↑0,4 m/)).toHaveCount(1)
+    await cell(2, 4)
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Movimento 10 m')
+    await page.reload()
+    await expect(grid.locator('.gm-marker[data-kind=hero][data-airborne]')).toHaveCount(1)
+    await expect(page.getByText('Lia · Levitar · Lia · 0,4 m')).toBeInViewport()
+    await expect(grid.getByText(/Lia ↑0,4 m/)).toHaveCount(1)
+    await button('Encerrar Concentração · Levitar').tap()
+    await expect(page.getByText('Lia · Limo de Aderir')).toBeInViewport()
+    await expect(grid.getByText(/Lia ↑0,4 m/)).toHaveCount(0)
+    await expect(grid.locator('.gm-marker[data-kind=hero][data-airborne]')).toHaveCount(0)
+  })
+
   test('Escuridão · prevê aliado em risco e preserva o nome na manutenção', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

@@ -341,6 +341,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     {'waiting' in upkeep && upkeep.waiting && <small>{ground || upkeep.spell === 'sprout' ? t('Primeira entrada na área nesta rodada', 'First entry into the area this Round')
       : t('Primeira entrada na nuvem nesta rodada', 'First entry into the cloud this Round')}</small>}
     {upkeep.spell === 'doom' && <small>{t('Sem recuperação de PV', 'Cannot regain HP')}{upkeep.vulnerable && t(' · Vulnerável', ' · Vulnerable')}</small>}
+    {upkeep.spell === 'levitate' && <small>{t('Altura · ', 'Height · ')}{gmFormatMovement(upkeep.feet, language === 'en')}
+      {upkeep.feet >= 10 && t(' · Queda ', ' · Fall ') + Math.floor(upkeep.feet / 10) + 'd6'}</small>}
     {upkeep.spell === 'tempo' && <small>{t('Velocidade', 'Speed')} {upkeep.feet > 0 ? '+' : '−'}{gmFormatMovement(Math.abs(upkeep.feet), language === 'en')}</small>}
     {!struggle && !upkeep.damage && (upkeep.spell === 'shade' || sustainedDamage(upkeep.spell)) && <small>{condition}</small>}
     {upkeep.damage && <div className="league-upkeep-dice">
@@ -628,8 +630,8 @@ function SpellResult({ result, heroes, map }: {
     const { feet, recipients } = result.tempo
     const names = recipients.flatMap(({ target, kind }) => kind === 'hero' ? heroes.find(hero => hero.id === target)?.name ?? []
       : map.tokens.some(token => token.enemyId === target) ? ['#' + target] : [])
-    return <p role="status">{names.length ? names.join(', ') + t(' · Velocidade ', ' · Speed ')
-      + (feet > 0 ? '+' : '−') + gmFormatMovement(Math.abs(feet), language === 'en')
+    return <p role="status">{names.length ? names.join(', ') + (result.tempo.levitate ? t(' · Levitar ', ' · Levitate ') : t(' · Velocidade ', ' · Speed ')
+      + (feet > 0 ? '+' : '−')) + gmFormatMovement(Math.abs(feet), language === 'en')
       + (result.hex ? t(' · Maldição em #', ' · Hex on #') + result.hex : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))
       : t('Sem alvo visível afetado', 'No visible target affected')} · {result.mana - result.refund} Mana</p>
   }
@@ -973,7 +975,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     else if (prior.lastDefense !== battle.lastDefense) setRecent(battle.lastDefense)
     else if (prior !== battle) setRecent(undefined)
     const trips = takeLeagueInk(battle.encounter)
-    const effects = [battle.lastAttack, battle.lastCast, battle.lastDefense, battle.lastRevival].flatMap(takeLeagueInk)
+    const effects = [battle.lastAttack, battle.lastCast, battle.lastDefense, battle.lastRevival, battle.lastLanding].flatMap(takeLeagueInk)
     if (!effects.length && !trips.length) { setLanding(undefined); return }
     // The destination is already committed. Blink needs no pre-impact pose or delay.
     setLanding(trips.length ? undefined : prior)
@@ -1264,7 +1266,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && !hexChoicesForCast(next, next.pending.cast).length
-      && (next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && (next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail' && !next.pending.cast.damage
@@ -1313,7 +1315,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const stopped = hold && difficulty != null && command.kind === 'freeze-upkeep-accept'
         && upkeepTargets(battle.encounter, hold, battle.pending, difficulty).pass
       setFocusResult('#' + enemy + (stopped ? t(' · Fuga impedida', ' · Escape stopped') : t(' · Livre', ' · Free')))
-    } else if (maintaining && (maintaining.spell === 'doom' || maintaining.spell === 'polymorph' || maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+    } else if (maintaining && (maintaining.spell === 'levitate' || maintaining.spell === 'shade' || maintaining.spell === 'doom' || maintaining.spell === 'polymorph' || maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
       setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')
         : command.kind === 'freeze-upkeep-accept' && command.continual ? t('Contínuo', 'Continual') : t('Efeito encerrado', 'Effect ended')))
@@ -1486,10 +1488,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
       return <div key={`${caster.id}-${spell}`} className="league-party-actions">
         <span>{caster.name} · {name}{recipients.length > 0 && ` · ${recipients.join(', ')}`}
+          {effect.spell === 'levitate' && ' · ' + gmFormatMovement(effect.feet, english)}
+          {effect.spell === 'levitate' && effect.feet >= 10 && <strong className="warning">
+            {t(' · Queda em piso duro ao encerrar · ', ' · Fall on hard ground when released · ')}{Math.floor(effect.feet / 10)}d6</strong>}
           {effect.spell === 'tempo' && ' · ' + (effect.feet > 0 ? '+' : '−') + gmFormatMovement(Math.abs(effect.feet), english)}
           {effect.spell === 'doom' && t(' · Sem recuperação de PV', ' · Cannot regain HP')}
           {spell === 'life' && t(' · Próximo turno dos heróis', ' · Next Heroes’ Turn')}</span>
-        {exchange && effect.spell === 'polymorph' && 'enemies' in effect && effect.enemies.includes(exchange.enemyId)
+        {exchange && effect.spell === 'levitate' && effect.feet >= 10
+          ? <small>{t('Resolva a defesa antes de soltar o alvo.', 'Resolve the defense before dropping the target.')}</small>
+          : exchange && effect.spell === 'polymorph' && 'enemies' in effect && effect.enemies.includes(exchange.enemyId)
           ? <small>{t('Resolva a defesa antes de encerrar a Metamorfose.', 'Resolve the defense before ending Polymorph.')}</small>
           : (heroTurn || exchange) && <Button disabled={spell === 'ward' && !!exchange?.ward}
           onClick={() => submit({ kind: 'drop-focus', hero: caster.id, spell })}>
@@ -1532,7 +1539,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact?.passage || canPassPeacefully(battle) || battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
         ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
         <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing?.pending?.kind === 'cast'
-          ? isBeastArea(landing.pending.cast.request.spell) ? t('Ataque da fera…', 'Beast attack…') : landing.pending.cast.request.breath ? t('Sopro…', 'Breath…') : t('Conjurando…', 'Casting…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
+          ? isBeastArea(landing.pending.cast.request.spell) ? t('Ataque da fera…', 'Beast attack…') : landing.pending.cast.request.breath ? t('Sopro…', 'Breath…') : t('Conjurando…', 'Casting…') : landing && battle.lastLanding ? t('Queda…', 'Falling…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion && !(landing && room.finale?.room === room.current && landing.encounter.enemies.some(e => e.id === room.finale?.enemy && e.hp))} />}
       </div>
       <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
@@ -1786,6 +1793,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {heroTurn && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
         {battle.lastEscape && <p role="status">{heroes.find(({ id }) => id === battle.lastEscape?.hero)?.name}
           {battle.lastEscape.passed ? t(' se soltou.', ' escaped.') : t(' continua contido.', ' remains restrained.')}</p>}
+        {battle.lastLanding?.map(hit => <p key={hit.side + hit.target} className="warning" role="status">
+          {t('Queda · ', 'Fall · ')}{hit.side === 'hero' ? heroes.find(h => h.id === hit.target)?.name : '#' + hit.target}
+          {' · '}{hit.faces.length}d6 ({hit.faces.join(' + ')}) · −{hit.damage} {t('PV · Caído', 'HP · Prone')}</p>)}
         {battle.lastBurn && <p className="quiet" role="status">{battle.lastBurn.hits.some(hit => hit.cube)
           ? t('Início do turno · Em chamas', 'Turn start · Burning') : t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage, cube }) =>
           `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`

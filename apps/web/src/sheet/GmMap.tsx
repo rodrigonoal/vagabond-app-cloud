@@ -49,7 +49,7 @@ import { rememberTravel, useTravel } from './gm-travel'
 import { rememberReveal } from './gm-reveal'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
-import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
+import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovement, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import { gmMoveTo, gmFacingLabel, gmTokenFacing, gmTurnFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
 import { gmFootprintFamilies, gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmPrintFootprint, gmRectangularFootprint, gmRotateFootprint } from '@vagabond/domain/gm-footprint'
 import { RotateCcw, RotateCw } from 'lucide-react'
@@ -464,6 +464,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
         focus:visibleState ? hero?.mapMagic?.focus : undefined,
         auras:hero && visibleState && (!previewOnly || token.publication?.showEffects!==false) ? activeAuras(token) : undefined,
+        levitating: visibleState ? token.levitating : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
         hexCaster: !form && (!previewOnly || projected && visibleState) && hexCasters.has(token.id),
         breathReady: !form && (!previewOnly || projected && visibleState && token.publication?.showEffects !== false)
@@ -1671,7 +1672,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {link?.pose === 'grapple' && <span className="gm-grapple-hit" data-east={looksEast} aria-hidden="true" />}
         {!native && !parent && contact && <GmContact contact={contact}/>}
         {!native && drawing}
-        {caption && !underHero && !(compactEnemyLabels && remains) && <span className="gm-marker-caption" aria-hidden="true">{groundWeapon ? `${token.x + 1},${token.y + 1}` : compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : tight && hero && (previewProjection || form) ? label.split(' ')[0] : label}</span>}
+        {caption && !underHero && !(compactEnemyLabels && remains) && <span className="gm-marker-caption" aria-hidden="true">{groundWeapon ? `${token.x + 1},${token.y + 1}` : compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : tight && hero && (previewProjection || form) ? label.split(' ')[0] : label}{token.levitating && showStates && !remains ? ' ↑' + gmFormatMovement(token.levitating, english) : ''}</span>}
         {liveMap && hasSprite && width === 1 && height === 1 && <span className="gm-covered-handle" title={label} aria-hidden="true"><CircleDot size={13}/></span>}
         {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
         {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}
