@@ -37,6 +37,8 @@ export function formOf(sprite: Appearance['sprite']) {
 
 type Bounds = { x: number; y: number; width: number; height: number }
 export type ActorBox = Bounds & { hit?: { canvas: HTMLCanvasElement; z: number }; ink?: Bounds; grip?: { x: number; y: number; parent: number; held: boolean } }
+// Shared with preview input only after the scene has finished binding its textures.
+export const doorSprites = new WeakMap<HTMLElement, { id: number; sprite: import('./sprites').ProjectedSprite }[]>()
 export const actorBounds = new WeakMap<HTMLElement, Map<number, ActorBox>>()
 import type { useSceneArt } from '../sheet/GmSceneArt'
 import type { useIllumination } from '../sheet/GmLighting'

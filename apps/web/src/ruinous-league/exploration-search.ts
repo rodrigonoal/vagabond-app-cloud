@@ -89,5 +89,5 @@ export function advanceExplorationSearch(party: PartySave, command: SearchComman
   const result = { ...party, exploration: { ...revealed, containers, scenes: exploration.scenes + 1,
     rooms: revealed.rooms.map((entry) => entry.id === room.id ? { ...room, tokens } : entry),
     lastSearch: { point: command.point, traps, discoveries } } }
-  return advanceExplorationScene(discoveries ? markExpedition(result, 'discovery') : result, 1)
+  return advanceExplorationScene(discoveries ? markExpedition(result, 'discovery') : result, 1, 'search')
 }

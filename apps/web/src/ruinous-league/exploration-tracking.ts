@@ -95,7 +95,7 @@ export function advanceExplorationTracking(party: PartySave, command: TrackComma
   const passed = trackingSuccess(pending.check!, profile.difficulty)
   const result = advanceExplorationScene({ ...party, heroes: party.heroes.map((entry) => entry === hero ? updatedHero : entry),
     exploration: { ...exploration, tracking: undefined, tracks: passed ? 'found' : 'missed',
-      tracksRoom: passed ? pending.markedRoom : undefined, scenes: exploration.scenes + 1 } }, 1)
+      tracksRoom: passed ? pending.markedRoom : undefined, scenes: exploration.scenes + 1 } }, 1, 'track')
   const mark = checkAccomplishment(pending.check, passed)
   return mark ? markExpedition(result, mark) : result
 }

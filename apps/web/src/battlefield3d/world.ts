@@ -5,7 +5,7 @@ import { landscapeEdge, terrainLayers } from '../battlefield/landscape'
 import { reliefPlates } from '../battlefield/terrain'
 import { lightPlates } from '../battlefield/lighting'
 import { structures, furnishings } from '../battlefield/scenery'
-import { actorBounds, type Appearance, type BattlefieldScene } from '../battlefield/scene'
+import { actorBounds, doorSprites, type Appearance, type BattlefieldScene } from '../battlefield/scene'
 import type { Plate } from '../battlefield/plates'
 import { Movement, type Trip } from '../battlefield/motion'
 import type { Aim } from '../battlefield/tactical'
@@ -306,6 +306,14 @@ export class World3D {
       this.composition.bind(scene, plates, illumination?.receivers, this.lighting.shadowFixtures)
       this.renderer.shadowMap.needsUpdate = true
       actorBounds.set(this.board, boxes)
+      const doors = []
+      for (const { key, receiver } of plates) {
+        if (receiver === undefined || !key.startsWith('wall/')) continue
+        const piece = scene.placement.masonry.pieces.get(receiver)
+        const sprite = piece && piece.type !== 'wall' && pieces.spriteFor(key)
+        if (sprite) doors.push({ id: receiver, sprite })
+      }
+      doorSprites.set(this.board, doors)
       this.invalidate()
       return boxes
     }
@@ -536,6 +544,7 @@ export class World3D {
     this.entrances.clear()
     if (this.stopped) return
     actorBounds.delete(this.board)
+    doorSprites.delete(this.board)
     this.stopped = true
     if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Reflect.deleteProperty(this.canvas, 'battlefieldSample')
     this.changes.clear()

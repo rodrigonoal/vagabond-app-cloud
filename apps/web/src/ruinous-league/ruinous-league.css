@@ -864,10 +864,32 @@
 .league-dawn :is(svg, strong) { color: #ffcf79; }
 .league-dawn div { flex: 1 1 13rem; overflow-wrap: anywhere; }
 .league-dawn p { margin: 0; }
-.league-dawn button.MuiButton-contained { color: #152b36; background: #f5c46e; min-height: 44px; }
 .league-dawn button.MuiButton-contained:is(:hover, :focus-visible) { background: #ffdc9c; }
 .league-award { display: flex; justify-content: space-between; gap: .6rem; }
 .league-award strong { flex-shrink: 0; }
 @media (max-width: 36rem) {
   .league-dawn button.MuiButton-contained { width: 100%; }
 }
+
+.ruinous-league .league-collapse {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  border-radius: .55rem;
+  overflow: hidden;
+  color: #eef9ff;
+  background: #142e3c;
+  max-width: 62rem;
+}
+.league-collapse > div { padding: clamp(1rem, 3vw, 2rem); overflow-wrap: anywhere; }
+.league-collapse > div + div { background: #1e3c4b; }
+.league-collapse :is(h2,h3) { display: flex; align-items: center; gap: .6rem; color: #ffce75; margin: 0 0 1rem; }
+.league-collapse p, .league-collapse p.quiet { color: #d3e6ee; margin-block: .5rem; }
+.league-collapse button.MuiButton-contained { display: flex; margin-top: 1.25rem; width: 100%; }
+.league-collapse button.MuiButton-contained, .league-dawn button.MuiButton-contained {
+  color: #152b36;
+  background: #f5c46e;
+  min-height: 44px;
+}
+.league-collapse button.MuiButton-contained:is(:hover, :focus-visible) { background: #ffdc9c; }
+.league-door-impact { display: flex; flex-wrap: wrap; gap: .12rem .65rem; font-size: .92rem; }
+.league-door-impact span:last-child { flex-basis: 100%; }

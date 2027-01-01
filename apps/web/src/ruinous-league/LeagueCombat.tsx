@@ -11,8 +11,9 @@ import { showImpact } from '../sheet/GmCombatEffects'
 import { takeLeagueInk } from './combat-ink'
 import { spellVisual } from '@vagabond/domain/gm-combat-effect'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { explorationClockLimit } from './exploration-clock'
 import { LeagueExplorationClocks } from './LeagueExplorationClocks'
-import { LeagueExplorationEncounter } from './LeagueExplorationEncounter'
+import { LeagueDoorImpact, LeagueExplorationEncounter } from './LeagueExplorationEncounter'
 import { LeagueTrapResult } from './LeagueTrap'
 import type { Exploration } from './exploration'
 import type { ReactNode } from 'react'
@@ -559,11 +560,13 @@ function WeaponImmunity({ source }: { source?: AttackRequest['source'] }) {
   return t('Imune', 'Immune')
 }
 
-function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+function AttackControls({ battle, submit, clock }: { battle: LeagueBattle; submit: Submit; clock?: number }) {
   const t = useT()
   const english = useLanguage() === 'en'
   if (battle.pending?.kind !== 'weapon') return null
   const { attack } = battle.pending
+  const door = attack.request.door && battle.encounter.tokens.find(token => token.id === attack.request.target)
+  const lethal = door && clock === explorationClockLimit - 1
   const luck = attack.hero.choices.tracking?.luck ?? deriveCharacter(attack.hero.choices).luck ?? 0
   const crit = leagueWeaponCheckCritical(attack)
   const object = attack.request.ice || attack.request.door || attack.request.web
@@ -572,6 +575,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
   return <section className="league-combat-controls league-decision" aria-label={t('Ataque pendente', 'Pending attack')}>
     <div className="league-decision-heading">
       <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
+      {door && <p>{door.name || t('Porta', 'Door')} · {door.doorDurability?.hp} {t('PV', 'HP')}</p>}
       {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english, true)}</p>}
       {!attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] ? t('Segunda arma', 'Second weapon')
         : battle.pending.resume?.held || leagueCarriedHold(battle, attack.hero.id, 'action') ? t('Ação preparada', 'Held Action')
@@ -586,6 +590,9 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
           : t('Erro', 'Miss')}</strong></>}
       </p>}
     </div>
+    {door && clock !== undefined && <strong>{lethal
+      ? t('35 → 36/36 · O golpe mata todo o grupo, mesmo sem causar dano.', '35 → 36/36 · The blow kills the party even if it deals no damage.')
+      : t(`Golpe na porta · ${clock} → ${clock + 1}/36`, `Door strike · ${clock} → ${clock + 1}/36`)}</strong>}
     {preview?.weak && <strong>{preview.fixed ? t('Fraqueza · +1 de dano e sem Armadura', 'Weakness · +1 damage and no Armor') : t('Fraqueza · +1 dado de dano e sem Armadura', 'Weakness · +1 damage die and no Armor')}</strong>}
     {preview?.immune && <strong><WeaponImmunity source={attack.request.source} /> · {t('A arma não causa dano.', 'The weapon deals no damage.')}</strong>}
     {preview?.sneak && <small>{t('Ataque Furtivo', 'Sneak Attack')} · +{preview.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {preview.sneak}</small>}
@@ -598,8 +605,8 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
         {!!luck && attack.damage && <DamageRerolls roll={attack.damage}
           reroll={face => submit({ kind: 'weapon-reroll-damage', ...face })} />}
       </> : !attack.check ? <>
-        <Button variant="contained" onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
-          {object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
+        <Button variant="contained" color={lethal ? 'error' : 'primary'} onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
+          {lethal ? t('Rolar dano e desabar', 'Roll damage and collapse') : object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
         {!object && preview && <StudyRoll hero={attack.hero} edge={preview.edge} roll={() => submit({ kind: 'weapon-roll', choice: 'study' })} />}
         {!object && preview && preview.edge >= -1 && preview.edge <= 0 && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
           onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>
@@ -1127,7 +1134,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <DefenseControls battle={battle} submit={submit} />
         <WardUpkeep battle={battle} submit={submit} />
         <HostileUpkeep battle={battle} submit={submit} />
-        <AttackControls battle={battle} submit={submit} />
+        <AttackControls battle={battle} submit={submit} clock={room && !room.conclusion ? room.progress ?? 0 : undefined} />
         {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
           : <LeagueSpellResolution battle={battle} targets={targets} submit={submit} />}
         {reroll && reroll.pending === battle.pending && <div className="league-receipt" role="status">
@@ -1141,6 +1148,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             ? t('O desabamento parou. Ainda há inimigos na sala.', 'The collapse has stopped. Enemies remain in the room.')
             : battle.phase === 'victory' && t('O desabamento parou. Volte a Llerirell para receber XP.', 'The collapse has stopped. Return to Llerirell to earn XP.')}
         </div>}
+        {!door && room?.lastDoor?.noise && room.lastEncounterRoll?.noise && room.lastEncounterRoll.result === 'encounter'
+          && battle.encounter.time.round === 1 && !battle.pending && !battle.encounter.acted?.heroIds.length && !battle.lastDoor &&
+          <LeagueDoorImpact door={room.lastDoor} roll={room.lastEncounterRoll}
+            hp={map.tokens.find(token => token.id === room.lastDoor?.door)?.doorDurability?.hp} />}
         {showMorale && moraleLog}
         {outOfActions && endTurn}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
@@ -1281,6 +1292,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             {reachable && <Button onClick={() => { setSurface(undefined); setDoor(undefined); setTarget(reachable.id) }}>
               {t('Mirar', 'Aim at')} #{reachable.id} · {reachable.name}
             </Button>}
+            {attackDoor && room && !room.conclusion && <strong>{room.progress === explorationClockLimit - 1
+              ? t('Arrombar · 36/36 · Desabamento fatal', 'Break door · 36/36 · Lethal collapse')
+              : t('Arrombar · 1 Ação e +1 segmento', 'Break door · 1 Action and +1 segment')}</strong>}
             <div className="league-attack-choice">
               {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <label className="check-field"><input type="checkbox" checked={markOnAttack} onChange={(event) => setMarkOnAttack(event.target.checked)} />
                   {t('Marcar ao atacar', 'Mark with attack')}</label>}

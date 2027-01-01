@@ -107,7 +107,7 @@ export function advancePickpocket(party: PartySave, command: PickpocketCommand):
     ? { ...merchant, stock: removeStockUnit(merchant.stock, stock), theft: 'stolen' } : { ...merchant, theft: 'caught' }
   const result = advanceExplorationScene({ ...party, heroes: party.heroes.map((entry) => entry === hero ? updatedHero : entry),
     exploration: { ...exploration, pickpocket: undefined, scenes: exploration.scenes + 1,
-      merchants: exploration.merchants?.map((entry) => entry === merchant ? updatedMerchant : entry) } }, 1)
+      merchants: exploration.merchants?.map((entry) => entry === merchant ? updatedMerchant : entry) } }, 1, 'steal')
   const mark = checkAccomplishment(check, passed)
   return mark ? markExpedition(result, mark) : result
 }

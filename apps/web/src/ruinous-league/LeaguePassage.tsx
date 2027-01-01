@@ -62,7 +62,9 @@ export function PassagePreview({ room, door, approaching }: { room: Exploration;
   const { exterior, accessible, advances, known } = passageInfo(room, door.id)
   const now = room.progress ?? 0
   const atDoor = now + Number(approaching && !room.conclusion)
-  const projected = atDoor + Number(advances)
+  const locked = !room.conclusion && door.door === 'locked'
+  const projected = atDoor + Number(locked) + Number(advances)
+  const beforeCrossing = atDoor + Number(locked)
   const currentDice = encounterDangerDice(now)
   const dice = encounterDangerDice(projected)
   const tracked = room.tracks === 'found' && (room.tracksRoom === undefined ? !known : room.tracksRoom === known)
@@ -71,19 +73,27 @@ export function PassagePreview({ room, door, approaching }: { room: Exploration;
     {approaching && !room.conclusion && <strong>{atDoor >= explorationClockLimit
       ? t('Aproximar · 36/36 · Desabamento fatal', 'Approach · 36/36 · Lethal collapse')
       : t(`Aproximar · ${now} → ${atDoor}/36`, `Approach · ${now} → ${atDoor}/36`)}</strong>}
-    {accessible && atDoor < explorationClockLimit && <p>{t('Travessia · 1 Cena', 'Crossing · 1 Scene')} · {advances
+    {door.door !== 'open' && atDoor < explorationClockLimit && <>
+      <p>{door.door === 'closed' ? t('Arrombar', 'Break') : t('Forçar ou usar gazua', 'Force or pick')} · {room.conclusion
+        ? t('1 Cena', '1 Scene') : t(`1 Cena · ${atDoor} → ${atDoor + 1}/36 por tentativa`, `1 Scene · ${atDoor} → ${atDoor + 1}/36 per attempt`)}</p>
+      {!room.conclusion && (atDoor + 1 >= explorationClockLimit
+        ? <strong>{t('36/36 · Desabamento fatal', '36/36 · Lethal collapse')}</strong>
+        : (room.generatedEncounters || room.patrols?.some(p => p.room === room.current)) && <p>
+          {t('Golpe ou falha com gazua · Ruído', 'Blow or failed pick · Noise')} · {encounterDangerDice(atDoor + 1)}d6
+          {t(' · risco de encontro', ' · encounter risk')}
+        </p>)}
+    </>}
+    {accessible && beforeCrossing < explorationClockLimit && <p>{locked && t('Após destrancar · ', 'After unlocking · ')}{t('Travessia · 1 Cena', 'Crossing · 1 Scene')} · {advances
       ? t('+1 segmento', '+1 segment') : t('sem avanço', 'no clock advance')}
-      {advances && <strong> · {atDoor} → {projected}/36</strong>}
+      {advances && <strong> · {beforeCrossing} → {projected}/36</strong>}
       {!exterior && projected < explorationClockLimit && t(' · risco de encontro', ' · encounter risk')}</p>}
-    {accessible && atDoor < explorationClockLimit && !exterior && (projected >= explorationClockLimit
-      ? <strong>{t('36/36 · Desabamento fatal', '36/36 · Lethal collapse')}</strong>
+    {accessible && beforeCrossing < explorationClockLimit && !exterior && (projected >= explorationClockLimit
+      ? <strong>{t('Desabamento fatal', 'Lethal collapse')}</strong>
       : <p><strong>{dice !== currentDice && currentDice + 'd6 → '}{dice}d6</strong>{tracked
         ? t(' · Rastros encontrados. Os inimigos estarão surpresos.', ' · Tracks found. Enemies will be surprised.')
         : t(' · Um 1 em qualquer dado indica encontro. Outros eventos são possíveis.',
           ' · A 1 on any die means an encounter. Other events are possible.')}</p>)}
     {door.door === 'closed' && <p>{t('Abrir não gasta tempo.', 'Opening takes no time.')}</p>}
-    {door.door !== 'open' && <p>{door.door === 'closed' ? t('Arrombar', 'Break') : t('Forçar ou usar gazua', 'Force or pick')} · {room.conclusion
-      ? t('1 Cena', '1 Scene') : t('1 Cena e +1 segmento por tentativa', '1 Scene and +1 segment per attempt')}</p>}
   </div>
 }
 

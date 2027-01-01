@@ -21,7 +21,7 @@ export type DoorCommand =
   | { kind: 'door-roll'; choice: CombatRollChoice }
   | { kind: 'door-accept'; takeLuck?: true }
   | { kind: 'door-cancel' }
-export type DoorReceipt = { door: number; result: 'opened' | 'failed' | 'damaged' | 'broken'; noise: boolean; brokenPick: boolean; knock?: true }
+export type DoorReceipt = { door: number; result: 'opened' | 'failed' | 'damaged' | 'broken'; noise: boolean; brokenPick: boolean; knock?: true; hpLost?: number }
 
 export function leagueDoorCanReach(encounter: GmEncounter, actor: GmToken, door: GmToken) {
   const terrain = leagueCombatTerrain(encounter)

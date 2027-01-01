@@ -79,7 +79,7 @@ export function advanceExplorationContainer(party: PartySave, command: Container
   if (command.kind === 'container-search') {
     if (container.opened || container.searched || !explorationActorAt(party, command.token, command.hero)) return
     const containers = exploration.containers?.map((entry) => entry === container ? { ...entry, searched: true as const } : entry)
-    return advanceExplorationScene({ ...party, exploration: { ...exploration, containers, scenes: exploration.scenes + 1 } }, 1)
+    return advanceExplorationScene({ ...party, exploration: { ...exploration, containers, scenes: exploration.scenes + 1 } }, 1, 'container')
   }
   const recipient = containerRecipient(party, command.token, command.hero)
   if (!recipient || container.locked) return

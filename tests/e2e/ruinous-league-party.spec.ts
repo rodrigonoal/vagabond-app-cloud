@@ -2957,6 +2957,7 @@ test('desaba no último segmento e ressuscita o grupo no próximo amanhecer offl
   await page.reload()
   const collapse = page.getByRole('region', { name: 'Desabamento' })
   await expect(collapse.getByRole('img', { name: 'Relógio 6 · 6/6' })).toBeVisible()
+  await expect(collapse).toContainText('Movimento · 35 → 36/36')
   const getSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!))
   expect(await getSave()).toMatchObject({ elapsedShifts: 2, heroes: [{ fallen: true, choices: { tracking: { hp: 0 } } }],
     exploration: { progress: 36, collapse: { dawn: 4 } } })
@@ -4537,6 +4538,60 @@ test('a Feiticeira abre a fechadura à distância e o ruído provoca um encontro
   expect(saved.battle.encounter.tokens.find((token: { id: number }) => token.id === 2)).toMatchObject({ door: 'open' })
   await page.reload()
   await expect(page.getByRole('region', { name: 'Encontro aleatório' })).toContainText('Ruído · Encontro!')
+})
+
+test('a face da porta inspeciona sem gastar tempo e o golpe avisa sobre ruído e desabamento', async ({ page }) => {
+  const saved = savedExploration()
+  const [hero] = saved.heroes
+  hero.choices.purchases.push({ id: 'longsword', quantity: 1 })
+  hero.choices.weapons = [{ item: 'longsword', copy: 1, grip: '2h' }]
+  const room = saved.exploration!
+  for (const area of room.rooms) area.tokens.find(t => t.door)!.doorDurability = { hp: 8, armor: 1 }
+  room.patrols = [{ ...savedPatrolExploration().exploration!.patrols![0], room: 1 }]
+  room.progress = 34
+  room.random = 45
+  await page.setViewportSize({ width: 1024, height: 700 })
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(saved))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const grid = page.locator('.gm-grid')
+  const inspect = async () => {
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toHaveAttribute('data-doors', /2=door/)
+    const rect = (await grid.locator('button[data-token="2"]').boundingBox())!
+    await page.mouse.click(rect.x + rect.width / 2, rect.y - rect.height / 2)
+  }
+  await inspect()
+  const door = page.getByRole('region', { name: 'Porta selecionada' })
+  await expect(door).toContainText('Ruído · 6d6')
+  await expect(door).toContainText('35 → 36/36')
+  await expect(door).toContainText('Desabamento fatal')
+  await expect(page.getByText('34/36', { exact: true })).toBeVisible()
+  await door.getByRole('button', { name: 'Arrombar porta · 1 Cena' }).click()
+  const receipt = page.locator('.league-door-impact')
+  await expect(receipt).toContainText('O ruído atraiu inimigos')
+  await expect(receipt).toContainText('8 → 8 PV')
+  await page.reload()
+  await expect(receipt).toContainText('O ruído atraiu inimigos')
+  await inspect()
+  const actions = page.getByRole('region', { name: 'Ações do herói' })
+  await expect(actions).toContainText('Arrombar · 36/36 · Desabamento fatal')
+  const attack = page.getByRole('region', { name: 'Ataque pendente' })
+  await actions.getByRole('button', { name: 'Arrombar porta' }).click()
+  await expect(attack).toContainText('O golpe mata todo o grupo')
+  await attack.getByRole('button', { name: 'Cancelar ataque' }).click()
+  await expect(page.getByText('35/36', { exact: true })).toBeVisible()
+  await inspect()
+  await actions.getByRole('button', { name: 'Arrombar porta' }).click()
+  await attack.getByRole('button', { name: 'Rolar dano e desabar' }).click()
+  await attack.getByRole('button', { name: 'Aplicar resultado' }).click()
+  const collapse = page.getByRole('region', { name: 'Desabamento' })
+  await expect(collapse).toContainText('Arrombar porta · 35 → 36/36')
+  await page.reload()
+  await expect(collapse).toContainText('Arrombar porta · 35 → 36/36')
+  await collapse.getByRole('button', { name: 'Avançar até o amanhecer' }).click()
+  await expect(page.getByText('De volta à vida')).toBeVisible()
 })
 
 test('arromba uma porta de madeira com as duas mãos ocupadas', async ({ page, context }) => {

@@ -35,5 +35,5 @@ export function takeExplorationBreather(party: PartySave, heroIds: readonly numb
   const heroes = party.heroes.map((hero) => selected.find(({ id }) => id === hero.id)?.updated ?? hero)
   const next = { ...party, heroes, exploration: { ...exploration, scenes: exploration.scenes + 1,
     respiteRooms: respite ? exploration.respiteRooms?.filter((room) => room !== exploration.current) : exploration.respiteRooms } }
-  return advanceExplorationScene(next, respite ? 0 : 1)
+  return advanceExplorationScene(next, respite ? 0 : 1, 'rest')
 }

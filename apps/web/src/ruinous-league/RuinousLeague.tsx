@@ -33,7 +33,7 @@ import { TownMarket } from './TownMarket'
 import { TownStudy } from './TownStudy'
 import { LeagueRoad } from './LeagueRoad'
 import { xpAccomplishments } from './expedition-xp'
-import { LeagueExplorationClocks } from './LeagueExplorationClocks'
+import { LeagueCollapse } from './LeagueCollapse'
 import { returnFromCollapse } from './exploration-clock'
 import { reuniteDungeonCasualties } from './dungeon-resurrection'
 import './ruinous-league.css'
@@ -179,15 +179,10 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
       </li>)}</ul>
       </details>
     </section>}
-    {inside?.collapse && party && <section className="league-town" aria-labelledby="league-collapse-heading">
-      <h2 id="league-collapse-heading">{t('Desabamento', 'Collapse')}</h2>
-      <LeagueExplorationClocks progress={inside.progress} />
-      <p>{t('O grupo ressuscita em Llerirell no próximo amanhecer.', 'The party will rise in Llerirell at the next dawn.')}</p>
-      <Button variant="contained" onClick={() => {
-        const restored = returnFromCollapse(party)
-        if (restored) commit(restored)
-      }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
-    </section>}
+    {inside?.collapse && party && <LeagueCollapse room={inside} heroes={party.heroes} recover={() => {
+      const restored = returnFromCollapse(party)
+      if (restored) commit(restored)
+    }} />}
     {party && !party.battle && !inside && date && party.heroes.length > 0 && <div className="league-location">
       {atTown && <section className="league-town" aria-labelledby="league-town-heading">
         <header className="league-town-header">

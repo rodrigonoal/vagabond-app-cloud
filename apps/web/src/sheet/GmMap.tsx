@@ -89,7 +89,7 @@ import type { GmVisualView } from '@vagabond/domain/gm-presentation'
 import { GmSceneryCatalog } from './GmSceneryCatalog'
 import { GmCastGuide } from './GmCastGuide'
 import { GmAimPreview } from './GmAimPreview'
-import { pickFigure } from './gm-picking'
+import { pickDoor, pickFigure } from './gm-picking'
 import { LockKeyhole, LockKeyholeOpen, Trees } from 'lucide-react'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { groundNames, groundStyle } from './gm-environment'
@@ -1924,6 +1924,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           }
         }
         const point = pointAt(event)
+        if (!token && diorama && !base) {
+          const id = pickDoor(board, event.clientX, event.clientY)
+          const door = id !== undefined && markerById.get(id)
+          if (door && door.door) token = door
+        }
         if (!token && diorama && point.y < 0 && point.y >= 1 - 1.6 / pitch) {
           // A north door's face continues up into the non-playable gutter.
           token = encounter.tokens.find(t => t.door && t.y === 0 && t.x <= point.x && point.x < t.x + (t.width ?? 1))

@@ -13,8 +13,26 @@ export const explorationClockLimit = explorationClockCount * explorationClockSeg
 export const encounterDangerDice = (progress: number) => 1 + Math.floor(progress / explorationClockSegments)
 const roundsPerScene = 60
 
-export function advanceExplorationScene(party: PartySave, ticks: number) {
-  const advanced = advanceExplorationClock(party, ticks)
+export const collapseCauses = {
+  move: ['Movimento', 'Movement'],
+  crossing: ['Explorar nova área', 'Explore a new area'],
+  force: ['Arrombar porta', 'Break door'],
+  lock: ['Usar gazua', 'Pick lock'],
+  disarm: ['Desarmar armadilha', 'Disarm trap'],
+  knock: ['Conjurar Abrir', 'Cast Knock'],
+  rest: ['Pausa', 'Breather'],
+  search: ['Procurar na área', 'Search area'],
+  container: ['Examinar recipiente', 'Search container'],
+  track: ['Rastrear', 'Track'],
+  steal: ['Furtar', 'Pick pockets'],
+  imbue: ['Imbuir arma', 'Imbue weapon'],
+  cure: ['Conjurar Restauração', 'Cast Cure'],
+  scroll: ['Ler pergaminho', 'Read scroll'],
+} as const
+export type CollapseCause = keyof typeof collapseCauses
+
+export function advanceExplorationScene(party: PartySave, ticks: number, cause?: CollapseCause) {
+  const advanced = advanceExplorationClock(party, ticks, cause)
   const { exploration } = advanced
   if (!exploration || exploration.collapse || !advanced.heroes.some(({ sickness, fallen }) => !fallen && sickness?.length)) return advanced
   const dice = leagueDice(advanced.sicknessRandom ?? exploration.random)
@@ -35,7 +53,7 @@ export function advanceExplorationScene(party: PartySave, ticks: number) {
     lastSickness: hits.length ? { shift: advanced.elapsedShifts, hits } : undefined }
 }
 
-export function advanceExplorationClock(party: PartySave, ticks: number): PartySave {
+export function advanceExplorationClock(party: PartySave, ticks: number, cause?: CollapseCause): PartySave {
   const { exploration } = party
   if (!exploration || exploration.outside || exploration.collapse || exploration.conclusion || ticks <= 0) return party
   const progress = Math.min(explorationClockLimit, (exploration.progress ?? 0) + ticks)
@@ -48,7 +66,7 @@ export function advanceExplorationClock(party: PartySave, ticks: number): PartyS
   return (party.battle?.checkMarks ?? []).reduce<PartySave>(markExpedition, {
     ...party, heroes, battle: undefined, exploration: { ...exploration, progress, check: undefined, trap: undefined, arrivalDoor: undefined,
       tracks: undefined, tracksRoom: undefined, tracking: undefined,
-      collapse: { dawn } },
+      collapse: { dawn, ...(cause && { cause, from: exploration.progress ?? 0 }) } },
   })
 }
 

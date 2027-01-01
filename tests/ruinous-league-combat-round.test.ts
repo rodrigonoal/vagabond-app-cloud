@@ -1004,6 +1004,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const saved = saveExplorationBattle(input, outcome)
     expect(saved.exploration?.progress).toBe(1)
     expect(saveExplorationBattle(saved, outcome).exploration?.progress).toBe(1)
+    const fatal = saveExplorationBattle({ ...input, exploration: { ...party.exploration!, progress: 35 } }, outcome)
+    expect(fatal.exploration?.collapse).toMatchObject({ from: 35, cause: 'force' })
   })
 
   it('breaks a locked passage from exploration and synchronizes its far side', () => {
@@ -1018,6 +1020,12 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const command = { kind: 'door-break', hero: 1, door: 2, weapon: 'longsword-1' } as const
     const damaged = advanceExploration(party, command)!
     expect(damaged.exploration?.rooms.map((room) => room.tokens.find(({ door }) => door)?.doorDurability?.hp)).toEqual([6, 6])
+    expect(damaged.exploration?.lastDoor?.hpLost).toBe(2)
+    const collapsed = advanceExploration({ ...damaged, exploration: { ...damaged.exploration!, progress: 35 } }, command)!
+    expect(collapsed.exploration?.collapse).toMatchObject({ cause: 'force', from: 35 })
+    const parsed = readExploration(JSON.parse(JSON.stringify(collapsed.exploration)), collapsed.heroes)!
+    expect(parsed.collapse?.cause).toBe('force')
+    expect(readExploration({ ...parsed, collapse: { ...parsed.collapse, cause: 'toString' } }, collapsed.heroes)).toBeUndefined()
     const broken = advanceExploration(damaged, command)!
     expect(broken.exploration?.rooms.map((room) => room.tokens.find(({ door }) => door)?.door)).toEqual(['open', 'open'])
     expect(broken.exploration).toMatchObject({ progress: 2, scenes: 2, lastDoor: { result: 'broken', noise: true } })

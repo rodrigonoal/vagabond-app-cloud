@@ -13,7 +13,7 @@ import { displayName, useLanguage, useT } from '../sheet/language'
 import { DoorControls } from './LeagueCombat'
 import type { LeagueBattleCommand } from './combat-round'
 import { LeagueExplorationClocks } from './LeagueExplorationClocks'
-import { LeagueExplorationEncounter } from './LeagueExplorationEncounter'
+import { LeagueDoorImpact, LeagueExplorationEncounter } from './LeagueExplorationEncounter'
 import { ContainerSearch, LeagueContainer } from './LeagueContainer'
 import { LeagueTrap, LeagueTrapResult } from './LeagueTrap'
 import { LeagueTracking } from './LeagueTracking'
@@ -292,6 +292,8 @@ export default function LeagueExploration({ exploration, party, save }: {
             }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
           {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id} party={party} container={container} marker={object}
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
+          {exploration.lastDoor?.noise && pendingHero === undefined && gate?.id === exploration.lastDoor.door &&
+            <LeagueDoorImpact door={exploration.lastDoor} hp={gate.doorDurability?.hp} roll={exploration.lastEncounterRoll} />}
           {!object && roomOptions}
           {!exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
             preview={gate && <>
@@ -329,18 +331,8 @@ export default function LeagueExploration({ exploration, party, save }: {
               return false
             }} />}
           {active && gate?.door === 'locked' && (pendingHero === undefined || exploration.knock) && <LeagueKnock party={party} hero={active.id} door={gate.id} submit={submit} />}
-          {exploration.lastDoor?.knock && <p className="quiet" role="status">{exploration.lastDoor.result === 'opened'
-            ? t('A magia abriu a fechadura com uma batida forte.', 'The spell opened the lock with a loud knock.')
-            : t('A fechadura resistiu à magia.', 'The lock resisted the spell.')}</p>}
-          {exploration.lastDoor?.result === 'failed' && !exploration.lastDoor.knock && <p className="quiet" role="status">{exploration.lastDoor.brokenPick
-            ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
-            : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
-          {exploration.lastDoor?.result === 'damaged' && <p className="quiet" role="status">
-            {t('A porta resistiu. O golpe fez barulho.', 'The door held. The blow made noise.')}
-          </p>}
-          {exploration.lastDoor?.result === 'broken' && <p className="quiet" role="status">
-            {t('A porta quebrou e fez barulho.', 'The door broke and made noise.')}
-          </p>}
+          {exploration.lastDoor?.knock && !exploration.lastDoor.noise &&
+            <p className="quiet" role="status">{t('A fechadura resistiu à magia.', 'The lock resisted the spell.')}</p>}
         </>}
         {pendingHero === undefined && !search && heroes.filter(({ hp }) => !!hp).length > 1 && <label className="field league-explorer">{t('Herói', 'Hero')}
           <select value={active?.id ?? ''} disabled={pendingHero !== undefined}
