@@ -1919,10 +1919,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         if (!board || !previewProjection || !onPreviewCell || tool === 'pan' || !event.detail ||
             !(event.target instanceof Element) || !event.currentTarget.contains(event.target) ||
             board.querySelector('[data-context=lost]')) return
-        // Reuse the GM's original touch point if Chromium sent a nearby
-        // miniature tap to the condition badge instead.
+        // Chromium also snaps floor taps to nearby walls and figures.
+        // Perform both the sprite pick and ground projection at contact.
         const badge = event.target.closest('.gm-map-conditions')
-        const touch = (badge || previewProjection.aimAtCell) && adjustedTouch.current
+        const touch = adjustedTouch.current
+        adjustedTouch.current = undefined
         if (badge && !touch) return
         const contact = touch || event
         const picked = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : event.target
@@ -1931,7 +1932,6 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         if (previewProjection.aimAtCell) {
           if (board.contains(event.target)) {
             event.stopPropagation()
-            adjustedTouch.current = undefined
             inspectPoint(cellAt(contact))
           }
           return
@@ -1999,7 +1999,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target)) || grid.current?.querySelector('[data-context=lost]')) return
           if (event.isPrimary) adjustedTouch.current = undefined
           const badge = event.target instanceof Element && event.target.closest('.gm-map-conditions')
-          if (previewProjection?.aimAtCell && !badge && event.isPrimary && event.pointerType === 'touch') {
+          if (previewProjection && !badge && event.isPrimary && event.pointerType === 'touch') {
             // A tap on empty ground can generate a click inside an adjacent
             // miniature's hit box. Aim at the original ground coordinate.
             adjustedTouch.current = { clientX: event.clientX, clientY: event.clientY }

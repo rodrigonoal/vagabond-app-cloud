@@ -16,7 +16,7 @@ export function activeUngarmax(state: LeagueBattle, id: number) {
     && deriveCharacter(caster.choices).countPerk('ungarmax') > 0)
 }
 
-export const afflictions = { apoplex: 'berserk', charm: 'charmed', color: 'blinded', confuse: 'confused' } as const
+export const afflictions = { apoplex: 'berserk', charm: 'charmed', color: 'blinded', confuse: 'confused', fear: 'frightened' } as const
 export type Affliction = keyof typeof afflictions
 export const isAffliction = (spell: unknown): spell is Affliction => typeof spell === 'string' && Object.hasOwn(afflictions, spell)
 export const elementalCondition = (spell: unknown): spell is 'zap' | 'frostburn' => spell === 'zap' || spell === 'frostburn'
@@ -28,9 +28,9 @@ export const focusedConditions = { ...afflictions, hold: 'paralyzed', zap: 'daze
 export const isFocusedCondition = (effect: GmTimedEffect) =>
   effect.name.startsWith('charm-focus:') || effect.name.startsWith('frostburn-focus:') || effect.name.endsWith('-focus') && Object.hasOwn(focusedConditions, effect.name.slice(0, -6))
 
-export function applyContinual<T extends GmHero | GmEnemy>(actor: T, spell: Affliction, caster: number): T {
+export function applyContinual<T extends GmHero | GmEnemy>(actor: T, spell: Affliction, caster: number, fearOf?: number): T {
   if (spell === 'charm') return charm(actor, caster, 'continual')
-  const name = `continual:${spell}:${caster}`
+  const name = `continual:${spell}:${caster}` + (spell === 'fear' ? ':' + fearOf : '')
   if (actor.effects?.some(effect => effect.name === name)) return actor
   const next = recordLeagueRoundCondition(actor, afflictions[spell], name)
   return { ...next, effects: next.effects?.map(effect => effect.name !== name ? effect

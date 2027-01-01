@@ -1,5 +1,6 @@
 import { recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
+import { endFearTurn } from './spell-fear'
 import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, activeUngarmax, applyContinual, conditionFocus, dismissContinual, sustainedDamage, isAffliction } from './spell-affliction'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
@@ -765,6 +766,7 @@ function offerHeld(state: LeagueBattle, exchange: EnemyExchange): EnemyExchange 
 }
 
 function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
+  state = endFearTurn(state)
   const { encounter } = state
   const dice = leagueDice(state.random)
   const hits: EnemyBurnLog['hits'] = []
@@ -835,6 +837,7 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
       const moved = pursuit?.mode ? applyLeagueEnemyMove(encounter, enemy, heroes, pursuit.point, pursuit.mode) : encounter
       state = { ...state, encounter: markActed(moved, 'enemyIds', enemy.id),
         withdrawal: { ...state.withdrawal, pursued: state.withdrawal.pursued || moved !== encounter } }
+      state = endFearTurn(state, enemy.id)
       continue
     }
     if (plan.kind === 'context' && enemy.id !== replanningEnemy) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.action.id } }
@@ -852,6 +855,7 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
         enemyId: enemy.id, random: state.random, queue: [] })
       if (offered.held) return { ...state, pending: { kind: 'defense', exchange: offered } }
     }
+    state = endFearTurn(state, enemy.id)
   }
   if (withdrawing && !state.withdrawal?.pursued) return finishRound(state, true)
   const settled = resolveMorale(state, true)
@@ -893,7 +897,7 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
   const retreat = exchange.last && enemy && planLeagueMidlineRetreat(exchange.encounter, enemy, exchange.heroes)
   const encounter = retreat?.mode && enemy
     ? applyLeagueEnemyMove(exchange.encounter, enemy, exchange.heroes, retreat.point, retreat.mode) : exchange.encounter
-  return advanceEnemies({ ...updated, encounter, pending: undefined })
+  return advanceEnemies(endFearTurn({ ...updated, encounter, pending: undefined }, exchange.enemyId))
 }
 
 function withSecondWeapon(state: LeagueBattle, id: number, weapon?: string) {
@@ -1026,6 +1030,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const focusStatus = conditionFocus(spell) && focused && !continual && !!appliedConditions?.length
   if (focusStatus && 'spell' in applied.request) {
     const recipients = { source: applied.request.source, paidThrough: board.time.round,
+      ...(spell === 'fear' && { fearOf: applied.request.fearOf }),
       targets: appliedConditions.filter(effect => effect.kind === 'hero').map(effect => effect.target),
       enemies: appliedConditions.filter(effect => effect.kind === 'enemy').map(effect => effect.target) }
     focus = startLeagueFocus(focus, applied.hero, spell === 'zap' ? { ...recipients, spell,
@@ -1040,7 +1045,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       // Morale checks count standing foes before the final Focus reconciliation.
       const inflict = <T extends GmHero | GmEnemy>(actor: T) => effect.condition === 'burning'
         ? effect.frostburn ? frostburn(actor, applied.hero.id, effect.die, !!focusStatus) : igniteLeagueSpell(actor, applied.hero.id, effect.die)
-        : continual && isAffliction(spell) ? applyContinual(actor, spell, applied.hero.id)
+        : continual && isAffliction(spell) ? applyContinual(actor, spell, applied.hero.id, 'spell' in applied.request ? applied.request.fearOf : undefined)
         : spell === 'charm' ? charm(actor, applied.hero.id, focusStatus ? 'focus' : 'round')
         : recordLeagueRoundCondition(actor, condition, focusStatus ? spell === 'zap' && condition === 'paralyzed' ? 'zap-critical-focus' : spell + '-focus' : spell === 'apoplex' ? 'apoplex:' + applied.hero.id : spell)
       if (kind === 'enemy') board = patchGmEnemy(board, target, inflict)
@@ -1235,10 +1240,10 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   let heroes = withCaster(hero)
   const spell = upkeep.spell
   if (extend && isAffliction(spell)) {
-    for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy => applyContinual(enemy, spell, caster.id))
+    for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy => applyContinual(enemy, spell, caster.id, 'fearOf' in upkeep ? upkeep.fearOf : undefined))
     heroes = heroes.map(member => {
       if (!targets.includes(member.id)) return member
-      const next = applyContinual(leagueCombatHero(member, effects[member.id]), spell, caster.id)
+      const next = applyContinual(leagueCombatHero(member, effects[member.id]), spell, caster.id, 'fearOf' in upkeep ? upkeep.fearOf : undefined)
       effects[member.id] = next.effects ?? []
       return recordLeagueCombatHero(member, next)
     })

@@ -1,4 +1,5 @@
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
+import { fearSources } from './spell-fear'
 import { tempoFeet } from './spell-tempo'
 import { leechActive } from './spell-leech'
 import { charmsTarget, charmerInArea, afflictions, sustainedDamage, isAffliction } from './spell-affliction'
@@ -69,6 +70,14 @@ function initialGeometry(battle: LeagueBattle, hero: PartyHero, enemy?: number):
   return { delivery: 'touch' }
 }
 
+function fearLabel(battle: LeagueBattle, id: number, t: ReturnType<typeof useT>) {
+  const token = fearSources(battle.encounter).find(token => token.id === id)
+  if (!token) return '—'
+  if (token.heroId != null) return battle.heroes.find(h => h.id === token.heroId)?.choices.name || '#' + token.heroId
+  if (token.enemyId != null) return '#' + token.enemyId + ' · ' + battle.encounter.enemies.find(e => e.id === token.enemyId)?.name
+  return (token.door ? t('Porta', 'Door') : t('Gelo', 'Ice')) + ' #' + token.id
+}
+
 export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry: chosenGeometry, setGeometry, onOpen, onPreview }: {
   steps: readonly { x: number; y: number; cost: number }[]; movementMode: GmMovementMode
   battle: LeagueBattle; hero: PartyHero; targets: GmEnemy[]; selected?: number; selectedIce?: number; reaction: boolean; submit: Submit
@@ -91,6 +100,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const [pushSizeSteps, setPushSize] = useState(0)
   const [pushDistanceSteps, setPushDistance] = useState(0)
   const [pushLength, setPushLength] = useState<number>()
+  const [feared, setFeared] = useState<number>()
   const [faster, setFaster] = useState(false)
   const [willing, setWilling] = useState(false)
   const [pushAllies, setPushAllies] = useState(false)
@@ -110,6 +120,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const guidance = spell?.entry.id === 'guide'
   const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
   const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
+  const fearedTokens = spell.entry.id === 'fear' ? fearSources(battle.encounter) : []
+  const fearOf = (fearedTokens.find(token => token.id === feared) ?? fearedTokens.find(token => token.heroId === hero.id) ?? fearedTokens[0])?.id
   const tempo = spell.entry.id === 'tempo'
   const alliesAvailable = tempo || spell.entry.id === 'apoplex' && battle.heroes.some(member => member.id !== hero.id && !member.fallen)
   const allyCast = alliesAvailable && willing
@@ -160,7 +172,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (value === 'immune') return hold ? t('Imune a Paralisia', 'Immune to Paralysis') : t('Imune a Sono', 'Immune to Sleep')
     return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
   }
-  const request = { ...geometry, ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: tempo || restorative || aqua || gust || guidance || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const request = { ...geometry, ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: tempo || restorative || aqua || gust || guidance || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
     ...((tempo || limited) && { effectSteps: damageSteps }), ...(tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
@@ -304,7 +316,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {spell.entry.id === 'frostburn' && mode !== 'damage' &&
       <small>{t('Em chamas d4 · Velocidade −4 m', 'Burning d4 · Speed −10 ft')}</small>}
     {!tempo && allyCast && sheet.countPerk('ungarmax') > 0 && <small>{t('Fúria devastadora · +1 por dado de dano', 'Ungarmax · +1 per damage die')}</small>}
-    {affliction && <small>{statusRules[affliction][language].name} · {focus ? t('Concentração', 'Focus') : t('nesta rodada', 'this Round')}</small>}
+    {fearOf && <small>{t('Dano −2 por dado', 'Damage −2 per die')} · {focus ? t('Concentração', 'Focus') : t('nesta rodada', 'this Round')}</small>}
+    {affliction && !fearOf && <small>{statusRules[affliction][language].name} · {focus ? t('Concentração', 'Focus') : t('nesta rodada', 'this Round')}</small>}
     {budget && !budget.blocked && targetIds.length > 0 && <small>{budget.total}/{budget.limit} {hd} · {(hold ? t('Paralisia nesta rodada', 'Paralysis this Round') : t('Sono por 1 min', 'Asleep for 1 min'))}</small>}
     {budget?.valid && budget.total > budget.limit && <p className="warning">{t('Exige crítico', 'Crit required')} · {targetIds
       .filter(id => !budget.affected(false).includes(id)).map(id => '#' + id).join(', ')}</p>}
@@ -465,6 +478,11 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           onChange={event => { setFocus(event.target.checked); revealReview(event.currentTarget) }} />
         <span>{t('Concentração', 'Focus')}{profile && <><br /><small>{upkeep} {t('Mana/rodada extra', 'Mana/extra Round')}</small></>}</span>
       </label>}
+      {fearOf && <label className="field">{t('Medo de', 'Afraid of')}
+        <select value={fearOf} onChange={event => setFeared(Number(event.target.value))}>
+          {fearedTokens.map(token => <option key={token.id} value={token.id}>{fearLabel(battle, token.id, t)}</option>)}
+        </select>
+      </label>}
       {!allyCast && (hold || affliction || sustained && canFocus) && <label className="check-field league-hold-focus">
         <input type="checkbox" aria-label={t('Manter Concentração', 'Maintain Focus')} aria-describedby="league-hold-cost"
           checked={focus} onChange={(event) => setFocus(event.target.checked)} />
@@ -548,6 +566,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {affliction && <p className="quiet">{affliction === 'berserk'
       ? t('Só pode atacar, saltar ou correr. Não pode se concentrar, sentir medo ou testar Moral.',
         'Can only Attack, Jump or Rush. Cannot Focus, be Frightened or make Morale Checks.')
+      : affliction === 'frightened'
+      ? t('−2 por dado de dano. Termina se o alvo não perceber a fonte do medo no fim do turno.',
+        '−2 per damage die. Ends if the target cannot sense the source of fear at the end of its turn.')
       : affliction === 'charmed'
       ? t('Não pode atacar você. Se você causar dano ao alvo, o efeito termina.', 'Cannot attack you. If you damage the target, the effect ends.')
       : affliction === 'blinded'
@@ -630,6 +651,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
             ? t('Em chamas d6', 'Burning d6') : t('Em chamas d4 · −4 m', 'Burning d4 · −10 ft')
           : budget ? (hold ? t('Paralisia nesta rodada', 'Paralysis this Round') : t('Sono por 1 min', 'Asleep for 1 min')) + ' · ' + budget.total + '/' + budget.limit + t(' DV', ' HD')
           : cast.request.spell === 'zap' ? cast.benefit === 'effect' || maintainingZap?.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
+          : cast.request.fearOf ? t('Medo de ', 'Afraid of ') + fearLabel(battle, cast.request.fearOf, t)
           : isAffliction(cast.request.spell) ? statusRules[afflictions[cast.request.spell]][language].name
           : cast.request.spell === 'guide' ? t('Vantagem nos testes de visão', 'Favor on sight-based Checks')
           : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}

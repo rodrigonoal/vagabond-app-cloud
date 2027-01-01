@@ -205,7 +205,8 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
 
 function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: GmEnemy, target: GmResolutionRecipient,
   half: boolean, reduction: number, flank: number, defense?: ReturnType<typeof gmDruidDamageDefense>) {
-  const frightened = actor.conditions.includes('frightened') ? 2 * rules.damageDice : 0
+  const frightened = actor.conditions.includes('frightened') && !actor.conditions.includes('berserk')
+    ? 2 * (rules.damageDice + Number(!!defense?.weak)) : 0
   const extra = defense?.weak ? draft.weakRoll ?? 0 : 0
   const raw = Math.max(0, draft.rawDamage! + extra - frightened)
   const armor = defense?.weak ? 0 : draft.armor ?? gmProtectedArmor(target.participant)
@@ -219,6 +220,7 @@ export function gmProtectedArmor(entity?: GmHero | GmEnemy) {
 }
 
 export function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition) {
+  if (condition === 'frightened' && target.participant?.conditions.includes('berserk')) return true
   if (target.participant?.effects?.some(e=>e.immunities?.includes(condition))) return true
   if (target.type === 'hero') {
     const shape = gmDruidProfile(target.form)

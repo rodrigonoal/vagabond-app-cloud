@@ -1,3 +1,4 @@
+import { endFearTurn } from '../apps/web/src/ruinous-league/spell-fear'
 import { ageBonus, advanceAge, applyAge } from '../apps/web/src/ruinous-league/spell-leech'
 import { breakCharms, charm } from '../apps/web/src/ruinous-league/spell-affliction'
 import { leagueBlessed } from '../apps/web/src/ruinous-league/spell-bless'
@@ -8,7 +9,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { newEncounter } from '@vagabond/domain/gm-table'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmParticipantMovement, gmSquareVisibility } from '@vagabond/domain/gm-movement'
-import { gmResolutionPreview, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
+import { gmRecipientImmune, gmResolutionPreview, gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, leagueSpellProfile,
   rollLeagueSpellCheck } from '../apps/web/src/ruinous-league/hero-spell'
@@ -1778,6 +1779,57 @@ describe('Targeted spell conditions and Hit Dice limits', () => {
     expect(result?.lastCast).toEqual(applied.lastCast)
     return result
   }
+
+  it('Fear checks perception per recipient at the end of its turn, including continual effects', () => {
+    for (const continual of [false, true]) {
+      const active = cast(continual ? 15500 : 10492, { ...sleep, spell: 'fear', fearOf: 1, focus: true },
+        'archer', 0, continual ? 'effect' : undefined)
+      expect(active.encounter.enemies.every(enemy => enemy.conditions.includes('frightened'))).toBe(true)
+      expect(active.lastCast?.continual).toBe(continual ? true : undefined)
+      expect(endFearTurn(active, 4)).toBe(active)
+      const blinded = { ...active, encounter: { ...active.encounter, enemies: active.encounter.enemies.map(enemy =>
+        ({ ...enemy, conditions: [...enemy.conditions, 'blinded' as const] })) } }
+      const after = endFearTurn(blinded, 4)
+      expect(after.encounter.enemies[0].conditions).toEqual(['blinded'])
+      expect(after.encounter.enemies[1].conditions).toContain('frightened')
+      if (!continual) expect(after.focus?.[1][0]).toMatchObject({ spell: 'fear', fearOf: 1, enemies: [5] })
+      const last = endFearTurn(after, 5)
+      expect(last.focus).toBeUndefined()
+      expect(last.encounter.enemies.some(enemy => enemy.conditions.includes('frightened'))).toBe(false)
+    }
+  })
+
+  it('penalizes every incoming damage die before Armor, including a weakness die, unless Berserk', () => {
+    const active = cast(10492, { ...sleep, spell: 'fear', fearOf: 1 })
+    const actor = active.encounter.enemies[0]
+    const victim = active.encounter.enemies[1]
+    const target = { type: 'creature' as const, id: victim.id, participant: victim, name: victim.name }
+    const fire = { id: 'flames', names: ['Fogo', 'Fire'] as [string, string], kind: 'cast' as const,
+      save: 'reflex' as const, procedure: '7 (2d6) Fire' }
+    const draft = { ...newGmResolution(fire, 'fire'), outcome: 'fail' as const, rawDamage: 8 }
+    expect(gmResolutionPreview(draft, fire, actor, target).damage).toBe(3)
+    const weak = { ...target, participant: { ...victim, profileId: 'titio-quebra-nozes' } }
+    expect(gmResolutionPreview({ ...draft, weakRoll: 5 }, fire, actor, weak).damage).toBe(7)
+    actor.conditions.push('berserk')
+    expect(gmRecipientImmune({ ...target, id: actor.id, participant: actor }, 'frightened')).toBe(true)
+    expect(gmResolutionPreview(draft, fire, actor, target).damage).toBe(7)
+  })
+
+  it('only accepts an actual visible source of Fear and respects Berserk immunity', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'fear' }
+    const fear = { ...sleep, spell: 'fear', targets: [4] }
+    encounter.tokens[2].publication = { visible: false }
+    expect(leagueSpellProfile(encounter, hero, fear)).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...fear, fearOf: 3 })).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...fear, fearOf: 999 })).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...fear, fearOf: 1 })?.available).toBe(true)
+    const active = cast(10492, { ...sleep, spell: 'fear', fearOf: 2, focus: true })
+    active.encounter.enemies[0].conditions.push('berserk')
+    const after = endFearTurn(active, 4)
+    expect(after.encounter.enemies[0].conditions).toEqual(['berserk'])
+    expect(after.encounter.enemies[1].conditions).toContain('frightened')
+  })
 
   it('Charm protects the caster without ending combat and releases only the damaged target', () => {
     const focused = cast(10492, { ...sleep, spell: 'charm', focus: true })

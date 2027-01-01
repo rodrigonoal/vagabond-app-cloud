@@ -171,9 +171,9 @@ function castLog(value: unknown) {
       || record(value.tempo) && Array.isArray(value.tempo.recipients) && value.tempo.recipients.length > 0
       || Array.isArray(value.damage) && value.damage.some(hit => record(hit) && hit.drained !== undefined)
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0
-      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'confused'))))
+      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'frightened' || entry.condition === 'confused'))))
     && optional(value.continual, flag => flag === true && !value.concentrated && Array.isArray(value.conditions)
-      && value.conditions.some(entry => record(entry) && (entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'confused')))
+      && value.conditions.some(entry => record(entry) && (entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'frightened' || entry.condition === 'confused')))
     && optional(value.asleep, ids => Array.isArray(ids) && ids.length <= 20 && new Set(ids).size === ids.length
       && ids.every(id => integer(id, 1)))
     && (value.guided === undefined ? value.guideRounds === undefined : Array.isArray(value.guided)
@@ -222,7 +222,7 @@ function castLog(value: unknown) {
       && conditions.every((condition) => record(condition) && integer(condition.target, 1)
         && (condition.kind === 'hero' || condition.kind === 'enemy')
         && (condition.condition === 'burning' ? (condition.die === 4 || condition.die === 6) && optional(condition.frostburn, flag => flag === true)
-          : (condition.condition === 'berserk' || condition.condition === 'dazed' || condition.condition === 'blinded' || condition.condition === 'charmed' || condition.condition === 'confused' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
+          : (condition.condition === 'berserk' || condition.condition === 'dazed' || condition.condition === 'blinded' || condition.condition === 'charmed' || condition.condition === 'frightened' || condition.condition === 'confused' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
             && condition.kind === 'enemy' && Array.isArray(value.asleep) && value.asleep.includes(condition.target)) && condition.die === undefined)))
     && optional(value.wards, (wards) => Array.isArray(wards) && wards.length <= 200
       && new Set(wards.map((item) => record(item) && item.target)).size === wards.length
@@ -336,6 +336,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
               && integer(entry.paidThrough, entry.targets.length === 1 ? 1 : Math.max(1, encounter.time.round - Number(wardDecision)), encounter.time.round)))
           && (entry.spell !== 'blink' || entry.paidThrough === undefined && entry.aura === undefined
             && entry.targets.every(target => heroes.some(hero => hero.id === target && !hero.fallen)))
+          && (entry.spell === 'fear' ? integer(entry.fearOf, 1) : entry.fearOf === undefined)
           && (entry.spell === 'tempo' ? validTempo(entry.feet) : entry.feet === undefined)
           && optional(entry.intense, flag => flag === true && entry.spell === 'frostburn')
           && optional(entry.paralysis, flag => flag === true && entry.spell === 'zap')
@@ -579,6 +580,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.water, () => water && (request.mode === undefined || request.mode === 'effect'
           || combinedFreeze && request.delivery !== 'touch'))
         || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
+        || (request.spell === 'fear' ? !integer(request.fearOf, 1) : request.fearOf !== undefined)
         || !optional(request.faster, value => request.spell === 'tempo' && value === true)
         || !optional(request.effectSteps, (steps) => (usesHitDice(request.spell) || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))

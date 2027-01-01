@@ -4035,6 +4035,48 @@ test.describe('opções por toque', () => {
     await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
   })
 
+  test('Medo contínuo preserva a fonte e permite tocar o piso junto à parede', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'fear' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await expect(setup.getByRole('combobox', { name: 'Medo de' })).toBeInViewport()
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Preparar Conjuração').tap()
+    await expect(page.getByText('Medo de Lia')).toBeInViewport()
+    await button('Rolar Conjuração').tap()
+    await expect(button('Duração contínua sem Concentração')).toBeInViewport({ ratio: 1 })
+    await button('Duração contínua sem Concentração').tap()
+    await expect(page.getByText('Sentinela · Amedrontado · contínuo')).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText(/Dano base d8 −2 por dado/)).toBeInViewport()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    const release = button('Encerrar efeito contínuo · Medo · Lia')
+    await expect(release).toHaveText('Encerrar Medo · Lia → #4')
+    await expect(release).toBeInViewport()
+    await page.reload()
+    await expect(release).toBeInViewport()
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const box = (await grid.boundingBox())!
+    await page.touchscreen.tap(box.x + box.width * 3.55 / 12, box.y + box.height * .5 / 9)
+    const actor = grid.locator('.gm-marker[data-token="1"]')
+    await expect(actor).toHaveAttribute('data-x', '3')
+    await expect(actor).toHaveAttribute('data-y', '0')
+    await release.tap()
+    await expect(release).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('4 / 4 Mana')
+  })
+
   test('Acelerar estende o movimento e libera o efeito após gastar a distância extra', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

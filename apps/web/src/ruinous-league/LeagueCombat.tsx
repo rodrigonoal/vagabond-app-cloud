@@ -461,6 +461,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
   }).join(' + ')
   const danger = risk && [
     risk.pool?.length && (risk.protected ? t('Imune ao dano', 'Immune to damage') : t('Dano base ', 'Base damage ') + labelDice(risk.pool)
+      + (enemy?.conditions.includes('frightened') ? t(' −2 por dado', ' −2 per die') : '')
       + (risk.weak ? t(' + fraqueza', ' + weakness') : '') + (risk.half ? t(' · metade se passar', ' · half on pass') : '')),
     risk.fatigue && (t('Fadiga ', 'Fatigue ') + labelDice(risk.fatigue)),
     risk.condition && ((risk.save ? saveName(risk.save) + ' → ' : '') + statusRules[risk.condition][english ? 'en' : 'pt'].name
@@ -627,7 +628,7 @@ function SpellResult({ result, heroes, map }: {
       {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
       {effect.condition === 'burning' && !effect.frostburn && ` · Cd${effect.die}`}
       {effect.condition === 'burning' && effect.frostburn && (effect.die === 4 ? t(' · d4 · −4 m', ' · d4 · −10 ft') : ' · d6')}
-      {(effect.condition === 'burning' ? effect.frostburn : ['berserk', 'blinded', 'charmed', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
+      {(effect.condition === 'burning' ? effect.frostburn : ['berserk', 'blinded', 'charmed', 'frightened', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
         !(effect.kind === 'enemy' ? map.enemies : heroes).find(actor => actor.id === effect.target)?.conditions.includes(effect.condition)
           ? t(' · efeito encerrado', ' · effect ended')
           : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
