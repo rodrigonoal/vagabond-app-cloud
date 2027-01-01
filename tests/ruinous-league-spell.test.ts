@@ -1,3 +1,4 @@
+import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
 import { planHitDice } from '../apps/web/src/ruinous-league/spell-hd'
 import { syncHexes } from '../apps/web/src/ruinous-league/hero-hex'
 import { endFearTurn } from '../apps/web/src/ruinous-league/spell-fear'
@@ -2234,5 +2235,105 @@ describe('Witch · Maldição', () => {
     const die = leagueDice(marked.random).roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0]
     const turn = advanceLeagueBattle(marked, { kind: 'end-turn' })!
     expect(turn.lastEnemyBurn?.hits).toEqual([{ enemy: 4, damage: die + Number(level === 2) }])
+  })
+})
+
+describe('Polymorph and Feral Shift', () => {
+  function prepare(level = 1, druid = true) {
+    const { hero, encounter } = fixture()
+    hero.choices = { ...advancedPlayClass(druid ? 'druid' : 'wizard', level), name: 'Lia' }
+    if (!druid) hero.choices.spells = { ...hero.choices.spells, 'class-1': 'polymorph' }
+    for (const enemy of encounter.enemies) enemy.morale = null
+    return beginLeagueBattle(encounter, [hero], 10492, [], true)!
+  }
+  type Battle = ReturnType<typeof prepare>
+  function restore(state: Battle) {
+    return readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, data => data as Battle['heroes'][number])!
+  }
+  const bee: CastRequest = { spell: 'polymorph', source: 0, beast: 'bee-giant', delivery: 'touch',
+    targets: [1], tap: 0, damageSteps: 0, focus: true }
+  function transform(state: Battle, request = bee) {
+    const prepared = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    expect(restore(prepared)).toBeDefined()
+    expect(advanceLeagueBattle(prepared, { kind: 'cast-cancel' })).toEqual(state)
+    return advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+  }
+  it('uses the GM form, keeps HP and both Mana, and grants exactly one Beast Action', () => {
+    const state = prepare()
+    const changed = transform(state)
+    expect(changed.lastCast).toMatchObject({ mana: 0, forms: [1], concentrated: true })
+    expect(takeLeagueInk(changed.lastCast)).toMatchObject([{ visual: 'polymorph', targets: [1] }])
+    const saved = restore(changed)
+    expect(takeLeagueInk(saved.lastCast)).toHaveLength(0)
+    expect(leagueBattleHeroes(saved)[0]).toMatchObject({ hp: 4, mana: 2, armor: 0 })
+    expect(saved.encounter.tokens[0].movementMode).toBe('fly')
+    expect(saved.encounter.druidForms).toMatchObject([{ heroId: 1, profileId: 'bee-giant' }])
+    const attack = { kind: 'weapon' as const, hero: 1, request: {
+      weapon: 'beast-bee-giant-creature-0', target: 4, skill: 'survival' as const, source: 'pierce' as const } }
+    expect(advanceLeagueBattle(saved, { ...attack, request: { ...attack.request, weapon: 'unarmed', skill: 'brawl' } })).toBeUndefined()
+    const pending = advanceLeagueBattle(saved, attack)!
+    expect(advanceLeagueBattle(pending, { kind: 'weapon-cancel' })).toEqual(saved)
+    const rolled = restore(advanceLeagueBattle(pending, { kind: 'weapon-roll', choice: 'roll' })!)
+    const hit = restore(advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!)
+    const applied = restore(advanceLeagueBattle(hit, { kind: 'weapon-apply' })!)
+    expect(applied.lastAttack?.hpLost).toBe(6)
+    expect(advanceLeagueBattle(applied, attack)).toBeUndefined()
+    const next = restore(advanceLeagueBattle(applied, { kind: 'end-turn' })!)
+    expect(next.pending).toBeUndefined()
+    expect(leagueBattleHeroes(next)[0]).toMatchObject({ hp: 4, mana: 2, armor: 0 })
+    expect(advanceLeagueBattle(next, attack)).toBeDefined()
+    const reverted = restore(advanceLeagueBattle(next, { kind: 'drop-focus', spell: 'polymorph', hero: 1 })!)
+    expect(reverted.encounter.druidForms).toBeUndefined()
+    expect(reverted.encounter.tokens[0].movementMode).toBeUndefined()
+    expect(leagueBattleHeroes(reverted)[0].armor).toBe(1)
+    expect(advanceLeagueBattle(reverted, attack)).toBeUndefined()
+  })
+  it('returns to the original marker after the round without undoing paid upcasting', () => {
+    const state = prepare()
+    const wolf = { ...bee, beast: 'wolf', focus: undefined }
+    expect(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: wolf })).toBeUndefined()
+    const result = restore(transform(state, { ...wolf, effectSteps: 1 }))
+    expect(result.lastCast?.mana).toBe(1)
+    expect(result.encounter.druidForms?.[0].profileId).toBe('wolf')
+    const expired = restore(advanceLeagueBattle(result, { kind: 'end-turn' })!)
+    expect(expired.encounter.druidForms).toBeUndefined()
+    expect(expired.formRounds).toBeUndefined()
+    expect(leagueBattleHeroes(expired)[0].mana).toBe(1)
+    expect(expired.encounter.tokens[0]).toEqual(state.encounter.tokens[0])
+  })
+  it('retains the chosen dog variant and natural attack when restored in another language', () => {
+    for (const variant of [0, 1]) {
+      const result = restore(transform(prepare(), { ...bee, beast: 'dog', variant }))
+      expect(result.encounter.druidForms?.[0].variant).toBe(variant)
+      for (const english of [false, true]) {
+        const [attack] = formAttacks(result.encounter, result.heroes[0], undefined, english)
+        expect(attack).toMatchObject({ damage: variant ? 'd4' : '1', naturalSource: 'pierce', piercing: 0 })
+      }
+    }
+    expect(advanceLeagueBattle(prepare(), { kind: 'cast', hero: 1, request: { ...bee, variant: 1 } })).toBeUndefined()
+  })
+  it('charges other casters for Focus without granting the bonus action', () => {
+    const wizard = restore(transform(prepare(1, false)))
+    expect(wizard.lastCast).toMatchObject({ mana: 1, focusMana: 1 })
+    expect(wizard.secondWeapons).toBeUndefined()
+    const next = restore(advanceLeagueBattle(wizard, { kind: 'end-turn' })!)
+    expect(next.pending?.kind).toBe('ward-focus')
+    const maintained = restore(advanceLeagueBattle(next, { kind: 'ward-upkeep', caster: 1, maintain: true })!)
+    expect(leagueBattleHeroes(maintained)[0].mana).toBe(2)
+    expect(maintained.encounter.druidForms?.[0].profileId).toBe('bee-giant')
+    const released = advanceLeagueBattle(next, { kind: 'ward-upkeep', caster: 1, maintain: false })!
+    expect(released.encounter.druidForms).toBeUndefined()
+    expect(leagueBattleHeroes(released)[0].mana).toBe(3)
+  })
+  it('requires space for a larger form and grants Savagery at fourth level', () => {
+    const state = prepare(4)
+    const request = { ...bee, beast: 'owl-bear' }
+    state.encounter.tokens[1].x = 0
+    expect(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })).toBeUndefined()
+    state.encounter.tokens[1].x = 6
+    state.encounter.tokens[2].x = 7
+    const bear = restore(transform(state, request))
+    expect(bear.encounter.druidForms?.[0].profileId).toBe('owl-bear')
+    expect(formAttacks(bear.encounter, bear.heroes[0]).map(attack => attack.damage)).toEqual(['d8 + 1', 'd8 + 1'])
   })
 })

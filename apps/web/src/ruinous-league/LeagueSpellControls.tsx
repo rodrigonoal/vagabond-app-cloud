@@ -1,3 +1,7 @@
+import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
+import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creatures'
+import { gmDruidProfile, gmHeroForm } from '@vagabond/domain/gm-druid'
+import { formAttacks, formLevel } from './spell-form'
 import { existingSpellFire } from './combat-conditions'
 import { hexLimit } from '@vagabond/domain/hex'
 import { canHex, hexChoicesForCast } from './hero-hex'
@@ -31,7 +35,7 @@ import { leagueCastDamagesIce, leagueSpellCritical, leagueSpellCriticalBonus, le
   isLeagueMissile, rollLeagueSpellCheck, supportsLeagueSpellModes } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell, leagueRestorationCandidates } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
-import { leagueCombatTerrain } from './enemy-antimagic'
+import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
 import { protectedFromAffliction, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
 import { leagueWarded } from './spell-ward'
@@ -91,6 +95,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const t = useT()
   const language = useLanguage()
   const panel = useRef<HTMLDetailsElement>(null)
+  const [beast, setBeast] = useState('')
   const [id, setSpell] = useState('')
   const [chosen, setChosen] = useState<number[]>()
   const [chosenIce, setChosenIce] = useState<number[]>([])
@@ -114,6 +119,18 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const spell = spells.find(({ entry }) => entry.id === id)
     ?? spells.find(({ entry }) => entry.id !== 'life' || leagueRecentDeaths(battle, battle.heroes).length) ?? spells[0]
   if (!spell) return null
+  const morph = spell.entry.id === 'polymorph'
+  const feral = sheet.features.some(f => f.id === 'feral-shift')
+  const forms = morph ? polymorphFormsAt(sheet.level, feral, damageSteps)
+    .sort((a, b) => a.hd - b.hd || displayName(language, a).localeCompare(displayName(language, b))) : []
+  const variants = forms.flatMap(entry => {
+    const choices = creatureVariants(gmCreatureById.get(entry.id)!)
+    return choices.map(({ size }, variant) => ({ entry, variant, key: variant ? entry.id + ':' + variant : entry.id,
+      size: choices.length > 1 ? size : undefined }))
+  })
+  const chosenForm = variants.find(f => f.key === beast) ?? variants[0]
+  const form = chosenForm?.entry
+  const shape = form && gmDruidProfile({ profileId: form.id, variant: chosenForm.variant })
   const fire = leagueCastDamagesIce(spell?.entry.id, mode)
   const sustained = sustainedDamage(spell.entry.id)
   const freezing = spell?.entry.id === 'freeze'
@@ -180,7 +197,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }
   const request = { ...geometry, ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: tempo || restorative || aqua || gust || guidance || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
-    ...((tempo || limited) && { effectSteps: damageSteps }), ...(tempo && faster && { faster: true as const }),
+    ...(form && { beast: form.id, variant: chosenForm.variant }), ...((morph || tempo || limited) && { effectSteps: damageSteps }), ...(tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { ...(aqua && { pushSizeSteps }), pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
@@ -211,7 +228,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
   const direct = !area && !multi && !selectAlly && !water && !bolts
-  const quickTouch = (allyCast || spell.entry.id === 'blink' || spell.entry.id === 'bless') && delivery === 'touch'
+  const quickTouch = (morph || allyCast || spell.entry.id === 'blink' || spell.entry.id === 'bless') && delivery === 'touch'
   const touchTarget = <label className="field">{t('Alvo', 'Target')}
       <select value={singleTarget?.id ?? ''} onChange={(event) => setChosen([Number(event.target.value)])}>
         {!singleTarget && <option value="">—</option>}
@@ -239,6 +256,15 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0) : 0
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
   function castBlock() {
+    if (morph && !profile && targetIds.length) {
+      if ([hero.id, ...targetIds].some(id => leagueHeroInAntimagic(battle.encounter, id)))
+        return t('Saia da área de antimagia ou troque de alvo.', 'Leave the antimagic area or change targets.')
+      if (targetIds.some(id => gmHeroForm(battle.encounter, id)))
+        return t('O alvo já está transformado.', 'The target is already transformed.')
+      if (battle.heroes.some(h => targetIds.includes(h.id) && deriveCharacter(h.choices).level > formLevel(sheet, damageSteps)))
+        return t('Aumente o limite de DV para o nível do alvo.', 'Raise the HD limit to the target’s level.')
+      return t('Verifique o espaço para a fera e o alcance.', 'Check room for the Beast and casting range.')
+    }
     if (hitsCharmer) return t('A área inclui quem enfeitiçou você. Mude a mira.', 'The area includes your charmer. Aim elsewhere.')
     if (protectedAlly) return t('Hino protege o alvo contra Fúria.', 'Hymn protects this target from Berserk.')
     if (allyCast && !targetIds.length && chosen?.length) return t('Aliado fora de alcance ou sem linha de visão.', 'Ally out of range or out of sight.')
@@ -298,8 +324,25 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }
   const moveToCast = castingPosition()
   const position = moveToCast ?? undefined
+  const body = profile?.kind === 'restoration' && profile.forms
+  const strikes = body && profile.targets.flatMap(target => {
+    const member = battle.heroes.find(h => h.id === target.id)
+    return member ? formAttacks(body, member, deriveCharacter(member.choices), language === 'en').map(attack =>
+      attack.name + ' ' + attack.damage + ' · ' + (language === 'en' ? englishSkills[attack.skills[0].id] : attack.skills[0].name)
+      + ' ' + attack.skills[0].difficulty) : []
+  })
   const review = <div className="league-cast-review">
     <ConditionRelief spell={spell.entry.id} />
+    {strikes && strikes.length > 0 && <strong>{[...new Set(strikes)].join(' · ')}</strong>}
+    {shape && <small>{t('Armadura', 'Armor')} {shape.profile.armor} · {Object.entries(shape.speeds).map(([key, feet]) =>
+      (key === 'fly' ? t('Voo', 'Fly') : key === 'walk' ? t('Passo', 'Walk') : key === 'swim' ? t('Nado', 'Swim')
+        : key === 'climb' ? t('Escalada', 'Climb') : key === 'cling' ? t('Aderir', 'Cling')
+        : key === 'glide' ? t('Planar', 'Glide') : t('Fase', 'Phase'))
+        + ' ' + gmFormatMovement(feet, language === 'en')).join(' · ')}
+      {!focus && t(' · nesta rodada', ' · this Round')}
+      {feral && targetIds.includes(hero.id) && t(' · +1 Ação da fera', ' · +1 Beast Action')}
+      {focus && profile?.kind === 'restoration' && (profile.focusMana
+        ? t(' · Manter por ', ' · Maintain for ') + profile.focusMana + ' Mana' : t(' · Manter sem Mana', ' · Free upkeep'))}</small>}
     {sheet.heroClass?.id === 'witch' && canHex(spell.entry.id) && request.mode !== 'damage' && !selectAlly &&
       <small>{hexFull ? sheet.level >= 4 ? t('Maldição no limite. Encerre um efeito antes de conjurar para manter outro.',
         'Hex at capacity. End an effect before casting to keep a different one.')
@@ -359,7 +402,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         }
       }}>{t('Voltar ao movimento', 'Back to movement')}</Button>}
     <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
-      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{allyCast
+      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{form
+        ? t('Transformar', 'Transform') + ' · ' + displayName(language, form) : allyCast
         ? t('Conjurar', 'Cast') + ' · ' + (candidates.filter(entry => targetIds.includes(entry.id)).map(entry => entry.name).join(', ') || '—')
         : t('Preparar Conjuração', 'Prepare Cast')}</Button>
   </div>
@@ -431,6 +475,16 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         })[id]}</option>)}
       </select></label>
     </div>
+    {morph && <div className="league-combat-fields">
+      <label className="field">{t('Fera', 'Beast')}<select value={chosenForm?.key ?? ''} onChange={event => setBeast(event.target.value)}>
+        {variants.map(({ entry, key, size }) => <option key={key} value={key}>{displayName(language, entry)}
+          {size && ' · ' + sizes[size === 'Small' ? 0 : 1]} · {entry.hd} {hd}</option>)}
+      </select></label>
+      <label className="field">{t('Limite de DV', 'HD limit')}<select value={damageSteps} onChange={event => setDamageSteps(Number(event.target.value))}>
+        {Array.from({ length: 1 + Math.max(0, 12 - formLevel(sheet)) }, (_, n) =>
+          <option value={n} key={n}>{formLevel(sheet, n)} {hd} · +{n} Mana</option>)}
+      </select></label>
+    </div>}
     {direct && !tempo && !pushing && !limited && !affliction && !sustained && review}
     <div className="league-combat-fields">
       {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
@@ -689,6 +743,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       <ConditionRelief spell={cast.request.spell} />
       {profile.kind === 'damage' && cast.request.delivery === 'touch' && profile.targets.map(target => target.kind === 'enemy' &&
         <StickyWarning key={target.id} battle={battle} hero={cast.hero.id} target={target.id} />)}
+      {cast.request.beast && <strong>{displayName(language, gmDruidProfile({ profileId: cast.request.beast, variant: cast.request.variant ?? 0 })!.profile)}</strong>}
       {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
       {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.flatMap(target => {
         if (target.kind === 'hero') return battle.heroes.find(hero => hero.id === target.id)?.choices.name ?? []

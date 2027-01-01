@@ -1,3 +1,4 @@
+import { formLevel, planForms } from './spell-form'
 import { existingSpellFire } from './combat-conditions'
 import { rollBlessedSave } from './spell-bless'
 import { fearSources } from './spell-fear'
@@ -56,14 +57,14 @@ import { damageLeagueIce, isLeagueWaterOperation, leagueIceArmor, planLeagueWate
 import type { WaterChange } from './spell-water'
 
 export type Breath = { save: 'fortitude' | 'will'; cost: 'action' | 'move' }
-export type CastRequest = CastGeometry & { breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
+export type CastRequest = CastGeometry & { beast?: string; variant?: number; breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
   focus?: true; willing?: true; faster?: true; fearOf?: number; mode?: SpellMode; pushSizeSteps?: number; pushDistanceSteps?: number; pushLength?: number; pushAllies?: true; temporaryWater?: true; iceTargets?: number[] }
 type CastOutcome = 'pass' | 'fail' | 'critical'
 type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'berserk' | 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'charmed' | 'frightened' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
-export type SpellReceipt = { hex?: number; breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
+export type SpellReceipt = { forms?: number[]; hex?: number; breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
   tempo?: { feet: number; recipients: SpellRecipient[] }; continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
@@ -84,6 +85,7 @@ export type LeagueSpellCast = {
 
 export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (supportsLeagueSpellModes(spell.id)) return 'Mode selector'
+  if (spell.id === 'polymorph') return 'Polymorph (willing)'
   if (isLeagueSupportSpell(spell.id)) return 'Support'
   if (isLeaguePushSpell(spell.id)) return spell.id === 'gust' ? 'Push' : 'Push and water'
   if (usesHitDice(spell.id)) return spell.id === 'sleep' ? 'Sleep' : 'Hold (creatures)'
@@ -199,9 +201,12 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   const pushing = isLeaguePushSpell(request.spell)
   const { pushSizeSteps, pushDistanceSteps, pushLength, pushAllies } = request
   if (request.spell === 'fear' ? !fearSources(encounter).some(token => token.id === request.fearOf) : request.fearOf !== undefined) return
+  const morph = request.spell === 'polymorph'
+  if (request.variant !== undefined && (!morph || !Number.isSafeInteger(request.variant) || request.variant < 0)) return
+  if (morph ? typeof request.beast !== 'string' || !request.beast : request.beast !== undefined) return
   const tempo = request.spell === 'tempo'
   if (request.faster !== undefined && (!tempo || request.faster !== true)) return
-  if (request.effectSteps !== undefined && (!tempo && !usesHitDice(request.spell) || !Number.isSafeInteger(request.effectSteps)
+  if (request.effectSteps !== undefined && (!tempo && !morph && !usesHitDice(request.spell) || !Number.isSafeInteger(request.effectSteps)
     || request.effectSteps < 0 || request.effectSteps > 18)) return
   if (request.bolts !== undefined && !isLeagueMissile(request.spell, request.mode)) return
   if (!known || source?.difficulty == null || !resources.hp || request.mode !== undefined && !supportsLeagueSpellMode(request.spell, request.mode)
@@ -246,7 +251,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     const fade = request.spell === 'fade'
     const bless = request.spell === 'bless'
     const blink = request.spell === 'blink'
-    if ((bless || blink || fade || request.willing) && leagueHeroInAntimagic(encounter, hero.id)) return
+    if ((morph || bless || blink || fade || request.willing) && leagueHeroInAntimagic(encounter, hero.id)) return
     const ward = request.spell === 'ward'
     const life = request.spell === 'life'
     const enflesh = isLeagueEnfleshEffect(request.spell, request.mode)
@@ -265,18 +270,21 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
       return id === hero.id || !member || gmRecipientImmune({ id, name: '', type: 'hero', participant: leagueCombatHero(member),
         form: gmHeroForm(encounter, id) }, 'berserk')
     })) return
-    if ((bless || blink || request.willing) && targets.some(target => leagueHeroInAntimagic(encounter, target.id))) return
+    if ((morph || bless || blink || request.willing) && targets.some(target => leagueHeroInAntimagic(encounter, target.id))) return
     const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: request.delivery, mode: 'effect',
       deliverySteps: request.delivery === 'remote' ? targets.length - 1 : request.areaSteps,
       lineWidthSteps: request.lineWidthSteps, lineHeightSteps: request.lineHeightSteps,
-      effectSteps: tempo ? request.effectSteps : healing, hpPayment: request.tap, elvenDiscount: !!source.discount,
+      effectSteps: tempo || morph ? request.effectSteps : healing, hpPayment: request.tap, elvenDiscount: !!source.discount,
     }, { currentMana: resources.mana, maximumMana: resources.maxMana, currentHp: resources.hp,
       castMaxModifier: modifierTotal(tracking, 'cast-max'), conditionIds: [...active] })
     if (!estimate) return
     const { cast: cost, handsReady, prohibitingConditions } = estimate
     const discount = request.delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0
-    const focusMana = request.focus ? focusCost(request.spell, targets.length, false, discount) : 0
-    return { kind: 'restoration' as const, sheet, targets, known, source, resources, cost, restoration, healing, life, ward, enflesh, fade, blink, bless, focusMana,
+    const forms = morph && planForms(encounter, [hero, ...allies], targets.map(target => target.id), request.beast!, formLevel(sheet, request.effectSteps), request.variant)
+    if (morph && !forms) return
+    const selfShape = morph && targets.length === 1 && targets[0].id === hero.id && sheet.countPerk('shapechanger') > 0
+    const focusMana = request.focus && !selfShape ? focusCost(request.spell, targets.length, false, discount) : 0
+    return { kind: 'restoration' as const, sheet, targets, known, source, resources, cost, restoration, healing, life, ward, enflesh, fade, blink, bless, forms, focusMana,
       handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp
         && cost.mana + focusMana <= (resources.mana ?? 0) }
   }
@@ -681,13 +689,13 @@ function paySpellCost(hero: PartyHero, resources: CastProfile['resources'], cost
 
 function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, { kind: 'restoration' }>): LeagueSpellCast | undefined {
   if (state.outcome !== 'pass' || !!profile.healing !== !!state.damage) return
-  const { targets, restoration, cost, resources, life, ward, enflesh, fade, blink, bless, focusMana } = profile
+  const { targets, restoration, cost, resources, life, ward, enflesh, fade, blink, bless, forms, focusMana } = profile
   const scheduledLife: LifeFocus | undefined = life && state.request.focus
     ? { spell: 'life', targets: targets.map(({ id }) => id), healing: state.damage } : undefined
   const healed: NonNullable<SpellReceipt['restored']> = []
   const revived: number[] = []
   const restore = (hero: PartyHero) => {
-    if (state.request.willing || bless || blink || fade || ward || enflesh || !!hero.fallen !== life || !targets.some(({ id }) => id === hero.id)) return hero
+    if (forms || state.request.willing || bless || blink || fade || ward || enflesh || !!hero.fallen !== life || !targets.some(({ id }) => id === hero.id)) return hero
     if (life) {
       if (scheduledLife) return hero
       const result = resolveLeagueLife(hero, state.damage)
@@ -711,10 +719,10 @@ function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, 
     ...(ward && { ward: { caster: state.hero.id, source: state.request.source, targets: targets.map(({ id }) => id) } }),
     hero: restore(paySpellCost(state.hero, resources, { ...cost, mana: cost.mana + focusMana }, 0)),
     allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(restore),
-    encounter: spendCastAction(state, state.encounter), receipt: { mana: cost.mana + focusMana, hp: cost.hp, refund: 0, damage: [],
+    encounter: spendCastAction(state, forms || state.encounter), receipt: { mana: cost.mana + focusMana, hp: cost.hp, refund: 0, damage: [],
       ...(state.request.spell === 'tempo' ? { tempo: { feet: tempoFeet(state.request),
         recipients: targets.map(({ id }) => ({ kind: 'hero' as const, target: id })) } }
         : state.request.willing ? { conditions: targets.map(({ id }) => ({ kind: 'hero' as const, target: id, condition: 'berserk' as const })) }
-        : bless ? { blessed: targets.map(({ id }) => id) } : blink ? { blink: targets.map(({ id }) => id) } : fade ? { faded: targets.map(({ id }) => id) } : enflesh ? { depetrified: targets.map(({ id }) => id) } : { restored: healed }),
+        : forms ? { forms: targets.map(({ id }) => id) } : bless ? { blessed: targets.map(({ id }) => id) } : blink ? { blink: targets.map(({ id }) => id) } : fade ? { faded: targets.map(({ id }) => id) } : enflesh ? { depetrified: targets.map(({ id }) => id) } : { restored: healed }),
       ...(focusMana > 0 && { focusMana }), ...(life && { revived }) } }
 }

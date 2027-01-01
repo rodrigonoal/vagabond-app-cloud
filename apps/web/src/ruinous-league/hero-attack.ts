@@ -1,3 +1,4 @@
+import { formAttacks } from './spell-form'
 import { damageSummary, type DamageSummary } from './damage-summary'
 import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
@@ -130,7 +131,9 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const { choices } = hero
   const sheet = deriveCharacter(choices)
   const thrown = request.thrown ? leagueThrowableWeapons(hero, sheet).find(({ attack }) => attack.id === request.weapon) : undefined
-  const attack = request.thrown ? thrown?.attack : sheet.gear.attacks.find(({ id }) => id === request.weapon)
+  const beast = request.weapon.startsWith('beast-')
+  if (beast && (request.thrown || request.imbue || request.ammunition || request.dustedKnuckle || leagueHeroInAntimagic(encounter, hero.id))) return
+  const attack = request.thrown ? thrown?.attack : (beast ? formAttacks(encounter, hero, sheet) : sheet.gear.attacks).find(({ id }) => id === request.weapon)
   const skill = attack?.skills.find(({ id }) => id === request.skill)
   const { active } = sheetConditionEffects(sheet, choices.tracking)
   if (!attack || skill?.difficulty == null || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
@@ -155,7 +158,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const sight = request.door ? { ...terrain, tokens: terrain.tokens.filter((token) => token !== object) } : terrain
   if (leagueShotBlock(sight, actor, target, thrown ? null : attack.rangeFeet, !!request.ice)) return
   const close = gmActionDistance(actor, target) <= rangeLimits.close
-  const ranged = !!thrown || skill.id === 'ranged' || !!attack.mechanics.ammunition
+  const ranged = !!thrown || beast && attack.closeHindered || skill.id === 'ranged' || !!attack.mechanics.ammunition
   const throwBand = thrown && leagueThrowBand(sight, actor, target, attack, !!request.ice)
   const conditions: readonly GmCondition[] = foe.conditions
   const guidance = !attackObject && !active.has('blinded') && guided(encounter, foe.id)
@@ -178,7 +181,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
 
   const weapon = thrown?.line ?? sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)?.line
   const defense = weaponDefense(foe.profileId, request.source, weapon?.metal?.id,
-    !!weapon?.item.relic || attack.notes.some(({ id }) => id === 'weapon-bonus'),
+    !!weapon?.item.relic || beast && sheet.features.some(f => f.id === 'druid-savagery') || attack.notes.some(({ id }) => id === 'weapon-bonus'),
     attack.notes.some(({ id }) => id === 'silver' || id === 'blessed-weapon'))
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')

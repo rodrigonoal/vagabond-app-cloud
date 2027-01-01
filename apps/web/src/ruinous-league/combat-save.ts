@@ -1,3 +1,4 @@
+import { feralAction } from './spell-form'
 import { hexLimit } from '@vagabond/domain/hex'
 import { activeHexSpells, canHex, validHexSpell, type HexSpell } from './hero-hex'
 import { leagueBlessed } from './spell-bless'
@@ -174,7 +175,9 @@ function castLog(value: unknown) {
     && optional(value.breath, breath => record(breath) && (breath.cost === 'action' || breath.cost === 'move')
       && (breath.save === 'will' || breath.save === 'fortitude') && !value.mana && !value.hp && !value.antimagic)
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
-    && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
+    && optional(value.forms, ids => Array.isArray(ids) && ids.length > 0 && ids.length <= 20
+      && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
+    && optional(value.concentrated, (flag) => flag === true && (Array.isArray(value.forms) || record(value.water) && value.water.operation === 'freeze'
       || record(value.tempo) && Array.isArray(value.tempo.recipients) && value.tempo.recipients.length > 0
       || Array.isArray(value.damage) && value.damage.some(hit => record(hit) && hit.drained !== undefined)
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0
@@ -320,6 +323,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       || !row.spells.length || new Set(row.spells).size !== row.spells.length
       || activeHexSpells(encounter, row.heroId).filter(validHexSpell).length !== row.spells.length
   })) return
+  const formRounds = value.formRounds
+  if (formRounds !== undefined && (!record(formRounds) || !Object.entries(formRounds).every(([key, round]) =>
+    round === encounter.time.round && encounter.druidForms?.some(f => String(f.heroId) === key)))) return
   const breathRounds = value.breathRounds
   if (breathRounds !== undefined && (!record(breathRounds) || !Object.entries(breathRounds).every(([key, round]) =>
     heroes.some(h => String(h.id) === key && deriveCharacter(h.choices).natural) && integer(round, 1, encounter.time.round)))) return
@@ -378,6 +384,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             : entry.ice === undefined && entry.enemies === undefined && entry.damage === undefined))
     }))) return
   const focus = value.focus as LeagueFocus | undefined
+  if (encounter.druidForms?.some(form => !heroes.some(h => h.id === form.heroId && !h.fallen) ||
+    !Object.values(focus ?? {}).some(entries => entries.some(e => e.spell === 'polymorph' && e.targets.includes(form.heroId))) &&
+    (!record(formRounds) || !formRounds[String(form.heroId)]))) return
   const focusedIce = Object.values(focus ?? {}).flatMap((spells) => spells.flatMap((entry) => entry.spell === 'freeze' ? entry.ice : []))
   if (new Set(focusedIce).size !== focusedIce.length
     || encounter.tokens.some(({ id, spellIce }) => spellIce?.concentrated && !focusedIce.includes(id))) return
@@ -424,7 +433,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (secondWeapons !== undefined) {
     if (!record(secondWeapons) || !Object.entries(secondWeapons).every(([key, weapon]) => {
       const member = heroes.find(({ id }) => String(id) === key)
-      if (!member || typeof weapon !== 'string' || !leagueEquippedWeapons(member).includes(weapon)) return false
+      if (!member || typeof weapon !== 'string' || (weapon === feralAction
+        ? !encounter.druidForms?.some(f => f.heroId === member.id) || member.choices.heroClass !== 'druid'
+        : !leagueEquippedWeapons(member).includes(weapon))) return false
       if (value.phase === 'heroes') return encounter.acted?.heroIds.includes(member.id)
       if (value.phase !== 'enemies' || !record(pending)) return false
       const window = pending.kind === 'defense' ? pending.exchange : pending.kind === 'weapon' ? pending.resume : undefined
@@ -612,7 +623,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
         || (request.spell === 'fear' ? !integer(request.fearOf, 1) : request.fearOf !== undefined)
         || !optional(request.faster, value => request.spell === 'tempo' && value === true)
-        || !optional(request.effectSteps, (steps) => (usesHitDice(request.spell) || request.spell === 'tempo') && integer(steps, 0, 18))
+        || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
+        || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
+        || !optional(request.effectSteps, (steps) => (request.spell === 'polymorph' || usesHitDice(request.spell) || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -629,6 +642,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (attack.displacement !== undefined && (!integer(attack.displacement, 1, 4) || !attack.check
         || (pending.kind === 'weapon' ? attackIce || attackDoor || attackWeb || !displacedTarget(encounter, Number(request.target))
           : !displacedCast(encounter, request as CastRequest)))) return
+      if (request.spell === 'polymorph' && (!Array.isArray(attack.allies) || !leagueSpellProfile(encounter,
+        readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, attack.allies as PartyHero[])?.available)) return
       if (enflesh) {
         const petrified = leaguePetrifiedHeroes(value.effects as LeagueBattle['effects'], heroes)
         if (!petrified.length || !Array.isArray(attack.petrified) || attack.petrified.length !== petrified.length
@@ -684,7 +699,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (pending.hex !== undefined && (pending.kind !== 'cast' || !pending.warding || typeof request.spell !== 'string'
         || !canHex(request.spell) || !encounter.enemies.some(enemy => enemy.id === pending.hex))) return
       const second = record(secondWeapons) && secondWeapons[String(attacker)]
-      if (second && (pending.kind !== 'weapon' || request.weapon !== second || attack.reaction !== true)) return
+      if (second && (pending.kind !== 'weapon' || (second === feralAction ? typeof request.weapon !== 'string' || !request.weapon.startsWith('beast-') : request.weapon !== second) || attack.reaction !== true)) return
       if (value.phase === 'heroes') {
         const carried = holds?.some((hold) => hold.hero === attacker && hold.kind === 'action'
           && hold.round < encounter.time.round && hold.expires === encounter.time.round)

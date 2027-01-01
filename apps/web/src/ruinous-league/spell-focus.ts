@@ -19,7 +19,7 @@ import type { GmTimedEffect } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { syncFrostburn, recordLeagueFreeze, recordLeagueRoundCondition } from './combat-conditions'
 
-type ProtectionFocus = { spell: 'bless' | 'cure' | 'hymn' | 'fade'; targets: number[]; paidThrough?: number; aura?: boolean }
+type ProtectionFocus = { spell: 'polymorph' | 'bless' | 'cure' | 'hymn' | 'fade'; targets: number[]; paidThrough?: number; aura?: boolean }
 export type LifeFocus = { spell: 'life'; targets: number[]; healing?: QuickDiceResult }
 export type WardFocus = { spell: 'ward'; aura?: boolean; source: number; targets: number[]; paidThrough: number }
 export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; enemies: number[]; ice: number[]; paidThrough: number; damage?: true }
@@ -32,7 +32,7 @@ type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: 
 type ActiveFocus = TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -69,7 +69,7 @@ export function leagueWardUpkeep(focus: LeagueFocus | undefined, round: number) 
       if (effect.spell === 'tempo' && !effect.enemies.length && effect.targets.length > 1 && effect.paidThrough < round)
         return { ...effect, caster: Number(caster) }
       if ('enemies' in effect || effect.spell === 'life' || effect.spell === 'blink') continue
-      if ((effect.spell === 'ward' || effect.targets.length > 1) && (effect.paidThrough ?? 0) < round) return { ...effect, caster: Number(caster) }
+      if ((effect.spell === 'ward' || effect.spell === 'polymorph' && effect.paidThrough !== undefined || effect.targets.length > 1) && (effect.paidThrough ?? 0) < round) return { ...effect, caster: Number(caster) }
     }
   }
 }
@@ -243,7 +243,7 @@ export function retainLeagueFocus(focus: LeagueFocus | undefined, heroes: readon
       return []
     }
     const active = spells.flatMap<ActiveFocus>((spell) => {
-      if (spell.spell !== 'life' && spell.spell !== 'ward' && spell.spell !== 'blink' && spell.spell !== 'bless') return [spell]
+      if (spell.spell !== 'life' && spell.spell !== 'ward' && spell.spell !== 'blink' && spell.spell !== 'bless' && spell.spell !== 'polymorph') return [spell]
       const targets = spell.targets.filter((target) => heroes.some((hero) => hero.id === target && (spell.spell !== 'life'
         ? !hero.fallen : hero.fallen && (hero.choices.tracking?.fatigue ?? 0) < 5)))
       if (targets.length === spell.targets.length) return [spell]

@@ -19,7 +19,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
   selected?: number
   locked: boolean
   select: (id: number) => void
-  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; movement?: string; reaction: boolean; hold?: 'action' | 'move'; warded: boolean; missed: boolean; suspendedBurn: boolean; petrified: boolean }
+  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; feral?: boolean; movement?: string; reaction: boolean; hold?: 'action' | 'move'; warded: boolean; missed: boolean; suspendedBurn: boolean; petrified: boolean }
 }) {
   const t = useT()
   const language = useLanguage()
@@ -62,7 +62,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       if (member?.fallen) conditions.push(t('Caído', 'Fallen'))
       if (status?.missed) conditions.push(t('Perdeu o primeiro turno', 'Missed the first Turn'))
       if (status?.warded) details.push(t('Escudo Arcano · +1 Armadura', 'Ward · +1 Armor'))
-      if (status?.second) details.push(t('Segunda arma disponível', 'Second weapon ready'))
+      if (status?.second && !status.feral) details.push(t('Segunda arma disponível', 'Second weapon ready'))
       if (status?.hold) details.push(status.hold === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move'))
       if (status?.reaction) details.push(t('Reação disponível', 'Reaction available'))
       if (id === selected) summary = [
@@ -86,7 +86,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
         </span>
         <span className="league-hp-track" aria-hidden="true"><i style={{ width: `${maxHp ? Math.min(100, (hp ?? 0) * 100 / maxHp) : 0}%` }} /></span>
         {status && !!hp && !status.missed && <span className="league-turn-resources">
-          <b data-ready={status.ready}>{status.ready ? t('1 Ação', '1 Action') : t('0 Ações', '0 Actions')}</b>
+          <b data-ready={status.ready || status.feral}>{status.feral ? t('1 Ação da fera', '1 Beast Action') : status.ready ? t('1 Ação', '1 Action') : t('0 Ações', '0 Actions')}</b>
           {status.movement && <span>{status.movement}</span>}
         </span>}
         {(conditions.length > 0 || details.length > 0) && <span className="league-party-detail">

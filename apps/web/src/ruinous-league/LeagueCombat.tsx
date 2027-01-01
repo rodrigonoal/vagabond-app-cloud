@@ -68,6 +68,8 @@ import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, l
 import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueBreath, type BreathAim } from './LeagueBreath'
+import { feralAction, formAttacks } from './spell-form'
+import { gmDruidProfile, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { hexChoicesForCast } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { LeagueSpellResolution, LeagueSpellSetup, type SpellPicker, type SpellPreview } from './LeagueSpellControls'
@@ -260,7 +262,7 @@ function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }
   const recipients = heroes.filter(({ id }) => ward.targets.includes(id)).map(({ name }) => name).join(', ')
   const mana = caster.mana ?? 0
   const cost = protectionUpkeepCost(ward, battle.heroes.find(({ id }) => id === ward.caster)!)
-  const title = ward.spell === 'ward' ? t('Escudo Arcano', 'Ward') : ward.spell === 'fade' ? t('Invisibilidade', 'Fade')
+  const title = ward.spell === 'polymorph' ? t('Metamorfose', 'Polymorph') : ward.spell === 'ward' ? t('Escudo Arcano', 'Ward') : ward.spell === 'fade' ? t('Invisibilidade', 'Fade')
     : ward.spell === 'tempo' ? t('(Des)Acelerar', 'Tempo') : ward.spell === 'bless' ? t('Bênção', 'Bless') : ward.spell === 'hymn' ? t('Hino', 'Hymn') : t('Cura', 'Cure')
   return <section className="league-combat-controls" aria-label={t('Manutenção de ' + title, title + ' upkeep')}>
     <h3>{t('Manter ' + title, 'Maintain ' + title)}</h3>
@@ -575,6 +577,8 @@ function SpellResult({ result, heroes, map }: {
   }
   if (result.blessed) return <p role="status">{t('Bênção · +d4 nas Resistências', 'Bless · +d4 to Saves')} · {result.blessed
     .map(id => heroes.find(hero => hero.id === id)?.name).join(', ')}</p>
+  if (result.forms) return <p role="status">{t('Metamorfose', 'Polymorph')} · {result.forms
+    .map(id => heroes.find(h => h.id === id)?.name).join(', ')}{result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</p>
   if (result.blink) return <p role="status">{t('Teletransporte', 'Blink')} · {result.blink
     .map(id => heroes.find(hero => hero.id === id)?.name).filter(Boolean).join(', ')} · {result.mana} Mana</p>
   if (result.pushed) {
@@ -704,7 +708,8 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
       <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
       {door && <p>{door.name || t('Porta', 'Door')} · {door.doorDurability?.hp} {t('PV', 'HP')}</p>}
       {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english, true)}</p>}
-      {!attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] ? t('Segunda arma', 'Second weapon')
+      {!attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] === feralAction ? t('Ação da fera', 'Beast Action')
+        : battle.secondWeapons?.[attack.hero.id] ? t('Segunda arma', 'Second weapon')
         : battle.pending.resume?.held || leagueCarriedHold(battle, attack.hero.id, 'action') ? t('Ação preparada', 'Held Action')
         : attack.reaction ? t('Ação imediata', 'Immediate Action') : t('1 Ação', '1 Action')}
         {attack.request.mark && t(' · Marca do Caçador', ' · Hunter’s Mark')}
@@ -916,13 +921,17 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     }
   }, [projected, battle.encounter, battle.surrendered, room?.current, room?.containers, english])
   const sheet = partyHero && deriveCharacter(partyHero.choices)
+  const shape = gmDruidProfile(gmHeroForm(battle.encounter, hero?.id))
+  const shapeFocus = hero && battle.focus?.[hero.id]?.find(e => e.spell === 'polymorph' && e.targets.length === 1 && e.targets[0] === hero.id)
+  const natural = shape && sheet && partyHero && !leagueHeroInAntimagic(battle.encounter, partyHero.id)
+    ? formAttacks(battle.encounter, partyHero, sheet, english).map(attack => ({ id: attack.id, attack, label: attack.name, thrown: false })) : []
   const weapons = sheet?.gear.attacks.map((attack, index) => ({ id: attack.id, attack,
     label: english ? hero?.combat?.attacks[index]?.names[1] ?? attack.name : attack.name, thrown: false })) ?? []
   const throws = partyHero && sheet ? leagueThrowableWeapons(partyHero, sheet).map(({ attack, line }) => ({
     id: `${attack.id}:throw`, attack, label: english ? line.item.original ?? attack.name : attack.name, thrown: true,
   })) : []
   const second = hero && battle.secondWeapons?.[hero.id]
-  const attacks = [...weapons, ...throws].filter(({ attack }) => !second || attack.id === second)
+  const attacks = (shape && !shape.profile.id.startsWith('ape') && natural.length ? natural : [...natural, ...weapons, ...throws]).filter(({ attack }) => !second || (second === feralAction ? attack.id.startsWith('beast-') : attack.id === second))
     .map((option) => {
       const match = sheet?.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === option.attack.id)
       return match && sheet?.gear.equipped.some((other) => other !== match && other.line === match.line)
@@ -937,6 +946,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (hero) setPreferredWeapons(previous => ({ ...previous, [hero.id]: id }))
   }
   const selectedWeapon = attacks.find(({ id }) => hero && id === preferredWeapons[hero.id])
+    ?? attacks.find(({ id }) => id.startsWith('beast-'))
     ?? attacks.find(({ attack }) => attack.mechanics.ammunition)
     ?? attacks.find(option => !option.thrown && sheet?.gear.equipped.some(({ line, copy }) => option.id === `${line.key}-${copy}`))
     ?? attacks[0]
@@ -946,8 +956,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const sourceKey = `${hero?.id}:${weapon?.id}`
   const weaponType = weapon?.id.replace(leagueEnchantedId(''), '').replace(/(@[^@]+)?-\d+$/, '')
   const source = sourceChoice?.key === sourceKey ? sourceChoice.value
-    : ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
-      : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const
+    : natural.find(({ id }) => id === weapon?.id)?.attack.naturalSource ?? (
+      ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
+      : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const)
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
   const targets = map.enemies.filter(({ id, hp }) => {
     const token = linkedToken(map, { type: 'creature', id })
@@ -1112,7 +1123,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     }
     // No Check or roll intervenes for a willing target. Keep the
     // prepared state for the casting animation and persist only the outcome.
-    const prepared = command.kind === 'cast' && command.request.willing && next?.pending?.kind === 'cast'
+    const prepared = command.kind === 'cast' && (command.request.willing || command.request.beast) && next?.pending?.kind === 'cast'
       && next.pending.cast.outcome === 'pass' ? next : undefined
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
@@ -1197,6 +1208,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
+    if (second === feralAction && !battle.pending && !landing && !selectedDoor) revealStrike()
   }, [battle.phase, battle.encounter.time.round, battle.lastAttack, battle.lastCast, !!landing, !!teleport, focusResult, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
@@ -1314,7 +1326,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             movement: shownBattle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
               ? `${t('Movimento', 'Move')} ${gmFormatMovement(remaining, english)}` : undefined,
             hold: shownBattle.holds?.find(({ hero }) => hero === entry.id)?.kind,
-            second: !!shownBattle.secondWeapons?.[entry.id], reaction: entry.id === reaction && !shownBattle.secondWeapons?.[entry.id],
+            second: !!shownBattle.secondWeapons?.[entry.id], feral: shownBattle.secondWeapons?.[entry.id] === feralAction, reaction: entry.id === reaction && !shownBattle.secondWeapons?.[entry.id],
             missed: !!missed?.includes(entry.id),
             warded: !antimagic && activeWards.some(ward => ward.targets.includes(entry.id)),
             suspendedBurn: antimagic && !!entry.effects?.some(({ burnCaster }) => burnCaster),
@@ -1456,6 +1468,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             aim: destination && { x: destination.x, y: destination.y } })}>{t('Mirar sopro', 'Aim breath')} · 2d6! · {gmFormatMovement(15, english)}</Button>
           : <p role="status">{t('Sopro preparado. A partir do próximo turno, use 1 Ação ou abra mão do Movimento.',
             'Breath prepared. From your next turn, spend 1 Action or skip your Move.')}</p>)}
+        {heroTurn && hero && shape && <div className="league-party-actions">
+          <strong>{displayName(language, shape.profile)} · {t('Armadura', 'Armor')} {hero.armor}
+            {battle.formRounds?.[hero.id] && t(' · nesta rodada', ' · this Round')}</strong>
+          {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>
+            {t('Voltar à forma original', 'Return to original form')}</Button>}
+        </div>}
         {outOfActions && endTurn}
         {heroTurn && hero && [...battle.encounter.hexes ?? [], ...battle.awayHexes?.map(entry => ({
           heroId: entry.hero, enemyId: null, spells: entry.spells.map(effect => effect.spell),
@@ -1501,7 +1519,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {(heroTurn || battle.pending?.kind === 'door-check') && <DoorControls battle={battle} selected={door} hero={hero?.id} mode={mode}
           canStep={heroTurn && !!door && moves.some(({ x, y }) => x === door.x && y === door.y)} submit={submit}
           openHeroSheet={heroTurn && member ? () => setHeroSheetOpen(true) : undefined} />}
-        {heroTurn && partyHero && <LeagueImbue key={`imbue-${partyHero.id}`} hero={partyHero}
+        {heroTurn && !shape && partyHero && <LeagueImbue key={`imbue-${partyHero.id}`} hero={partyHero}
           valid={(weapon, spell, steps) => !!advanceLeagueBattle(battle, { kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })}
           prepare={(weapon, spell, steps) => submit({ kind: 'imbue-prepare', hero: partyHero.id, weapon, spell, steps })} />}
         {battle.lastDoor && <p className="quiet" role="status">{({
@@ -1570,7 +1588,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           })}
             protected={!gmFlankVulnerable(heroes.find(h => h.id === hero.id))} />}
           <div className="league-turn-heading">
-            {reaction !== undefined ? <h3>{second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
+            {reaction !== undefined ? <h3>{second === feralAction ? t('Ação da fera', 'Beast Action') : second ? t('Segunda arma', 'Second weapon') : held === 'move' ? t('Movimento preparado', 'Held Move')
               : held === 'action' ? t('Ação preparada', 'Held Action') : t('Ação imediata', 'Immediate Action')} · {hero.name}</h3> : living.length === 1 ? <h3 className="league-active-hero">{hero.name}</h3>
               : <label className="field league-active-hero">{t('Herói', 'Hero')}
               <select value={hero.id} onChange={(event) => chooseHero(Number(event.target.value))}>
@@ -1579,7 +1597,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             </label>}
             {!outOfActions && endTurn}
           </div>
-          {heroTurn && second && <p className="quiet" role="status">{t('Segunda arma · ataque até o fim do turno', 'Second weapon · attack before the turn ends')}</p>}
+          {heroTurn && second && <p className="quiet" role="status">{second === feralAction
+            ? (shape ? displayName(language, shape.profile) : t('Forma selvagem', 'Feral Shift')) + t(' · Ação da fera', ' · Beast Action')
+            : t('Segunda arma · ataque até o fim do turno', 'Second weapon · attack before the turn ends')}</p>}
           {heroTurn && reserved && <p className="quiet">{reserved.kind === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move')}</p>}
           {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${leagueEnemyName(actingEnemy, true)}’s turn`)}
             {actingAction && ` · ${actingAction.names[english ? 1 : 0]}`}</p>}
@@ -1757,9 +1777,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </section>}
         {reaction !== undefined && actorTools}
         {!showMorale && moraleLog}
-        {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
+        {battle.focus && Object.values(battle.focus).some(entries => entries.some(e => !heroTurn || e !== shapeFocus)) &&
+          <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
           <h3>{t('Concentração', 'Focus')}</h3>
           {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {
+            if (heroTurn && effect === shapeFocus) return null
             const { spell, targets } = effect
             const name = displayName(language, spellById.get(spell)!)
             const recipients = targets.map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)

@@ -92,6 +92,7 @@ export function leagueEnemyInAntimagic(board: GmEncounter, enemyId: number) {
 }
 
 export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
+  if (!form && hero && !leagueHeroInAntimagic(board, hero.id)) form = board.druidForms?.find(f => f.heroId === hero.id)
   const actor = hero ?? enemy
   const cold = actor?.effects?.some(e => e.name.startsWith('hex-freeze:') || e.name.startsWith('hex-frostburn:') && e.name.endsWith(':4'))
   const tempo = tempoChange(actor?.effects) - (cold && !actor?.effects?.some(e => e.speedPenalty) ? 10 : 0)

@@ -1,3 +1,5 @@
+import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
+import { feralAction, syncForms } from './spell-form'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { recordTempo } from './spell-tempo'
@@ -101,6 +103,7 @@ export type LeagueBattle = {
   encounter: GmEncounter; heroes: PartyHero[]; random: number
   phase: 'surprise' | 'heroes' | 'enemies' | 'victory' | 'defeat' | 'withdrawn'
   awayHexes?: AwayHex[]
+  formRounds?: Record<number, number>
   breathRounds?: Record<number, number>
   effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; priorCasualties?: number[]; surrendered?: number[]; pending?: Pending
   checkMarks?: CombatAccomplishment[]
@@ -212,7 +215,10 @@ export function leagueBattleHeroes(state: LeagueBattle) {
     const antimagic = leagueHeroInAntimagic(state.encounter, hero.id)
     const actor = leagueCombatHero(hero, state.effects[hero.id], leagueFocusImmunities(state.focus, hero.id), !antimagic && leagueWarded(wards, hero.id), antimagic)
     if (actor.combat && gmBreath(actor)) actor.combat.breathPrepared = !!state.breathRounds?.[hero.id]
-    return actor
+    const form = !antimagic && gmHeroForm(state.encounter, hero.id)
+    if (!form) return actor
+    const shaped = gmFormHero(actor, form)
+    return leagueWarded(wards, hero.id) ? { ...shaped, armor: (shaped.armor ?? 0) + 1 } : shaped
   })
 }
 const hostile = (board: GmEncounter, enemy: GmEnemy) => {
@@ -623,7 +629,7 @@ export function leagueWithdrawal(state: LeagueBattle) {
 }
 
 function syncLeagueSpells(state: LeagueBattle) {
-  const frozen = syncGuide(syncHostileFocus(state))
+  const frozen = syncForms(syncGuide(syncHostileFocus(state)))
   if (!Object.values(frozen.effects).some((effects) => effects.some((effect) => effect.name.startsWith('fade:')))
     && !Object.values(frozen.focus ?? {}).some((entries) => entries.some((entry) => entry.spell === 'fade'))) return frozen
   return { ...frozen, ...resolveLeagueFade(frozen) }
@@ -941,9 +947,11 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   }
   const following = !!state.secondWeapons?.[id]
   const consumed = !following && (resume?.held === 'action' || !resume && applied.reaction)
-  const second = !following && 'weapon' in applied.request && !applied.hero.fallen
+  const forms = receipt && 'mana' in receipt && receipt.forms
+  const feral = forms && forms.includes(id) && !applied.hero.fallen && deriveCharacter(applied.hero.choices).features.some(f => f.id === 'feral-shift')
+  const second = feral ? feralAction : !following && 'weapon' in applied.request && !applied.hero.fallen
     ? leagueSecondWeapon(state.heroes.find((hero) => hero.id === id)!, applied.hero, applied.request) : undefined
-  if ('weapon' in applied.request) state = withSecondWeapon(state, id, second)
+  if (feral || 'weapon' in applied.request) state = withSecondWeapon(state, id, second)
   const spell = 'spell' in applied.request ? applied.request.spell : undefined
   const protections = spell && leagueRestoration(spell)
   const focused = 'focus' in applied.request && applied.request.focus
@@ -980,6 +988,11 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     }
   }
   const blink = receipt && 'mana' in receipt && receipt.blink
+  if (forms) {
+    if (focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'polymorph', targets: forms,
+      ...(receipt && 'focusMana' in receipt && receipt.focusMana && upkeep) })
+    else state = { ...state, formRounds: { ...state.formRounds, ...Object.fromEntries(forms.map(target => [target, state.encounter.time.round])) } }
+  }
   if (blink && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'blink', targets: blink })
   else if (blink) {
     const source = linkedToken(applied.encounter, { type: 'hero', id: applied.hero.id })!
@@ -1113,7 +1126,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const maintenance = 'maintenance' in applied && applied.maintenance
   if (maintenance && focus && (spell === 'freeze' || sustainedDamage(spell))) focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, board.time.round)
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = (focusFreeze || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = (forms && focused || focusFreeze || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1145,7 +1158,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   }
   // Body contact on a landed punch or a successful Touch, never a weapon,
   // projectile, area, terrain or ally with the same numeric id.
-  const enemy = receipt && 'strike' in receipt && receipt.strike?.hit && 'weapon' in applied.request && applied.request.weapon === 'unarmed'
+  const enemy = receipt && 'strike' in receipt && receipt.strike?.hit && 'weapon' in applied.request && (applied.request.weapon === 'unarmed' || applied.request.weapon.startsWith('beast-'))
     ? receipt.strike.target : receipt && 'mana' in receipt && 'delivery' in applied.request && applied.request.delivery === 'touch'
       && applied.outcome !== 'fail' ? receipt.damage.find(hit => hit.kind !== 'hero')?.target : undefined
   if (enemy !== undefined && (updated.phase === 'heroes' || updated.phase === 'enemies') && stickyProfile(updated, id, enemy)) {
@@ -1346,7 +1359,8 @@ export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'en
 }
 
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
-  const result = resolveCommand(state, command)
+  const resolved = resolveCommand(state, command)
+  const result = resolved && syncForms(resolved)
   return result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
 }
 
@@ -1499,7 +1513,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     const equipped = spent && changeLeagueHand(member, command.hand, command.item)
     if (!spent || !equipped) return
     const second = spent.secondWeapons?.[hero.id]
-    const changed = second && !leagueEquippedWeapons(equipped).includes(second) ? withSecondWeapon(spent, hero.id) : spent
+    const changed = second && second !== feralAction && !leagueEquippedWeapons(equipped).includes(second) ? withSecondWeapon(spent, hero.id) : spent
     return { ...retainEquippedDefense(changed, equipped), heroes: spent.heroes.map((entry) => entry === member ? equipped : entry),
       encounter: command.cost === 'action' || dazed ? markActed(spent.encounter, 'heroIds', hero.id) : spent.encounter }
   }
@@ -1574,7 +1588,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       return cast && { ...state, pending: { kind: 'cast', cast, resume } }
     }
     const second = state.secondWeapons?.[hero.id]
-    if (second && (second !== command.request.weapon || !leagueEquippedWeapons(hero).includes(second))) return
+    if (second && (second === feralAction ? !command.request.weapon.startsWith('beast-')
+      : second !== command.request.weapon || !leagueEquippedWeapons(hero).includes(second))) return
     const object = command.request.ice || command.request.door || command.request.web
     if (command.request.mark && (object || !leagueFeature(hero, 'hunters-mark'))) return
     const raging = command.request.rage && !object ? startLeagueRage(hero) : undefined
