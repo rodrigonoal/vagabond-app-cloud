@@ -1,3 +1,4 @@
+import { voiceSpell, truthOptions } from './spell-speech'
 import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { money, coin } from '@vagabond/domain/choices'
 import { isHazardousGround, sproutContest, syncSpellFields } from './spell-field'
@@ -103,6 +104,24 @@ import '../sheet/gm.css'
 type Submit = (command: LeagueBattleCommand) => boolean
 
 const reactionRows = gmRuleTables.find(({ id }) => id === 'reacao')!.rows
+
+function TruthControls({ battle, submit }: { battle: LeagueBattle; submit: Submit }) {
+  const t = useT()
+  const language = useLanguage()
+  return <>{truthOptions(battle).map(({ hero, enemy, mana, speaks, answers, attacks }) =>
+    <section key={hero.id + ':' + enemy.id} className="league-combat-controls" aria-label={t('Perguntas', 'Questions')}>
+      <strong>{hero.choices.name} → #{enemy.id} · {leagueEnemyName(enemy, language === 'en', true)}</strong>
+      {!speaks && <small>{t('Sem resposta. É preciso estar consciente e poder falar.', 'No answer. The target must be conscious and able to speak.')}</small>}
+      {answers?.defense ? <p role="status" style={{ minHeight: 44 }}>{answers.defense.hp} {t('PV', 'HP')} · {t('Armadura', 'Armor')} {answers.defense.armor ?? '—'}
+        {' · '}{t('Moral', 'Morale')} {answers.defense.morale ?? '—'}</p>
+        : speaks && <Button variant="outlined" disabled={!mana} onClick={() => submit({ kind: 'ask', hero: hero.id, enemy: enemy.id, topic: 'defense' })}>
+          {t('Quais são suas defesas?', 'What are your defenses?')} · 1 Mana</Button>}
+      {answers?.attacks ? <p role="status" style={{ minHeight: 44 }}>{answers.attacks.map(names => t(...names)).join(' · ')}</p>
+        : speaks && !!attacks.length && <Button variant="outlined" disabled={!mana} onClick={() => submit({ kind: 'ask', hero: hero.id, enemy: enemy.id, topic: 'attacks' })}>
+          {t('Como você ataca?', 'How do you attack?')} · 1 Mana</Button>}
+      {speaks && !mana && (!answers?.defense || !answers.attacks) && <small>{t('Sem Mana', 'No Mana')}</small>}
+    </section>)}</>
+}
 
 function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; actor?: number; submit: Submit }) {
   const t = useT()
@@ -678,7 +697,7 @@ function SpellResult({ result, heroes, map }: {
     : t('Terra deslocada', 'Moved earth')} · {result.earth.cells.length} {result.earth.cells.length === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')} · {result.mana} Mana</p>
   if (result.dispelled) return <p role="status">{t('Magia dissipada', 'Magic dispelled')} · {result.dispelled.map(id =>
     id === 'petrification' ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(id)!)).join(', ')} · {result.mana - result.refund} Mana</p>
-  if (result.speakers) return <p role="status">{t('Fala concedida', 'Speech granted')} · {result.speakers.map(id => '#' + id).join(', ')}
+  if (result.speakers) return <p role="status">{result.voice && result.voice !== 'speak' ? displayName(language, spellById.get(result.voice)!) : t('Fala concedida', 'Speech granted')} · {result.speakers.map(id => '#' + id).join(', ')}
     {result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')} · {result.mana - result.refund} Mana</p>
   if (result.doomed) {
     const names = result.doomed.flatMap(({ target, kind }) => {
@@ -1066,7 +1085,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (prior.lastAttack !== battle.lastAttack) setRecent(battle.lastAttack)
     else if (prior.lastCast !== battle.lastCast) setRecent(battle.lastCast)
     else if (prior.lastDefense !== battle.lastDefense) setRecent(battle.lastDefense)
-    else if (prior !== battle) setRecent(undefined)
+    else if (prior !== battle && prior.answers === battle.answers) setRecent(undefined)
     const trips = takeLeagueInk(battle.encounter)
     const effects = [battle.lastAttack, battle.lastCast, battle.lastOrder, battle.lastDefense, battle.lastRevival, battle.lastLanding].flatMap(takeLeagueInk)
     if (!effects.length && !trips.length) { setLanding(undefined); return }
@@ -1372,7 +1391,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && !hexChoicesForCast(next, next.pending.cast).length
-      && ((next.pending.cast.request.spell === 'disintegrate' || next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'dispel' || next.pending.cast.request.spell === 'speak' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && ((next.pending.cast.request.spell === 'disintegrate' || next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'dispel' || voiceSpell(next.pending.cast.request.spell) || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail' && !next.pending.cast.damage
@@ -1425,7 +1444,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const stopped = hold && difficulty != null && command.kind === 'freeze-upkeep-accept'
         && upkeepTargets(battle.encounter, hold, battle.pending, difficulty).pass
       setFocusResult('#' + enemy + (stopped ? t(' · Fuga impedida', ' · Escape stopped') : t(' · Livre', ' · Free')))
-    } else if (maintaining && (maintaining.spell === 'rust' || maintaining.spell === 'shrink' || maintaining.spell === 'levitate' || maintaining.spell === 'shade' || maintaining.spell === 'speak' || maintaining.spell === 'doom' || maintaining.spell === 'polymorph' || maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+    } else if (maintaining && (maintaining.spell === 'rust' || maintaining.spell === 'shrink' || maintaining.spell === 'levitate' || maintaining.spell === 'shade' || voiceSpell(maintaining.spell) || maintaining.spell === 'doom' || maintaining.spell === 'polymorph' || maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
       setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')
         : command.kind === 'freeze-upkeep-accept' && command.continual ? t('Contínuo', 'Continual') : t('Efeito encerrado', 'Effect ended')))
@@ -1960,6 +1979,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>
             {t('Voltar à forma original', 'Return to original form')}</Button>}
         </div>}
+        {heroTurn && <TruthControls battle={battle} submit={submit} />}
         {battle.contact?.voices && <ContactControls battle={battle} actor={hero?.id} submit={submit} />}
         {outOfActions && endTurn}
         {(outOfActions || hasEarth) && activeFocus}

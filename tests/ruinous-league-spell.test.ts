@@ -1363,6 +1363,44 @@ describe('conjuração direta da Liga Ruinosa', () => {
     })
   })
 
+  it.each([undefined, true] as const)('Truth · independent paid answers for a conscious speaker, Focus %s', focus => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'truth' }
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'goblin', goblinRole: 'mage', hp: 6, maxHp: 6, morale: 7, armor: 0 }]
+    encounter.tokens = encounter.tokens.filter(token => token.enemyId !== 5)
+    const request = { spell: 'truth', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0, focus } satisfies CastRequest
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (b: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(b)), b.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const ask = { kind: 'ask', hero: 1, enemy: 4, topic: 'attacks' } as const
+    expect(advanceLeagueBattle(state, ask)).toBeUndefined()
+    const prepared = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = restore(advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(active.contact).toBeUndefined()
+    expect(active.lastCast?.mana).toBe(0)
+    const heard = restore(advanceLeagueBattle(active, ask)!)
+    expect(heard.answers?.[0].attacks?.map(a => a[0])).toContain('Apoplexia')
+    expect(heard.heroes[0].choices.tracking?.mana).toBe(3)
+    expect(advanceLeagueBattle(heard, ask)).toBeUndefined()
+    const both = restore(advanceLeagueBattle(heard, { ...ask, topic: 'defense' })!)
+    expect(both.answers?.[0].defense).toEqual({ hp: 6, armor: 0, morale: 7 })
+    expect(both.heroes[0].choices.tracking?.mana).toBe(2)
+    if (focus) {
+      const released = restore(advanceLeagueBattle(active, { kind: 'drop-focus', spell: 'truth', hero: 1 })!)
+      expect(advanceLeagueBattle(released, ask)).toBeUndefined()
+    }
+    const empty = restore(active)
+    empty.heroes[0].choices.tracking = { ...empty.heroes[0].choices.tracking, mana: 0 }
+    expect(advanceLeagueBattle(empty, ask)).toBeUndefined()
+    active.encounter.enemies[0].profileId = 'owl-bear'
+    expect(advanceLeagueBattle(active, ask)).toBeUndefined()
+  })
+
   it('Speak · a granted voice enables a truce only while understood, remains spent through reload, and cannot bypass the finale', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'speak' }

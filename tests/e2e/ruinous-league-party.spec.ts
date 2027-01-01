@@ -225,6 +225,38 @@ for (const both of [false, true]) test('Desintegrar · ' + (both ? 'arma e dano'
   await expect(page.getByText(both ? 'Dano fixo 1' : /Lia · Vontade 14/).first()).toBeInViewport()
 })
 
+test('Compelir à Verdade · conserva respostas sem deslocar o fim do turno', async ({ page }) => {
+  await page.setViewportSize({ width: 1040, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'truth' }
+  Object.assign(save.battle.encounter.enemies[0], { profileId: 'goblin', goblinRole: 'mage', name: 'Goblin Mago', hp: 6, maxHp: 6, armor: 0, morale: 7 })
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('truth')
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await button('Confirmar teste').click()
+  const attacks = button('Como você ataca? · 1 Mana')
+  await expect(attacks).toBeInViewport()
+  const old = (await attacks.boundingBox())!
+  await attacks.click()
+  await expect(page.getByText('Apoplexia · Clarão · Cajado')).toBeInViewport()
+  await page.mouse.click(old.x + old.width / 2, old.y + old.height / 2)
+  await button('Quais são suas defesas? · 1 Mana').click()
+  await page.reload()
+  await expect(page.getByText('6 PV · Armadura 0 · Moral 7')).toBeInViewport()
+  await expect(page.getByText('Apoplexia · Clarão · Cajado')).toBeInViewport()
+  await expect(button('Encerrar turno dos heróis')).toBeVisible()
+})
+
 test('Dom da Fala · oferece acordo antes do fim do turno e retoma a passagem', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const save = savedCombatFixture('wizard')

@@ -6,7 +6,7 @@ import { dispelPlan, endMagic } from './spell-dispel'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { escapePlants, sproutContest, expireRoundFields, upgradeField, isHazardousGround, isSpellField, syncSpellFields } from './spell-field'
-import { grantSpeech, understandsOpposition } from './spell-speech'
+import { grantSpeech, understandsOpposition, compelAnswer, voiceSpell, type Answer, type Inquiry } from './spell-speech'
 import { doomActive, recordDoom } from './spell-doom'
 import { blindByLight, recordGlow, moonExposure } from './spell-radiance'
 import { liftHeight, recordTempo } from './spell-tempo'
@@ -142,6 +142,7 @@ export type LeagueBattle = {
   rageDamage?: number[]
   lastPerformance?: { hero: number; benefit: VirtuosoBenefit; difficulty: number; roll: QuickDiceResult; passed: boolean }
   actedBeforeRound?: number[]
+  answers?: Answer[]
   countersUsed?: number[]
   surprisedEnemies?: true
   fallAfterTurn?: Record<number, number>
@@ -166,7 +167,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = BeingOrder | PortalCommand | EscapeCommand | StickyCommand
+export type LeagueBattleCommand = Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -818,7 +819,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     lastRegeneration: regeneration.length ? regeneration : undefined,
     holds: withdrawn ? undefined : state.holds?.filter(({ expires }) => expires > encounter.time.round),
     focus: recovery?.focus,
-    countersUsed: undefined, surprisedEnemies: undefined,
+    answers: undefined, countersUsed: undefined, surprisedEnemies: undefined,
     wards: undefined,
     lastRevival: recovery?.revivals.length ? recovery.revivals : undefined,
     heroes: resolvedHeroes, fallAfterTurn: recordLeagueFalls(state, state.heroes, resolvedHeroes),
@@ -1222,10 +1223,11 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     spell: 'rust', source: applied.request.source, paidThrough: board.time.round,
     targets: rust.targets, enemies: rust.enemies, objects: rust.objects })
   const speakers = receipt && 'mana' in receipt && receipt.speakers
-  if (speakers && 'spell' in applied.request) {
-    if (focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'speak', source: applied.request.source,
+  if (speakers && 'spell' in applied.request && voiceSpell(applied.request.spell)) {
+    const voice = applied.request.spell
+    if (focused) focus = startLeagueFocus(focus, applied.hero, { spell: voice, source: applied.request.source,
       paidThrough: board.time.round, targets: [], enemies: speakers })
-    board = { ...board, enemies: board.enemies.map(e => speakers.includes(e.id) ? grantSpeech(e, id, !!focused) : e) }
+    board = { ...board, enemies: board.enemies.map(e => speakers.includes(e.id) ? grantSpeech(e, id, !!focused, voice) : e) }
   }
   const focusDoom = focused && !!doomed?.length
   if (doomed?.length && 'spell' in applied.request) {
@@ -1399,7 +1401,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const resolved = 'removedMagic' in applied && applied.removedMagic
     ? syncEnchantedGear(syncSummons(syncForgedGear(syncLeagueSpells(endMagic(impacted, applied.removedMagic)))))
     : impacted
-  const heard = speakers ? beginLeagueContact(resolved, id)
+  const heard = speakers && spell === 'speak' ? beginLeagueContact(resolved, id)
     : state.contact?.voices && damage.length ? { ...resolved, contact: undefined } : resolved
   const updated = resolveMorale(rust ? rollRust(heard, id, true) : heard)
   if (receipt) recordLeagueInk(state,applied,updated)
@@ -1733,6 +1735,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return updated && command.kind === 'sticky-accept' ? resumeHeroAction(updated, state.pending.resume) : updated
   }
   if (state.pending?.kind === 'sticky') return
+  if (command.kind === 'ask') return compelAnswer(state, command)
   if (command.kind === 'parley-roll' || command.kind === 'parley-accept') return resolveParley(state, command)
   if (command.kind === 'passage') {
     if (!state.contact || !canPassPeacefully(state)) return

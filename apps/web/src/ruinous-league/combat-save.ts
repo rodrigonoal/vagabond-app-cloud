@@ -1,3 +1,4 @@
+import { voiceSpell } from './spell-speech'
 import { spellById } from '@vagabond/domain/abilities'
 import { counterOptions } from './spell-counter'
 import type { EnemyExchange } from './enemy-defense'
@@ -294,6 +295,7 @@ function castLog(value: unknown, board: GmEncounter) {
     && optional(value.ashes, entries => Array.isArray(entries) && entries.length > 0 && entries.length <= gmLimits.enemies
       && entries.every(e => record(e) && integer(e.enemy, 1) && typeof e.item === 'string' && !!itemById.get(e.item)?.weapon
         && !itemById.get(e.item)?.relic && itemById.get(e.item)?.metal !== true))
+    && optional(value.voice, voice => voiceSpell(voice) && Array.isArray(value.speakers))
     && optional(value.speakers, ids => Array.isArray(ids) && ids.length > 0 && ids.length <= gmLimits.enemies
       && ids.every(id => integer(id, 1)) && new Set(ids).size === ids.length)
     && optional(value.doomed, entries => Array.isArray(entries) && entries.length <= gmLimits.tokens
@@ -407,6 +409,12 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   const freezeDecision = record(pending) && (pending.kind === 'freeze-focus' || wardDecision || freezeDamage)
   const ids = heroes.map(({ id }) => id)
   const heroId = (id: unknown) => ids.some((hero) => hero === id)
+  if (value.answers !== undefined && (!Array.isArray(value.answers) || value.answers.length > gmLimits.enemies ||
+    !value.answers.every(a => record(a) && integer(a.enemy, 1) && (a.defense || a.attacks)
+      && optional(a.defense, d => record(d) && integer(d.hp, 1) && (d.armor === null || integer(d.armor, 0)) && (d.morale === null || integer(d.morale, 0)))
+      && optional(a.attacks, rows => Array.isArray(rows) && rows.length > 0 && rows.length <= 64 &&
+        rows.every(row => Array.isArray(row) && row.length === 2 && row.every(n => typeof n === 'string' && n.length <= 200))))
+    || new Set(value.answers.map(a => a.enemy)).size !== value.answers.length)) return
   if (value.countersUsed !== undefined && (!Array.isArray(value.countersUsed) || value.countersUsed.some(id => !heroId(id))
     || new Set(value.countersUsed).size !== value.countersUsed.length)) return
   const { fallAfterTurn } = value
@@ -430,10 +438,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         && new Set(spells.map((entry) => record(entry) && entry.spell)).size === spells.length
         && spells.every((entry) => record(entry) && typeof entry.spell === 'string' && supportsLeagueFocus(entry.spell)
           && sheet.spells.some(({ entry: known }) => known.id === entry.spell) && Array.isArray(entry.targets)
-          && (entry.targets.length > 0 || entry.spell === 'freeze' || entry.spell === 'speak' || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell)) && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
+          && (entry.targets.length > 0 || entry.spell === 'freeze' || voiceSpell(entry.spell) || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell)) && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
           && (entry.spell === 'life' ? optional(entry.healing, revivalRoll) && entry.targets.every((target) => recentFalls.includes(target)
             && heroes.some((hero) => hero.id === target && (hero.choices.tracking?.fatigue ?? 0) < 5)) : entry.healing === undefined)
-          && (entry.spell === 'freeze' || entry.spell === 'speak' || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell) || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
+          && (entry.spell === 'freeze' || voiceSpell(entry.spell) || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell) || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
             && integer(entry.paidThrough, Math.max(1, encounter.time.round - Number(entry.spell === 'ward' || entry.spell === 'tempo' && Array.isArray(entry.enemies) && !entry.enemies.length ? wardDecision : freezeDecision)), encounter.time.round)
             && entry.targets.every((target) => heroes.some(({ id, fallen }) => id === target && !fallen))
             : entry.source === undefined && (entry.paidThrough === undefined || entry.spell !== 'life'
@@ -462,7 +470,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             && entry.enemies.every((id) => encounter.enemies.some((enemy) => enemy.id === id && enemy.hp > 0))
             && (entry.paidThrough === encounter.time.round || entry.enemies.length > 0 || entry.targets.some((target) => target !== caster.id))
             && optional(entry.damage, (flag) => flag === true && Array.isArray(entry.ice) && entry.ice.length === 0)
-            : entry.spell === 'speak' || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell) ? (entry.targets.length === 0 || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'doom' || entry.spell === 'tempo' || entry.spell === 'polymorph' || isAffliction(entry.spell) || isGlow(entry.spell) || sustainedDamage(entry.spell)) && entry.ice === undefined
+            : voiceSpell(entry.spell) || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell) ? (entry.targets.length === 0 || entry.spell === 'rust' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'doom' || entry.spell === 'tempo' || entry.spell === 'polymorph' || isAffliction(entry.spell) || isGlow(entry.spell) || sustainedDamage(entry.spell)) && entry.ice === undefined
               && optional(entry.damage, flag => sustainedDamage(entry.spell) && flag === true)
               && Array.isArray(entry.enemies) && (isSpellField(entry.spell) || entry.spell === 'rust' && Array.isArray(entry.objects) && entry.objects.length || entry.targets.length + entry.enemies.length > 0) && new Set(entry.enemies).size === entry.enemies.length
               && entry.enemies.every(id => encounter.enemies.some(enemy => enemy.id === id && enemy.hp > 0))

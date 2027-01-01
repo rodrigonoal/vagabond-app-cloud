@@ -1,3 +1,4 @@
+import { voiceSpell } from './spell-speech'
 import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { money, coin } from '@vagabond/domain/choices'
 import { beastArea, beastAreaLabel, gasAttack, shockAttack } from './beast-area'
@@ -192,7 +193,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const dispel = spell.entry.id === 'dispel'
   const speak = spell.entry.id === 'speak'
   const doom = spell.entry.id === 'doom'
-  const influence = doom || speak
+  const influence = doom || voiceSpell(spell.entry.id)
   const guidance = spell?.entry.id === 'guide'
   const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
   const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
@@ -386,7 +387,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         : t('Selecione um efeito por alvo.', 'Select one effect per target.')
     if (speak && battle.encounter.enemies.some(e => targetIds.includes(e.id) && e.grantedSpeech))
       return t('Esta criatura já recebeu a fala por magia uma vez.', 'Magic has already granted this creature speech once.')
-    if (speak && battle.encounter.enemies.some(e => targetIds.includes(e.id) && e.profileId === 'dungeonheart'))
+    if (voiceSpell(spell.entry.id) && battle.encounter.enemies.some(e => targetIds.includes(e.id) && e.profileId === 'dungeonheart'))
       return t('O Coração não negocia.', 'The Dungeonheart cannot negotiate.')
     if (summoning && !profile) {
       if (!creatures.length) return t('Nenhum corpo disponível. Artificiais e mortos-vivos não servem.', 'No eligible body. Excludes Artificial and Undead.')
@@ -659,6 +660,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {glow && !shade && mode === 'damage' && <small>{t('Só dano. Toque em um herói para iluminá-lo sem ferir.', 'Damage only. Tap a hero to light them without harm.')}</small>}
     {glow && !shade && mode !== 'damage' && <strong>{displayName(language, spell.entry)} · {gmFormatMovement(rangeLimits.near, language === 'en')}
       {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
+    {spell.entry.id === 'truth' && <small>{t('O alvo não pode mentir. Depois do teste, pague 1 Mana por resposta sobre defesas ou ataques. O alvo precisa poder falar.',
+      'The target cannot lie. After the check, pay 1 Mana per answer about defenses or attacks. The target must be able to speak.')}</small>}
     {speak && <small>{t('Uma criatura sem fala só pode recebê-la uma vez. Se todos puderem conversar, role a Reação. Com 10+, há passagem pacífica.',
       'A speechless creature gains speech only once. If all can communicate, roll Reaction. A 10+ allows peaceful passage.')}</small>}
     {doom && <strong>{t('Sem recuperação de PV', 'Cannot regain HP')}
@@ -832,7 +835,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
-        if (event.target.value === 'speak' || event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
+        if (voiceSpell(event.target.value) || event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
         setFloor(false); setLanding(undefined); setPower(0); setGates({}); setSide(1); setItems([]); setPowers([]); setEarth({ operation: 'rough' })
         setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setChosenMagic([]); setSlimeSteps(0); setWeaponSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
@@ -1354,7 +1357,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : cast.request.spell === 'dispel' ? t('Dissipar · ', 'Dispel · ') + dispelPlan(battle, cast.hero.id, cast.request,
             profile.targets, profile.sheet.level + (cast.request.effectSteps ?? 0)).map(o => o.spell === 'petrification'
               ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(o.spell)!)).join(', ')
-          : cast.request.spell === 'speak' ? t('Comunicação', 'Communication')
+          : voiceSpell(cast.request.spell) ? t('Comunicação', 'Communication')
           : cast.request.spell === 'doom' ? t('Sem recuperação de PV', 'Cannot regain HP') + (cast.benefit === 'effect' ? t(' · Vulnerável', ' · Vulnerable') : '')
           : cast.request.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
           : cast.request.spell === 'frostburn' ? cast.benefit === 'effect' || maintainingCold?.intense
