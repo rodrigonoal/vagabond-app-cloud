@@ -1,3 +1,4 @@
+import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { money, coin } from '@vagabond/domain/choices'
 import { isHazardousGround, sproutContest, syncSpellFields } from './spell-field'
 import { beastArea, beastAreaLabel, beastRecharge, gasAttack, isBeastArea, shockAttack } from './beast-area'
@@ -640,10 +641,12 @@ function SpellResult({ result, heroes, map }: {
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
   if (result.gear) {
-    const { owner, items, spell, copies, metals, silver } = result.gear
+    const { owner, items, spell, copies, metals, silver, powers } = result.gear
     return <p role="status">{heroes.find(h => h.id === owner)?.name} · {displayName(language, spellById.get(spell)!)}
       {' · '}{items.map((id, i) => displayName(language, itemById.get(id)!)
         + (metals[i] ? ' · ' + displayName(language, metalById.get(metals[i])!) : '') + (copies[i] ? ' #' + copies[i] : '')).join(', ')}
+      {spell === 'enchant' && <> → {powers ? <RelicPowerLabels powers={powers} /> : t('Relíquia', 'Relic')}
+        {result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</>}
       {silver && t(' → Materiais · ', ' → Materials · ') + money(coin.silver * silver, language === 'en')} · {result.mana} Mana</p>
   }
   if (result.earth && !result.damageSummary) return <p role="status">{result.earth.operation === 'rough'
@@ -790,6 +793,9 @@ function StrikePreview({ preview, request, pending }: { pending?: boolean; previ
   const { move } = preview
   const rider = beastMoveText(move, t)
   return <small>{pending && preview.weapon && displayName(language, preview.weapon) + ' · '}{request.thrown && t('Arremesso · ', 'Throw · ')}{!preview.noDamage && source + ' ' + preview.damage}
+    {preview.enchantment && <strong> · {preview.enchantment.relicPowers
+      ? <RelicPowerLabels powers={preview.enchantment.relicPowers} /> : t('Relíquia temporária', 'Temporary Relic')}
+      {request.thrown && t(' · Encantamento termina após o arremesso', ' · Enchantment ends after the throw')}</strong>}
     {rider && (preview.noDamage ? rider : ' · ' + rider)}
     {preview.comboBonus === 'rend' && t(' + 2d8 pelas duas garras', ' + 2d8 for both claws')}
     {' · '}{preview.comboBonus === 'bite' ? t('Acerto automático', 'Automatic hit') : preview.automatic ? t('Crítico automático', 'Automatic crit') : <>
@@ -1546,7 +1552,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       if (heroTurn && effect === shapeFocus) return null
       const { spell, targets } = effect
       const name = displayName(language, spellById.get(spell)!)
-      const recipients = effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
+      const carrier = spell === 'enchant' ? battle.heroes.find(h => h.id === targets[0]) : undefined
+      const enchant = carrier?.choices.tracking?.localSpellEffects?.enchant
+      const target = enchant?.target
+      const gear = carrier && target && target !== 'self' && deriveCharacter(carrier.choices).gear.lines.find(l => l.key === target.item)
+      const recipients = gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
+        displayName(language, gear.item) + ' #' + target.copy] : effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
       if ('enemies' in effect) {
         recipients.push(...map.enemies.filter(({ id }) => effect.enemies.includes(id) && linkedToken(map, { type: 'creature', id }))
           .map(({ name }) => name))
@@ -1554,6 +1565,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
       return <div key={`${caster.id}-${spell}`} className="league-party-actions">
         <span>{caster.name} · {name}{recipients.length > 0 && ` · ${recipients.join(', ')}`}
+          {enchant?.relicPowers && <> · <RelicPowerLabels powers={enchant.relicPowers} /></>}
           {effect.spell === 'levitate' && ' · ' + gmFormatMovement(effect.feet, english)}
           {effect.spell === 'levitate' && effect.feet >= 10 && <strong className="warning">
             {t(' · Queda em piso duro ao encerrar · ', ' · Fall on hard ground when released · ')}{Math.floor(effect.feet / 10)}d6</strong>}
@@ -2181,7 +2193,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             ? t('Abertura do portal', 'Opened portal') : t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
           {battle.lastCast.hp > 0 && t(` · −${battle.lastCast.hp} PV máximos até o Descanso`, ` · −${battle.lastCast.hp} maximum HP until Rest`)}
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
-        {recent !== battle.lastCast && (battle.lastCast?.shrunk && spellResult
+        {recent !== battle.lastCast && (battle.lastCast?.gear && spellResult
+          ? <details><summary>{t('Última Conjuração · ', 'Last Cast · ')}{displayName(language, spellById.get(battle.lastCast.gear.spell)!)}</summary>{spellResult}</details>
+          : battle.lastCast?.shrunk && spellResult
           ? <details><summary>{t('Última Conjuração · Reduzir', 'Last Cast · Shrink')}</summary>{spellResult}</details> : spellResult)}
         {[...new Set([battle.lastAttack?.split, ...battle.lastCast?.splits ?? []])].flatMap((id) => {
           const jelly = map.enemies.find((enemy) => enemy.id === id)

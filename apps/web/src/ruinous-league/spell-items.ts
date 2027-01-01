@@ -2,7 +2,10 @@ import { canBackUpCharacter } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { coin } from '@vagabond/domain/choices'
 import { isValuedSupply, itemById, metalById, outsideInventory } from '@vagabond/domain/gear'
-import { updateEquipmentState } from '@vagabond/domain/relic-equipment'
+import type { RelicPowerValue } from '@vagabond/rulebook/relic-powers'
+import { endLocalSpell } from '@vagabond/domain/sheet-tracking'
+import type { LeagueBattle } from './combat-round'
+import { enchantManaRequired, enchantOptions, updateEquipmentState } from '@vagabond/domain/relic-equipment'
 import { planInventoryChange, planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
@@ -10,10 +13,53 @@ import type { PartyHero } from './party-save'
 import { leagueRestorationCandidates } from './spell-restoration'
 import type { CastRequest } from './hero-spell'
 
-export type ItemSpell = 'junk' | 'mend' | 'disintegrate'
-export type GearResult = { spell: ItemSpell; items: string[]; copies: number[]; metals: string[]; owner: number; silver?: number }
+export type ItemSpell = 'enchant' | 'junk' | 'mend' | 'disintegrate'
+export type GearResult = { spell: ItemSpell; items: string[]; copies: number[]; metals: string[]; owner: number; powers?: RelicPowerValue[]; silver?: number }
 export const gearSpell = (spell: string, mode?: unknown): ItemSpell | undefined =>
-  spell === 'mend' || spell === 'junk' || spell === 'disintegrate' && mode === 'effect' ? spell : undefined
+  spell === 'enchant' || spell === 'mend' || spell === 'junk' || spell === 'disintegrate' && mode === 'effect' ? spell : undefined
+
+// Only powers with a League resolution. The common sheet determines
+// prices, rank, compatible gear and how existing ranks combine.
+const activePowers = new Set(['armor-bonus', 'weapon-bonus', 'trinket-bonus', 'protection-bonus',
+  'swiftness', 'nightvision', 'piercing', 'ace-keen'])
+
+export function leaguePowers(owner: PartyHero, option: ReturnType<typeof itemSpellOptions>[number], mana: number) {
+  const { item, key } = option
+  if (!item.relic) return []
+  const sheet = deriveCharacter(owner.choices)
+  const focus = !!item.focus || !!item.weapon && !!sheet.countPerk('gish')
+    || !!sheet.gear.castingEquipment?.focusOptions.some(f => f.line.key === key)
+  return enchantOptions(item, mana, focus).filter(p => activePowers.has(p.id)
+    && !item.relicProperties?.some(known => known.id === p.id && known.value >= p.value))
+}
+
+export type EnchantedGear = { owner: number; caster: number; round?: number }
+
+// Inventory operations already track copy renumbering and remove a spell
+// when its item leaves the pack. The battle controls its lifetime.
+export function syncEnchantedGear(state: LeagueBattle): LeagueBattle {
+  if (!state.enchanted?.length) return state
+  const combat = state.phase === 'heroes' || state.phase === 'enemies'
+  let focus = state.focus
+  const enchanted: EnchantedGear[] = []
+  const heroes = state.heroes.map(hero => {
+    const row = state.enchanted!.find(e => e.owner === hero.id)
+    if (!row) return hero
+    const effect = hero.choices.tracking?.localSpellEffects?.enchant
+    const held = focus?.[row.caster]?.some(e => e.spell === 'enchant' && e.targets.includes(hero.id))
+    if (combat && effect && (row.round ? row.round === state.encounter.time.round : held)) {
+      enchanted.push(row)
+      return hero
+    }
+    if (!row.round && held && focus) {
+      focus = { ...focus, [row.caster]: focus[row.caster].filter(e => e.spell !== 'enchant') }
+      if (!focus[row.caster].length) delete focus[row.caster]
+      if (!Object.keys(focus).length) focus = undefined
+    }
+    return effect ? { ...hero, choices: { ...hero.choices, tracking: endLocalSpell(hero.choices.tracking, 'enchant') } } : hero
+  })
+  return enchanted.length === state.enchanted.length ? state : { ...state, heroes, focus, enchanted: enchanted.length ? enchanted : undefined }
+}
 
 export const scrapSilver = (steps: number) => 1 + 5 * steps
 
@@ -28,21 +74,21 @@ export function itemSpellOptions(board: GmEncounter, owner: PartyHero, spell: It
   const { tracking, ritualDagger } = owner.choices
   const carried = sheet.gear.lines.flatMap(line => {
     const { item, key } = line
-    if (!line.carried || !itemById.has(item.id) || item.relic || outsideInventory(item) || item.slots === null
+    if (!line.carried || !itemById.has(item.id) || spell !== 'enchant' && (item.relic || item.slots === null) || outsideInventory(item)
       || isValuedSupply(item.id) || spell === 'disintegrate' && (line.metal || item.metal === true)) return []
     // Show one cast's worth of interchangeable copies and every individually tracked one.
     const copies = new Set(Array.from({ length: Math.min(19, line.carried) }, (_, i) => i + 1))
     for (const e of tracking?.equipmentState ?? []) if (e.item === key && e.copy <= line.carried) copies.add(e.copy)
     for (const e of sheet.gear.equipped) if (e.line === line) copies.add(e.copy)
     return [...copies].flatMap(copy => {
-      if (ritualDagger?.item === key && ritualDagger.copy === copy
-        || sheet.gear.attacks.some(a => a.id === key + '-' + copy && a.notes.some(n => n.id === 'weapon-bonus'))) return []
+      if (sheet.gear.enchantments.has(key + '-' + copy) || spell !== 'enchant' && (ritualDagger?.item === key && ritualDagger.copy === copy
+        || sheet.gear.attacks.some(a => a.id === key + '-' + copy && a.notes.some(n => n.id === 'weapon-bonus')))) return []
       const wear = tracking?.equipmentState?.find(e => e.item === key && e.copy === copy)
       if (spell === 'mend' && !(wear?.armorWear || wear?.goldDie !== undefined)) return []
       const worn = sheet.gear.wornArmor === line && sheet.gear.wornArmorCopy === copy
       const equipped = worn || wear?.worn || copy === 1 && [sheet.gear.wornBackpack, sheet.gear.wornClothing,
         sheet.gear.heldFocus?.line, sheet.gear.heldInstrument?.line].includes(line) || sheet.gear.equipped.some(e => e.line.key === key && e.copy === copy)
-      return [{ id: key + ':' + copy, key, copy, worn, equipped, metal: line.metal, item, slots: item.slots!, pieces: undefined as number | undefined }]
+      return [{ id: key + ':' + copy, key, copy, worn, equipped, metal: line.metal, item, slots: spell === 'enchant' ? 0 : item.slots!, pieces: undefined as number | undefined }]
     })
   })
   const actor = board.tokens.find(t => t.heroId === owner.id)
@@ -72,14 +118,27 @@ export function planGearSpell(board: GmEncounter, caster: PartyHero, party: read
     || request.targets.length && (request.targets.length !== 1 || request.targets[0] !== selected.owner)) return
   const owner = selected.owner === caster.id ? caster : party.find(h => h.id === selected.owner)
   if (!owner || owner.fallen) return
+  if (spell !== 'enchant' && selected.powers !== undefined || spell === 'enchant' && owner.choices.tracking?.localSpellEffects?.enchant) return
   const options = itemSpellOptions(board, owner, spell)
   const entries = options.filter(e => selected.items.includes(e.id) && e.slots <= 1 + steps)
   if (entries.length !== selected.items.length) return
+  const powers = selected.powers
+  if (spell === 'enchant') {
+    const options = leaguePowers(owner, entries[0], steps)
+    if (entries[0].item.relic ? !Array.isArray(powers) || !powers.length || powers.length > options.length
+      || !powers.every(p => p && options.some(v => v.id === p.id && v.value === p.value))
+      || new Set(powers.map(p => p.id)).size !== powers.length || enchantManaRequired(powers) > steps
+      : !!steps || powers !== undefined) return
+  }
   let choices = owner.choices
   let encounter = board
   for (const { key, item, copy, pieces, worn } of entries.sort((a, b) => b.copy - a.copy)) {
     const sheet = deriveCharacter(choices)
-    if (pieces !== undefined) {
+    if (spell === 'enchant') {
+      choices = { ...choices, tracking: { ...choices.tracking, localSpellEffects: { ...choices.tracking?.localSpellEffects,
+        enchant: { target: { item: key, copy }, ...(owner.id !== caster.id && { viaItem: true as const }),
+          ...(powers && { relicPowers: powers, relicMana: steps }) } } } }
+    } else if (pieces !== undefined) {
       const token = encounter.tokens.find(t => t.id === pieces)
       if (!token?.pieces) return
       const receipt = planInventoryReceipt(choices, sheet, { id: item.id, metal: token.pieces.metal, quantity: 1 })
@@ -105,6 +164,6 @@ export function planGearSpell(board: GmEncounter, caster: PartyHero, party: read
   }
   if (!canBackUpCharacter(deriveCharacter(choices), choices)) return
   const receipt: GearResult = { spell, owner: owner.id, items: entries.map(e => e.item.id),
-    copies: entries.map(e => e.copy), metals: entries.map(e => e.metal?.id ?? ''), silver }
+    copies: entries.map(e => e.copy), metals: entries.map(e => e.metal?.id ?? ''), powers, silver }
   return { encounter, owner: { ...owner, choices }, receipt }
 }

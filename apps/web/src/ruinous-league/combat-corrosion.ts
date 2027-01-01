@@ -33,7 +33,7 @@ export function leagueCorrodesOnContact(profileId?: string) {
 
 function corrosionChange(hero: PartyHero, sheet: ReturnType<typeof deriveCharacter>, { key, copy }: Contact) {
   const line = sheet.gear.lines.find((entry) => entry.key === key)
-  if (!line || copy > line.carried || !itemById.has(line.item.id) || line.item.relic
+  if (!line || copy > line.carried || !itemById.has(line.item.id) || line.item.relic || sheet.gear.enchantments.has(key + '-' + copy)
     || !(line.metal || line.item.metal === true && line.item.id !== 'light-armor')
     || sheet.gear.attacks.some((attack) => attack.id === `${key}-${copy}` && attack.notes.some(({ id }) => id === 'weapon-bonus'))) return
   const change = planInventoryChange(hero.choices, sheet, { id: line.item.id, metal: line.metal?.id, removeCopy: copy,

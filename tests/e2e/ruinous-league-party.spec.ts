@@ -117,6 +117,50 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+test('Encantar · retoma a adaga +1, atravessa Armadura e encerra o poder ao arremessar', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'enchant' }
+  hero.choices.tracking = { inventory: [{ id: 'league-enchanted-dagger', quantity: 1 }, { id: 'dagger', quantity: 1 }] }
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('enchant')
+  await page.getByRole('radio', { name: 'Adaga +1 #1 · Relíquia' }).check()
+  await page.getByRole('checkbox', { name: /Penetração I/ }).check()
+  await expect(page.getByRole('checkbox', { name: /Rapidez I/ })).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await button('Encantar · 1 Ação').click()
+  await expect(page.getByText('Lia · Encantar · Adaga +1 #1 → Penetração I · Concentração · 2 Mana')).toBeInViewport()
+  await page.reload()
+  await expect(page.getByText('Lia · Encantar · Adaga +1 #1 · Penetração I')).toBeVisible()
+  await button('Encerrar turno dos heróis').click()
+  await button('Obter Vantagem · 1 Sorte').click()
+  await button('Confirmar Resistência').click()
+  await button('Mirar arremesso · Adaga +1').click()
+  await expect(page.getByText(/Encantamento termina após o arremesso/)).toBeVisible()
+  const box = (await grid.boundingBox())!
+  await page.mouse.click(box.x + box.width * 1.5 / 12, box.y + box.height * 3.5 / 9)
+  await button('Arremessar').click()
+  await button('Usar Sorte · 1 · Vantagem').click()
+  await button('Confirmar ataque').click()
+  await expect(page.getByText('Ignora 1 de Armadura')).toBeInViewport()
+  await button('Aplicar resultado').click()
+  await expect(page.getByText('Lia → #4 · −5 PV')).toBeInViewport()
+  await page.reload()
+  await expect(button('Mirar arremesso · Adaga')).toBeVisible()
+  await expect(button('Mirar arremesso · Adaga +1')).toHaveCount(0)
+  await expect(button('Encerrar Concentração · Encantar')).toHaveCount(0)
+})
+
 test('Desfazer · mantém a cópia ao ampliar e mostra a prata nos materiais após reabrir', async ({ page }) => {
   const save = savedCombatFixture('wizard')
   const hero = save.heroes[0]

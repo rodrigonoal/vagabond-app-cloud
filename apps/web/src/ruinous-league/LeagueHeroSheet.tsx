@@ -1,3 +1,4 @@
+import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { SpellText } from '../sheet/SpellText'
 import { Toast } from '../sheet/Toast'
 import { useRef, useState } from 'react'
@@ -39,6 +40,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
   const { choices } = member
   const sheet = deriveCharacter(choices)
   const loadout = handLoadout(choices, sheet.gear)
+  const enchantment = choices.tracking?.localSpellEffects?.enchant
   const carried = sheet.gear.inventoryLines.filter(({ carried }) => carried > 0)
   const stats = [
     [t('PV', 'HP'), `${hero.hp ?? '—'}/${hero.maxHp ?? '—'}`],
@@ -140,6 +142,8 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
     <details onToggle={showSection}><summary>{t('Carga', 'Carried gear')} · {sheet.gear.occupied ?? '—'}/{sheet.gear.capacity ?? '—'}</summary>
       {carried.length ? <ul>{carried.map(({ key, item, carried, metal, carriedMaterials }) => <li key={key}>
         {displayName(language, item)}{metal && ` · ${displayName(language, metal)}`} ×{carried}{carriedMaterials !== undefined && ' · ' + money(carriedMaterials, language === 'en')}
+        {enchantment && enchantment.target !== 'self' && enchantment.target.item === key &&
+          <strong> · #{enchantment.target.copy} · {enchantment.relicPowers?.length ? <RelicPowerLabels powers={enchantment.relicPowers} /> : t('Relíquia temporária', 'Temporary Relic')}</strong>}
       </li>)}</ul> : <p>{t('Nenhum item na carga.', 'No carried items.')}</p>}
     </details>
   </PlayDialog>

@@ -15,6 +15,7 @@ import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from '
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { syncEnchantedGear, type EnchantedGear } from './spell-items'
 import { leagueBlessed } from './spell-bless'
 import { recordGuide, syncGuide } from './spell-guide'
 import { resolveLeagueFade } from './spell-fade'
@@ -111,6 +112,7 @@ type StatusDamageLog = { round: number; hits: { hero: number; damage: number; cu
 type EnemyBurnLog = { round: number; hits: { enemy: number; damage: number }[]; doused?: number[] }
 
 export type LeagueBattle = {
+  enchanted?: EnchantedGear[]
   encounter: GmEncounter; heroes: PartyHero[]; random: number
   phase: 'surprise' | 'heroes' | 'enemies' | 'victory' | 'defeat' | 'withdrawn'
   awayHexes?: AwayHex[]
@@ -1115,6 +1117,8 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   })
   let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
+  const enchant = receipt && 'mana' in receipt && receipt.gear?.spell === 'enchant' && receipt.gear
+  if (enchant && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'enchant', targets: [enchant.owner] })
   const blessed = receipt && 'mana' in receipt && receipt.blessed
   if (blessed && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'bless', targets: blessed, ...(blessed.length > 1 && upkeep) })
   else if (blessed) {
@@ -1322,7 +1326,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, upgrade && spell === 'gas' ? undefined : board.time.round)
   }
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = ((forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = ((enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1331,6 +1335,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     : receipt.strike && receipt.hpLost ? [{ target: receipt.strike.target, caster: id }] : []
   const updated = resolveMorale(breakCharms({ ...state, encounter: board, random: applied.random, pending: undefined,
     effects, focus: retained,
+    ...(enchant && { enchanted: [...state.enchanted ?? [], { owner: enchant.owner, caster: id, ...(!focused && { round: board.time.round }) }] }),
     ...(ward && !focused && { wards: [...state.wards?.filter(({ caster }) => caster !== applied.hero.id) ?? [], ward] }),
     ...(consumed && { holds: state.holds?.filter(({ hero }) => hero !== applied.hero.id) }),
     heroes: resolvedHeroes, fallAfterTurn: recordLeagueFalls(state, state.heroes, resolvedHeroes),
@@ -1636,7 +1641,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const after = final.encounter.tokens.find(t => t.id === traveler)
     if (before && after && (before.x !== after.x || before.y !== after.y)) recordLeagueBlink(final.encounter, traveler)
   }
-  return final
+  return final && syncEnchantedGear(final)
 }
 
 function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
@@ -1853,7 +1858,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     const focus = { ...state.focus }
     if (remaining.length) focus[command.hero] = remaining
     else delete focus[command.hero]
-    const updated = syncLeagueSpells({ ...state, focus: Object.keys(focus).length ? focus : undefined })
+    const updated = syncEnchantedGear(syncLeagueSpells({ ...state, focus: Object.keys(focus).length ? focus : undefined }))
     return defense ? { ...updated, pending: { ...defense, exchange: { ...defense.exchange,
       encounter: updated.encounter, heroes: leagueBattleHeroes(updated) } } } : updated
   }

@@ -201,7 +201,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
 
   const weapon = thrown?.line ?? sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)?.line
   const defense = noDamage ? { weak: false, immune: false } : weaponDefense(foe.profileId, request.source, weapon?.metal?.id,
-    !!weapon?.item.relic || beast && sheet.features.some(f => f.id === 'druid-savagery') || attack.notes.some(({ id }) => id === 'weapon-bonus'),
+    !!weapon?.item.relic || sheet.gear.enchantments.has(attack.id) || beast && sheet.features.some(f => f.id === 'druid-savagery') || attack.notes.some(({ id }) => id === 'weapon-bonus'),
     attack.notes.some(({ id }) => id === 'silver' || id === 'blessed-weapon'))
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
@@ -252,7 +252,9 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const weapon = profile.thrown?.line.item ?? profile.sheet.gear.equipped.find(({ line, copy }) =>
     line.key + '-' + copy === profile.attack.id)?.line.item
   const edge = profile.edgeBalance + Number(!!state.valor)
-  return { difficulty, damage, weapon, actorTerrain: profile.actorTerrain, targetTerrain: profile.targetTerrain,
+  const enchantment = profile.sheet.gear.enchantments.has(profile.attack.id)
+    ? state.hero.choices.tracking?.localSpellEffects?.enchant : undefined
+  return { difficulty, damage, weapon, enchantment, actorTerrain: profile.actorTerrain, targetTerrain: profile.targetTerrain,
     move: profile.move, noDamage: profile.noDamage, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.criticalDamage && leagueWeaponCheckCritical(state) && profile.criticalDamage) || profile.damage),
     stat: passed && !immune && !profile.noDamage ? criticalStat(profile) : 0,
