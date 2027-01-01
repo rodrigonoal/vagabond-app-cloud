@@ -335,6 +335,16 @@
   justify-content: space-between;
 }
 .league-actor-tools .league-party-actions button { min-width: 2.75rem; }
+.league-sheet-short { display: none; }
+.league-actor-tools:has(.league-prepare-breath) .league-sheet-long { display: none; }
+.league-actor-tools:has(.league-prepare-breath) .league-sheet-short { display: inline; }
+.league-room .league-actor-tools:has(.league-prepare-breath) > button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: .2rem .4rem;
+  line-height: 1.2;
+}
+.league-room .league-actor-tools .league-prepare-breath { flex: 1 1 9rem; text-wrap: balance; }
 .league-combat-side { gap: .4rem; }
 .league-combat .league-active-hero { font-size: 1.15rem; overflow-wrap: anywhere; }
 .league-combat label.league-active-hero { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: .5rem; font-size: .95rem; }
@@ -768,6 +778,10 @@
 }
 .league-stranded .MuiButton-contained { background: var(--league-brass); color: var(--league-deep); min-height: 44px; }
 .league-stranded .MuiButton-contained:hover { background: #ffda95; }
+@media (max-width: 42rem) and (orientation: portrait) {
+  .league-room .league-turn { padding: .36rem .5rem; gap: .22rem; }
+  .league-actor-tools .league-potion-time { line-height: 1.15; }
+}
 .league-turn .league-active-hero { color: var(--league-brass); }
 .league-turn .league-combat-fields { gap: .3rem .6rem; }
 .league-turn .league-combat-fields .field { font-size: .82rem; gap: .1rem; color: #c1d9e3; }

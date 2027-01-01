@@ -1,3 +1,6 @@
+import { heroSizeLabel } from './hero-size'
+import { leagueCombatHero } from './combat-hero'
+import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { itemById } from '@vagabond/domain/gear'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
@@ -23,7 +26,11 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
   const t = useT()
   const language = useLanguage()
   if (timedDrink(id)) {
-    const { speed, armor, fly } = potionModifiers({ activePotions: [id] })
+    const { speed, armor, fly, size } = potionModifiers({ activePotions: [id] })
+    if (size) return <small className="league-offer">{size > 0
+      ? t('1 hora · tamanho +1 e mais um dado de dano por ataque.', '1 hour · size +1 and one extra damage die per attack.')
+      : t('1 hora · tamanho −1 e dados de dano de ataque um passo menores.', '1 hour · size −1 and attack damage dice one step smaller.')}
+      {' '}{t('Dano fixo não muda.', 'Fixed damage stays the same.')}</small>
     if (id === 'potion-invisibility') return <small className="league-offer">{t(
       'Invisível por 1 hora ou até atacar ou conjurar, mesmo se falhar. Sentidos especiais ainda podem detectar você.',
       'Invisible for 1 hour or until you attack or Cast, even on a miss. Special senses can still detect you.')}</small>
@@ -50,7 +57,35 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
       : (inspiration && !die ? ' + d6' : '') + t(' PV', ' HP') + (die ? t(' por rodada', ' per round') : '')}</small>
 }
 
-function DrinkPreview({ hero, id, count, combat, inspiration }: {
+function BodyPreview({ hero, id, encounter }: { hero: PartyHero; id: string; encounter?: GmEncounter }) {
+  const t = useT()
+  const english = useLanguage() === 'en'
+  const { choices } = hero
+  const tracking = { ...choices.tracking, activePotions: [...choices.tracking?.activePotions ?? [], id] }
+  const changed = { ...hero, choices: { ...choices, tracking } }
+  const before = leagueCombatHero(hero)
+  const after = leagueCombatHero(changed)
+  const body = (h: typeof before) => heroSizeLabel(h, english, encounter)
+  const beast = encounter?.druidForms?.some(f => f.heroId === hero.id)
+  const attacks = deriveCharacter(choices).gear.attacks
+  const updated = deriveCharacter(changed.choices).gear.attacks
+  return <>
+    {id !== 'potion-giant-strength' && <span>{t('Tamanho', 'Size')} · {body(before)} → {body(after)}</span>}
+    {body(before) !== body(after) && after.combat?.size === 0 && <small>{t(
+      'Inimigos podem atravessar seu espaço.', 'Foes can move through your space.')}</small>}
+    {body(before) !== body(after) && after.combat?.size === 2 && <small>{t(
+      'Inimigos Pequenos não podem flanquear você.', 'Small foes cannot flank you.')}</small>}
+    {!beast && attacks.map((attack, i) => {
+      const next = updated.find(a => a.id === attack.id)
+      return next && next.damage !== attack.damage && <span key={attack.id}>
+        {english ? before.combat?.attacks[i]?.names[1] ?? attack.name : attack.name} · {attack.damage} → {next.damage}
+      </span>
+    })}
+  </>
+}
+
+function DrinkPreview({ hero, id, count, combat, inspiration, encounter }: {
+  encounter?: GmEncounter
   hero: PartyHero; id: string; count: number; combat?: boolean; inspiration?: boolean
 }) {
   const t = useT()
@@ -67,13 +102,15 @@ function DrinkPreview({ hero, id, count, combat, inspiration }: {
     <strong>{hero.choices.name}{timedDrink(id) ? '' : ' · ' + (health ? t('PV', 'HP') + ' ' + hp + '/' + maxHp : 'Mana ' + mana + '/' + maxMana)}</strong>
     {protectionPotion(id) && <span>{t('Armadura', 'Armor')} {before.armor} → {after.armor}</span>}
     {id.startsWith('potion-speed-') && <span>{speed(before.speed)} → {speed(after.speed)}</span>}
+    {['potion-growth', 'potion-diminution', 'potion-giant-strength'].includes(id) &&
+      <BodyPreview hero={hero} id={id} encounter={encounter} />}
     <PotionEffect id={id} sheet={sheet} inspiration={inspiration} />
     {!timedDrink(id) && sick && <small>{t('Enjoado · −2 por dado de cura', 'Sickened · −2 per healing die')}</small>}
     <span>{t('Na mochila', 'Carried')} {count} → {count - 1}{combat && t(' · 1 Ação', ' · 1 Action')}</span>
   </div>
 }
 
-export function LeagueRecovery({ move, hero, exploring, enabled = true, drink, combat, inspiration, doomed }: { hero: PartyHero; exploring?: boolean; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean; move?: { label: string; drink: (key: string) => boolean } }) {
+export function LeagueRecovery({ encounter, move, hero, exploring, enabled = true, drink, combat, inspiration, doomed }: { encounter?: GmEncounter; hero: PartyHero; exploring?: boolean; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean; move?: { label: string; drink: (key: string) => boolean } }) {
   const t = useT()
   const language = useLanguage()
   const [open, setOpen] = useState(false)
@@ -85,15 +122,15 @@ export function LeagueRecovery({ move, hero, exploring, enabled = true, drink, c
   const blocked = selected && protectionPotion(selected.line.item.id) && hero.choices.tracking?.invulnerabilityLocked
     ? t('Invulnerabilidade já usada hoje. Aguarde o amanhecer.', 'Invulnerability already used today. Wait for dawn.')
     : timers.some(p => p.id === selected?.line.item.id) ? t('Esta poção já está ativa.', 'This potion is already active.') : undefined
-  const active = timers.map(({ id, rounds }) => <small role="status" key={id}>{displayName(language, itemById.get(id)!)} · {
+  const active = timers.map(({ id, rounds }) => <small className="league-potion-time" role="status" key={id}>{displayName(language, itemById.get(id)!)} · {
     exploring && rounds % 60 === 0 ? rounds / 60 + (rounds === 60 ? t(' Cena', ' Scene') : t(' Cenas', ' Scenes'))
       : rounds + (rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds'))}</small>)
   if (!selected) return <>{active}</>
   return <>
-    {active}
     <Button disabled={!enabled && !move} aria-haspopup="dialog" onClick={() => { setOpen(true); setFailed(false) }}>
       {t('Beber poção', 'Drink potion')}
     </Button>
+    {active}
     {open && <PlayDialog title={t('Beber poção', 'Drink potion')} open onClose={() => setOpen(false)}
       footer={<>
         {move && <Button disabled={!!blocked} variant="outlined" onClick={() => {
@@ -110,7 +147,7 @@ export function LeagueRecovery({ move, hero, exploring, enabled = true, drink, c
         </select>
       </label>
       {blocked ? <p className="warning">{hero.choices.name} · {blocked}</p> :
-        <DrinkPreview hero={hero} id={selected.line.item.id} count={selected.line.carried} combat={combat && !move} inspiration={inspiration} />}
+        <DrinkPreview encounter={encounter} hero={hero} id={selected.line.item.id} count={selected.line.carried} combat={combat && !move} inspiration={inspiration} />}
       {failed && <Toast severity="error" onDismiss={() => setFailed(false)}>{t('O uso da poção não foi salvo.', 'Potion use was not saved.')}</Toast>}
     </PlayDialog>}
   </>

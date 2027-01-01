@@ -1,5 +1,7 @@
 import { gmRecipientImmune, gmResolutionPreview, newGmResolution } from '@vagabond/domain/gm-resolution'
 import { expireLeagueCombatConditions, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
+import { leagueWeaponPreview } from '../apps/web/src/ruinous-league/hero-attack'
+import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
 import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { trapCheckProfile } from '../apps/web/src/ruinous-league/exploration-traps'
 import { returnFromDungeonDefeat } from '../apps/web/src/ruinous-league/exploration'
@@ -289,5 +291,48 @@ describe('Invisibility from a potion', () => {
     expect(leagueCombatHero(hidden.heroes[0]).conditions).toContain('invisible')
     const next = advanceLeagueBattle(hidden, { kind: 'end-turn' })!
     expect(leagueCombatHero(next.heroes[0]).conditions).not.toContain('invisible')
+  })
+})
+
+describe('Size potions', () => {
+  const grow = 'potion-growth'
+  const shrink = 'potion-diminution'
+  it('prevents duplicate doses, combines different effects and expires each independently', () => {
+    const party = stock(grow, shrink)
+    const first = reload(drink(party, grow)!)!
+    expect(drink(first, grow)).toBeUndefined()
+    const both = reload(drink(advanceExplorationScene(first, 0), shrink)!)!.heroes[0]
+    const profile = (hero: PartyHero) => {
+      const sheet = deriveCharacter({ ...hero.choices, purchases: [{ id: 'longsword', quantity: 1 }],
+        weapons: [{ item: 'longsword', copy: 1, grip: '1h' }] })
+      return [leagueCombatHero(hero).combat?.size, sheet.gear.attacks.find(a => a.id === 'longsword-1')?.damage]
+    }
+    expect(profile(party.heroes[0])).toEqual([1, 'd8'])
+    expect(profile(first.heroes[0])).toEqual([2, '2d8'])
+    expect(profile(both)).toEqual([1, '2d6'])
+    expect(profile(agePotions(both, 300))).toEqual([0, 'd6'])
+    expect(profile(agePotions(both, 360))).toEqual([1, 'd8'])
+  })
+
+  it('two Small foes can flank Medium but cannot flank Large, and a beast attack also gets the die', () => {
+    const party = stock(grow)
+    const normal = party.heroes[0]
+    const grown = drink(party, grow)!.heroes[0]
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'A', x: 2, y: 1, size: 'small', kind: 'enemy', color: 'red', symbol: 'skull' },
+      { id: 3, enemyId: 5, name: 'B', x: 0, y: 1, size: 'small', kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [4,5].map(id => ({ id, profileId: 'goblin', name: String(id), hp: 4, maxHp: 4, armor: 0, morale: null, attacks: '', conditions: [] }))
+    const edge = (hero: PartyHero) => leagueWeaponPreview({ encounter: board, hero, random: 123,
+      request: { weapon: 'unarmed', target: 4, skill: 'brawl', source: 'blunt' } })?.edge
+    expect(edge(normal)).toBe(-1)
+    expect(edge(grown)).toBe(0)
+    board.druidForms = [{ heroId: 1, profileId: 'wolf', variant: 0 }]
+    const bite = (hero: PartyHero) => formAttacks(board, hero)[0].mechanics.damage
+    expect(bite(grown).count).toBe((bite(normal).count ?? 1) + 1)
+    expect(bite(agePotions(grown, 360))).toEqual(bite(normal))
   })
 })

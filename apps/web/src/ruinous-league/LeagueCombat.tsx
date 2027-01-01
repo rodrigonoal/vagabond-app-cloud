@@ -4,7 +4,8 @@ import { potionInvisible } from './potion-time'
 import { LeagueMovement } from './LeagueMovement'
 import { tarContest, underwater } from './tar'
 import { blastTargets } from './flask-area'
-import { flaskSource, weaponFlask, type Flask } from './alchemy-flask'
+import { gmAttackDamageType } from '@vagabond/domain/gm-hero-combat'
+import { flaskSource, physicalSource, weaponFlask, type Flask } from './alchemy-flask'
 import { MirageControls } from './MirageControls'
 import type { GmMirage } from '@vagabond/domain/gm-table'
 import { visibleDisguises } from './spell-morph'
@@ -55,7 +56,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { currentResources, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
-import { itemById, metalById, leagueEnchantedId, preferredAttackSkill } from '@vagabond/domain/gear'
+import { itemById, metalById, preferredAttackSkill } from '@vagabond/domain/gear'
 import { handChoices, handLoadout } from '@vagabond/domain/gear-actions'
 import { counterOptions } from './spell-counter'
 import { leagueEnemyActions } from './enemy-procedures'
@@ -1156,7 +1157,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       || JSON.stringify(next.openings) !== JSON.stringify(castPreview.openings)
       || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
   }
-  function revealStrike(restoreFocus = false) {
+  function revealStrike(restoreFocus = false, onlyIfClipped = false) {
     requestAnimationFrame(() => {
       const pane = actionPane.current
       const turn = pane?.querySelector('.league-turn')
@@ -1165,6 +1166,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       if (restoreFocus) action?.querySelector('button')?.focus({ preventScroll: true })
       if (pane.scrollHeight <= pane.clientHeight) return
       const offset = (action ?? turn).getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 4
+      if (onlyIfClipped && (!action || offset <= 0 && turn.getBoundingClientRect().top >= pane.getBoundingClientRect().top)) return
       pane.scrollTop += Math.max(turn.getBoundingClientRect().top - pane.getBoundingClientRect().top,
         action && action.clientHeight < pane.clientHeight ? offset : 0)
     })
@@ -1318,13 +1320,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const ammo = weapon?.mechanics.ammunition
   const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
   const sourceKey = `${hero?.id}:${weapon?.id}`
-  const weaponType = weapon?.id.replace(leagueEnchantedId(''), '').replace(/(@[^@]+)?-\d+$/, '')
+  const item = weapon && itemById.get(weapon.id.replace(/(@[^@]+)?-\d+$/, ''))
+  const suggested = weapon && gmAttackDamageType([weapon.name, item?.original ?? ''])
   const beastAttack = natural.find(({ id }) => id === weapon?.id)?.attack
   const flask = weapon && weaponFlask(weapon.id)
   const source = flask ? flaskSource(flask) : sourceChoice?.key === sourceKey ? sourceChoice.value
-    : beastAttack?.naturalSource ?? (
-      ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
-      : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const)
+    : beastAttack?.naturalSource ?? (physicalSource(suggested) ? suggested
+      : ammo && supply?.item.ammunition?.kind !== 'sling-stones' ? 'pierce' as const : 'blunt' as const)
   const setSkill = (id: string) => setSkillChoice(id ? { key: sourceKey, id } : undefined)
   const preferred = weapon && preferredAttackSkill(weapon.skills)
   const eureka = sheet?.heroClass?.id === 'alchemist' && sheet.level >= 2
@@ -1545,7 +1547,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       && next.pending.cast.outcome === 'pass' ? next : undefined
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
-    if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
+    if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true, true)
+    if (command.kind === 'move' && !next.pending && !confirmed && !pickingSpell && !door && !spent
+      && hero?.id === command.hero && !hero.combat?.spells.length && !breathRound && !next.encounter.acted?.heroIds.includes(hero.id)) {
+      revealStrike(false, true)
+    }
     if (prepared) priorBattle.current = prepared
     if (next.lastCast !== battle.lastCast && (next.lastCast?.disguises || next.lastCast?.counter || next.lastCast?.dispelled || next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
@@ -1858,14 +1864,21 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       </div>
     }) ?? [])}
   </section>
+  const facing = marker && hero && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
+    turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />
   const actorTools = hero && <div className="league-actor-tools">
-    {member && <Button variant="outlined" aria-haspopup="dialog" onClick={() => setHeroSheetOpen(true)}>
-      {t('Ficha do herói', 'Hero sheet')}
+    {breath && !breathRound && hero && !pickingSpell && !teleport && !door && !spent &&
+      <Button className="league-prepare-breath" variant="outlined" disabled={!advanceLeagueBattle(battle, { kind: 'prepare-breath', hero: hero.id })}
+        onClick={() => submit({ kind: 'prepare-breath', hero: hero.id })}>
+        {t('Preparar sopro · 1 Ação · 2d6! no próximo turno', 'Prepare breath · 1 Action · 2d6! next turn')}</Button>}
+    {member && <Button variant="outlined" aria-haspopup="dialog" aria-label={t('Ficha do herói', 'Hero sheet')} onClick={() => setHeroSheetOpen(true)}>
+      <span className="league-sheet-long">{t('Ficha do herói', 'Hero sheet')}</span>
+      <span className="league-sheet-short">{t('Ficha', 'Sheet')}</span>
     </Button>}
     {member && sheet?.heroClass?.id === 'alchemist' && !shape && (heroTurn || actionWindow && !second) &&
       <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={submit} dazed={hero.conditions.includes('dazed')}
         costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}
-    {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery combat doomed={doomActive(battle, hero.id)} inspiration={leagueVirtuoso(hero.effects, 'inspiration')} key={`recovery-${partyHero.id}`} hero={partyHero}
+    {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery combat encounter={battle.encounter} doomed={doomActive(battle, hero.id)} inspiration={leagueVirtuoso(hero.effects, 'inspiration')} key={`recovery-${partyHero.id}`} hero={partyHero}
       enabled={canUse(battle, hero.id, 'action')}
       move={useMove ? { label: swapCost, drink: key => submit({ kind: 'recovery', hero: hero.id, key, cost: 'move' }) } : undefined}
       drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
@@ -1873,8 +1886,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       <LeagueMovement rules={movement} mode={mode}
         locked={!!(marker.movement?.spent || marker.movement?.extra || marker.movement?.forfeited || battle.skippedMoves.includes(hero.id))}
         choose={mode => submit({ kind: 'movement-mode', hero: hero.id, mode })} />}
-    {marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
-      turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
+    {!heroTurn && facing}
   </div>
   const impactPenalty = landing?.pending?.kind === 'cast' && !allTargetsDisplaced(landing.pending.cast) ? undefined : inFlight?.displacement
   const shownBattle = landing ?? battle
@@ -1906,7 +1918,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           ? isBeastArea(landing.pending.cast.request.spell) ? t('Ataque da fera…', 'Beast attack…') : landing.pending.cast.request.breath ? t('Sopro…', 'Breath…') : t('Conjurando…', 'Casting…') : landing && battle.lastLanding ? t('Queda…', 'Falling…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion && !(landing && room.finale?.room === room.current && landing.encounter.enemies.some(e => e.id === room.finale?.enemy && e.hp))} />}
       </div>
-      <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
+      <LeaguePartyRoster encounter={landing?.encounter ?? battle.encounter} members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
         recentDeaths={battle.phase === 'heroes' || battle.phase === 'enemies' ? leagueRecentDeaths(battle, battle.heroes) : []}
         select={chooseHero} turn={(entry) => {
           const token = linkedToken(shownBattle.encounter, { type: 'hero', id: entry.id })
@@ -2180,10 +2192,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {blink && hero && !pickingSpell && <Button ref={aimButton} variant="outlined" onClick={() => setTrip({ battle, hero: hero.id })}>
           {t('Mirar teletransporte', 'Aim Blink')} · {hero.name} · {gmFormatMovement(rangeLimits.near, english)}
         </Button>}
-        {breath && !breathRound && hero && !pickingSpell && !teleport && !door && !spent &&
-          <Button variant="outlined" disabled={!advanceLeagueBattle(battle, { kind: 'prepare-breath', hero: hero.id })}
-            onClick={() => submit({ kind: 'prepare-breath', hero: hero.id })}>
-            {t('Preparar sopro · 1 Ação · 2d6! no próximo turno', 'Prepare breath · 1 Action · 2d6! next turn')}</Button>}
         {breath && breathRound && hero && !pickingSpell && !teleport && (breathRound < battle.encounter.time.round
           ? <Button ref={breathButton} variant="outlined" onClick={() => setCone({ battle, hero: hero.id,
             save: hero.saves.fortitude === breath.difficulty ? 'fortitude' : 'will',
@@ -2538,6 +2546,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {!door && routeControls}
         </section>}
         {reaction !== undefined && actorTools}
+        {heroTurn && facing}
         {!showMorale && moraleLog}
         {!outOfActions && !hasEarth && activeFocus}
         {activeWards.length > 0 && <p className="quiet">{t('Escudo Arcano · +1 Armadura', 'Ward · +1 Armor')} · {heroes

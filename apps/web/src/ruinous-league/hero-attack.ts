@@ -190,14 +190,14 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     || move === 'web' && (encounter.tokens.length >= gmLimits.tokens || 'effects' in foe && foe.effects?.some(e => e.webSource !== undefined))
     || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
   const guidance = !attackObject && !active.has('blinded') && guided(encounter, foe.id)
+  const participant = leagueCombatHero(hero)
   const actorTerrain = !!(terrain.spellZones?.length || terrain.tokens.some(t => t.terrain && t.terrain !== 'wall'))
-    && leagueDifficultFooting(terrain, actor, leagueCombatHero(hero))
+    && leagueDifficultFooting(terrain, actor, participant)
   const targetTerrain = leagueDifficultFooting(terrain, target)
   const favor = Number(guidance) + Number(flanked || targetTerrain || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number((active.has('invisible') || potionInvisible(hero)) && !leagueSensesInvisible(foe, target, actor))
-  const subject = actor.size ? actor : { ...actor, size: sheet.ancestry?.size === 'Pequeno' ? 'small' as const : 'medium' as const }
   const exposed = !sheet.countPerk('situational-awareness') && !attack.properties.some(p => p.id === 'cleave' && p.active)
-    && gmFlankers(encounter, subject, []).length > 0
+    && gmFlankers(encounter, actor, [participant]).length > 0
   const hinder = Number(exposed || actorTerrain || active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
     + Number(throwBand === 'hindered') + Number(inFog(encounter, actor, target))

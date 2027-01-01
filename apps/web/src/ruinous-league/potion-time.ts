@@ -16,8 +16,7 @@ export function revealPotionUser(hero: PartyHero): PartyHero {
 
 export const potionResistances = (hero: PartyHero) =>
   elements.filter(type => hero.potions?.some(p => p.id === 'potion-' + type + '-resistance'))
-export const timedDrink = (id: string) => leagueDrinks.has(id) || modifierPotionIds.has(id) && (protectionPotion(id)
-  || id === 'potion-flying' || id.startsWith('potion-speed-') || id === 'potion-giant-strength')
+export const timedDrink = (id: string) => leagueDrinks.has(id) || modifierPotionIds.has(id)
 
 // Six 10-second rounds per minute. Giant Strength has no printed duration,
 // so use the one-hour duration of the other physical enhancements.

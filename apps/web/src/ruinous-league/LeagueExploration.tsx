@@ -283,7 +283,7 @@ export default function LeagueExploration({ exploration, party, save }: {
         }}>{breatherTitle}</Button>
         <LeagueExplorationClocks progress={exploration.progress} stabilized={!!exploration.conclusion} />
       </div>
-      <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
+      <LeaguePartyRoster encounter={encounter} members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
         select={chooseNavigator} />
     </header>
       <LeagueMap aimAtCell={!!search} merchants={exploration.merchants} encounter={map} heroes={heroes} outdoors={!!exploration.outside}
@@ -450,7 +450,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
             {t('Ficha do herói', 'Hero sheet')}
           </Button>}
-          {member && pendingHero === undefined && <LeagueRecovery key={member.id} hero={member} exploring drink={(key) => {
+          {member && pendingHero === undefined && <LeagueRecovery encounter={encounter} key={member.id} hero={member} exploring drink={(key) => {
             const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
             return !!next && save(next)
           }} />}

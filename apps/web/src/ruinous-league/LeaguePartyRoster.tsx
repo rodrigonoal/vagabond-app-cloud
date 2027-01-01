@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
-import type { GmHero } from '@vagabond/domain/gm-table'
+import { heroSizeLabel } from './hero-size'
+import type { GmHero, GmEncounter } from '@vagabond/domain/gm-table'
 import { legacyIdentity } from '@vagabond/domain/appearance'
 import { Sprite } from '../art/Sprite'
 import { classIdentityMarker } from '../sheet/identity-icons'
@@ -11,7 +12,8 @@ import { PlayDialog } from '../sheet/PlayDialog'
 import { leagueDate } from './town-time'
 import type { PartyHero } from './party-save'
 
-export function LeaguePartyRoster({ members, heroes, selected, locked, select, turn, pendingHero, recentDeaths }: {
+export function LeaguePartyRoster({ encounter, members, heroes, selected, locked, select, turn, pendingHero, recentDeaths }: {
+  encounter?: GmEncounter
   recentDeaths?: readonly number[]
   members: readonly PartyHero[]
   pendingHero?: PartyHero
@@ -51,6 +53,9 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       const details: string[] = []
       const spent = member?.choices.tracking?.castingHpSpent
       if (spent) details.push(t(`−${spent} PV máximos até o Descanso`, `−${spent} maximum HP until Rest`))
+      if (member?.choices.tracking?.activePotions?.some(id => id === 'potion-growth' || id === 'potion-diminution')) {
+        details.push(heroSizeLabel(hero, language === 'en', encounter))
+      }
       if (combat?.fatigue) details.push(t(`Fadiga ${combat.fatigue}`, `Fatigue ${combat.fatigue}`))
       const luck = (pendingHero?.id === id ? pendingHero.choices.tracking?.luck : undefined) ?? combat?.luck
       const regeneration = member?.choices.tracking?.regenerationPotion

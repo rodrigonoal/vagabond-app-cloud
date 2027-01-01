@@ -3,6 +3,7 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { endEnemyForm, gmPolymorphEnemy } from '@vagabond/domain/gm-spell-forms'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { potionAttackDamage } from '@vagabond/domain/item-use'
 import { damageRollText, printedDamageRoll } from '@vagabond/domain/attack-dice'
 import { gmComboOptions } from '@vagabond/domain/gm-combo'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
@@ -121,9 +122,9 @@ export function formAttacks(board: GmEncounter, hero: PartyHero, sheet = deriveC
     if (!skill || skill.difficulty == null) return []
     const roll = action.procedure?.match(/^\s*(\d+)(?:\s*\(([\dd]+)\))?/)
     const move = beastMove(form.profileId, action)
-    const damage = printedDamageRoll(statusOnly(move) || action.names[1] === 'Sucker' ? '0' : form.profileId === 'dog' ? form.variant ? 'd4' : '1' : roll?.[2] ?? roll?.[1])
-    if (!damage) return []
-    damage.bonus = damage.base ? action.attackBonus ?? 0 : 0
+    const printed = printedDamageRoll(statusOnly(move) || action.names[1] === 'Sucker' ? '0' : form.profileId === 'dog' ? form.variant ? 'd4' : '1' : roll?.[2] ?? roll?.[1])
+    if (!printed) return []
+    const damage = potionAttackDamage({ ...printed, bonus: printed.base ? action.attackBonus ?? 0 : 0 }, hero.choices.tracking, ranged)
     const name = action.names[1]
     const naturalSource = /bite|sting|gore|horn|beak|tusk|quill|fang/i.test(name) ? 'pierce' as const
       : /claw|talon/i.test(name) ? 'slash' as const : 'blunt' as const

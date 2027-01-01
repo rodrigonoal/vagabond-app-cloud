@@ -3542,6 +3542,49 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Tamanho e fonte da arma', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+  for (const [id, size, die] of [['growth', 'Grande', '2d8'], ['diminution', 'Pequeno', 'd6']]) {
+    test('prevê a espada, conserva a dose e mostra o ataque depois de mover · ' + id, async ({ page }) => {
+      if (id === 'growth') await page.setViewportSize({ width: 360, height: 800 })
+      const party = savedCombatFixture()
+      const c = party.heroes[0].choices
+      c.purchases = [{ id: 'longsword', quantity: 1 }]
+      c.weapons = [{ item: 'longsword', copy: 1, grip: '1h' }]
+      c.tracking = { ...c.tracking, inventory: [{ id: 'potion-' + id, quantity: 1 }] }
+      party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 15260)!
+      await page.addInitScript(raw => {
+        if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+      }, JSON.stringify(party))
+      await page.goto('/liga-ruinosa/index.html')
+      await disconnectInstalledLeague(page)
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      const attack = button('Atacar')
+      await expect(attack).toBeInViewport({ ratio: 0.99 })
+      await expect(page.getByRole('combobox', { name: 'Fonte de dano' })).toHaveValue('slash')
+      await button('Beber poção').tap()
+      await expect(page.getByText('Tamanho · Médio → ' + size)).toBeInViewport()
+      await expect(page.getByText('Espada longa · d8 → ' + die)).toBeInViewport()
+      await button('Beber').tap()
+      await button('Encerrar turno dos heróis').tap()
+      await button('Obter Vantagem · 1 Sorte').tap()
+      await button('Confirmar Resistência').tap()
+      await expect(page.getByText(/359 rodadas/)).toBeVisible()
+      await page.reload()
+      await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText(size)
+      await clickLeagueCell(page.locator('.gm-grid'), 4.5, 5.5)
+      await expect(attack).toBeEnabled()
+      await expect(attack).toBeInViewport({ ratio: 0.99 })
+      await attack.tap()
+      await expect(page.getByText(new RegExp('Espada Longa · Corte ' + die))).toBeInViewport()
+      await button('Cancelar ataque').tap()
+      await expect(attack).toBeInViewport({ ratio: 0.99 })
+      await expect(page.getByText(/359 rodadas/)).toBeVisible()
+    })
+  }
+})
+
 for (const foe of ['archer', 'flying-sword']) test('Poção de Invisibilidade · percepção de ' + foe, async ({ page }) => {
   const sword = foe === 'flying-sword'
   await page.setViewportSize(sword ? { width: 390, height: 844 } : { width: 1060, height: 730 })

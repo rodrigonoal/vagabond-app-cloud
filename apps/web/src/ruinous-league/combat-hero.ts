@@ -59,10 +59,13 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
   const sheet = deriveCharacter(choices)
   const tracking = choices.tracking
   const { hp, maxHp, mana, maxMana } = currentResources(sheet, tracking)
-  const { fly } = potionModifiers(tracking)
+  const { fly, size } = potionModifiers(tracking)
   const { armor, speed, saves } = trackedStatistics(sheet, tracking)
   const { combat } = gmSharedSheetContext(sheet, tracking, choices)
-  if(suppressMagic)delete combat.weaponMagic
+  // A Large hero can still occupy one square (p. 13). Explicit token
+  // sizes from Shrink or a beast body take precedence in gmTokenSize.
+  if (size) combat.size = Math.max(0, (combat.size ?? 1) + size)
+  if (suppressMagic) delete combat.weaponMagic
   const protection = effects.flatMap(({ name, immunities }) => suppressMagic && (name === 'cure' || name === 'hymn') ? [] : immunities ?? [])
   if (hero.potions?.some(p => p.id === 'potion-freedom')) protection.push('restrained', 'paralyzed')
   const resistance = potionResistances(hero)
