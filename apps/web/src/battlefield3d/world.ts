@@ -475,6 +475,12 @@ export class World3D {
         const age = Math.min(change.swapped ? 840 : 360, now - change.start)
         this.spells.transformCloud(scene, sprite.x, sprite.y, change.span, age / 840)
       }
+      if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
+        const climate = this.atmosphere.style(scene)?.climate ?? 'none'
+        const precipitation = String(this.atmosphere.precipitation)
+        if (this.canvas.dataset.climate !== climate) this.canvas.dataset.climate = climate
+        if (this.canvas.dataset.precipitation !== precipitation) this.canvas.dataset.precipitation = precipitation
+      }
       this.composition.updateFilm(scene, this.elapsed, this.atmosphere.wetness)
       const wind = ((this.atmosphere.style(scene)?.wind ?? 16) / 100) * 1.4
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)

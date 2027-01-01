@@ -92,6 +92,7 @@
   filter:drop-shadow(0 1px 1px #121500);
 }
 .gm-cloud-edge[data-cloud=fog] { stroke:#def4ff; }
+.gm-grid[data-diorama] .gm-zone[data-zone=fog] { opacity:.51; }
 .gm-grid[data-diorama] .gm-zone[data-zone=gas] {
   background:radial-gradient(ellipse,#d6ff464a,#55800757);
 }

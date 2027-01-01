@@ -88,6 +88,7 @@ const climateColors: Record<Atmosphere['climate'], number> = {
 }
 
 export class Atmosphere3D {
+  precipitation = 0
   group = new THREE.Group()
   private positions = new Float32Array(MAX_PARTICLES * 3)
   private colors = new Float32Array(MAX_PARTICLES * 3)
@@ -226,6 +227,7 @@ export class Atmosphere3D {
     scene: BattlefieldScene, dt: number, now: number, cellPx: number,
     flames: readonly FlameSource[], pieces: Plates, camera: THREE.OrthographicCamera,
   ): boolean {
+    this.precipitation = 0
     this.wetness = 0
     for (const patch of this.snowCaps) patch.visible = false
     if (scene.hex || options.quality === 'off') {
@@ -404,6 +406,8 @@ export class Atmosphere3D {
       this.alphas[used] = alphaBase * (pulse > 0 ? pulse : 0)
       used++
     }
+
+    this.precipitation = isRain ? used : 0
 
     // Rising fire sparks (faíscas), hearth smoke wisps & arcane motes
     if (sparkCount > 0) {
