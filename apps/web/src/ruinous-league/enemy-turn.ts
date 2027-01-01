@@ -211,8 +211,8 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   return best ? { kind: 'move', to: best.to } : { kind: 'pass' }
 }
 
-export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[], destination: GmPoint, mode: GmMovementMode): GmEncounter {
-  const token = enemy.conjured ? linkedToken(board, { type: 'creature', id: enemy.id }) : opposition(board, enemy, heroes)?.token
+export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[], destination: GmPoint, mode: GmMovementMode, controlled = false): GmEncounter {
+  const token = enemy.conjured || controlled ? linkedToken(board, { type: 'creature', id: enemy.id }) : opposition(board, enemy, heroes)?.token
   if (!token || !enemy.hp || gmImmobile(enemy.conditions)) return board
   if (enemy.conditions.includes('dazed') && (board.acted?.enemyIds.includes(enemy.id) || token.movement?.spent || token.movement?.dazedAction)) return board
   let route: GmPoint[] = []

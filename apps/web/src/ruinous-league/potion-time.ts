@@ -1,3 +1,4 @@
+import { controlDrinks } from './control-dose'
 import { leagueDice } from './league-dice'
 import { gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
 import { randomPotionEntry, randomPotionForm, modifierPotionIds } from '@vagabond/domain/item-use'
@@ -64,7 +65,7 @@ export const needsProfile = (hero: PartyHero) => !!shapeDose(hero)?.face && !her
 
 export const protectionPotion = (id: string) => id.startsWith('potion-invulnerability-')
 const elements = ['cold', 'fire', 'shock'] as const
-const leagueDrinks = new Set(['potion-clairvoyance', 'potion-clairaudience', 'potion-esp', polymorphPotion, 'potion-levitation', 'potion-invisibility', 'potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
+const leagueDrinks = new Set([...controlDrinks, 'potion-clairvoyance', 'potion-clairaudience', 'potion-esp', polymorphPotion, 'potion-levitation', 'potion-invisibility', 'potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
 export const canLevitate = (hero: PartyHero) => !!hero.potions?.some(p => p.id === 'potion-levitation')
 export const potionInvisible = (hero: PartyHero) : boolean => !!hero.potions?.some(p => p.id === 'potion-invisibility')
 

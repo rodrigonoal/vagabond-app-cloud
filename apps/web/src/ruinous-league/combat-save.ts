@@ -37,9 +37,8 @@ import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
 import { travelDetails, type PortalCheck } from './spell-portal'
-import { leagueBattleHeroes, canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
+import { leagueBattleHeroes, canResumeLeagueEnemyTurn, parleyProfile, controlPayment, type LeagueBattle } from './combat-round'
 import { validExpeditionStock } from './expedition-stock'
-import type { LeagueBattle } from './combat-round'
 import { activeUngarmax, conditionFocus, sustainedDamage, isAffliction } from './spell-affliction'
 import { leagueEscapeProfile, stickyProfile } from './combat-restraints'
 import { displacedTarget } from './displacement'
@@ -47,6 +46,8 @@ import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
+import { isControl } from './control-dose'
+import { controlProfile, syncControl, type ControlSave } from './potion-control'
 import { isSight, perceptionFor, validLinks } from './hero-senses'
 import { steadyAim, protectedFromAffliction, activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
@@ -461,15 +462,15 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       const caster = heroes.find(({ id, fallen }) => !fallen && String(id) === key)
       if (!caster || !Array.isArray(spells) || !spells.length) return false
       const sheet = deriveCharacter(caster.choices)
-      const abilities = spells.filter(e => record(e) && typeof e.spell === 'string' && (e.spell === steadyAim || isSight(e.spell)))
+      const abilities = spells.filter(e => record(e) && typeof e.spell === 'string' && (e.spell === steadyAim || isSight(e.spell) || isControl(e.spell)))
       if (abilities.length > 1) return
       const ability = abilities.length > 0
       const limit = spellConcentrationLimit(sheet)
       return spells.length <= limit + Number(ability && limit > 1)
         && new Set(spells.map((entry) => record(entry) && entry.spell)).size === spells.length
         && spells.every((entry) => record(entry) && typeof entry.spell === 'string' && supportsLeagueFocus(entry.spell)
-          && Array.isArray(entry.targets) && (entry.spell === steadyAim || isSight(entry.spell)
-            ? (entry.spell === 'potion-esp' ? caster.potions?.some(p => p.id === entry.spell)
+          && Array.isArray(entry.targets) && (entry.spell === steadyAim || isSight(entry.spell) || isControl(entry.spell)
+            ? (entry.spell === 'potion-esp' || isControl(entry.spell) ? caster.potions?.some(p => p.id === entry.spell)
               : sheet.countPerk(entry.spell.slice('ability-'.length)) > 0) && entry.targets.length === 1 && entry.targets[0] === caster.id
               && entry.aura === undefined && entry.paidThrough === undefined
             : sheet.spells.some(({ entry: known }) => known.id === entry.spell))
@@ -601,6 +602,16 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   }
   const enemyGroups = new Set(encounter.enemies.map(({ group }) => group ?? ''))
   const neutralEnemies = new Set(encounter.tokens.filter((token) => gmTokenSide(token) === 'neutral').map(({ enemyId }) => enemyId))
+  const bonds = value.control
+  if (!optional(value.controlPass, flag => flag === true && neutralEnemies.size > 0)) return
+  if (bonds !== undefined && (!Array.isArray(bonds) || !bonds.length || bonds.length > heroes.length ||
+    !bonds.every(b => record(b) && heroId(b.hero) && enemyId(b.enemy) && isControl(b.potion)
+      && neutralEnemies.has(Number(b.enemy)) && optional(b.commanded, r => integer(r, 1, encounter.time.round))
+      && [b.acted, b.moved].every(r => r === undefined || b.commanded !== undefined && integer(r, 1, Number(b.commanded)))) ||
+    new Set(bonds.map(b => b.enemy)).size !== bonds.length || new Set(bonds.map(b => b.hero)).size !== bonds.length)) return
+  const controlled = { ...value, heroes } as LeagueBattle
+  if (syncControl(controlled) !== controlled || Object.entries(focus ?? {}).some(([id, entries]) =>
+    entries.some(e => isControl(e.spell) && !controlled.control?.some(b => b.hero === Number(id) && b.potion === e.spell)))) return
   const { withdrawal } = value
   if (withdrawal !== undefined && (!record(withdrawal) || !integer(withdrawal.round, 1, encounter.time.round) || !bool(withdrawal.pursued)
     || !encounter.tokens.some((token) => token.id === withdrawal.exit && token.publication?.visible !== false && gmMapSemantic(token) === 'start')
@@ -678,6 +689,12 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       const party = leagueBattleHeroes({ ...value, heroes } as LeagueBattle)
       const route = travelDetails(encounter, party, heroes, pending as PortalCheck)
       if (!route?.unwilling || (route.displaced ? !integer(pending.displacement, 1, 4) : pending.displacement !== undefined)) return
+    } else if (pending.kind === 'control') {
+      if (value.phase !== 'heroes' || !heroId(pending.hero) || !enemyId(pending.enemy) || !isControl(pending.potion)
+        || pending.cost !== 'move' && pending.cost !== 'action' || !checkRoll(pending.check)
+        || !optional(pending.blessing, n => integer(n, 1, 4))
+        || !controlProfile(controlled, pending as ControlSave)
+        || !controlPayment(controlled, Number(pending.hero), pending.cost)) return
     } else if (pending.kind === 'parley') {
       if (!heroId(pending.hero) || !checkRoll(pending.check)
         || !parleyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero))?.heard) return
@@ -965,7 +982,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (!optional(value.packCheck, r => record(r) && heroId(r.caster) && integer(r.roll, 2, 12) && integer(r.target, 0)
     && typeof r.passed === 'boolean')) return
   if (!optional(value.lastOrder, r => record(r) && integer(r.being, 1) && integer(r.target, 1) && integer(r.damage, 0)
-    && integer(r.mana, 0, 1) && typeof r.hit === 'boolean' && integer(r.face, 1, 20) && integer(r.difficulty, -100))) return
+    && optional(r.leadership, v => v === true && !r.mana) && integer(r.mana, 0, 1) && typeof r.hit === 'boolean' && integer(r.face, 1, 20) && integer(r.difficulty, -100))) return
   if (syncSummons(battle) !== battle || syncForgedGear(battle) !== battle) return
   if (encounter.enemies.some(e => e.conjured && (!heroId(e.conjured.caster) || e.conjured.object && !heroId(e.conjured.object.owner) ||
     !encounter.tokens.some(t => t.enemyId === e.id && t.side === 'party')))) return

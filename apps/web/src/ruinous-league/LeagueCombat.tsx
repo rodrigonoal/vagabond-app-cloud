@@ -26,7 +26,9 @@ import { doomActive, enemyDoomed } from './spell-doom'
 import { charmsTarget, continualSpells, sustainedDamage, isAffliction } from './spell-affliction'
 import { planEarth, type EarthFocus } from './spell-earth'
 import { guided } from './spell-guide'
-import { beingOptions, summonedGroup } from './summon-turn'
+import { LeagueControl } from './LeagueControl'
+import { isControl } from './control-dose'
+import { beingOptions, orderedGroup } from './summon-turn'
 import { summonsBeing } from './spell-summon'
 import { PortalChoices, PortalDestination, PortalRoll, type Journey } from './LeaguePortal'
 import { passagePlan, portalLabel } from './spell-portal'
@@ -159,6 +161,7 @@ function TarControls({ battle, submit }: { battle: LeagueBattle; submit: Submit 
 }
 
 function focusName(language: 'en' | 'pt', id: string) {
+  if (isControl(id)) return displayName(language, itemById.get(id)!)
   if (id === 'potion-esp') return language === 'en' ? 'ESP' : 'Telepatia'
   return id.startsWith('ability-') ? displayName(language, perkById.get(id.slice(8))!)
     : displayName(language, spellById.get(id)!)
@@ -1279,7 +1282,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : battle.pending?.kind === 'ward-focus' ? leagueWardUpkeep(battle.focus, battle.encounter.time.round) : undefined
   const crossing = battle.pending?.kind === 'portal-check' ? battle.pending : undefined
   const portalCaster = crossing && battle.encounter.spellZones?.find(z => z.id === crossing.zone)?.caster
-  const acting = battle.pending?.kind === 'tar' || battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape' ? battle.pending.hero : portalCaster ?? maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
+  const acting = battle.pending?.kind === 'tar' || battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape' || battle.pending?.kind === 'control' ? battle.pending.hero : portalCaster ?? maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
   const hero = living.find(({ id }) => id === acting) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
@@ -1646,6 +1649,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     } else if (command.kind === 'golden-needle') {
       const name = heroes.find(entry => entry.id === command.target)?.name
       setFocusResult(t(`Petrificação desfeita · ${name} · −1 Agulha dourada`, `${name} restored to flesh · −1 Golden Needle`))
+    } else if (command.kind === 'control-accept' && battle.pending?.kind === 'control') {
+      const { hero, enemy, cost } = battle.pending
+      const passed = next.control?.some(b => b.hero === hero && b.enemy === enemy)
+      setFocusResult('#' + enemy + (passed ? t(' · Sob controle', ' · Controlled') : t(' · Falha', ' · Failure'))
+        + (cost === 'action' ? t(' · Ação gasta', ' · Action spent') : t(' · Movimento gasto', ' · Move spent')))
     } else if (command.kind === 'collect-forge') {
       const item = map.tokens.find(t => t.id === command.token)
       setFocusResult(hero?.name + ' · ' + item?.name + t(' na carga · ', ' in pack · ')
@@ -1684,7 +1692,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   }
   const phase = {
     surprise: t('Surpresa', 'Surprise'), heroes: t('Turno dos heróis', 'Heroes’ turn'), enemies: t('Turno dos inimigos', 'Enemies’ turn'),
-    victory: battle.contact?.passage ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
+    victory: battle.contact?.passage || battle.controlPass ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
   const spent = heroTurn && hero && battle.encounter.acted?.heroIds.includes(hero.id) && !carriedAction
   const remainingActions = living.filter(entry => battle.secondWeapons?.[entry.id] ||
@@ -1768,9 +1776,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const waterAndDamage = cast ? combinesLeagueFreezeDamage(cast.request.spell, cast.request.water, cast.request.mode) : castPreview.waterAndDamage
   const antimagic = leagueAntimagicCoverage(battle.encounter)
   const companions = heroTurn && hero && !pickingSpell && !landing && !excavation && !passage && !teleport && !directing
-    ? summonedGroup(battle, hero.id) : []
+    ? orderedGroup(battle, hero.id) : []
   const companion = companions.find(e => e.id === beingId) ?? companions[0]
   const order = companion && beingOptions(battle, heroes, companion)
+  const passageOrder = order?.bond && !targets.length && !order.acted
+  const awaitingCommand = order?.bond && !order.ready && hero &&
+    !advanceLeagueBattle(battle, { kind: 'command-control', hero: hero.id, cost: 'action' }) &&
+    !advanceLeagueBattle(battle, { kind: 'command-control', hero: hero.id, cost: 'move' })
   const nextBeing = order?.acted && companions.find(e => e.id !== companion?.id &&
     (e.conjured?.acted !== battle.encounter.time.round || e.conjured?.moved !== battle.encounter.time.round))
   const beingStrike = order && (order.strikes.find(s => s.key === orderKey) ?? order.strikes[0])
@@ -1866,11 +1878,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
   const hasEarth = heroTurn && Object.values(battle.focus ?? {}).some(entries => entries.some(e =>
     e.spell === 'terraform' && e.paidThrough < battle.encounter.time.round))
-  const activeFocus = battle.focus && Object.values(battle.focus).some(entries => entries.some(e => !heroTurn || e !== shapeFocus)) &&
+  const controlFocus = order?.bond && battle.focus?.[order.bond.hero]?.find(f => f.spell === order.bond?.potion)
+  const activeFocus = battle.focus && Object.values(battle.focus).some(entries => entries.some(e => !heroTurn || e !== shapeFocus && e !== controlFocus)) &&
     <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
     <h3>{t('Concentração', 'Focus')}</h3>
     {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {
-      if (heroTurn && effect === shapeFocus) return null
+      if (heroTurn && (effect === shapeFocus || effect === controlFocus)) return null
       const { spell, targets } = effect
       const name = focusName(language, spell)
       const carrier = spell === 'enchant' ? battle.heroes.find(h => h.id === targets[0]) : undefined
@@ -1882,7 +1895,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           ? [(h.id === caster.id ? '' : h.choices.name + ' · ') + displayName(language, itemById.get(e.item)!) + ' #' + e.copy] : []) ?? []),
         ...map.tokens.flatMap(t => t.forged?.caster === caster.id && !t.forged.round ? [t.name + ' · ' + (t.x + 1) + ', ' + (t.y + 1)] : []),
       ] : undefined
-      const recipients = spell === steadyAim || isSight(spell) ? [] : summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => '#' + e.id + ' ' + e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
+      const recipients = isControl(spell) ? (battle.control ?? []).filter(c => c.hero === caster.id).map(c => '#' + c.enemy) : spell === steadyAim || isSight(spell) ? [] : summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => '#' + e.id + ' ' + e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
         displayName(language, gear.item) + ' #' + target.copy] : effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'rust' && spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`))
       if (effect.spell === 'rust' && targets.includes(caster.id)) recipients.push(t('Equipamento próprio', 'Own gear'))
       if (effect.spell === 'rust') recipients.push(...map.tokens.filter(t => effect.objects.includes(t.id)).map(t => t.name))
@@ -2159,6 +2172,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {patient.name} · {t('−1 Agulha dourada · 1 Ação', '−1 Golden Needle · 1 Action')}
             </Button>
           })}
+        {battle.pending?.kind === 'control' && <LeagueControl battle={battle} hero={battle.pending.hero} submit={submit} />}
         {battle.pending?.kind === 'tar' && <TarControls battle={battle} submit={submit} />}
         {(battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape') && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
         <DefenseControls battle={battle} submit={submit} reroll={reroll && reroll.pending === battle.pending ? reroll.text : undefined} />
@@ -2184,49 +2198,66 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {' · '}{battle.packCheck.passed ? t('Sucesso', 'Pass') : t('Feras banidas', 'Beasts banished')}
         </div>}
         {battle.lastOrder && <div role="status" className="league-receipt">
-          #{battle.lastOrder.being} → #{battle.lastOrder.target} · {battle.lastOrder.face}/{battle.lastOrder.difficulty}
-          {' · '}{battle.lastOrder.hit ? battle.lastOrder.damage + t(' de dano', ' damage') : t('Falhou', 'Miss')} · {battle.lastOrder.mana} Mana
+          #{battle.lastOrder.being} → #{battle.lastOrder.target} · {battle.lastOrder.leadership && t('Liderança ', 'Leadership ')}{battle.lastOrder.face}/{battle.lastOrder.difficulty}
+          {' · '}{battle.lastOrder.hit ? battle.lastOrder.damage + t(' de dano', ' damage') : t('Falhou', 'Miss')}
+          {!battle.lastOrder.leadership && ' · ' + battle.lastOrder.mana + ' Mana'}
         </div>}
         {hero && companion && <section className="league-combat-controls league-decision" aria-label={t('Criaturas aliadas', 'Allied beings')}>
-          <strong>#{companion.id} · {companion.name} · {companion.hp}/{companion.maxHp} {t('PV', 'HP')}</strong>
+          <strong>{order?.bond && t('Sob controle · ', 'Controlled · ')}#{companion.id} · {companion.name} · {companion.hp}/{companion.maxHp} {t('PV', 'HP')}</strong>
           {companions.length > 1 && <select aria-label={t('Criatura aliada', 'Allied being')} value={companion.id}
             onChange={event => { setBeingId(Number(event.target.value)); setMovingBeing(undefined) }}>
             {companions.map(e => <option key={e.id} value={e.id}>#{e.id} · {e.name} · {e.hp}/{e.maxHp}</option>)}
           </select>}
           {companion.conjured?.rider && <small>{t('Montado', 'Mounted')} · {heroes.find(h => h.id === companion.conjured?.rider)?.name}
             {t(' · Mova o herói para descer.', ' · Move the hero to dismount.')}</small>}
-          {!companion.conjured?.rider && (['move', 'action'] as const).map(cost => {
+          {companion.conjured && !companion.conjured.rider && (['move', 'action'] as const).map(cost => {
             const command = { kind: 'ride-being', hero: hero.id, being: companion.id, cost } as const
             return advanceLeagueBattle(battle, command) && <Button key={cost} onClick={() => submit(command)}>
               {t('Montar', 'Mount')} · {cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</Button>
           })}
           {!order ? <small>{t('Sem condições de agir.', 'Cannot act.')}</small> : !order.ready ? <>
-            <small>{t('Todas podem se mover. Cada Ação após a primeira custa 1 Mana.', 'All may move. Each Action after the first costs 1 Mana.')}</small>
-            <div className="league-party-actions">{(['move', 'action'] as const).map(cost => {
-              const command = { kind: 'command-beings', hero: hero.id, cost } as const
+            {passageOrder ? <small>{t('Dê uma ordem para conseguir passagem sem lutar.', 'Give an order to pass without fighting.')}</small>
+              : !awaitingCommand && <small>{order.bond ? t('Não atacará o grupo. Dê ordens a cada rodada para mover ou agir. Não aceita se ferir.',
+              'Will spare the party. Give orders each round to move or act. Refuses self-harm.')
+              : t('Todas podem se mover. Cada Ação após a primeira custa 1 Mana.', 'All may move. Each Action after the first costs 1 Mana.')}</small>}
+            {order.bond && !passageOrder && !awaitingCommand && <small>{t('Liderança', 'Leadership')} {order.difficulty} · {order.actions.length
+              ? order.actions.map(a => {
+                const strike = order.strikes.find(s => s.action === a)
+                return a.names[english ? 1 : 0] + (!strike ? t(' (fora de alcance)', ' (out of reach)') : strike.damage ? ' ' + strike.damage : '')
+              }).join(', ') : t('Sem ataque disponível', 'No attack available')}</small>}
+            {awaitingCommand ? <small>{t('Sem Ação ou Movimento. Comande na próxima rodada.', 'No Action or Move left. Command next round.')}</small>
+              : <div className="league-party-actions">{(['move', 'action'] as const).map(cost => {
+              const command = { kind: order.bond ? 'command-control' : 'command-beings', hero: hero.id, cost } as const
               const enabled = !!advanceLeagueBattle(battle, command)
               return <Button key={cost} variant="contained" disabled={!enabled} onClick={() => submit(command)}>
                 {t('Comandar', 'Command')} · {cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</Button>
-            })}</div>
+            })}</div>}
           </> : <>
+            {passageOrder && !walking && advanceLeagueBattle(battle, { kind: 'control-passage', hero: hero.id }) &&
+              <Button variant="contained" onClick={() => submit({ kind: 'control-passage', hero: hero.id })}>
+                {t('Ordenar que dê passagem', 'Order safe passage')}</Button>}
             {walking ? <small>{t('Toque em uma casa destacada para mover.', 'Choose a highlighted cell to move.')}</small>
-              : !order.acted && (beingStrike ? <label className="field">{t('Conjuração', 'Cast')} {order.difficulty}
+              : !order.acted && !passageOrder && (beingStrike ? <label className="field">{order.bond ? t('Liderança', 'Leadership') : t('Conjuração', 'Cast')} {order.difficulty}
                 {beingStrike.damage && ' · ' + t('Dano base ', 'Base damage ') + beingStrike.damage}
                 <select aria-label={t('Ataque da criatura', 'Being attack')} value={beingStrike.key} onChange={event => setOrderKey(event.target.value)}>
                   {order.strikes.map(s => <option key={s.key} value={s.key}>{s.action.names[english ? 1 : 0]} → #{s.target.id} · {s.target.name}</option>)}
                 </select>
-              </label> : <small>{t('Nenhum alvo ao alcance.', 'No target in reach.')}</small>)}
+              </label> : <small>{order.actions.length ? t('Nenhum alvo ao alcance.', 'No target in reach.')
+                : t('Sem ataque disponível.', 'No attack available.')}</small>)}
             <div className="league-party-actions">
               {!!order.moves.length && <Button onClick={() => setMovingBeing(walking ? undefined : companion.id)}>
                 {walking ? t('Cancelar', 'Cancel') : t('Mover criatura', 'Move being')}</Button>}
               {!walking && beingStrike && <Button variant="contained" disabled={(hero.mana ?? 0) < order.mana}
                 onClick={() => submit({ kind: 'strike-being', hero: hero.id, being: companion.id, action: beingStrike.action.id, target: beingStrike.target.id })}>
-                {beingStrike.action.names[english ? 1 : 0]} · {order.mana} Mana</Button>}
+                {beingStrike.action.names[english ? 1 : 0]} · {order.bond ? t('Rolar d20', 'Roll d20') : order.mana + ' Mana'}</Button>}
             </div>
             {nextBeing && !walking ? <Button onClick={() => setBeingId(nextBeing.id)}>
               {t('Próxima criatura', 'Next being')} · #{nextBeing.id} {nextBeing.name}
             </Button> : order.acted && !order.moves.length && <small>{t('Turno concluído.', 'Turn complete.')}</small>}
           </>}
+          {controlFocus && !walking && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: controlFocus.spell })}>
+            {t('Encerrar controle', 'Release control')} · #{companion.id}
+          </Button>}
         </section>}
         {heroTurn && !pickingSpell && battle.encounter.spellZones?.some(z => z.kind === 'portal') && <PortalChoices battle={battle} heroes={heroes} start={setJourney} />}
         {room?.conclusion && room.finale?.room === room.current && !battle.pending && <div className="league-heart-result" role="status">
@@ -2271,6 +2302,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>
             {t('Voltar à forma original', 'Return to original form')}</Button>}
         </div>}
+        {heroTurn && hero && !pickingSpell && !second && <LeagueControl battle={battle} hero={hero.id} submit={submit} />}
         {heroTurn && hero && !pickingSpell && !second && <BorrowedSenses battle={battle} hero={hero.id} submit={submit} />}
         {heroTurn && hero && sheet && !pickingSpell && !second && sightSources.map(source => {
           if (source === sight || (source === 'potion-esp' ? !member?.potions?.some(p => p.id === source)

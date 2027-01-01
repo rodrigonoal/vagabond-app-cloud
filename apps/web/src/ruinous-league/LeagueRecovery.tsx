@@ -39,6 +39,12 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
       ? t('1 hora · tamanho +1 e mais um dado de dano por ataque.', '1 hour · size +1 and one extra damage die per attack.')
       : t('1 hora · tamanho −1 e dados de dano de ataque um passo menores.', '1 hour · size −1 and attack damage dice one step smaller.')}
       {' '}{t('Dano fixo não muda.', 'Fixed damage stays the same.')}</small>
+    if (id.startsWith('potion-control-')) return <small className="league-offer">
+      {id.endsWith('beast') ? t('Feras', 'Beasts') : id.endsWith('person') ? t('Pessoas e goblins', 'People and goblins')
+        : t('Plantas, gigantes, mortos-vivos e serpes', 'Plants, Giants, Undead and Wyrms')}
+      {' · '}{t('1 hora. Após beber, use 1 Ação ou pule o Movimento e faça uma Resistência de Vontade. Mantenha o Foco para controlar. Dar ordens custa outra Ação ou Movimento.',
+        '1 hour. After drinking, use 1 Action or skip a Move and make a Will Save. Maintain Focus to control. Issuing orders costs another Action or Move.')}
+    </small>
     if (id === 'potion-clairvoyance' || id === 'potion-clairaudience') return <small className="league-offer">
       {id === 'potion-clairvoyance'
         ? t('1 hora · em combate, veja pelos olhos de outro ser. A linha de ataque ainda parte de você.',

@@ -108,7 +108,10 @@ import type { PartyHero } from './party-save'
 import { advanceLeagueDoor } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 
+import { releaseControl, syncControl, tryControl, type Control, type ControlCommand, type ControlSave } from './potion-control'
+
 type Pending =
+  | ControlSave
   | PortalCheck
   | TarContest
   | { kind: 'sticky'; blessing?: number; hero: number; enemy: number; check?: QuickDiceResult; resume?: EnemyExchange }
@@ -157,6 +160,7 @@ export type LeagueBattle = {
   countersUsed?: number[]
   surprisedEnemies?: true
   fallAfterTurn?: Record<number, number>
+  control?: Control[]; controlPass?: true
   links?: SensoryLink[]
   focus?: LeagueFocus
   wards?: LeagueWard[]
@@ -180,7 +184,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = LinkCommand | SpellbookCommand | TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
+export type LeagueBattleCommand = ControlCommand | LinkCommand | SpellbookCommand | TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -292,7 +296,7 @@ function finishIfDecided(state: LeagueBattle): LeagueBattle {
     if (state.heldDefense?.[hero.id]) state = retainEquippedDefense(state, hero)
   }
   const standing = leagueBattleHeroes(state).some((hero) => (hero.hp ?? 0) > 0)
-  const fighting = state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
+  const fighting = state.control?.length || state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
   if (standing && fighting) return state
   return expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells({ ...state, encounter: expireLeagueWater(state.encounter, true),
     phase: standing ? 'victory' : 'defeat', breathRounds: undefined, secondWeapons: undefined, beastCombos: undefined, pending: undefined, focus: undefined, wards: undefined })))
@@ -823,7 +827,7 @@ function syncLevitation(state: LeagueBattle): LeagueBattle {
 }
 
 function syncLeagueSpells(state: LeagueBattle) {
-  const frozen = syncSpellFields(syncLevitation(syncShrink(syncForms(syncGuide(syncHostileFocus(state))))))
+  const frozen = syncControl(syncSpellFields(syncLevitation(syncShrink(syncForms(syncGuide(syncHostileFocus(state)))))))
   if (!Object.values(frozen.effects).some((effects) => effects.some((effect) => effect.name.startsWith('fade:')))
     && !Object.values(frozen.focus ?? {}).some((entries) => entries.some((entry) => entry.spell === 'fade'))) return frozen
   return { ...frozen, ...resolveLeagueFade(frozen) }
@@ -929,7 +933,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     lastEscape: undefined,
     lastRegeneration: regeneration.length ? regeneration : undefined,
     holds: withdrawn ? undefined : state.holds?.filter(({ expires }) => expires > encounter.time.round),
-    focus: recovery?.focus && resolvedHeroes.some(h => focusedSight(recovery.focus, h.id) === 'potion-esp')
+    focus: recovery?.focus && (state.control?.length || resolvedHeroes.some(h => focusedSight(recovery.focus, h.id) === 'potion-esp'))
       ? retainLeagueFocus(recovery.focus, resolvedHeroes) : recovery?.focus,
     answers: undefined, countersUsed: undefined, surprisedEnemies: undefined,
     wards: undefined,
@@ -957,7 +961,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
 }
 
-function useWindow(state: LeagueBattle, id: number, cost: UseCost, movePerk = 'deft-hands') {
+function useWindow(state: LeagueBattle, id: number, cost: UseCost, movePerk: string | null = 'deft-hands') {
   if (state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)) return
   const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
   const resume = exchange?.reaction === id && exchange.held !== 'move' ? exchange : undefined
@@ -974,7 +978,7 @@ function useWindow(state: LeagueBattle, id: number, cost: UseCost, movePerk = 'd
       ...((carried || resume?.held === 'action') && { holds: state.holds?.filter(hold => hold.hero !== id || hold.kind !== 'action') }) } }
   }
   if (cost !== 'move' || resume || hero.conditions.includes('dazed') && acted ||
-    !deriveCharacter(member.choices).countPerk(movePerk)) return
+    movePerk !== null && !deriveCharacter(member.choices).countPerk(movePerk)) return
   const spent = heroMove(state, { kind: 'skip-move', hero: id })
   if (!spent) return
   return { member, hero, resume: undefined, spent: hero.conditions.includes('dazed')
@@ -1087,7 +1091,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   let board = encounter
   const moon = moonExposure(encounter, leagueBattleHeroes(state))
   for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
-    if (enemy.hp <= 0 || !hostile(encounter, enemy) || !moon.has(enemy.id) && !leagueBurns(enemy.effects).length && !enemy.effects?.some(effect => effect.frostburn || effect.fieldContact?.die)) continue
+    if (enemy.hp <= 0 || !hostile(encounter, enemy) && !state.control?.some(c => c.enemy === enemy.id) || !moon.has(enemy.id) && !leagueBurns(enemy.effects).length && !enemy.effects?.some(effect => effect.frostburn || effect.fieldContact?.die)) continue
     const { actor, damage, casters } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id), enemy.effects,
       caster => Number(board.hexes?.some(row => row.heroId === caster && row.enemyId === enemy.id) === true &&
         state.heroes.some(hero => hero.id === caster && deriveCharacter(hero.choices).level >= 2)), moon.get(enemy.id))
@@ -1957,10 +1961,37 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const after = final.encounter.tokens.find(t => t.id === traveler)
     if (before && after && (before.x !== after.x || before.y !== after.y)) recordLeagueBlink(final.encounter, traveler)
   }
-  return final && retainLinks(syncSummons(syncEnchantedGear(syncForgedGear(final))))
+  return final && syncControl(retainLinks(syncSummons(syncEnchantedGear(syncForgedGear(final)))))
+}
+
+export function controlPayment(state: LeagueBattle, id: number, cost: UseCost) {
+  if (state.phase !== 'heroes' || state.pending && state.pending.kind !== 'control' || state.secondWeapons?.[id]) return
+  return useWindow(state.pending ? { ...state, pending: undefined } : state, id, cost, null)?.spent
 }
 
 function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (command.kind === 'control-roll' || command.kind === 'control-accept') {
+    const attempt = state.pending?.kind === 'control' ? state.pending : command.kind === 'control-roll' ? command : undefined
+    const paid = attempt && controlPayment(state, attempt.hero, attempt.cost)
+    if (!paid) return
+    const result = tryControl(state, command)
+    if (!result || command.kind === 'control-roll') return result
+    return finishIfDecided({ ...result, skippedMoves: paid.skippedMoves, holds: paid.holds,
+      encounter: { ...result.encounter, acted: paid.encounter.acted } })
+  }
+  if (state.pending?.kind === 'control') return
+  if (command.kind === 'command-control' || command.kind === 'control-passage') {
+    const bond = state.control?.find(c => c.hero === command.hero)
+    const round = state.encounter.time.round
+    if (!bond || state.pending || state.phase !== 'heroes') return
+    if (command.kind === 'control-passage') {
+      if (bond.commanded !== round || bond.acted === round || state.encounter.enemies.some(e => e.hp && hostile(state.encounter, e))) return
+      return finishIfDecided({ ...releaseControl(state, bond, true), controlPass: true })
+    }
+    const paid = controlPayment(state, command.hero, command.cost)
+    if (!paid || bond.commanded === round) return
+    return { ...paid, control: state.control?.map(c => c === bond ? { ...c, commanded: round } : c) }
+  }
   if (command.kind === 'portal-cross' || command.kind === 'portal-reroll' || command.kind === 'portal-accept') {
     const next = crossLeaguePortal(state, leagueBattleHeroes(state), command)
     if (!next || next.encounter === state.encounter) return next
@@ -2152,6 +2183,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
   }
   if (command.kind === 'move-being' || command.kind === 'strike-being') {
     const next = orderBeing(state, leagueBattleHeroes(state), command)
+    if (next && command.kind === 'strike-being' && next.control?.some(c => c.enemy === command.being))
+      return resolveMorale({ ...next, encounter: markActed(next.encounter, 'enemyIds', command.being) })
     return next && command.kind === 'strike-being' ? resolveMorale(next) : next
   }
   if (command.kind === 'ride-being' || command.kind === 'command-beings' || command.kind === 'hand-change' || command.kind === 'collect-forge') {

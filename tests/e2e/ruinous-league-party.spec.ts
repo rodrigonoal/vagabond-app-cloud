@@ -3542,6 +3542,45 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Poção de Controle', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  for (const [type, profile] of [['beast', 'spider-giant'], ['monster', 'skeleton'], ['person', 'archer']] as const)
+    test(type + ' · conserva a Vontade e anuncia a passagem antes da ordem', async ({ page }) => {
+      const party = savedCombatFixture('vanguard')
+      const c = party.heroes[0].choices
+      c.tracking = { ...c.tracking, inventory: [{ id: 'potion-control-' + type, quantity: 1 }] }
+      const board = party.battle.encounter
+      board.enemies[0].profileId = profile
+      party.battle = beginLeagueBattle(board, party.heroes, 15260)!
+      await page.addInitScript(raw => {
+        if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+      }, JSON.stringify(party))
+      await page.goto('/liga-ruinosa/index.html')
+      await disconnectInstalledLeague(page)
+      const tap = async (name: string) => {
+        const button = page.getByRole('button', { name, exact: true })
+        await expect(button).toBeInViewport({ ratio: 1 })
+        await button.tap()
+      }
+      await tap('Beber poção')
+      await tap('Beber')
+      await tap('Controlar · Pular Movimento')
+      await expect(page.getByText('Sucesso · sob controle')).toBeVisible()
+      await page.reload()
+      await expect(page.getByText('19', { exact: true }).first()).toBeVisible()
+      await tap('Confirmar Controle')
+      await expect(page.getByText(/Comande na próxima rodada/)).toBeInViewport()
+      await tap('Encerrar turno dos heróis')
+      await expect(page.getByText(/Dê uma ordem para conseguir passagem/)).toBeInViewport()
+      await tap('Comandar · Movimento')
+      await tap('Ordenar que dê passagem')
+      await expect(page.getByText(/Rodada 2 · Passagem pacífica/)).toBeVisible()
+      await page.reload()
+      await tap('Voltar ao exterior')
+    })
+})
+
 test.describe('Sentidos emprestados', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 

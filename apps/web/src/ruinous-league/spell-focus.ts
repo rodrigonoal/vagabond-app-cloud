@@ -1,3 +1,4 @@
+import { isControl, type ControlDrink } from './control-dose'
 import { isSight, type Sight } from './hero-senses'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import { recordGuise, type Disguise } from './spell-morph'
@@ -43,14 +44,14 @@ type LiftFocus = Omit<TempoFocus, 'spell'> & { spell: 'levitate' }
 type ShrinkFocus = Omit<TempoFocus, 'spell' | 'feet'> & { spell: 'shrink' }
 type MorphFocus = Omit<ShrinkFocus, 'spell'> & { spell: 'morph'; disguises: Disguise[] }
 export const steadyAim = 'ability-sharpshooter'
-type AbilityFocus = { spell: typeof steadyAim | Sight; targets: number[] }
+type AbilityFocus = { spell: typeof steadyAim | Sight | ControlDrink; targets: number[] }
 function isAbilityFocus(effect: ActiveFocus): effect is AbilityFocus {
-  return effect.spell === steadyAim || isSight(effect.spell)
+  return effect.spell === steadyAim || isControl(effect.spell) || isSight(effect.spell)
 }
 type ActiveFocus = AbilityFocus | MorphFocus | RustFocus | import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  isSight(spell) || spell === steadyAim || voiceSpell(spell) || spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'morph' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  isControl(spell) || isSight(spell) || spell === steadyAim || voiceSpell(spell) || spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'morph' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -313,7 +314,7 @@ export function retainLeagueFocus(focus: LeagueFocus | undefined, heroes: readon
       return []
     }
     const active = spells.flatMap<ActiveFocus>((spell) => {
-      if (spell.spell === 'potion-esp' && !heroes.find(h => h.id === Number(id))?.potions?.some(p => p.id === spell.spell)) {
+      if ((spell.spell === 'potion-esp' || isControl(spell.spell)) && !heroes.find(h => h.id === Number(id))?.potions?.some(p => p.id === spell.spell)) {
         changed = true
         return []
       }

@@ -1,3 +1,6 @@
+import { controlType } from '../apps/web/src/ruinous-league/control-dose'
+import { controlTargets } from '../apps/web/src/ruinous-league/potion-control'
+import { beingOptions } from '../apps/web/src/ruinous-league/summon-turn'
 import { canHear, perceptionFor, senseOptions, sensesBeing, focusedSight } from '../apps/web/src/ruinous-league/hero-senses'
 import { potionBeastForms, randomPotionEntry, randomPotionForm } from '@vagabond/domain/item-use'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
@@ -753,5 +756,136 @@ describe('ESP and focused senses', () => {
     expect(defense(acted)).toBeUndefined()
     moved.encounter.spellZones = [{ id: 1, caster: 1, kind: 'fog', duration: 'round', cells: [{ x: 2, y: 1 }] }]
     expect(edge(moved)).toBe(id === 'telepath' ? 0 : -1)
+  })
+})
+
+describe('Control potions', () => {
+  const beast = 'potion-control-beast'
+  const attempt = { kind: 'control-roll', choice: 'roll', hero: 1, enemy: 4, potion: beast, cost: 'move' } as const
+  const accept = { kind: 'control-accept' } as const
+  const command = { kind: 'command-control', hero: 1, cost: 'action' } as const
+  const pass = { kind: 'control-passage', hero: 1 } as const
+
+  function start(seed = 15260) {
+    const party = drink(stock(beast), beast)!
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Wolf', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [{ id: 4, profileId: 'wolf', name: 'Wolf', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    return beginLeagueBattle(board, party.heroes, seed)!
+  }
+  function resume(state: ReturnType<typeof start>) {
+    return reload({ ...stock(), heroes: state.heroes, distanceFromTown: 8, battle: state })?.battle
+  }
+
+  it.each([
+    ['beast', ['spider-giant', 'wolf', 'owl-bear', 'warp-beast']],
+    ['person', ['goblin', 'bugbear', 'archer']],
+    ['monster', ['skeleton', 'basilisk']],
+    ['none', ['ogre', 'dungeonheart', 'gelatinous-cube']],
+  ] as const)('uses the printed type for %s', (type, profiles) => {
+    for (const id of profiles) for (const suffix of ['beast', 'person', 'monster'] as const) {
+      expect(controlType(id, `potion-control-${suffix}`), id).toBe(suffix === type)
+    }
+  })
+
+  it('locks the target, roll and price until accepted, then allows a peaceful order only once', () => {
+    const initial = start()
+    const rolled = resume(advanceLeagueBattle(initial, attempt)!)!
+    expect(rolled.pending?.kind).toBe('control')
+    expect(rolled.skippedMoves).toEqual([])
+    expect(advanceLeagueBattle(rolled, attempt)).toBeUndefined()
+    expect(advanceLeagueBattle(rolled, { ...attempt, cost: 'action' })).toBeUndefined()
+    expect(advanceLeagueBattle(rolled, { kind: 'end-turn' })).toBeUndefined()
+    expect(advanceLeagueBattle(rolled, { ...accept, useAction: true })).toBeUndefined()
+    const active = resume(advanceLeagueBattle(rolled, accept)!)!
+    expect(active.skippedMoves).toEqual([1])
+    expect(active.encounter.enemies[0].conditions).toContain('charmed')
+    expect(active.encounter.tokens[1].side).toBe('neutral')
+    expect(advanceLeagueBattle(active, pass)).toBeUndefined()
+    expect(advanceLeagueBattle(active, { ...command, cost: 'move' })).toBeUndefined()
+    expect(resume({ ...active, control: undefined })).toBeUndefined()
+    expect(resume({ ...active, focus: undefined })).toBeUndefined()
+    const ready = resume(advanceLeagueBattle(active, command)!)!
+    expect(ready.encounter.acted?.heroIds).toEqual([1])
+    expect(advanceLeagueBattle(ready, command)).toBeUndefined()
+    const settled = resume(advanceLeagueBattle(ready, pass)!)!
+    expect(settled.phase).toBe('victory')
+    expect(settled.controlPass).toBe(true)
+    expect(settled.encounter.enemies[0].hp).toBe(12)
+    expect(settled.encounter.enemies[0].conditions).not.toContain('charmed')
+    expect(settled.encounter.tokens[1].side).toBe('neutral')
+    expect(advanceLeagueBattle(settled, pass)).toBeUndefined()
+  })
+
+  it('keeps unpublished targets out of the list and refuses a different creature type', () => {
+    const state = start()
+    const board = state.encounter
+    board.enemies[0].profileId = 'goblin'
+    expect(controlTargets(state, 1, beast)[0].reason).toBe('type')
+    expect(advanceLeagueBattle(state, attempt)).toBeUndefined()
+    board.tokens[1].publication = { visible: false }
+    expect(controlTargets(state, 1, beast)).toEqual([])
+  })
+
+  it('keeps critical Will rewards exclusive across reload', () => {
+    const rolled = resume(advanceLeagueBattle(start(15600), attempt)!)!
+    expect(advanceLeagueBattle(rolled, { ...accept, takeLuck: true, useAction: true })).toBeUndefined()
+    const action = resume(advanceLeagueBattle(rolled, { ...accept, useAction: true })!)!
+    expect(action.control?.[0].commanded).toBe(1)
+    expect(advanceLeagueBattle(action, command)).toBeUndefined()
+    expect(advanceLeagueBattle(action, pass)?.phase).toBe('victory')
+    const luck = resume(advanceLeagueBattle(rolled, { ...accept, takeLuck: true })!)!
+    expect(luck.control?.[0].commanded).toBeUndefined()
+    expect(leagueBattleHeroes(luck)[0].combat!.luck).toBe(leagueBattleHeroes(action)[0].combat!.luck! + 1)
+  })
+
+  it('charges failed control without creating a bond', () => {
+    const state = start(1)
+    const failed = resume(advanceLeagueBattle(advanceLeagueBattle(state, attempt)!, accept)!)!
+    expect(failed.skippedMoves).toEqual([1])
+    expect(failed.control).toBeUndefined()
+    expect(failed.focus).toBeUndefined()
+    expect(failed.encounter.enemies[0].conditions).toEqual([])
+  })
+
+  it('orders a strike against a hostile target and remembers the spent turn even after release', () => {
+    const state = start()
+    const board = state.encounter
+    board.enemies.push({ ...board.enemies[0], id: 5, hp: 60, maxHp: 60 })
+    board.tokens.push({ ...board.tokens[1], id: 3, enemyId: 5, x: 3 })
+    const active = advanceLeagueBattle(advanceLeagueBattle(state, attempt)!, accept)!
+    const ready = advanceLeagueBattle(active, command)!
+    expect(advanceLeagueBattle(ready, pass)).toBeUndefined()
+    const strike = beingOptions(ready, leagueBattleHeroes(ready), ready.encounter.enemies[0])!.strikes[0]
+    const attack = { kind: 'strike-being', target: 5, hero: 1, being: 4, action: strike.action.id } as const
+    expect(advanceLeagueBattle(ready, { ...attack, target: 4 })).toBeUndefined()
+    const acted = resume(advanceLeagueBattle(ready, attack)!)!
+    expect(acted.lastOrder).toMatchObject({ being: 4, target: 5, leadership: true, mana: 0 })
+    expect(advanceLeagueBattle(acted, attack)).toBeUndefined()
+    const released = resume(advanceLeagueBattle(acted, { kind: 'drop-focus', hero: 1, spell: beast })!)!
+    expect(released.control).toBeUndefined()
+    expect(released.encounter.tokens[1].side).toBe('opposition')
+    expect(released.encounter.acted?.enemyIds).toContain(4)
+    // The action receipt clears on the next input. The spent attack must persist.
+    expect(released.lastOrder).toBeUndefined()
+    const turn = advanceLeagueBattle(released, { kind: 'end-turn' })!
+    if (turn.pending?.kind === 'defense') expect(turn.pending.exchange.enemyId).toBe(5)
+    else expect(turn.encounter.time.round).toBe(2)
+  })
+
+  it('ends a bond at expiry and restores hostility without erasing the creature', () => {
+    const state = start()
+    state.heroes[0].potions![0].rounds = 1
+    const active = advanceLeagueBattle(advanceLeagueBattle(state, attempt)!, accept)!
+    const next = resume(advanceLeagueBattle(active, { kind: 'end-turn' })!)!
+    expect(next.encounter.time.round).toBe(2)
+    expect(next.control).toBeUndefined()
+    expect(next.focus).toBeUndefined()
+    expect(next.encounter.tokens[1].side).toBe('opposition')
+    expect(next.encounter.enemies[0].conditions).not.toContain('charmed')
   })
 })

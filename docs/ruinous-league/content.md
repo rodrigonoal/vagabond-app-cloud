@@ -252,11 +252,12 @@ Acquisition through inventory, trade or crafting. LeagueRecovery previews carrie
 | --- | ---: | --- |
 | tickAnger · probe-anger9 | 3 | potion-anger-i · potion-anger-ii · potion-anger-iii |
 | linkSense · vision and hearing | 2 | potion-clairaudience · potion-clairvoyance |
-| Open | 4 | potion-control-beast · potion-control-person · potion-control-monster · potion-gaseous-form |
+| tryControl · Will, Focus and orders | 3 | potion-control-beast · potion-control-person · potion-control-monster |
 | focusedSight · telepathy, invisibility and fog | 1 | potion-esp |
 | potionAttackDamage · probe-size-ready9 | 3 | potion-diminution · potion-giant-strength · potion-growth |
 | leagueParticipantMovement · probe-fly-ready9 | 1 | potion-flying |
 | leagueCombatHero · eel browser cases | 4 | potion-freedom · potion-cold-resistance · potion-fire-resistance · potion-shock-resistance |
+| Open | 1 | potion-gaseous-form |
 | recoveryPotion · run-08 and recovery browser cases | 6 | potion-healing-i · potion-healing-ii · potion-healing-iii · potion-mana-i · potion-mana-ii · potion-mana-iii |
 | revealPotionUser · probe-hide-ready9 | 1 | potion-invisibility |
 | trackedStatistics · probe-tonic9 | 6 | potion-invulnerability-i · potion-invulnerability-ii · potion-invulnerability-iii · potion-speed-i · potion-speed-ii · potion-speed-iii |
