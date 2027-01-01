@@ -220,7 +220,8 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const passed = roll && (profile.autoCritical || targetTotal(state) >= difficulty)
   // Only a connecting blow reveals this defense, even when choosing a critical benefit.
   const immune = !!passed && profile.defense.immune && !profile.defense.weak
-  return { difficulty, displaced: displacedTarget(state.encounter, state.request.target), edge: profile.edgeBalance + Number(!!state.valor), passed, immune,
+  return { difficulty, displaced: displacedTarget(state.encounter, state.request.target), edge: profile.edgeBalance + Number(!!state.valor), passed, immune, weak: !!passed && profile.defense.weak,
+    fixed: !rollsWeaponDie((passed && profile.attack.criticalDamage && leagueWeaponCheckCritical(state) && profile.attack.criticalDamage) || profile.damage),
     stat: passed && !immune ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
 }
@@ -284,11 +285,15 @@ function triggeredImbue(state: LeagueWeaponAttack, profile: NonNullable<ReturnTy
   return { ...prepared, passed, dice, weak }
 }
 
+function rollsWeaponDie(base: NonNullable<ReturnType<typeof attackProfile>>['damage']) {
+  return damageDie(base).sides > 1 && (base.die || !!base.steps)
+}
+
 function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>): LeagueWeaponAttack {
   const { attack, sheet, active, defense } = profile
   const critical = state.outcome === 'critical'
   const base = (critical && attack.criticalDamage) || profile.damage
-  const willRoll = damageDie(base).sides > 1 && (base.die || !!base.steps)
+  const willRoll = rollsWeaponDie(base)
   const vicious = critical && !attack.criticalDamage && attack.properties.some(({ id, active }) => active && (id === 'vicious' || state.marked && id === 'keen'))
   const extra = Number(vicious) + Number(defense.weak)
   const stat = criticalStat(profile)

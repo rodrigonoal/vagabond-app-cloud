@@ -428,8 +428,8 @@ function DefenseControls({ battle, submit }: { battle: LeagueBattle; submit: Sub
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
-    {enemy?.profileId === 'gelatinous-cube' && <p>{t('Falha prende. Dentro do cubo, sofra 2d4 no início do turno. Escapar tem Desvantagem.',
-      'Failure restrains you. Inside the cube take 2d4 at turn start. Escape has Hinder.')}</p>}
+    {enemy?.profileId === 'gelatinous-cube' && <p>{t('Falha prende. Mesmo com sucesso, começar o turno dentro do cubo causa 2d4 de dano. Escapar tem Desvantagem.',
+      'Failure restrains you. Even on a success, starting your turn inside the cube deals 2d4 damage. Escape has Hinder.')}</p>}
     {enemy?.profileId === 'basilisk' && <p>{action?.names[1] === 'Bite' && !check?.secondary
       ? t('Mordida · d10 e Fortitude contra petrificação.', 'Bite · d10 and Endure against petrification.')
       : t('Falha petrifica até desfazer a maldição. Encarnar reverte o efeito.', 'Failure turns you to stone until the curse ends. Enflesh reverses it.')}</p>}
@@ -506,6 +506,9 @@ function SpellResult({ result, heroes, map }: {
 }) {
   const language = useLanguage()
   const t = useT()
+  if (result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
+    : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
+    {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
   if (result.guided) {
     const visible = result.guided.filter(id => map.tokens.some(token => token.enemyId === id))
     return <p role="status">{t('Marca mística', 'Guide')} · {visible.length
@@ -579,6 +582,7 @@ function AttackControls({ battle, submit }: { battle: LeagueBattle; submit: Subm
           : t('Erro', 'Miss')}</strong></>}
       </p>}
     </div>
+    {preview?.weak && <strong>{preview.fixed ? t('Fraqueza · +1 de dano e sem Armadura', 'Weakness · +1 damage and no Armor') : t('Fraqueza · +1 dado de dano e sem Armadura', 'Weakness · +1 damage die and no Armor')}</strong>}
     {preview?.immune && <strong><WeaponImmunity source={attack.request.source} /> · {t('A arma não causa dano.', 'The weapon deals no damage.')}</strong>}
     {preview?.sneak && <small>{t('Ataque Furtivo', 'Sneak Attack')} · +{preview.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {preview.sneak}</small>}
     {attack.check && <DiceResults result={attack.check} penaltyDie={attack.displacement
@@ -651,6 +655,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const spellPicker = useRef<SpellPicker | null>(null)
   const previewSpell = (next: SpellPreview) => {
     if (next.iceSurface !== castPreview.iceSurface || next.waterAndDamage !== castPreview.waterAndDamage
+      || next.position?.x !== castPreview.position?.x || next.position?.y !== castPreview.position?.y
       || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
   }
   const chooseHero = (id: number) => {
@@ -897,12 +902,30 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (command.kind === 'save-accept' && next?.pending?.kind === 'defense' && !next.pending.exchange.incoming?.guard) {
       next = advanceLeagueBattle(next, { kind: 'save-apply', key: command.key }) ?? next
     }
+    if (command.kind === 'weapon-roll' && next?.pending?.kind === 'weapon') {
+      const { hero } = next.pending.attack
+      if (!(hero.choices.tracking?.luck ?? deriveCharacter(hero.choices).luck)) {
+        const accepted = advanceLeagueBattle(next, { kind: 'weapon-accept' })
+        if (accepted?.pending?.kind === 'weapon' && accepted.pending.attack.damage) next = accepted
+      }
+    }
     // A miss, immunity or fixed damage leaves no die to inspect or reroll.
     if (command.kind === 'weapon-accept' && next?.pending?.kind === 'weapon'
       && !next.pending.attack.damage?.groups.some(group => group.dice.length)) {
       next = advanceLeagueBattle(next, { kind: 'weapon-apply' }) ?? next
     }
-    if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && next.pending.cast.request.spell === 'guide') {
+    // With no reroll or critical choice, present the check and damage together.
+    // The final confirmation still owns payment, animation and any Ward decision.
+    if (command.kind === 'cast-roll' && next?.pending?.kind === 'cast') {
+      const spell = next.pending.cast
+      const profile = leagueSpellResolutionProfile(spell)
+      if (profile?.kind === 'damage' && profile.damage && !profile.antimagic && !profile.resources.luck) {
+        next = advanceLeagueBattle(next, { kind: 'cast-accept' }) ?? next
+      }
+    }
+    if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
+      && (next.pending.cast.request.spell === 'guide' || next.pending.cast.outcome === 'fail'
+        && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
       next = advanceLeagueBattle(next, { kind: 'cast-apply' }) ?? next
     }
     if (!next || !save(next)) return false
@@ -937,6 +960,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : battle.skippedMoves.includes(hero.id) ? t('Movimento dispensado.', 'Move skipped.')
     : reserved?.kind === 'move' && !canSkip ? t('Movimento reservado.', 'Move held.')
     : !marker || !movement?.effective || movement.unable ? t('Movimento indisponível neste estado.', 'Cannot move in this state.')
+    : !canSkip && marker.movement?.extra && !marker.movement.spent ? t('Correr consumiu a Ação. Escolha um destino.', 'Rush spent your Action. Choose a destination.')
     : !canSkip && (marker.movement?.spent || marker.movement?.extra)
       ? t('O movimento já começou. Não é possível pulá-lo.', 'Movement has started and cannot be skipped.')
     : !canRush && !spent ? t('O estado atual impede Correr.', 'Current conditions prevent Rush.') : undefined
@@ -971,7 +995,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : leagueWaterCells(battle.encounter, waterCaster.id, waterGeometry)) : undefined
   const waterAndDamage = cast ? combinesLeagueFreezeDamage(cast.request.spell, cast.request.water, cast.request.mode) : castPreview.waterAndDamage
   const antimagic = leagueAntimagicCoverage(battle.encounter)
-  const highlighted = (waterAndDamage ? area?.cells ?? waterCells : waterCells ?? area?.cells)?.map((point) => ({ ...point, tone: 'spell-target' as const }))
+  const highlighted = pickingSpell && castPreview.position ? [{ ...castPreview.position, tone: 'reachable' as const }]
+    : (waterAndDamage ? area?.cells ?? waterCells : waterCells ?? area?.cells)?.map((point) => ({ ...point, tone: 'spell-target' as const }))
     ?? (coverage ? leagueAreaCells(battle.encounter, coverage).map((point) => ({ ...point, tone: 'enemy-area' as const })) : undefined)
   const morale = battle.encounter.moraleRecords?.flatMap(({ group, last }) => {
     if (!last || last.round < battle.encounter.time.round - 1) return []
@@ -990,7 +1015,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const feedback = recent === battle.lastAttack ? attackResult : recent === battle.lastCast ? spellResult : null
   const inFlight = landing?.pending?.kind === 'weapon' ? landing.pending.attack
     : landing?.pending?.kind === 'cast' ? landing.pending.cast : undefined
@@ -1012,7 +1037,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact?.passage || canPassPeacefully(battle) || battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
         ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
         <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
-        {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion} />}
+        {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion && !(landing && room.finale?.room === room.current && landing.encounter.enemies.some(e => e.id === room.finale?.enemy && e.hp))} />}
       </div>
       <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
         select={chooseHero} turn={(entry) => {
@@ -1090,6 +1115,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </div>}
         {focusResult && <div className="league-receipt" role="status">{focusResult}</div>}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
+        {room?.conclusion && room.finale?.room === room.current && !battle.pending && <div className="league-heart-result" role="status">
+          <strong>{t('O Coração da masmorra caiu', 'Dungeonheart has fallen')}</strong>
+          {battle.phase === 'heroes' || battle.phase === 'enemies'
+            ? t('O desabamento parou. Ainda há inimigos na sala.', 'The collapse has stopped. Enemies remain in the room.')
+            : battle.phase === 'victory' && t('O desabamento parou. Volte a Llerirell para receber XP.', 'The collapse has stopped. Return to Llerirell to earn XP.')}
+        </div>}
         {outOfActions && endTurn}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
           {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
@@ -1123,7 +1154,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />
         {battle.lastEscape && <p role="status">{heroes.find(({ id }) => id === battle.lastEscape?.hero)?.name}
           {battle.lastEscape.passed ? t(' se soltou.', ' escaped.') : t(' continua contido.', ' remains restrained.')}</p>}
-        {battle.lastBurn && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage, cube }) =>
+        {battle.lastBurn && <p className="quiet" role="status">{battle.lastBurn.hits.some(hit => hit.cube)
+          ? t('Início do turno · Em chamas', 'Turn start · Burning') : t('Dano das chamas', 'Burning damage')} · {battle.lastBurn.hits.map(({ hero, damage, cube }) =>
           `${heroes.find(({ id }) => id === hero)?.name ?? `#${hero}`} −${damage} ${t('PV', 'HP')}`
           + (cube ? ` · ${t('Cubo', 'Cube')} 2d4 (${cube.join(' + ')})` : '')).join(' · ')}</p>}
         {!!battle.lastEnemyBurn?.hits.length && <p className="quiet" role="status">{t('Dano das chamas', 'Burning damage')} · {battle.lastEnemyBurn.hits.map(({ enemy, damage }) =>
@@ -1160,7 +1192,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
         {reaction === undefined && actorTools}
-        {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`}
+        {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`} steps={spellOpen && heroTurn ? moves : []} movementMode={mode}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
           reaction={actionWindow || !!carriedAction} submit={submit}
           geometry={geometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
@@ -1234,6 +1266,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
                   : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>
             </div>
+            {hunter && target && !attackDoor && !attackSurface && <small className="quiet">{t(
+              'Marca · role 2d20 ao rastrear e use o maior. Armas Afiadas ou Brutais ganham ambas as propriedades e podem causar crítico com bônus.',
+              'Mark · roll 2d20 to track and keep the higher. Keen or Vicious weapons gain both properties and can crit with a bonus.')}</small>}
           </>}
           {!second && draw && spare && advanceLeagueBattle(battle, draw) && <Button onClick={() => {
             if (submit(draw)) { setWeapon(''); setSkill('') }
@@ -1302,7 +1337,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               <Button onClick={() => submit({ kind: 'hold-defense', hero: hero.id })}>{t('Trocar preparo por Defesa', 'Trade Hold for Defense')}</Button>}
             {reaction === undefined && <>
               <Button disabled={!canRush} aria-describedby={canRush ? undefined : actionStatus ?? moveStatus}
-                onClick={() => submit({ kind: 'rush', hero: hero.id })}>{t('Correr', 'Rush')}</Button>
+                onClick={() => submit({ kind: 'rush', hero: hero.id })}>{t('Correr', 'Rush')}
+                {canRush && !!movement?.effective && <> · {t('1 Ação', '1 Action')} · +{gmFormatMovement(movement.rushSpeed ?? movement.effective, english)}</>}
+              </Button>
               {hero.conditions.includes('prone') && <Button disabled={!advanceLeagueBattle(battle, { kind: 'stand', hero: hero.id })}
                 onClick={() => submit({ kind: 'stand', hero: hero.id })}>{t('Levantar-se', 'Stand up')}</Button>}
               <Button disabled={!canSkip} aria-describedby={canSkip ? undefined : moveStatus}
@@ -1318,8 +1355,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 onClick={() => submit({ kind: 'use-held-move', hero: hero.id })}>{t('Usar movimento preparado', 'Use held Move')}</Button>}
             </>}
           </div>
-          {hunter && <small className="quiet">{t('Contra a Marca, armas Afiadas ou Brutais ganham as duas propriedades. A Vantagem pode gerar um crítico.',
-            'Against your Mark, Keen or Vicious weapons gain both properties. Favor can trigger a critical hit.')}</small>}
           {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <>
             {heroTurn && <Button disabled={!advanceLeagueBattle(battle, { kind: 'hunters-mark', hero: hero.id, target: target.id })}
               onClick={() => submit({ kind: 'hunters-mark', hero: hero.id, target: target.id })}>{t('Marcar · abrir mão do Movimento', 'Mark · give up Move')}</Button>}

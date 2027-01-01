@@ -798,3 +798,35 @@
 .league-passages button strong { display: block; color: var(--ink); }
 .league-passages .league-party-actions button[aria-pressed=true] { border-color: var(--league-brass); }
 .league-passages > small { font-size: .8rem; color: var(--muted); }
+
+/* Scree is a DOM overlay above the shared WebGL canvas. Let the actor
+   read through occupied ground while retaining the difficult-terrain cue. */
+.league-combat-layout .gm-grid[data-diorama] .gm-marker[data-under-actor]:not([data-map-inspected], :focus-visible) {
+  opacity: .18;
+}
+
+/* Keep the exact GM footprint and hit area, including shared cells. */
+.league-combat-layout .gm-grid button.gm-marker[data-leyline] {
+  background: linear-gradient(180deg, #39d6ee38, #36dff410 50%, #43d5f446);
+  color: #b7ffff;
+  border: 1px solid #65e9ef;
+  box-shadow: inset 0 0 6px #38d6fc77, 0 0 6px #2ddcff77;
+}
+.league-combat-layout .gm-grid button.gm-marker[data-leyline] > svg {
+  filter: drop-shadow(0 1px 2px #032337);
+}
+.league-combat-layout .gm-grid button.gm-marker[data-leyline]:not(:focus-visible, :hover) > .gm-marker-caption {
+  display: none;
+}
+
+.league-room-line .league-stabilized { color: #85eed9; font-weight: 700; margin: 0 0 0 auto; }
+.league-heart-result, .ruinous-league .league-conclusion {
+  display: grid;
+  gap: .3rem;
+  padding: .6rem .8rem;
+  background: var(--league-deep, #122b38);
+  color: #e5f6fa;
+  border-inline-start: .22rem solid #85eed9;
+}
+.league-heart-result strong, .league-conclusion h2 { color: #ffcf79; }
+.league-conclusion :is(h2, p, ul) { margin-block: 0; }

@@ -1559,6 +1559,10 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
       data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
       data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
+      data-leyline={token.leyline}
+      data-under-actor={previewOnly && semantic === 'difficult' && !token.scenery && encounter.tokens.some(actor =>
+        (actor.heroId !== undefined || actor.enemyId !== undefined) && actor.publication?.visible !== false &&
+        gmFootprintsOverlap(token, actor, hex)) || undefined}
       data-terrain={token.terrain} data-semantic={semantic} data-spell-ice={!!token.spellIce || undefined}
       data-map-inspected={inspected?.id === token.id || undefined}
       data-zero-hp={zero} data-primary={!previewOnly && active?.id === token.id}

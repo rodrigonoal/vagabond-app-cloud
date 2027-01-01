@@ -126,7 +126,7 @@ test('mantém o fim do turno visível no laptop e indica a ação gasta sem repe
   const end = page.getByRole('button', { name: 'Encerrar turno dos heróis' })
   await expect(end).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('combobox', { name: 'Herói', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Correr', exact: true }).click()
+  await page.getByRole('button', { name: /Correr · 1 Ação · \+/ }).click()
   const attack = page.getByRole('button', { name: 'Atacar', exact: true })
   await expect(attack).toBeDisabled()
   await expect(attack).toHaveAccessibleDescription('Ação já usada.')
@@ -244,6 +244,7 @@ for (const profile of ['gelatinous-cube', 'basilisk']) {
     await page.getByRole('button', { name: 'Continuar turno inimigo', exact: true }).click()
     const defense = page.getByRole('region', { name: 'Resistência pendente' })
     await expect(defense).toContainText(profile === 'basilisk' ? 'Lia · Fortitude 12' : 'Bento · Reflexo 11')
+    if (profile === 'gelatinous-cube') await expect(defense).toContainText('Mesmo com sucesso')
     await defense.getByRole('button', { name: 'Rolar Resistência' }).click()
     await page.reload()
     await expect(defense.locator('.quick-dice-result-die').first()).toHaveText('1')
@@ -382,6 +383,9 @@ test('preserva a Vantagem e a recuperação de Mana da linha de energia offline'
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
   expect((await stored()).heroes[0].choices.tracking.mana).toBe(1)
   const field = page.getByText(/Linha de energia · Na área/)
+  const line = page.locator('.gm-grid .gm-marker[data-leyline]')
+  await expect(line).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(line.locator('.gm-marker-caption')).toBeHidden()
   await expect(field).toBeVisible()
   await field.screenshot({ path: info.outputPath('linha-de-energia.png'), animations: 'disabled' })
   await page.locator('summary').filter({ hasText: 'Conjurar' }).click()
@@ -1426,11 +1430,13 @@ test('mantém Restauração em uma aliada disposta e encerra a Concentração of
   await setup.getByRole('combobox', { name: 'Entrega', exact: true }).selectOption('touch')
   await setup.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption('2')
   await expect(setup.getByRole('combobox', { name: 'Dados de cura', exact: true })).toHaveCount(0)
+  await expect(setup).toContainText('Não recupera PV.')
   await setup.getByRole('checkbox', { name: 'Manter Concentração' }).check()
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   await page.reload()
   const pending = page.getByRole('region', { name: 'Conjuração pendente' })
   await expect(pending).toContainText('Alvos dispostos')
+  await expect(pending).toContainText('Não recupera PV.')
   await expect(pending).toContainText('Concentração')
   await expect(pending.getByRole('button', { name: 'Rolar Conjuração' })).toHaveCount(0)
   await pending.getByRole('button', { name: 'Aplicar Conjuração' }).click()
@@ -4971,6 +4977,8 @@ test('derrota o Dungeonheart e recebe o XP em Llerirell na mesma partida nova', 
   }
   const conclusion = page.getByRole('region', { name: 'Aventura concluída' })
   await expect(conclusion).toBeVisible()
+  await expect(page.getByText('O Coração da masmorra caiu')).toBeVisible()
+  await expect(grid).toBeInViewport()
   if (testInstalledLeague) {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
     await context.setOffline(true)
@@ -5651,6 +5659,41 @@ for (const immune of [true, false]) {
     }
   })
 }
+
+test('move a conjuradora até uma linha livre e reúne a rolagem sem Sorte', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 })
+  const { battle: { encounter } } = savedCombatFixture()
+  const caster = leagueReferenceParty()[4]
+  const heroes = [{ id: 1, choices: { ...caster, tracking: { ...caster.tracking, luck: 0 } } }]
+  encounter.tokens[0].name = 'Cora'
+  encounter.tokens[1].x = 7
+  encounter.tokens[2].height = 1
+  encounter.tokens.push({ id: 5, name: '', kind: 'object', symbol: 'mountain', color: 'amber', terrain: 'difficult', x: 7, y: 1 })
+  const battle = beginLeagueBattle(encounter, heroes, 21)!
+  await page.addInitScript((save) => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', save)
+  }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 8, heroes, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  await expect(page.locator('.gm-marker[data-token="5"]')).toHaveCSS('opacity', '0.18')
+  const setup = page.locator('.league-cast-setup')
+  await setup.locator('summary').click()
+  await setup.getByRole('combobox', { name: 'Entrega' }).selectOption('remote')
+  await expect(setup).toContainText('Linha de visão bloqueada')
+  const move = setup.getByRole('button', { name: /Mover para conjurar/ })
+  await expect(move).toBeInViewport()
+  await move.click()
+  await expect(setup.getByRole('combobox', { name: 'Entrega' })).toHaveValue('remote')
+  await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
+  await page.getByRole('button', { name: 'Rolar Conjuração' }).click()
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
+  const rolled = await saved()
+  expect(rolled.pending.cast.check).toBeDefined()
+  expect(rolled.pending.cast.outcome).toBeDefined()
+  await page.reload()
+  expect(await saved()).toEqual(rolled)
+  await page.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  expect((await saved()).encounter.acted.heroIds).toEqual([1])
+})
 
 test('distingue linha de visão e limite por Conjuração da reserva de Mana', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 760 })

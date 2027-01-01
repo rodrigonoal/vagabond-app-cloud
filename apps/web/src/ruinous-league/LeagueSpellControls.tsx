@@ -12,7 +12,7 @@ import { feetPerSquare } from '@vagabond/domain/distance'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { DiceResults } from '../sheet/DiceResults'
 import { displayName, englishSkills, useLanguage, useT } from '../sheet/language'
-import type { GmEnemy } from '@vagabond/domain/gm-table'
+import type { GmEnemy, GmMovementMode } from '@vagabond/domain/gm-table'
 import type { SpellMode } from '@vagabond/domain/spell-calculator'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueBattleWards } from './combat-round'
@@ -31,7 +31,7 @@ import type { CastGeometry } from './spell-area'
 
 type Submit = (command: LeagueBattleCommand) => void
 
-export type SpellPreview = { iceSurface: boolean; waterAndDamage: boolean; markers: number[] }
+export type SpellPreview = { position?: { x: number; y: number }; iceSurface: boolean; waterAndDamage: boolean; markers: number[] }
 export type SpellPicker = (token: number) => boolean
 
 // Publish the same legal candidates as the form. Aiming must never move a
@@ -48,7 +48,8 @@ function SpellSelection({ preview, onPreview, picker, pick }: {
   return null
 }
 
-export function LeagueSpellSetup({ picker, battle, hero, targets, selected, selectedIce, reaction, submit, geometry, setGeometry, onOpen, onPreview }: {
+export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry, setGeometry, onOpen, onPreview }: {
+  steps: readonly { x: number; y: number; cost: number }[]; movementMode: GmMovementMode
   battle: LeagueBattle; hero: PartyHero; targets: GmEnemy[]; selected?: number; selectedIce?: number; reaction: boolean; submit: Submit
   geometry: CastGeometry; setGeometry: (next: CastGeometry) => void; onOpen: (open: boolean) => void
   onPreview: (value: SpellPreview) => void
@@ -170,14 +171,46 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
     if (tap) return t('Reduza a Drenagem Vital. Ela não pode exceder o custo.', 'Reduce Tap. It cannot exceed the cost.')
     return t('Confira o alcance, as mãos e os recursos necessários.', 'Check range, hands and available resources.')
   }
+  // Never move on an aiming click. Offer the least expensive legal step
+  // separately so casting choices survive a blocked line of sight.
+  function castingPosition() {
+    if (profile || reaction || !steps.length || area || water || selectAlly || !markers.length) return
+    const terrain = leagueCombatTerrain(battle.encounter)
+    const actor = linkedToken(terrain, { type: 'hero', id: hero.id })
+    if (!actor) return
+    const recipients = terrain.tokens.filter(token => markers.includes(token.id))
+    const clear = (origin: typeof actor) => {
+      const reach = leagueSpellReach(terrain, origin, delivery === 'touch', !!iceTargets.length)
+      return recipients.every(token => reach(token) === 'reachable')
+    }
+    if (clear(actor)) return
+    return [...steps].sort((a, b) => a.cost - b.cost).find(({ x, y }) => clear({ ...actor, x, y })) ?? null
+  }
+  const moveToCast = castingPosition()
+  const position = moveToCast ?? undefined
   const review = <div className="league-cast-review">
+    <ConditionRelief spell={spell.entry.id} />
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}</strong>}
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
       {mana} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}
+      {profile.kind !== 'restoration' && !profile.antimagic && !missile && profile.edgeBalance !== 0 &&
+        (profile.edgeBalance > 0 ? t(' · Vantagem', ' · Favor') : t(' · Desvantagem', ' · Hinder'))}
       {displacedCast(battle.encounter, request) && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>}
     {!invalidAim && !profile?.available && deaths?.length !== 0 && petrified?.length !== 0 && <p className="quiet" role="status">{castBlock()}</p>}
     {!!profile?.cost.hp && <p className="warning">{t(`−${profile.cost.hp} PV máximos até o Descanso.`, `−${profile.cost.hp} maximum HP until Rest.`)}</p>}
+    {position && <Button variant="contained" onClick={() => submit({ kind: 'move', hero: hero.id,
+      point: { x: position.x, y: position.y }, mode: movementMode })}>
+      {t('Mover para conjurar', 'Move to cast')} · {position.x + 1}, {position.y + 1} · {gmFormatMovement(position.cost, language === 'en')}
+    </Button>}
+    {!profile && !reaction && steps.length > 0 && !position && (invalidAim || moveToCast === null) &&
+      <Button variant="contained" onClick={(event) => {
+        const panel = event.currentTarget.closest('details')
+        if (panel) {
+          panel.open = false
+          panel.querySelector('summary')?.focus()
+        }
+      }}>{t('Voltar ao movimento', 'Back to movement')}</Button>}
     <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
       onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{t('Preparar Conjuração', 'Prepare Cast')}</Button>
   </div>
@@ -191,7 +224,7 @@ export function LeagueSpellSetup({ picker, battle, hero, targets, selected, sele
     }
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
-    <SpellSelection preview={{ iceSurface: fire, waterAndDamage, markers }} onPreview={onPreview} picker={picker} pick={(token) => {
+    <SpellSelection preview={{ iceSurface: fire, waterAndDamage, markers, position }} onPreview={onPreview} picker={picker} pick={(token) => {
       const item = battle.encounter.tokens.find(entry => entry.id === token)
       const id = selectAlly ? item?.heroId : item?.enemyId
       if (multi && ice.some(entry => entry.id === token)) {
@@ -381,6 +414,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : cast.request.spell === 'guide' ? t('Vantagem nos testes de visão', 'Favor on sight-based Checks')
           : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}
       </small>}
+      <ConditionRelief spell={cast.request.spell} />
       {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
       {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.flatMap(target => {
         if (target.kind === 'hero') return battle.heroes.find(hero => hero.id === target.id)?.choices.name ?? []
@@ -433,6 +467,15 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       </>}
     </div>
   </section>
+}
+
+function ConditionRelief({ spell }: { spell: string }) {
+  const t = useT()
+  if (spell !== 'cure' && spell !== 'hymn') return null
+  return <p>{spell === 'cure'
+    ? t('Remove as condições Cego e Enjoado e protege contra ambas.', 'Clears Blinded and Sickened and grants immunity to both.')
+    : t('Remove as condições Em Fúria e Amedrontado e protege contra ambas.', 'Clears Berserk and Frightened and grants immunity to both.')}
+    {' '}<strong>{t('Não recupera PV.', 'Does not restore HP.')}</strong></p>
 }
 
 function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellProfile>>, t: ReturnType<typeof useT>) {

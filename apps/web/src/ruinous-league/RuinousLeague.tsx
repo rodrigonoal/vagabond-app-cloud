@@ -157,7 +157,13 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
     {offline && <Toast severity={offline === 'ready' ? 'success' : 'info'}>{offline === 'ready' ? t('Disponível offline.', 'Available offline.')
       : offline === 'pending' ? t('Preparando acesso offline…', 'Preparing offline access…')
         : t('O acesso offline está indisponível neste navegador.', 'Offline access is unavailable in this browser.')}</Toast>}
-    {conclusion && <section className="league-town" aria-labelledby="league-conclusion-heading">
+    {party && (party.battle || inside && !inside.collapse) && <Suspense fallback={<p role="status">{t('Carregando o mapa…', 'Loading the map…')}</p>}>
+      <LeagueDungeon party={party} commit={commit} resume={resume} />
+      <Button className="league-delete" onClick={() => setConfirmDelete(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
+        {t('Excluir partida local', 'Delete local save')}
+      </Button>
+    </Suspense>}
+    {conclusion && <section className="league-town league-conclusion" aria-labelledby="league-conclusion-heading">
       <h2 id="league-conclusion-heading">{t('Aventura concluída', 'Adventure complete')}</h2>
       <p>{t(`As ruínas se estabilizaram no dia ${completionDay}.`, `The ruins stabilized on day ${completionDay}.`)}</p>
       <ul>{conclusion.heroes.map(({ name, fallen }, index) => <li key={index}>
@@ -165,12 +171,6 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
           : t('De pé quando as ruínas se estabilizaram', 'Standing when the ruins stabilized')}
       </li>)}</ul>
     </section>}
-    {party && (party.battle || inside && !inside.collapse) && <Suspense fallback={<p role="status">{t('Carregando o mapa…', 'Loading the map…')}</p>}>
-      <LeagueDungeon party={party} commit={commit} resume={resume} />
-      <Button className="league-delete" onClick={() => setConfirmDelete(true)} startIcon={<Trash2 size={16} aria-hidden="true" />}>
-        {t('Excluir partida local', 'Delete local save')}
-      </Button>
-    </Suspense>}
     {inside?.collapse && party && <section className="league-town" aria-labelledby="league-collapse-heading">
       <h2 id="league-collapse-heading">{t('Desabamento', 'Collapse')}</h2>
       <LeagueExplorationClocks progress={inside.progress} />

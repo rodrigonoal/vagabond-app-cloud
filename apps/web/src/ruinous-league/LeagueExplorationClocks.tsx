@@ -11,7 +11,7 @@ export function LeagueExplorationClocks({ progress = 0, stabilized = false }: { 
   }, [progress])
   const remaining = explorationClockLimit - progress
   const label = t('Relógios de progresso', 'Progress clocks')
-  if (stabilized) return <p className="quiet">{t(
+  if (stabilized) return <p className="league-stabilized" role="status">{t(
     `Ruínas estabilizadas · Encontros ${encounterDangerDice(progress)}d6`,
     `Ruins stabilized · Encounters ${encounterDangerDice(progress)}d6`,
   )}</p>
