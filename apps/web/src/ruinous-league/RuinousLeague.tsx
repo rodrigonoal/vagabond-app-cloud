@@ -5,7 +5,7 @@ import { Toast } from '../sheet/Toast'
 import { routePath } from '../navigation'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import Button from '@mui/material/Button'
-import { ClipboardPlus, Trash2 } from 'lucide-react'
+import { ClipboardPlus, Sunrise, Trash2, Trophy } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { availableCatalogCrafts } from '@vagabond/domain/crafting'
 import { money } from '@vagabond/domain/choices'
@@ -95,6 +95,9 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
   const lastExpedition = party?.lastExpedition
   const conclusion = party?.exploration?.conclusion
   const completionDay = conclusion && leagueDate(conclusion.completedAt).day
+  const waking = party?.heroes.filter(hero => hero.dungeonDeathDawn === firstResurrection)
+    .map(hero => hero.choices.name.trim() || `#${hero.id}`).join(', ')
+  const wait = party && firstResurrection < Infinity ? Math.max(0, firstResurrection - party.elapsedShifts) : 0
   const accomplishments = {
     quest: t('Concluiu a missão', 'Completed a quest'),
     failed: t('Resolveu um teste que falhou', 'Let a failed check resolve'),
@@ -164,12 +167,17 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
       </Button>
     </Suspense>}
     {conclusion && <section className="league-town league-conclusion" aria-labelledby="league-conclusion-heading">
-      <h2 id="league-conclusion-heading">{t('Aventura concluída', 'Adventure complete')}</h2>
-      <p>{t(`As ruínas se estabilizaram no dia ${completionDay}.`, `The ruins stabilized on day ${completionDay}.`)}</p>
-      <ul>{conclusion.heroes.map(({ name, fallen }, index) => <li key={index}>
+      <div>
+        <h2 id="league-conclusion-heading"><Trophy size={21} aria-hidden="true" /> {t('Aventura concluída', 'Adventure complete')}</h2>
+        <p>{t(`As ruínas se estabilizaram no dia ${completionDay}.`, `The ruins stabilized on day ${completionDay}.`)}</p>
+      </div>
+      <details>
+        <summary>{t('Grupo na queda do Coração', 'Party when the Dungeonheart fell')}</summary>
+        <ul>{conclusion.heroes.map(({ name, fallen }, index) => <li key={index}>
         {name} · {fallen ? t('Caído quando as ruínas se estabilizaram', 'Fallen when the ruins stabilized')
           : t('De pé quando as ruínas se estabilizaram', 'Standing when the ruins stabilized')}
       </li>)}</ul>
+      </details>
     </section>}
     {inside?.collapse && party && <section className="league-town" aria-labelledby="league-collapse-heading">
       <h2 id="league-collapse-heading">{t('Desabamento', 'Collapse')}</h2>
@@ -186,13 +194,29 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
           <h2 id="league-town-heading">Llerirell</h2>
           <p className="quiet">{t(`Dia ${date.day} · Jornada ${date.shift}`, `Day ${date.day} · Shift ${date.shift}`)}</p>
           <Button variant="outlined" aria-haspopup="dialog" onClick={() => setRestOpen(true)}>{t('Descansar', 'Rest')}</Button>
-          {firstResurrection < Infinity && <Button variant="outlined" onClick={() => {
+          {restOpen && <TownRest party={party} close={() => setRestOpen(false)} save={commit} />}
+        </header>
+        {waking && <div className="league-dawn">
+          <Sunrise aria-hidden="true" />
+          <div>
+            <strong>{t('Ressurreição em Llerirell', 'Resurrection in Llerirell')} · {waking}</strong>
+            <p>{wait ? t(`Amanhecer do dia ${leagueDate(firstResurrection).day} · ${wait} ${wait === 1 ? 'Jornada' : 'Jornadas'} de espera`,
+              `Dawn of day ${leagueDate(firstResurrection).day} · Wait ${wait} ${wait === 1 ? 'Shift' : 'Shifts'}`)
+              : t('Já amanheceu. Reúna o grupo.', 'Dawn has passed. Reunite the party.')}</p>
+          </div>
+          <Button variant="contained" onClick={() => {
             const restored = firstResurrection <= party.elapsedShifts ? reuniteDungeonCasualties(party)
               : advanceTownTime(party, firstResurrection - party.elapsedShifts)
             if (restored) commit(restored)
-          }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
-          {restOpen && <TownRest party={party} close={() => setRestOpen(false)} save={commit} />}
-        </header>
+          }}>{wait ? t('Avançar até o amanhecer', 'Advance to dawn') : t('Reunir o grupo', 'Reunite party')}</Button>
+        </div>}
+        {party.lastDawn && <div className="league-dawn" role="status">
+          <Sunrise aria-hidden="true" />
+          <div>
+            <strong>{t('De volta à vida', 'Back to life')}</strong>
+            <p>{party.lastDawn.healing.map(({ name, restored }) => `${name} · 0 → ${restored} ${t('PV', 'HP')}`).join('  /  ')}</p>
+          </div>
+        </div>}
         {lastExpedition && <div className="league-expedition-summary">
           <div>
             <h3>{t('Tesouro coletado', 'Treasure collected')} · {lastExpedition.collectedValue === undefined && lastExpedition.marks.includes('treasure') && '≥ '}
@@ -210,9 +234,9 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
             </details>
           </div>
           <div>
-            <h3>{t('Experiência do grupo', 'Party experience')}</h3>
+            <h3>{t('Experiência do grupo', 'Party experience')} · +{lastExpedition.marks.length} XP</h3>
             {lastExpedition.awards?.map(({ name, before, after }, index) =>
-              <p key={index}>{name || t('Herói', 'Hero')} <strong>{before} → {after} XP</strong></p>)}
+              <p className="league-award" key={index}>{name || t('Herói', 'Hero')} <strong>{before} → {after} XP</strong></p>)}
             {heroes?.filter(hero => !hero.fallen && leagueAdvancement(hero.choices).available).map(hero =>
               <Button key={hero.id} variant="contained" onClick={() => setAdvancingId(hero.id)}>
                 {hero.choices.name} · {t('Subir para o nível', 'Advance to Level')} {leagueAdvancement(hero.choices).level}
@@ -221,7 +245,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
         </div>}
       </section>}
       <LeagueRoad party={party} save={commit} equip={setEquipmentId} />
-      {party.lastRecovery && <LeagueRecoveryResult receipt={party.lastRecovery}
+      {party.lastRecovery && (!atTown || party.lastRecovery.inTown) && <LeagueRecoveryResult receipt={party.lastRecovery}
         name={heroes?.find(({ id }) => id === party.lastRecovery?.hero)?.choices.name.trim() || `#${party.lastRecovery.hero}`} />}
       {party.lastRegeneration && <p role="status">{t('Regeneração', 'Regeneration')} · {party.lastRegeneration.healing.map(({ name, restored }) =>
         `${name} +${restored} ${t('PV', 'HP')}`).join(' · ')}</p>}

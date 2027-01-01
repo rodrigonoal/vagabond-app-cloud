@@ -837,3 +837,37 @@
 }
 .league-heart-result strong, .league-conclusion h2 { color: #ffcf79; }
 .league-conclusion :is(h2, p, ul) { margin-block: 0; }
+.ruinous-league .league-conclusion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .3rem 1rem;
+  margin-block-end: 1rem;
+  border-radius: .4rem;
+  padding: .8rem 1rem;
+}
+.league-conclusion h2 { display: flex; align-items: center; gap: .5rem; }
+.league-conclusion summary { color: #b0f3e4; cursor: pointer; padding-block: .6rem; }
+.league-conclusion details { overflow-wrap: anywhere; min-width: 0; }
+.league-dawn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .85rem;
+  margin-block-start: .55rem;
+  background: #193744;
+  border-radius: .45rem;
+  padding: .6rem .9rem;
+  color: #fff;
+}
+.league-dawn :is(svg, strong) { color: #ffcf79; }
+.league-dawn div { flex: 1 1 13rem; overflow-wrap: anywhere; }
+.league-dawn p { margin: 0; }
+.league-dawn button.MuiButton-contained { color: #152b36; background: #f5c46e; min-height: 44px; }
+.league-dawn button.MuiButton-contained:is(:hover, :focus-visible) { background: #ffdc9c; }
+.league-award { display: flex; justify-content: space-between; gap: .6rem; }
+.league-award strong { flex-shrink: 0; }
+@media (max-width: 36rem) {
+  .league-dawn button.MuiButton-contained { width: 100%; }
+}

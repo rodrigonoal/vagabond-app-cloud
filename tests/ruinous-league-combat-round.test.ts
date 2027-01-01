@@ -1137,6 +1137,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(reunited.heroes[0].dungeonDeathDawn).toBeUndefined()
     expect(reunited.heroes[0].choices.tracking).toMatchObject({ hp: deriveCharacter(first.choices).hp, fatigue: 2 })
     expect(reunited.heroes[2].fallen).toBe(true)
+    expect(reunited.lastDawn).toEqual({ shift: 4, healing: [{ hero: first.id, name: first.choices.name, restored: deriveCharacter(first.choices).hp }] })
+    expect(advanceTownTime(reunited, 1)?.lastDawn).toBeUndefined()
     expect(advanceTownTime(beforeDawn, 2)!.heroes).toEqual(reunited.heroes)
     const travelingAtDawn = advanceTownTime(beforeDawn, 2, true)!
     expect(travelingAtDawn.heroes[0].fallen).toBe(true)

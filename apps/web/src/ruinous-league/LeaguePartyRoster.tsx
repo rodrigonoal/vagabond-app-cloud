@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
 import type { GmHero } from '@vagabond/domain/gm-table'
@@ -7,9 +7,12 @@ import { Sprite } from '../art/Sprite'
 import { classIdentityMarker } from '../sheet/identity-icons'
 import { ancestryMarker } from '../sheet/RuleMarker'
 import { useLanguage, useT } from '../sheet/language'
+import { PlayDialog } from '../sheet/PlayDialog'
+import { leagueDate } from './town-time'
 import type { PartyHero } from './party-save'
 
-export function LeaguePartyRoster({ members, heroes, selected, locked, select, turn, pendingHero }: {
+export function LeaguePartyRoster({ members, heroes, selected, locked, select, turn, pendingHero, recentDeaths }: {
+  recentDeaths?: readonly number[]
   members: readonly PartyHero[]
   pendingHero?: PartyHero
   heroes: readonly GmHero[]
@@ -20,6 +23,9 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
 }) {
   const t = useT()
   const language = useLanguage()
+  const [inspecting, setInspecting] = useState<number>()
+  const casualty = members.find(hero => hero.id === inspecting && hero.dungeonDeathDawn !== undefined)
+  const dawn = casualty?.dungeonDeathDawn && leagueDate(casualty.dungeonDeathDawn).day
   const roster = useRef<HTMLUListElement>(null)
   const combat = !!turn
   useLayoutEffect(() => {
@@ -37,6 +43,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
     {heroes.map((hero) => {
       const { id, hp, maxHp, mana, maxMana, name, combat } = hero
       const member = members.find((entry) => entry.id === id)
+      const fallen = member?.dungeonDeathDawn !== undefined
       const heroClass = classes.find((entry) => entry.id === member?.choices.heroClass)
       const ancestry = ancestries.find((entry) => entry.id === member?.choices.ancestry)
       const icons = [heroClass && classIdentityMarker(heroClass, language), ancestry && ancestryMarker(ancestry, language)]
@@ -66,8 +73,9 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       ].filter(Boolean).join(' · ')
       return <li key={id} data-alert={conditions.length > 0 || details.length > 0 || undefined} data-selected={id === selected} data-injured={hp != null && maxHp != null && hp < maxHp}>
         <span className="league-mini" aria-hidden="true"><Sprite portrait={combat?.sprite ?? legacyIdentity(hero.ancestry)} east /></span>
-        <button type="button" aria-label={t(`Selecionar ${name}`, `Select ${name}`)} aria-pressed={id === selected}
-          disabled={locked || !hp} onClick={() => select(id)}>
+        <button type="button" aria-label={fallen ? t(`Retorno de ${name}`, `${name}’s return`) : t(`Selecionar ${name}`, `Select ${name}`)}
+          aria-pressed={fallen ? undefined : id === selected} aria-haspopup={fallen ? 'dialog' : undefined}
+          disabled={!fallen && (locked || !hp)} onClick={() => fallen ? setInspecting(id) : select(id)}>
           <strong>{name}</strong>
           <span className="league-party-icons">{icons.map((icon) => icon && <icon.icon key={icon.label}
             size={14} color={icon.color} role="img" aria-label={icon.label} />)}</span>
@@ -88,5 +96,14 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
       </li>
     })}
   </ul>
-  return <>{cards}{compact && <div className="league-party-summary">{summary}</div>}</>
+  return <>{cards}{compact && <div className="league-party-summary">{summary}</div>}
+    {casualty && <PlayDialog open title={casualty.choices.name || `#${casualty.id}`} onClose={() => setInspecting(undefined)}>
+      <p><strong>{t(`Llerirell · Amanhecer do dia ${dawn}`, `Llerirell · Dawn of day ${dawn}`)}</strong></p>
+      <p>{t('Quem cai nas ruínas ressuscita em Llerirell. Os sobreviventes podem continuar ou voltar à cidade.',
+        'Heroes who fall in the ruins rise again in Llerirell. Survivors can keep exploring or return to town.')}</p>
+      {recentDeaths?.includes(casualty.id) && <p>{t(
+        'Ainda está dentro do prazo de Reviver. Se o feitiço trouxer este herói de volta, a ressurreição ao amanhecer é cancelada.',
+        'The window for Life is still open. Reviving this Hero cancels the resurrection at dawn.')}</p>}
+    </PlayDialog>}
+  </>
 }

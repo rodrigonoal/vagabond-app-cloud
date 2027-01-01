@@ -30,7 +30,7 @@ export type PartySave = { version: 1; heroes: PartyHero[]; elapsedShifts: number
   road?: RoadState; expedition?: Expedition; lastExpedition?: ExpeditionSummary; battle?: LeagueBattle; lastEncounter?: GmEncounter;
   exploration?: Exploration;
   sicknessRandom?: number; lastSickness?: ExpeditionSickness; recoveryRandom?: number; lastRecovery?: RecoveryReceipt;
-  lastRegeneration?: ExpeditionRegeneration }
+  lastRegeneration?: ExpeditionRegeneration; lastDawn?: ExpeditionRegeneration }
 export type PartyRead = { raw: string | null; party?: PartySave; error?: 'invalid' | 'storage' }
 const emptyParty = (): PartySave => ({ version: 1, heroes: [], elapsedShifts: 0, distanceFromTown: 0 })
 
@@ -162,11 +162,13 @@ function readSlot(key: string): PartyRead {
           || recoveryRandom < 1 || recoveryRandom > 0xffff_ffff)) return { raw, error: 'invalid' }
         const lastRecovery = 'lastRecovery' in saved ? saved.lastRecovery : undefined
         if (lastRecovery !== undefined && !isLeagueRecovery(lastRecovery)) return { raw, error: 'invalid' }
+        const lastDawn = 'lastDawn' in saved ? saved.lastDawn : undefined
+        if (lastDawn !== undefined && !isExpeditionRegeneration(lastDawn, elapsedShifts)) return { raw, error: 'invalid' }
         const lastRegeneration = 'lastRegeneration' in saved ? saved.lastRegeneration : undefined
         if (lastRegeneration !== undefined && !isExpeditionRegeneration(lastRegeneration, elapsedShifts)) return { raw, error: 'invalid' }
         return { raw, party: { version: 1, heroes, elapsedShifts, distanceFromTown, road, expedition, lastExpedition, battle, lastEncounter,
           exploration: exploration && restoreLeagueEncounterTables(exploration, packagedDungeons),
-          sicknessRandom, lastSickness, recoveryRandom, lastRecovery, lastRegeneration } }
+          sicknessRandom, lastSickness, recoveryRandom, lastRecovery, lastRegeneration, lastDawn } }
       }
     }
   } catch { /* Preserve the unreadable save until the player explicitly deletes it. */ }

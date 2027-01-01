@@ -9,7 +9,7 @@ import { sickenedHealingPenalty } from './combat-dice'
 import type { PartyHero, PartySave } from './party-save'
 
 export type RecoveryReceipt = {
-  hero: number; item: string; resource: 'hp' | 'mana'; restored: number; penalty: number; roll: QuickDiceResult
+  inTown?: true; hero: number; item: string; resource: 'hp' | 'mana'; restored: number; penalty: number; roll: QuickDiceResult
 }
 
 function recoveryStock(hero: PartyHero) {
@@ -87,7 +87,8 @@ export function usePartyRecovery(party: PartySave, heroId: number, key: string, 
   const hero = party.heroes.find(({ id }) => id === heroId)
   const recovered = hero && drinkLeagueRecovery(hero, key, party.recoveryRandom ?? seed)
   if (!recovered) return
-  return { ...party, recoveryRandom: recovered.random || 1, lastRecovery: recovered.receipt,
+  return { ...party, recoveryRandom: recovered.random || 1, lastRecovery: recovered.receipt && !party.distanceFromTown
+      ? { ...recovered.receipt, inTown: true } : recovered.receipt,
     ...(!recovered.receipt && { sicknessRandom: party.sicknessRandom ?? (recovered.random || 1) }),
     heroes: party.heroes.map((entry) => entry.id === heroId ? recovered.hero : entry) }
 }

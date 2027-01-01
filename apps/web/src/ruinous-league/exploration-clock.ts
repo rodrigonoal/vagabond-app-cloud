@@ -1,4 +1,3 @@
-import { resurrectDungeonHero } from './dungeon-resurrection'
 import { arriveFromExpedition, markExpedition } from './expedition-xp'
 import type { Exploration } from './exploration'
 import type { PartySave } from './party-save'
@@ -60,7 +59,8 @@ export function returnFromCollapse(party: PartySave): PartySave | undefined {
   const elapsed = advanceTownTime(party, collapse.dawn - party.elapsedShifts)
   if (!elapsed) return
   const hasDeathRecord = elapsed.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined)
-  const heroes = elapsed.heroes.map((hero) => !hasDeathRecord || hero.dungeonDeathDawn !== undefined ? resurrectDungeonHero(hero) : hero)
+  // Legacy collapses predate individual death records. Arrival applies recovery exactly once.
+  const heroes = hasDeathRecord ? elapsed.heroes : elapsed.heroes.map(hero => ({ ...hero, dungeonDeathDawn: collapse.dawn }))
   return arriveFromExpedition({ ...elapsed, heroes, exploration: { ...exploration, outside: true,
     collapse: { ...collapse, returned: true } } satisfies Exploration }, 0)
 }

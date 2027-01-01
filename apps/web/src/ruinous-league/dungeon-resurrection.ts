@@ -1,5 +1,5 @@
 import { deriveCharacter } from '@vagabond/domain/character'
-import { planSheetRecovery } from '@vagabond/domain/sheet-tracking'
+import { currentResources, planSheetRecovery } from '@vagabond/domain/sheet-tracking'
 import type { PartyHero, PartySave } from './party-save'
 
 export function resurrectDungeonHero(hero: PartyHero): PartyHero {
@@ -12,5 +12,13 @@ export function resurrectDungeonHero(hero: PartyHero): PartyHero {
 export function reuniteDungeonCasualties(party: PartySave): PartySave {
   const due = ({ dungeonDeathDawn }: PartyHero) => dungeonDeathDawn !== undefined && dungeonDeathDawn <= party.elapsedShifts
   if (party.distanceFromTown !== 0 || !party.heroes.some(due)) return party
-  return { ...party, heroes: party.heroes.map((hero) => due(hero) ? resurrectDungeonHero(hero) : hero) }
+  const healing: NonNullable<PartySave['lastDawn']>['healing'] = []
+  const heroes = party.heroes.map(hero => {
+    if (!due(hero)) return hero
+    const revived = resurrectDungeonHero(hero)
+    const { hp } = currentResources(deriveCharacter(revived.choices), revived.choices.tracking)
+    if (hp) healing.push({ hero: hero.id, name: hero.choices.name.trim() || `#${hero.id}`, restored: hp })
+    return revived
+  })
+  return { ...party, heroes, lastDawn: healing.length ? { shift: party.elapsedShifts, healing } : undefined }
 }

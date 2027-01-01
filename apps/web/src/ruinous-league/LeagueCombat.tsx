@@ -46,6 +46,7 @@ import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { LeagueEscape } from './LeagueEscape'
 import { LeagueFacing } from './LeagueFacing'
 import { LeagueImbue } from './LeagueImbue'
+import { leagueRecentDeaths } from './life-window'
 import { LeaguePartyRoster } from './LeaguePartyRoster'
 import { leagueReadyImbue } from './hero-imbue'
 import { leagueVirtuoso } from './hero-features'
@@ -1058,6 +1059,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion && !(landing && room.finale?.room === room.current && landing.encounter.enemies.some(e => e.id === room.finale?.enemy && e.hp))} />}
       </div>
       <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
+        recentDeaths={battle.phase === 'heroes' || battle.phase === 'enemies' ? leagueRecentDeaths(battle, battle.heroes) : []}
         select={chooseHero} turn={(entry) => {
           const token = linkedToken(shownBattle.encounter, { type: 'hero', id: entry.id })
           const movement = token && leagueParticipantMovement(shownBattle.encounter, token, entry)
@@ -1415,7 +1417,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             t(` · ${battle.lastDefense.receipt.confirmedDamage} de dano`, ` · ${battle.lastDefense.receipt.confirmedDamage} damage`)}
           {battle.lastDefense.petrified ? t(' · Petrificado', ' · Petrified') : battle.lastDefense.receipt.confirmedCondition &&
             ` · ${statusRules[battle.lastDefense.receipt.confirmedCondition][english ? 'en' : 'pt'].name}`}
-          {battle.lastDefense.fatigueRoll && t(` · ${battle.lastDefense.fatigue} de Fadiga`, ` · ${battle.lastDefense.fatigue} Fatigue`)}</p>}
+          {battle.lastDefense.fatigueRoll && t(` · ${battle.lastDefense.fatigue} de Fadiga`, ` · ${battle.lastDefense.fatigue} Fatigue`)}
+          {battle.lastDefense.receipt.target && ` · ${battle.lastDefense.receipt.target.name}`}</p>}
         {battle.lastDefense?.ward && <div className="league-combat-controls">
           <p>{t('Redução de Escudo Arcano', 'Ward reduction')}</p>
           <DiceResults result={battle.lastDefense.ward} />

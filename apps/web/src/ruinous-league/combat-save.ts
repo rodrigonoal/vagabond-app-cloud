@@ -97,7 +97,7 @@ function revivalRoll(value: unknown) {
 }
 
 export function isLeagueRecovery(value: unknown): value is RecoveryReceipt {
-  return record(value) && integer(value.hero, 1) && integer(value.restored, 0) && integer(value.penalty, 0)
+  return record(value) && optional(value.inTown, flag => flag === true) && integer(value.hero, 1) && integer(value.restored, 0) && integer(value.penalty, 0)
     && typeof value.item === 'string' && (value.resource === 'hp' && /^potion-(?:healing|regeneration)-(?:i|ii|iii)$/.test(value.item)
       || value.resource === 'mana' && /^potion-mana-(?:i|ii|iii)$/.test(value.item)) && roll(value.roll)
 }

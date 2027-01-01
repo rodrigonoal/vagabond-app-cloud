@@ -23,6 +23,7 @@ export function heldStudy(hero: PartyHero, elapsedShifts: number): StudiedBatch[
 export function advanceTownTime(party: PartySave, shifts: number, traveling = false): PartySave | undefined {
   const elapsedShifts = party.elapsedShifts + shifts
   if (!Number.isSafeInteger(shifts) || shifts < 1 || !Number.isSafeInteger(elapsedShifts + shiftsPerDay) || party.road?.pending) return
+  party = { ...party, lastDawn: undefined, lastRecovery: undefined }
   let road = party.road
   for (let remaining = shifts; remaining > 0 && road && Object.keys(road.weather).length; remaining--) {
     road = roadWeatherAfterShift(road)
