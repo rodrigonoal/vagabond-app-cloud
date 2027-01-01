@@ -1,3 +1,4 @@
+import { itemById } from '@vagabond/domain/gear'
 import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
 import type { GmSave, GmTacticalAction } from '@vagabond/domain/gm-action-range'
 import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
@@ -6,7 +7,15 @@ import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import type { GmEnemy } from '@vagabond/domain/gm-table'
 
 export function leagueEnemyActions(enemy?: GmEnemy) {
-  if (enemy?.conjured?.spell === 'hand') return [{
+  if (enemy?.conjured?.object) {
+    const item = itemById.get(enemy.conjured.object.item)
+    const weapon = item?.weapon
+    if (item && weapon && !weapon.ammo) return [{
+      id: 'animated', names: [item.name, item.original], kind: 'melee', header: item.original + ' [Melee Attack]',
+      range: { feet: 5 }, save: 'reflex', procedure: weapon.die ? Math.floor(weapon.damage / 2) + ' (d' + weapon.damage + ')' : String(weapon.damage),
+    } satisfies GmTacticalAction]
+  }
+  if (enemy?.conjured?.spell === 'animate' || enemy?.conjured?.spell === 'hand') return [{
     id: 'unarmed', names: ['Desarmado', 'Unarmed'], kind: 'melee', header: 'Unarmed [Melee Attack]',
     range: { feet: 5 }, save: 'reflex', procedure: '1',
   } satisfies GmTacticalAction]

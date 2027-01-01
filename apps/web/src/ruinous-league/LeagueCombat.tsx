@@ -645,7 +645,7 @@ function SpellResult({ result, heroes, map }: {
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
   if (result.summons) return <p role="status">{result.damage.map(hit =>
     <span key={hit.target}>#{hit.target} · −{hit.hpLost} {t('PV', 'HP')} · </span>)}{result.summons.ids.map(id =>
-    map.enemies.find(e => e.id === id)?.name ?? '#' + id).join(', ')} · {result.mana - result.refund} Mana
+    ('#' + id + ' ' + (map.enemies.find(e => e.id === id)?.name ?? '')).trim()).join(', ')} · {result.mana - result.refund} Mana
     {' · '}{result.concentrated ? t('Concentração', 'Focus') : t('Nesta rodada', 'This Round')}</p>
   if (result.gear) {
     const { owner, items, spell, copies, metals, silver, powers } = result.gear
@@ -1505,6 +1505,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     ? summonedGroup(battle, hero.id) : []
   const companion = companions.find(e => e.id === beingId) ?? companions[0]
   const order = companion && beingOptions(battle, heroes, companion)
+  const nextBeing = order?.acted && companions.find(e => e.id !== companion?.id &&
+    (e.conjured?.acted !== battle.encounter.time.round || e.conjured?.moved !== battle.encounter.time.round))
   const beingStrike = order && (order.strikes.find(s => s.key === orderKey) ?? order.strikes[0])
   const walking = order?.ready && movingBeing === companion?.id && order.moves.length ? order.moves : undefined
   const openings = confirmed?.kind === 'damage' && 'launch' in confirmed && confirmed.launch ? [confirmed.launch.landing] : cast?.request.portal ? [cast.request.portal.first, cast.request.portal.exit] : pickingSpell ? castPreview.openings : undefined
@@ -1589,7 +1591,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           ? [(h.id === caster.id ? '' : h.choices.name + ' · ') + displayName(language, itemById.get(e.item)!) + ' #' + e.copy] : []) ?? []),
         ...map.tokens.flatMap(t => t.forged?.caster === caster.id && !t.forged.round ? [t.name + ' · ' + (t.x + 1) + ', ' + (t.y + 1)] : []),
       ] : undefined
-      const recipients = summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
+      const recipients = summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => '#' + e.id + ' ' + e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
         displayName(language, gear.item) + ' #' + target.copy] : effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'rust' && spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`))
       if (effect.spell === 'rust' && targets.includes(caster.id)) recipients.push(t('Equipamento próprio', 'Own gear'))
       if (effect.spell === 'rust') recipients.push(...map.tokens.filter(t => effect.objects.includes(t.id)).map(t => t.name))
@@ -1887,7 +1889,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 onClick={() => submit({ kind: 'strike-being', hero: hero.id, being: companion.id, action: beingStrike.action.id, target: beingStrike.target.id })}>
                 {beingStrike.action.names[english ? 1 : 0]} · {order.mana} Mana</Button>}
             </div>
-            {order.acted && !order.moves.length && <small>{t('Turno concluído.', 'Turn complete.')}</small>}
+            {nextBeing && !walking ? <Button onClick={() => setBeingId(nextBeing.id)}>
+              {t('Próxima criatura', 'Next being')} · #{nextBeing.id} {nextBeing.name}
+            </Button> : order.acted && !order.moves.length && <small>{t('Turno concluído.', 'Turn complete.')}</small>}
           </>}
         </section>}
         {heroTurn && !pickingSpell && battle.encounter.spellZones?.some(z => z.kind === 'portal') && <PortalChoices battle={battle} heroes={heroes} start={setJourney} />}

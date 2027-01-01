@@ -1,3 +1,4 @@
+import { syncSummons } from '../apps/web/src/ruinous-league/spell-summon'
 import { checkBeastMorale, summonOptions, summonPlan, syncSummons } from '../apps/web/src/ruinous-league/spell-summon'
 import { beingOptions } from '../apps/web/src/ruinous-league/summon-turn'
 import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
@@ -1265,6 +1266,32 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(dismissed.packCheck).toMatchObject({ caster: 1, passed: false })
     expect(dismissed.encounter.enemies).toHaveLength(1)
     expect(dismissed.focus).toBeUndefined()
+  })
+
+  it('Animate · exclusively transfers two copies, returns survivors once and leaves pieces for a broken one', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'animate' }
+    hero.choices.purchases = [{ id: 'dagger', quantity: 2 }]
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'animate', delivery: 'touch', targets: [1], source: 0, effectSteps: 1, damageSteps: 0, tap: 0,
+      focus: true, gear: { owner: 1, items: ['dagger:1', 'dagger:2'] } } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const count = (battle: typeof state) => deriveCharacter(battle.heroes[0].choices).gear.lines.find(e => e.item.id === 'dagger')?.carried ?? 0
+    expect(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: { ...request, effectSteps: 0 } })).toBeUndefined()
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(count(active)).toBe(0)
+    expect(active.lastCast).toMatchObject({ mana: 1, concentrated: true, gear: { copies: [2, 1] } })
+    const [first, second] = active.lastCast!.summons!.ids
+    expect(active.encounter.enemies.find(e => e.id === second)).toMatchObject({ hp: 1, armor: 3, conjured: { object: { copy: 1 } } })
+    const release = { kind: 'drop-focus', spell: 'animate', hero: 1 } as const
+    expect(count(restore(advanceLeagueBattle(active, release)!))).toBe(2)
+    const broken = syncSummons({ ...active, encounter: { ...active.encounter,
+      enemies: active.encounter.enemies.map(e => e.id === first ? { ...e, hp: 0 } : e) } })
+    expect(broken.encounter.tokens.filter(t => t.pieces?.item === 'dagger')).toHaveLength(1)
+    const released = restore(advanceLeagueBattle(restore(broken), release)!)
+    expect(count(syncSummons(released))).toBe(1)
+    expect(released.encounter.enemies.some(e => e.conjured)).toBe(false)
   })
 
   it('Hand · an area must hold the whole mount, costs mount and command separately, carries and releases the rider', () => {

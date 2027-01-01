@@ -270,6 +270,8 @@ function castLog(value: unknown, board: GmEncounter) {
         && powers.every(p => record(p) && typeof p.id === 'string' && integer(p.value, 1)))
       && (g.spell === 'junk' ? integer(g.silver, 1, 91) : g.silver === undefined)
       && Array.isArray(g.items) && Array.isArray(g.copies) && Array.isArray(g.metals)
+      && (g.spell === 'animate' ? Array.isArray(g.animated) && g.animated.length === g.items.length
+        && g.animated.every(id => integer(id, 1)) && new Set(g.animated).size === g.animated.length : g.animated === undefined)
       && g.copies.length === g.items.length && g.metals.length === g.items.length
       && g.copies.every(n => integer(n, g.spell === 'mend' || !!g.floor ? 0 : 1))
       && g.metals.every(id => typeof id === 'string' && (!id || metalById.has(id)))
@@ -863,7 +865,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (!optional(value.lastOrder, r => record(r) && integer(r.being, 1) && integer(r.target, 1) && integer(r.damage, 0)
     && integer(r.mana, 0, 1) && typeof r.hit === 'boolean' && integer(r.face, 1, 20) && integer(r.difficulty, -100))) return
   if (syncSummons(battle) !== battle || syncForgedGear(battle) !== battle) return
-  if (encounter.enemies.some(e => e.conjured && (!heroId(e.conjured.caster) ||
+  if (encounter.enemies.some(e => e.conjured && (!heroId(e.conjured.caster) || e.conjured.object && !heroId(e.conjured.object.owner) ||
     !encounter.tokens.some(t => t.enemyId === e.id && t.side === 'party')))) return
   if (value.enchanted !== undefined && (!Array.isArray(value.enchanted) || !value.enchanted.length
     || value.enchanted.length > heroes.length || !value.enchanted.every(e => record(e) && heroId(e.owner) && heroId(e.caster)

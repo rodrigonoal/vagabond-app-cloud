@@ -127,13 +127,13 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   // A map tap can put the price and the confirmation below the phone panel.
   // Keep the board fixed and scroll only the action pane.
   useLayoutEffect(() => {
-    if (!chosenGeometry?.aim && !gates.exit && !landing && !powers.length || !panel.current?.open) return
+    if (!chosenGeometry?.aim && !gates.exit && !landing && !powers.length && !items.length || !panel.current?.open) return
     const pane = panel.current.closest('.league-combat-side')
     const review = panel.current.querySelector('.league-cast-review')
     if (!pane || !review) return
     const bottom = review.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 8
     if (bottom > 0) pane.scrollTop += bottom
-  }, [chosenGeometry?.aim, gates.exit, landing, power, powers, focus])
+  }, [chosenGeometry?.aim, gates.exit, landing, power, powers, focus, items])
   const [beast, setBeast] = useState('')
   const [id, setSpell] = useState('')
   const [chosen, setChosen] = useState<number[]>()
@@ -225,6 +225,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const owner = onFloor ? hero : itemSpell && battle.heroes.find(h => h.id === singleTarget?.id)
   const options = itemSpell && owner && !forge ? itemSpellOptions(battle.encounter, owner, itemSpell) : []
   const selectedItems = options.filter(o => items.includes(owner?.id + '/' + o.id) && o.slots <= damageSteps + 1)
+  const animating = itemSpell === 'animate'
+  const multipleItems = animating || itemSpell === 'junk'
   const enchanting = itemSpell === 'enchant'
   const relic = enchanting && selectedItems.find(e => e.item.relic)
   const granted = relic && powers.length ? powers : undefined
@@ -346,6 +348,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }
   const upkeep = (tempo || hostile) && profile && profile.kind !== 'water' ? focusCost(spell.entry.id, profile.targets.length, hostile || !allyCast,
     delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0) : 0
+  const animated = profile?.kind === 'restoration' && profile.gear
+    ? profile.gear.encounter.enemies.filter(e => e.conjured?.caster === hero.id && e.conjured.spell === 'animate') : []
   const previousGear = owner && (owner.id === hero.id ? sheet : deriveCharacter(owner.choices)).gear
   const nextGear = profile?.kind === 'restoration' && profile.gear && deriveCharacter(profile.gear.owner.choices).gear
   const itemName = (o: typeof options[number]) => displayName(language, o.item)
@@ -383,6 +387,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         if (relic) return t('Escolha os poderes temporários da Relíquia.', 'Choose temporary Relic Powers.')
         return t('Escolha um item para torná-lo Relíquia.', 'Choose an item to make it a Relic.')
       }
+      if (animating && battle.encounter.enemies.some(e => e.conjured?.caster === hero.id && e.conjured.spell === 'animate'))
+        return t('Já há objetos animados sob seu comando.', 'You already control animated objects.')
       if (!options.length) return itemSpell === 'mend'
         ? t('Sem equipamento danificado. Fique sobre os fragmentos para remontar um item.', 'No worn gear to repair. Stand on the fragments to reassemble an item.')
         : t('Sem item elegível. Relíquias são protegidas.', 'No eligible item. Relics are protected.')
@@ -552,9 +558,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {owner && selectedItems.length > 0 && (!relic || granted) && <strong>{owner.choices.name} · {selectedItems.map(itemName).join(', ')}
       {enchanting ? <> → {granted ? <RelicPowerLabels powers={granted} /> : t('Relíquia', 'Relic')}
         {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</> : itemSpell === 'junk' ? t(' → Materiais · ', ' → Materials · ') + money(coin.silver * scrapSilver(damageSteps), language === 'en')
-        : itemSpell === 'mend' ? t(' → consertar', ' → repair') : t(' → destruir', ' → destroy')}</strong>}
+        : animating ? t(' → Voo ', ' → Fly ') + gmFormatMovement(30, language === 'en') : itemSpell === 'mend' ? t(' → consertar', ' → repair') : t(' → destruir', ' → destroy')}</strong>}
+    {animating && animated.length > 0 && <small>{animated.map(e => '#' + e.id + ' ' + e.name + ' · ' + e.hp + t(' PV · Armadura ', ' HP · Armor ') + e.armor).join(' / ')}
+      {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}
+      {t(' · Comande com Ação ou Movimento. Quebra deixa fragmentos.', ' · Command with Action or Move. Broken items leave fragments.')}</small>}
     {!onFloor && !enchanting && previousGear && nextGear && <small>{t('Carga', 'Carried gear')} · {previousGear.occupied}/{previousGear.capacity} → {nextGear.occupied}/{nextGear.capacity}</small>}
-    {!enchanting && itemSpell !== 'mend' && selectedItems.some(o => o.equipped) && <small className="warning">{t('Isso destrói equipamento em uso.', 'This destroys equipped gear.')}</small>}
+    {!enchanting && itemSpell !== 'mend' && selectedItems.some(o => o.equipped) && <small className="warning">{animating ? t('O item sai de uso e volta à mochila se sobreviver.', 'Unequip now. Surviving gear returns to the pack.') : t('Isso destrói equipamento em uso.', 'This destroys equipped gear.')}</small>}
     {shaping && profile?.kind === 'damage' && 'earth' in profile && profile.earth && <strong>
       {earth.operation === 'rough' ? t('Criar terreno difícil', 'Make Difficult Terrain')
         : dig ? t('Escavar', 'Excavate') : t('Limpar terreno', 'Clear terrain')}
@@ -928,8 +937,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
             setDamageSteps(steps)
             setItems(items.filter(key => options.some(o => owner?.id + '/' + o.id === key && o.slots <= steps + 1)).slice(0, steps + 1))
           }}>
-            {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step + 1}
-              {step ? t(' espaços', ' slots') : t(' espaço', ' slot')} · +{step} Mana</option>)}
+            {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>
+              {multipleItems && (step + 1) + (step ? t(' itens de até ', ' items up to ') : t(' item de até ', ' item up to '))}
+              {step + 1}{step ? t(' espaços', ' slots') : t(' espaço', ' slot')} · +{step} Mana</option>)}
           </select>
         </label>}
       </>}
@@ -1040,10 +1050,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       'Ordinary lights go out. Anyone in the darkness without special senses is Blinded, including allies.')}</p>}
     {allyCast && glow && !quickTouch && focusControl}
     {owner && options.length > 0 && <fieldset className="league-foragers">
-      <legend>{owner.choices.name} · {itemSpell === 'junk' ? t('Até ', 'Up to ') + (damageSteps + 1) : t('Um item', 'One item')}</legend>
+      <legend>{owner.choices.name} · {multipleItems ? t('Até ', 'Up to ') + (damageSteps + 1) : t('Um item', 'One item')}</legend>
       {options.map(o => {
         const key = owner.id + '/' + o.id
-        const multiple = itemSpell === 'junk' && damageSteps > 0
+        const multiple = multipleItems && damageSteps > 0
         return <label key={key} className="check-field"><input type={multiple ? 'checkbox' : 'radio'}
           checked={items.includes(key)} disabled={o.slots > damageSteps + 1 || multiple && !items.includes(key) && selectedItems.length >= damageSteps + 1}
           onChange={() => { setPowers([]); setItems(multiple ? items.includes(key) ? items.filter(k => k !== key) : [...items, key] : [key]) }} />

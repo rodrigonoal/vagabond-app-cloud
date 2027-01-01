@@ -859,7 +859,8 @@ function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, 
     if (!result) return
     const mutate = (member: PartyHero) => member.id === result.owner.id ? result.owner : member
     return { ...state, hero: mutate(paid), allies: state.allies?.filter(h => h.id !== paid.id).map(mutate),
-      encounter: spendCastAction(state, result.encounter), receipt: { gear: result.receipt, mana: cost.mana, hp: cost.hp, refund: 0, damage: [] } }
+      encounter: spendCastAction(state, result.encounter), receipt: { gear: result.receipt,
+        ...(result.receipt.animated && { summons: { spell: 'animate' as const, ids: result.receipt.animated } }), mana: cost.mana, hp: cost.hp, refund: 0, damage: [] } }
   }
   const scheduledLife: LifeFocus | undefined = life && state.request.focus
     ? { spell: 'life', targets: targets.map(({ id }) => id), healing: state.damage } : undefined

@@ -117,6 +117,45 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+test('Animar · duas adagas voam, agem e voltam à mochila após recarregar', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'animate' }
+  hero.choices.tracking = { ...hero.choices.tracking, inventory: [{ id: 'dagger', quantity: 2 }] }
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  const select = (name: string) => page.getByRole('combobox', { name })
+  await select('Feitiço').selectOption('animate')
+  await select('Limite por item').selectOption({ index: 1 })
+  for (const name of ['Adaga #1', 'Adaga #2', 'Manter Concentração']) await page.getByRole('checkbox', { name }).check()
+  await button('Animar Objetos · 1 Ação').click()
+  const markers = page.locator('.gm-marker[data-summon=animate]')
+  await expect(markers).toHaveCount(2)
+  await button('Comandar · Movimento').click()
+  await page.reload()
+  await expect(markers).toHaveCount(2)
+  await button('Mover criatura').click()
+  await clickLeagueCell(page.locator('.gm-grid'), 3.5, 1.5)
+  await button('Adaga · 0 Mana').click()
+  await page.getByRole('button', { name: /Próxima criatura/ }).click()
+  await button('Mover criatura').click()
+  await clickLeagueCell(page.locator('.gm-grid'), 2.5, 2.5)
+  await expect(button('Adaga · 1 Mana')).toBeVisible()
+  await button('Encerrar Concentração · Animar Objetos').click()
+  await expect(markers).toHaveCount(0)
+  await button('Ficha do herói').click()
+  await page.getByText('Carga · 3/14', { exact: true }).click()
+  await expect(page.getByText('Adaga ×2', { exact: true })).toBeVisible()
+})
+
 test('Mão · prevê espaço no mapa, monta e conserva o cavaleiro visível ao recarregar', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 })
   const save = savedCombatFixture('wizard')

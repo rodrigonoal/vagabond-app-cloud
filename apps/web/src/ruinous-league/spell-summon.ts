@@ -1,3 +1,4 @@
+import { releaseObjects } from './spell-animate'
 import { gmMoraleStatus, gmRecordMorale } from '@vagabond/domain/gm-tactical-events'
 import { leagueDice } from './league-dice'
 import { rangeLimits } from '@vagabond/domain/gear'
@@ -16,8 +17,8 @@ import type { CastRequest } from './hero-spell'
 import { isAreaDelivery, leagueAreaPredicate } from './spell-area'
 
 type BeingSpell = NonNullable<GmEncounter['enemies'][number]['conjured']>['spell']
-export const summonsBeing = (spell: unknown): spell is BeingSpell => spell === 'beast' || spell === 'raise' || spell === 'hand'
-export const castBeing = (spell: unknown, mode: unknown) => summonsBeing(spell) && (spell !== 'hand' || mode === 'effect' || mode === 'both')
+export const summonsBeing = (spell: unknown): spell is BeingSpell => spell === 'beast' || spell === 'raise' || spell === 'hand' || spell === 'animate'
+export const castBeing = (spell: unknown, mode: unknown) => summonsBeing(spell) && spell !== 'animate' && (spell !== 'hand' || mode === 'effect' || mode === 'both')
 export type SummonReceipt = { spell: BeingSpell; ids: number[] }
 export const objectHP = [1, 4, 16, 50, 200, 1000]
 const hands = gmSizes.map((key, index) => ({ key, profile: '', variant: 0, name: 'Mão · ' +
@@ -46,7 +47,7 @@ export function summonOptions(board: GmEncounter, spell: string) {
 export function summonPlan(board: GmEncounter, caster: number, draft: CastRequest, level: number, difficulty: number) {
   const { spell, summons, delivery } = draft
   const actor = linkedToken(board, { type: 'hero', id: caster })
-  if (!summonsBeing(spell) || !actor || !Array.isArray(summons) || !summons.length || summons.length > 22 ||
+  if (!summonsBeing(spell) || spell === 'animate' || !actor || !Array.isArray(summons) || !summons.length || summons.length > 22 ||
     draft.targets.length && !(spell === 'hand' && draft.mode === 'both') || leagueHeroInAntimagic(board, caster) ||
     board.enemies.some(e => e.conjured?.caster === caster && e.conjured.spell === spell)) return
   const origins = gmFootprintCells(actor)
@@ -172,6 +173,7 @@ export function syncSummons(state: LeagueBattle): LeagueBattle {
   const focus = Object.fromEntries(Object.entries(state.focus ?? {}).map(([id, entries]) => [id, entries.filter(f =>
     !summonsBeing(f.spell) || enemies.some(e => e.conjured?.caster === Number(id) && e.conjured.spell === f.spell))] as const)
     .filter(([, entries]) => entries.length))
+  state = releaseObjects(state, ended, tokens)
   return { ...state, focus: Object.keys(focus).length ? focus : undefined, encounter: { ...encounter, tokens, enemies, moraleRecords,
     acted: encounter.acted && { ...encounter.acted, enemyIds: encounter.acted.enemyIds.filter(id => !gone(id)) } } }
 }

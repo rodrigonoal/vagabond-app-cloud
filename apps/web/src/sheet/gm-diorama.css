@@ -703,12 +703,14 @@ canvas[data-profile=wolf] { --body-factor: 1.14; }
 .gm-render-status .gm-button { border-inline-start: .25rem solid #ce8d24; white-space:nowrap; }
 
 /* Keep the rider visible through the ethereal mount in both map views. */
+.gm-grid button.gm-marker[data-summon=animate],
 .gm-grid button.gm-marker[data-summon=hand] {
   border-radius: 50%;
   border: 1px solid #c6ffff;
   background: radial-gradient(ellipse, #126072a8 0%, #11777966 52%, #8df8ff50 76%);
   box-shadow: inset 0 0 .45rem #a0fbffb0, 0 0 .3rem #165058;
 }
+.gm-grid button.gm-marker[data-summon=animate] > svg,
 .gm-grid button.gm-marker[data-summon=hand] > svg {
   width: min(2.4rem, calc(var(--gm-marker-size-x) * .45));
   height: auto;
