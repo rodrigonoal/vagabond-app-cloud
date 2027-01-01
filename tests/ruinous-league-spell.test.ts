@@ -1,3 +1,4 @@
+import { breakCharms, charm } from '../apps/web/src/ruinous-league/spell-affliction'
 import { leagueBlessed } from '../apps/web/src/ruinous-league/spell-bless'
 import { acceptLeagueEnemySave, leagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
 import { describe, expect, it } from 'vitest'
@@ -1655,6 +1656,43 @@ describe('Targeted spell conditions and Hit Dice limits', () => {
     expect(result?.lastCast).toEqual(applied.lastCast)
     return result
   }
+
+  it('Charm protects the caster without ending combat and releases only the damaged target', () => {
+    const focused = cast(10492, { ...sleep, spell: 'charm', focus: true })
+    expect(focused.encounter.enemies[0].effects).toContainEqual(expect.objectContaining({ charmCaster: 1 }))
+    const next = advanceLeagueBattle(focused, { kind: 'end-turn' })!
+    expect(next.pending?.kind).toBe('freeze-focus')
+    const dropped = advanceLeagueBattle(next, { kind: 'freeze-upkeep-decline', caster: 1 })!
+    expect(dropped.encounter.enemies.every(enemy => !enemy.conditions.includes('charmed'))).toBe(true)
+    const burned = { ...focused, encounter: { ...focused.encounter, enemies: focused.encounter.enemies.map(enemy =>
+      enemy.id === 4 ? igniteLeagueSpell(enemy, 1, 4) : enemy) } }
+    const retaliation = advanceLeagueBattle(burned, { kind: 'end-turn' })!
+    expect(retaliation.pending).toMatchObject({ kind: 'defense', exchange: { enemyId: 4 } })
+    expect(retaliation.focus?.[1][0]).toMatchObject({ spell: 'charm', enemies: [5] })
+    expect(retaliation.encounter.enemies[0].conditions).not.toContain('charmed')
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(retaliation)), retaliation.heroes, () => retaliation.heroes[0])).toBeDefined()
+  })
+
+  it('continual Charm survives other damage and breaks on damage by that caster, including an unarmed hit', () => {
+    const active = cast(15500, { ...sleep, spell: 'charm' }, 'archer', 0, 'effect')
+    const fresh = advanceLeagueBattle(active, { kind: 'end-turn' })!
+    expect(fresh.pending).toBeUndefined()
+    const first = fresh.encounter.enemies[0]
+    expect(first.effects).toContainEqual(expect.objectContaining({ charmCaster: 1, continualCharm: true }))
+    const stacked = { ...fresh, encounter: { ...fresh.encounter, enemies: [charm(first, 2, 'continual'), fresh.encounter.enemies[1]] } }
+    const other = breakCharms(stacked, [{ target: 4, caster: 2 }])
+    expect(other.encounter.enemies[0].conditions).toContain('charmed')
+    const ready = advanceLeagueBattle({ ...other, random: 10492 }, { kind: 'weapon', hero: 1,
+      request: { weapon: 'unarmed', skill: 'brawl', source: 'blunt', target: 4 } })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'weapon-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    const hit = advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
+    expect(hit.lastAttack?.hpLost).toBeGreaterThan(0)
+    expect(hit.lastAttack?.brokeCharm).toBe(true)
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(hit)), hit.heroes, () => hit.heroes[0])?.lastAttack?.brokeCharm).toBe(true)
+    expect(hit.encounter.enemies[0].conditions).not.toContain('charmed')
+    expect(hit.encounter.enemies[1].conditions).toContain('charmed')
+  })
 
   it.each([true, false])('attributes ally Apoplex damage per die only to the actual Ungarmax caster (%s)', perk => {
     const { encounter, hero } = fixture()

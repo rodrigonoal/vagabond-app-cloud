@@ -264,3 +264,9 @@ Targeted 1060 × 720, probe-sticky9/0004 skipped the check. probe-contact9/0001�
 
 - probe-ungarmax-mobile-fixed9/0011–0013 had the primary action partly out of view. probe-damage-mobile9/0001–0003 brought the two rolls together but identical damage faces needed numbering. probe-damage-start9/0004–0008 shows spacing before and after, then one tap on #2 changed 2 to 4, kept #1 at 4, spent one Luck and dealt the exact 12 HP needed for victory. The roll, cost, result and legal alternatives fit without scrolling. Numbered buttons retain the full accessible names.
 - Initial refactor broke two enemy defense tests with an invalid variable. Fixed and reran typecheck and all 18 affected browser tests successfully including Displacement, repeated damage face, Cube, Basilisk and the new 99% viewport assertions.
+
+### Charm · Alpha 6 pp. 11 and 93
+
+Targeted, two heroines and a sentry. In probe-charm9/0002–0006 a known spell vanished from the combat choices. In probe-charm-after9/0002–0008 Lia’s critical Touch cost no Mana and the shared pink heart landed on #4. Iara hit for nine without ending it. The sentry responded against Iara, bypassing Lia (0009–0014). Reload preserved the defense (0015). Lia punched for three less one Armor and the heart disappeared with no explanation (0017–0020). Replayed this decision in probe-charm-strike9/0001–0008. Saw the warning while I could still cancel, the hit and explicit break, then the sentry targeting Lia. Damage checks use actual loss and track the individual caster. These are isolated replays, separate from expeditions.
+
+Typecheck, 368 rules checks and nine browser cases passed, including phone targeting, reload, allied damage and release.

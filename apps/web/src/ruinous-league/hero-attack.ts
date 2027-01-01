@@ -55,7 +55,7 @@ export type LeagueWeaponAttack = {
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
   outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: {
     dice?: { check: QuickDiceResult; difficulty: number; displacement?: number; damage?: QuickDiceResult; critical?: true }
-    woke?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
+    woke?: true; brokeCharm?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }

@@ -16,7 +16,7 @@ export function activeUngarmax(state: LeagueBattle, id: number) {
     && deriveCharacter(caster.choices).countPerk('ungarmax') > 0)
 }
 
-export const afflictions = { apoplex: 'berserk', color: 'blinded', confuse: 'confused' } as const
+export const afflictions = { apoplex: 'berserk', charm: 'charmed', color: 'blinded', confuse: 'confused' } as const
 export type Affliction = keyof typeof afflictions
 export const isAffliction = (spell: unknown): spell is Affliction => typeof spell === 'string' && Object.hasOwn(afflictions, spell)
 export const elementalCondition = (spell: unknown): spell is 'zap' | 'frostburn' => spell === 'zap' || spell === 'frostburn'
@@ -24,9 +24,10 @@ export const conditionFocus = (spell: unknown): spell is Affliction | 'hold' | '
   isAffliction(spell) || spell === 'hold' || elementalCondition(spell)
 export const focusedConditions = { ...afflictions, hold: 'paralyzed', zap: 'dazed', 'zap-critical': 'paralyzed' } as const
 export const isFocusedCondition = (effect: GmTimedEffect) =>
-  effect.name.startsWith('frostburn-focus:') || effect.name.endsWith('-focus') && Object.hasOwn(focusedConditions, effect.name.slice(0, -6))
+  effect.name.startsWith('charm-focus:') || effect.name.startsWith('frostburn-focus:') || effect.name.endsWith('-focus') && Object.hasOwn(focusedConditions, effect.name.slice(0, -6))
 
 export function applyContinual<T extends GmHero | GmEnemy>(actor: T, spell: Affliction, caster: number): T {
+  if (spell === 'charm') return charm(actor, caster, 'continual')
   const name = `continual:${spell}:${caster}`
   if (actor.effects?.some(effect => effect.name === name)) return actor
   const next = recordLeagueRoundCondition(actor, afflictions[spell], name)
@@ -62,4 +63,68 @@ export function dismissContinual(state: LeagueBattle, name: string): LeagueBattl
     return recordLeagueCombatHero(hero, next, state.effects[hero.id])
   })
   return { ...state, effects, heroes, encounter: { ...state.encounter, enemies: state.encounter.enemies.map(release) } }
+}
+
+export function charm<T extends GmHero | GmEnemy>(actor: T, caster: number, duration: 'continual' | 'focus' | 'round'): T {
+  const name = (duration === 'continual' ? 'continual:charm:' : duration === 'focus' ? 'charm-focus:' : 'charm:') + caster
+  if (actor.effects?.some(effect => effect.name === name)) return actor
+  const next = recordLeagueRoundCondition(actor, 'charmed', name)
+  if (next === actor) return actor
+  return { ...next, effects: next.effects?.map(effect => effect.name !== name ? effect
+    : { ...effect, charmCaster: caster, ...(duration === 'continual' && { continualCharm: true as const, timing: 'manual' as const, remaining: undefined }) }) }
+}
+
+export function syncCharms<T extends GmHero | GmEnemy>(actor: T, casters?: Set<number>) {
+  for (const effect of actor.effects ?? []) {
+    if (effect.name.startsWith('charm-focus:') && !casters?.has(effect.charmCaster!)) actor = gmFinishEffect(actor, effect, undefined, true)
+  }
+  for (const caster of casters ?? []) actor = charm(actor, caster, 'focus')
+  return actor
+}
+
+export function charmerInArea(state: LeagueBattle, actor: number, targets: readonly { kind: string; id: number }[]) {
+  if (leagueHeroInAntimagic(state.encounter, actor)) return false
+  return targets.some(target => target.kind === 'hero' && state.effects[actor]?.some(effect => effect.charmCaster === target.id))
+}
+
+export function charmsTarget(state: LeagueBattle, caster: number, target: number, hero = false) {
+  const effects = hero ? state.effects[target] : state.encounter.enemies.find(enemy => enemy.id === target)?.effects
+  return !!effects?.some(effect => effect.charmCaster === caster)
+}
+
+// Only actual HP loss caused by the charmer ends the bond. A single area spell
+// can have other recipients and another caster may charm the same being.
+export type CharmDamage = { caster: number; target: number; kind?: 'hero' }
+export function breakCharms(state: LeagueBattle, hits: CharmDamage[]): LeagueBattle {
+  if (!hits.some(hit => charmsTarget(state, hit.caster, hit.target, hit.kind === 'hero')
+    || state.focus?.[hit.caster]?.some(entry => entry.spell === 'charm'))) return state
+  let focus = state.focus
+  const damaged = (id: number, caster: number, kind?: 'hero') =>
+    hits.some(hit => hit.caster === caster && hit.target === id && hit.kind === kind)
+  for (const caster of new Set(hits.map(hit => hit.caster))) {
+    const spells = focus?.[caster]
+    if (!spells?.some(entry => entry.spell === 'charm')) continue
+    const kept = spells.map(entry => entry.spell !== 'charm' ? entry : {
+      ...entry, enemies: entry.enemies.filter(id => !damaged(id, caster)),
+      targets: entry.targets.filter(id => !damaged(id, caster, 'hero')),
+    }).filter(entry => entry.spell !== 'charm' || entry.enemies.length || entry.targets.length)
+    focus = { ...focus }
+    if (kept.length) focus[caster] = kept
+    else delete focus[caster]
+  }
+  function release<T extends GmHero | GmEnemy>(actor: T, kind?: 'hero') {
+    for (const effect of actor.effects ?? []) {
+      if (effect.charmCaster && damaged(actor.id, effect.charmCaster, kind)) actor = gmFinishEffect(actor, effect, undefined, true)
+    }
+    return actor
+  }
+  const effects = { ...state.effects }
+  const heroes = state.heroes.map(hero => {
+    if (!effects[hero.id]?.some(effect => effect.charmCaster && damaged(hero.id, effect.charmCaster, 'hero'))) return hero
+    const actor = release(leagueCombatHero(hero, effects[hero.id]), 'hero')
+    effects[hero.id] = actor.effects ?? []
+    return recordLeagueCombatHero(hero, actor, state.effects[hero.id])
+  })
+  const enemies = state.encounter.enemies.map(enemy => release(enemy))
+  return { ...state, heroes, effects, focus: focus && Object.keys(focus).length ? focus : undefined, encounter: { ...state.encounter, enemies } }
 }

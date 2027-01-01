@@ -2,7 +2,7 @@ import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { isLeaguePushSpell } from './spell-push'
 import { sleepRounds } from './spell-sleep'
 import { leagueBlessed } from './spell-bless'
-import { continualSpells, elementalCondition, isAffliction } from './spell-affliction'
+import { charmsTarget, continualSpells, elementalCondition, isAffliction } from './spell-affliction'
 import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
@@ -591,7 +591,7 @@ function SpellResult({ result, heroes, map }: {
     if (!immune && !hpLost && !result.damageSummary && result.conditions?.some(effect =>
       effect.kind === (kind ?? 'enemy') && effect.target === target)) return
     const outcome = (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))
-    const key = JSON.stringify([outcome, result.damage[index].woke, defeated, result.damageSummary?.[index]])
+    const key = JSON.stringify([outcome, result.damage[index].brokeCharm, result.damage[index].woke, defeated, result.damageSummary?.[index]])
     const group = groups.get(key)
     if (group) group.labels.push(label)
     else groups.set(key, { labels: [label], outcome, index })
@@ -601,6 +601,7 @@ function SpellResult({ result, heroes, map }: {
   return <div role="status">
     {[...groups.values()].map(({ labels, outcome, index }) => <div key={index}>
       <p>{labels.join(', ')} · {outcome}{labels.length > 1 && !result.damage[index].immune && t(' por alvo', ' each')}
+        {result.damage[index].brokeCharm && t(' · Encanto desfeito', ' · Charm broken')}
         {result.damage[index].woke && t(' · Acordou', ' · Woke up')}{result.damage[index].defeated && (labels.length > 1 ? t(' · Derrotados', ' · Defeated') : t(' · Derrotado', ' · Defeated'))}</p>
       {!result.damage[index].immune && <DamageAccount result={result.damageSummary?.[index]} lost={result.damage[index].hpLost} />}
     </div>)}
@@ -608,7 +609,7 @@ function SpellResult({ result, heroes, map }: {
       {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
       {effect.condition === 'burning' && !effect.frostburn && ` · Cd${effect.die}`}
       {effect.condition === 'burning' && effect.frostburn && (effect.die === 4 ? t(' · d4 · −4 m', ' · d4 · −10 ft') : ' · d6')}
-      {(effect.condition === 'burning' ? effect.frostburn : ['berserk', 'blinded', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
+      {(effect.condition === 'burning' ? effect.frostburn : ['berserk', 'blinded', 'charmed', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
         !(effect.kind === 'enemy' ? map.enemies : heroes).find(actor => actor.id === effect.target)?.conditions.includes(effect.condition)
           ? t(' · efeito encerrado', ' · effect ended')
           : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
@@ -696,6 +697,8 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
     {door && clock !== undefined && <strong>{lethal
       ? t('35 → 36/36 · O golpe mata todo o grupo, mesmo sem causar dano.', '35 → 36/36 · The blow kills the party even if it deals no damage.')
       : t(`Golpe na porta · ${clock} → ${clock + 1}/36`, `Door strike · ${clock} → ${clock + 1}/36`)}</strong>}
+    {enemy && !preview?.immune && preview?.passed !== false && charmsTarget(battle, attack.hero.id, enemy.id) &&
+      <strong>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</strong>}
     {preview?.weak && <strong>{preview.fixed ? t('Fraqueza · +1 de dano e sem Armadura', 'Weakness · +1 damage and no Armor') : t('Fraqueza · +1 dado de dano e sem Armadura', 'Weakness · +1 damage die and no Armor')}</strong>}
     {preview?.immune && <strong><WeaponImmunity source={attack.request.source} /> · {t('A arma não causa dano.', 'The weapon deals no damage.')}</strong>}
     {preview?.sneak && <small>{t('Ataque Furtivo', 'Sneak Attack')} · +{preview.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {preview.sneak}</small>}
@@ -869,8 +872,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.pushed?.length || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke))
-  const delayWake = landing && landing.lastAttack !== battle.lastAttack && battle.lastAttack?.woke
+    (battle.lastCast?.pushed?.length || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm))
+  const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm)
   const projected = landing && (delayCast || delayWake) ? landing.encounter : battle.encounter
   const map = useMemo(() => {
     const terrain = leagueRoomLabels(leagueCombatTerrain(projected), english, true)
@@ -1015,7 +1018,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const reason = canAttack || !hero ? undefined
     : missed?.includes(hero.id) ? t('Perdeu o primeiro turno.', 'Missed the first turn.')
     : !second && !actionWindow && !carriedAction && battle.encounter.acted?.heroIds.includes(hero.id) ? t('Ação já usada.', 'Action already spent.')
-    : hero.conditions.includes('charmed') ? t('Enfeitiçado.', 'Charmed.')
+    : hero.conditions.includes('charmed') && !hero.effects?.some(effect => effect.charmCaster) ? t('Enfeitiçado.', 'Charmed.')
     : hero.conditions.includes('incapacitated') ? t('Incapacitado.', 'Incapacitated.')
     : ammo && !supply ? t('Sem munição compatível na carga.', 'No compatible ammunition carried.')
     : !destination ? t('Escolha um alvo.', 'Choose a target.')
@@ -1086,8 +1089,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke))
-      || next.lastAttack !== battle.lastAttack && next.lastAttack?.woke) setLanding(prepared ?? battle)
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm))
+      || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'blink') {
       setTrip(undefined)
@@ -1214,6 +1217,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     <p>{heroes.find(({ id }) => id === strike.hero)?.name} → #{strike.target} · {!strike.hit ? t('Errou', 'Miss')
       : battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP')
         : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
+      {battle.lastAttack.brokeCharm && t(' · Encanto desfeito', ' · Charm broken')}
       {battle.lastAttack.woke && t(' · Acordou', ' · Woke up')}{battle.lastAttack.defeated && t(' · Derrotado', ' · Defeated')}</p>
     {battle.lastAttack.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
@@ -1537,6 +1541,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {strikePreview.edge > 0 ? t('Vantagem +d6', 'Favor +d6') : strikePreview.edge < 0 && t('Desvantagem −d6', 'Hinder −d6')}
                 {strikePreview.displaced && (strikePreview.edge !== 0 ? ' · ' : '') + t('Deslocamento −d4', 'Displacement −d4')}
               </small>}
+              {strikePreview && target && !attackDoor && !attackSurface && charmsTarget(battle, hero.id, target.id) &&
+                <small>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</small>}
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
               {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}

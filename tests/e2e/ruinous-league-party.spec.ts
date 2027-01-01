@@ -4107,16 +4107,16 @@ test.describe('opções por toque', () => {
     await expect(setup.getByText('Conjurar', { exact: true })).toBeVisible()
   })
 
-  test('Fúria devastadora concede um ponto por dado da adaga e do Ataque Furtivo', async ({ page }) => {
+  async function wizardAndRogue(page: Page, spell: 'charm' | 'apoplex') {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
-    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'apoplex' }
-    hero.choices.perks = { initial: { id: 'ungarmax' } }
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    if (spell === 'apoplex') hero.choices.perks = { initial: { id: 'ungarmax' } }
     const heroes = [hero, { id: 2, choices: leagueReferenceParty()[1] }]
     const { encounter } = save.battle
     encounter.heroIds.push(2)
     encounter.tokens.push({ id: 5, heroId: 2, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
-    const battle = beginLeagueBattle(encounter, heroes, 10492)!
+    const battle = beginLeagueBattle(encounter, heroes, spell === 'charm' ? 15500 : 10492)!
     await page.addInitScript(initial => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
     }, JSON.stringify({ ...save, heroes, battle }))
@@ -4125,6 +4125,43 @@ test.describe('opções por toque', () => {
     const setup = page.locator('.league-cast-setup')
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     await setup.getByText('Conjurar', { exact: true }).tap()
+    return { setup, button }
+  }
+
+  test('Enfeitiçar protege só a conjuradora até ela causar dano', async ({ page }) => {
+    await page.setViewportSize({ width: 1060, height: 720 })
+    const { button } = await wizardAndRogue(page, 'charm')
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Duração contínua sem Concentração').tap()
+    await expect(page.getByText('Sentinela · Enfeitiçado · contínuo')).toBeInViewport()
+    await button('Selecionar Iara').tap()
+    const warning = page.getByText('Causar dano desfaz seu encanto.')
+    await expect(warning).toHaveCount(0)
+    await button('Atacar').tap()
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText('Iara → #4 · −9 PV')).toBeVisible()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText(/Iara · Reflexo 9/)).toBeInViewport()
+    await page.reload()
+    await expect(page.getByText(/Iara · Reflexo 9/)).toBeInViewport()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    await expect(warning).toBeInViewport()
+    await button('Atacar').tap()
+    await expect(warning).toBeInViewport()
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    await expect(page.getByText('Lia → #4 · −2 PV · Encanto desfeito')).toBeInViewport()
+    await page.reload()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText(/Lia · Reflexo 8/)).toBeInViewport()
+  })
+
+  test('Fúria devastadora concede um ponto por dado da adaga e do Ataque Furtivo', async ({ page }) => {
+    const { setup, button } = await wizardAndRogue(page, 'apoplex')
     const marker = (id: number) => page.locator('.gm-grid .gm-marker[data-token="' + id + '"]')
     await marker(5).tap()
     await expect(setup.getByLabel('Aliados dispostos')).toBeChecked()

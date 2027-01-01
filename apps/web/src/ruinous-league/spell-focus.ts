@@ -1,4 +1,4 @@
-import { conditionFocus, focusedConditions, isFocusedCondition, type Affliction } from './spell-affliction'
+import { syncCharms, conditionFocus, focusedConditions, isFocusedCondition, type Affliction } from './spell-affliction'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import type { GmHero, GmEnemy } from '@vagabond/domain/gm-table'
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
@@ -101,6 +101,11 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const liveEnemies = new Set(encounter.enemies.filter(({ hp }) => hp > 0).map(({ id }) => id))
   const ice = new Set<number>()
   const afflictions = new Set<string>()
+  const charms = new Map<string, Set<number>>()
+  function maintainCharm(key: string, caster: number) {
+    if (!charms.has(key)) charms.set(key, new Set())
+    charms.get(key)!.add(caster)
+  }
   const cold = new Map<string, Map<number, 4 | 6>>()
   function chill(key: string, caster: number, die: 4 | 6) {
     if (!cold.has(key)) cold.set(key, new Map())
@@ -121,6 +126,9 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
         if (effect.spell === 'frostburn' && paidThrough === round) {
           enemies.forEach(id => chill('enemy:' + id, caster, effect.intense ? 6 : 4))
           targets.forEach(id => chill('hero:' + id, caster, effect.intense ? 6 : 4))
+        } else if (effect.spell === 'charm' && paidThrough === round) {
+          enemies.forEach(id => maintainCharm('enemy:' + id, caster))
+          targets.forEach(id => maintainCharm('hero:' + id, caster))
         } else if (effect.spell !== 'guide' && paidThrough === round) {
           const kind = effect.spell === 'zap' && effect.paralysis ? 'zap-critical' : effect.spell
           enemies.forEach(id => afflictions.add(`enemy:${id}:${kind}`))
@@ -158,10 +166,11 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
       }
       else if (effect) actor = gmFinishEffect(actor, effect, undefined, true)
     }
-    return syncFrostburn(actor, cold.get(side + ':' + actor.id))
+    const key = side + ':' + actor.id
+    return syncFrostburn(syncCharms(actor, charms.get(key)), cold.get(key))
   }
   const party = heroes.map(hero => {
-    if (!effects[hero.id].some(isFocusedCondition) && !afflictions.size && !cold.has('hero:' + hero.id)) return hero
+    if (!effects[hero.id].some(isFocusedCondition) && !afflictions.size && !charms.size && !cold.has('hero:' + hero.id)) return hero
     const actor = leagueCombatHero(hero, effects[hero.id])
     const next = reconcile(actor, 'hero')
     if (next === actor) return hero

@@ -16,14 +16,13 @@ import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
 import { canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
 import { validExpeditionStock } from './expedition-stock'
 import type { LeagueBattle } from './combat-round'
-import { conditionFocus, elementalCondition, isAffliction } from './spell-affliction'
+import { activeUngarmax, conditionFocus, elementalCondition, isAffliction } from './spell-affliction'
 import { leagueEscapeProfile, stickyProfile } from './combat-restraints'
 import { displacedTarget } from './displacement'
 import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
-import { activeUngarmax } from './spell-affliction'
 import { protectedFromAffliction, activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
@@ -146,6 +145,7 @@ function attackLog(value: unknown) {
     && optional(value.dice, dice => record(value.strike) && record(dice) && checkRoll(dice.check)
       && Number.isSafeInteger(dice.difficulty) && optional(dice.displacement, face => integer(face, 1, 4))
       && optional(dice.damage, roll) && optional(dice.critical, flag => flag === true))
+    && optional(value.brokeCharm, flag => flag === true && integer(value.hpLost, 1))
     && optional(value.woke, flag => flag === true && !value.defeated && integer(value.hpLost, 1)) && optional(value.mark, combatMark)
     && optional(value.damageSummary, validDamageSummary)
     && optional(value.ice, (ice) => ice === true && integer(value.hpLost, 0, 4))
@@ -168,9 +168,9 @@ function castLog(value: unknown) {
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
     && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0
-      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'confused'))))
+      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'confused'))))
     && optional(value.continual, flag => flag === true && !value.concentrated && Array.isArray(value.conditions)
-      && value.conditions.some(entry => record(entry) && (entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'confused')))
+      && value.conditions.some(entry => record(entry) && (entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'confused')))
     && optional(value.asleep, ids => Array.isArray(ids) && ids.length <= 20 && new Set(ids).size === ids.length
       && ids.every(id => integer(id, 1)))
     && (value.guided === undefined ? value.guideRounds === undefined : Array.isArray(value.guided)
@@ -183,6 +183,7 @@ function castLog(value: unknown) {
       && entries.length === value.damage.length && entries.every(validDamageSummary))
     && value.damage.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hpLost, 0)
       && optional(hit.immune, (flag) => flag === true && hit.hpLost === 0)
+      && optional(hit.brokeCharm, flag => flag === true && integer(hit.hpLost, 1))
       && optional(hit.woke, flag => flag === true && !hit.defeated && hit.kind === undefined && integer(hit.hpLost, 1))
       && optional(hit.defeated, flag => flag === true && hit.kind === undefined && integer(hit.hpLost, 1))
       && optional(hit.kind, (kind) => kind === 'hero'))
@@ -213,7 +214,7 @@ function castLog(value: unknown) {
       && conditions.every((condition) => record(condition) && integer(condition.target, 1)
         && (condition.kind === 'hero' || condition.kind === 'enemy')
         && (condition.condition === 'burning' ? (condition.die === 4 || condition.die === 6) && optional(condition.frostburn, flag => flag === true)
-          : (condition.condition === 'berserk' || condition.condition === 'dazed' || condition.condition === 'blinded' || condition.condition === 'confused' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
+          : (condition.condition === 'berserk' || condition.condition === 'dazed' || condition.condition === 'blinded' || condition.condition === 'charmed' || condition.condition === 'confused' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
             && condition.kind === 'enemy' && Array.isArray(value.asleep) && value.asleep.includes(condition.target)) && condition.die === undefined)))
     && optional(value.wards, (wards) => Array.isArray(wards) && wards.length <= 200
       && new Set(wards.map((item) => record(item) && item.target)).size === wards.length

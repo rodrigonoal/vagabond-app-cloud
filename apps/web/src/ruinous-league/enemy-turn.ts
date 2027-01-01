@@ -16,7 +16,7 @@ import { gmOpposingTokens, gmTokenSide } from '@vagabond/domain/gm-size'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmEnemy, GmHero, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import { planLeagueArea } from './enemy-area'
-import { aimLeagueAntimagic, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
+import { leagueEnemyInAntimagic, aimLeagueAntimagic, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
 import { leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import { leagueRustContact } from './combat-corrosion'
 import type { RustContact } from './combat-corrosion'
@@ -37,8 +37,12 @@ type EnemyTurn =
 function opposition(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[]) {
   const token = linkedToken(board, { type: 'creature', id: enemy.id })
   if (!token || gmTokenSide(token) !== 'opposition' || enemy.hp <= 0 || gmImmobile(enemy.conditions) || board.grid?.mode === 'hex') return
+  // Nonselective areas treat anyone outside this list as a bystander
+  // who must be spared. A charmed enemy can still fight the rest of the party.
+  const protectedHeroes = enemy.conditions.includes('charmed') && !leagueEnemyInAntimagic(board, enemy.id)
+    ? enemy.effects?.flatMap(effect => effect.charmCaster ? [effect.charmCaster] : []) : undefined
   const occupants = gmOppositionTargets(board, heroes).flatMap(({ token: other, conditions }): Target[] =>
-    other && gmOpposingTokens(token, other) ? [{ token: other, conditions }] : [])
+    other && !protectedHeroes?.includes(other.heroId ?? 0) && gmOpposingTokens(token, other) ? [{ token: other, conditions }] : [])
   const targets = occupants.filter((target) => leaguePerceived(enemy, token, target.token, target.conditions))
   return { token, targets, occupants }
 }

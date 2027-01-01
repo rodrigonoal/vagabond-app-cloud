@@ -1,4 +1,4 @@
-import { activeUngarmax, applyContinual, conditionFocus, dismissContinual, elementalCondition, isAffliction } from './spell-affliction'
+import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, activeUngarmax, applyContinual, conditionFocus, dismissContinual, elementalCondition, isAffliction } from './spell-affliction'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
@@ -57,7 +57,7 @@ import type { CombatAccomplishment } from './expedition-xp'
 import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove } from './enemy-turn'
 import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueEquippedWeapons, leagueSecondWeapon, leagueShotBlock, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
 import type { AttackRequest, LeagueWeaponAttack, ThrownWeapon } from './hero-attack'
-import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
+import { leagueSpellResolutionProfile, acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
 import type { CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
 import { isLeagueEnfleshEffect, leagueRestoration } from './spell-restoration'
 import { protectedFromAffliction, activeLeagueWards, leagueFocusImmunities, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, resolveLeagueLifeFocus, retainLeagueFocus,
@@ -186,8 +186,14 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
 
 export const leagueBattleWards = (state: LeagueBattle) => activeLeagueWards(state.wards, state.focus, state.encounter.time.round)
 
-export const leagueBattlePartyHero = (state: LeagueBattle, hero: PartyHero) => leagueHeroInAntimagic(state.encounter, hero.id)
-  ? projectLeagueMagicConditions(hero, state.effects[hero.id]) : hero
+export function leagueBattlePartyHero(state: LeagueBattle, hero: PartyHero) {
+  const effects = state.effects[hero.id]
+  if (leagueHeroInAntimagic(state.encounter, hero.id)) return projectLeagueMagicConditions(hero, effects)
+  // A party member caught in an ally's Charm can still attack monsters.
+  // Check harmful area casts against the actual caster separately.
+  return effects?.some(effect => effect.charmCaster)
+    ? projectLeagueMagicConditions(hero, effects.filter(effect => effect.charmCaster)) : hero
+}
 
 export function leagueBattleHeroes(state: LeagueBattle) {
   const wards = leagueBattleWards(state)
@@ -652,11 +658,13 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     return token ? [token] : []
   })
   const damagedGroups = new Set<string>()
+  const burned: CharmDamage[] = []
   const burns = withdrawn ? [] : restored.map(hero => {
     // The party has already taken its turn on the initial cast. Only sustained
     // Frostburn is still burning at the next turn boundary, before upkeep.
     const sustained = state.effects[hero.id]?.filter(effect => effect.name.startsWith('frostburn-focus:'))
     const burn = startLeagueBurnTurn(hero, dice, leagueHeroInAntimagic(afterEnemyCounters, hero.id), sustained)
+    for (const caster of burn.casters) burned.push({ caster, kind: 'hero', target: hero.id })
     const { actor } = burn
     const token = linkedToken(afterEnemyCounters, { type: 'hero', id: hero.id })
     const cube = token && cubes.find(other => gmFootprintsOverlap(other, token))
@@ -705,7 +713,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     }) },
   }
   const settled = withdrawn && standing.some(({ hp }) => !!hp)
-    ? expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells(next))) : finishIfDecided(next)
+    ? expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells(next))) : finishIfDecided(breakCharms(next, burned))
   recordLeagueRevival(settled)
   return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
 }
@@ -758,10 +766,12 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   const { encounter } = state
   const dice = leagueDice(state.random)
   const hits: EnemyBurnLog['hits'] = []
+  const burned: CharmDamage[] = []
   let board = encounter
   for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
     if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length && !enemy.effects?.some(effect => effect.frostburn)) continue
-    const { actor, damage } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id))
+    const { actor, damage, casters } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id))
+    for (const caster of casters) burned.push({ caster, target: enemy.id })
     board = patchGmEnemy(board, enemy.id, () => resolveEnemyDeath(enemy, damage ? wakeSleeper(actor) : actor, 'fire'))
     if (damage > 0) hits.push({ enemy: enemy.id, damage })
   }
@@ -780,7 +790,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
     rageAttacks: undefined, rageDamage: undefined,
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
     shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
-  return advanceEnemies(hits.length ? resolveMorale(turn) : turn)
+  return advanceEnemies(hits.length ? resolveMorale(breakCharms(turn, burned)) : turn)
 }
 
 // A foe with no attack in reach can spend its action shaking a nearby
@@ -894,11 +904,14 @@ function withSecondWeapon(state: LeagueBattle, id: number, weapon?: string) {
 
 function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | LeagueSpellCast, resume?: EnemyExchange) {
   const raw = applied.receipt
-  const receipt = raw && 'conditions' in raw && raw.conditions ? {
-    ...raw, conditions: raw.conditions.filter(({ kind, target, condition }) =>
-      kind !== 'hero' || !protectedFromAffliction(state, target, condition)),
-  } : raw
   const id = applied.hero.id
+  const receipt = raw && ('mana' in raw ? {
+    ...raw,
+    damage: raw.damage.map(hit => hit.hpLost && charmsTarget(state, id, hit.target, hit.kind === 'hero')
+      ? { ...hit, brokeCharm: true as const } : hit),
+    conditions: raw.conditions?.filter(({ kind, target, condition }) =>
+      kind !== 'hero' || !protectedFromAffliction(state, target, condition)),
+  } : raw.strike && raw.hpLost && charmsTarget(state, id, raw.strike.target) ? { ...raw, brokeCharm: true as const } : raw)
   const following = !!state.secondWeapons?.[id]
   const consumed = !following && (resume?.held === 'action' || !resume && applied.reaction)
   const second = !following && 'weapon' in applied.request && !applied.hero.fallen
@@ -997,6 +1010,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       const inflict = <T extends GmHero | GmEnemy>(actor: T) => effect.condition === 'burning'
         ? effect.frostburn ? frostburn(actor, applied.hero.id, effect.die, !!focusStatus) : igniteLeagueSpell(actor, applied.hero.id, effect.die)
         : continual && isAffliction(spell) ? applyContinual(actor, spell, applied.hero.id)
+        : spell === 'charm' ? charm(actor, applied.hero.id, focusStatus ? 'focus' : 'round')
         : recordLeagueRoundCondition(actor, condition, focusStatus ? spell === 'zap' && condition === 'paralyzed' ? 'zap-critical-focus' : spell + '-focus' : spell === 'apoplex' ? 'apoplex:' + applied.hero.id : spell)
       if (kind === 'enemy') board = patchGmEnemy(board, target, inflict)
       else resolvedHeroes = resolvedHeroes.map((hero) => {
@@ -1042,7 +1056,10 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
-  const updated = resolveMorale({ ...state, encounter: board, random: applied.random, pending: undefined,
+  const damage: CharmDamage[] = !receipt ? [] : 'mana' in receipt
+    ? receipt.damage.filter(hit => hit.hpLost > 0).map(hit => ({ target: hit.target, caster: id, kind: hit.kind }))
+    : receipt.strike && receipt.hpLost ? [{ target: receipt.strike.target, caster: id }] : []
+  const updated = resolveMorale(breakCharms({ ...state, encounter: board, random: applied.random, pending: undefined,
     effects, focus: retained,
     ...(ward && !focused && { wards: [...state.wards?.filter(({ caster }) => caster !== applied.hero.id) ?? [], ward] }),
     ...(consumed && { holds: state.holds?.filter(({ hero }) => hero !== applied.hero.id) }),
@@ -1057,7 +1074,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     ...(receipt && 'thrown' in receipt && receipt.thrown && { thrownWeapons: [...state.thrownWeapons ?? [], receipt.thrown] }),
     ...(doorAttack && { lastDoor: doorAttack, doorDamageAttempts: (state.doorDamageAttempts ?? 0) + 1 }),
     ...(receipt?.mark && { checkMarks: [...new Set([...state.checkMarks ?? [], receipt.mark])] }),
-  })
+  }, damage))
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
   const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.pushed?.length || receipt.water || slowed?.length
@@ -1078,8 +1095,10 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
 
 function resumeHeroAction(updated: LeagueBattle, resume?: EnemyExchange, reaction?: number) {
   if (!resume || updated.phase !== 'enemies') return updated
-  const interrupted = !updated.encounter.enemies.some((enemy) => enemy.id === resume.enemyId && enemy.hp > 0
-    && hostile(updated.encounter, enemy) && !gmImmobile(enemy.conditions))
+  const acting = updated.encounter.enemies.find(enemy => enemy.id === resume.enemyId)
+  const interrupted = !acting?.hp || !hostile(updated.encounter, acting) || gmImmobile(acting.conditions)
+    || !leagueEnemyInAntimagic(updated.encounter, acting.id) && !!acting.effects?.some(effect =>
+      effect.charmCaster && resume.queue.some(check => check.target?.id === effect.charmCaster))
   const heroes = leagueBattleHeroes(updated)
   const queue = interrupted ? [] : resume.queue.filter(({ target }) => heroes.some(({ id, hp }) => target?.id === id && !!hp))
   const encounter = queue.length ? updated.encounter : markActed(updated.encounter, 'enemyIds', resume.enemyId)
@@ -1444,6 +1463,10 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
         state.heroes, deaths, wardedAllies, petrified, {
           valor: leagueVirtuoso(state.effects[hero.id], 'valor'), inspiration: leagueVirtuoso(state.effects[hero.id], 'inspiration'),
         })
+      if (cast && state.effects[hero.id]?.some(effect => effect.charmCaster)) {
+        const profile = leagueSpellResolutionProfile(cast)
+        if (profile?.kind === 'damage' && charmerInArea(state, hero.id, profile.targets)) return
+      }
       return cast && { ...state, pending: { kind: 'cast', cast, resume } }
     }
     const second = state.secondWeapons?.[hero.id]

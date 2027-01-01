@@ -16,7 +16,7 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   const effects = { ...state.effects }
   const heroes = state.heroes.map((hero) => {
     const active = effects[hero.id] ?? []
-    const counters = active.filter((effect) => effect.frostburn || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'confuse'
+    const counters = active.filter((effect) => effect.frostburn || effect.charmCaster || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'confuse'
       || effect.name === 'zap' || effect.timing === 'round' && (effect.condition === 'invisible' && effect.name.startsWith('fade:') || effect.die !== undefined
       && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect))))
     if (!counters.length) return hero
@@ -91,12 +91,14 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
   let actor = hero
   let damage = 0
   const enemySources: number[] = []
+  const casters: number[] = []
   for (const effect of leagueBurns(hero.effects)) {
     if (!actor.hp || !effect.die) break
     const face = dice.roll([{ sides: effect.die, count: 1 }]).groups[0].dice[0][0]
     const hp = actor.hp
     const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, face)
     actor = { ...gmFinishEffect(actor, effect, face), hp: hp - lost }
+    if (lost && effect.burnCaster && effect.burnSource) casters.push(effect.burnSource)
     if (lost && !effect.burnCaster && effect.burnSource !== undefined) enemySources.push(effect.burnSource)
     damage += lost
   }
@@ -107,14 +109,15 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
       const [, caster, die] = effect.name.split(':').map(Number)
       if (caster > 0 && (die === 4 || die === 6)) sources.set(caster, sources.get(caster) === 6 ? 6 : die)
     }
-    for (const sides of sources.values()) {
+    for (const [caster, sides] of sources) {
       if (!actor.hp) break
       const lost = Math.min(actor.hp, dice.roll([{ sides, count: 1 }]).groups[0].dice[0][0])
+      if (lost) casters.push(caster)
       damage += lost
       actor = { ...actor, hp: actor.hp - lost }
     }
   }
-  return { actor, damage, enemySources }
+  return { actor, damage, enemySources, casters }
 }
 
 export function douseLeagueBurns<T extends GmHero | GmEnemy>(hero: T, suppressMagic = false) {

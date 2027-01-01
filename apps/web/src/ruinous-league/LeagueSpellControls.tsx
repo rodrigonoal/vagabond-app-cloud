@@ -1,4 +1,4 @@
-import { afflictions, elementalCondition, isAffliction } from './spell-affliction'
+import { charmsTarget, charmerInArea, afflictions, elementalCondition, isAffliction } from './spell-affliction'
 import { planHitDice, targetHitDice, usesHitDice } from './spell-hd'
 import { StickyWarning } from './LeagueEscape'
 import { statusRules } from '@vagabond/rulebook/status'
@@ -165,7 +165,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const wards = leagueBattleWards(battle)
   const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
   const protectedAlly = allyCast && targetIds.some(target => protectedFromAffliction(battle, target, 'berserk'))
-  const profile = protectedAlly ? undefined : leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const plan = protectedAlly ? undefined : leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const hitsCharmer = plan?.kind === 'damage' && charmerInArea(battle, hero.id, plan.targets)
+  const profile = hitsCharmer ? undefined : plan
   const preview = profile && previewPush(battle.encounter, hero, battle.heroes, profile)
   const sizes = language === 'en' ? ['Small', 'Medium', 'Large', 'Huge', 'Giant', 'Colossal'] : ['Pequeno', 'Médio', 'Grande', 'Enorme', 'Gigante', 'Colossal']
   const invalidAim = area && delivery !== 'aura' && !aim
@@ -212,6 +214,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
   function castBlock() {
+    if (hitsCharmer) return t('A área inclui quem enfeitiçou você. Mude a mira.', 'The area includes your charmer. Aim elsewhere.')
     if (protectedAlly) return t('Hino protege o alvo contra Fúria.', 'Hymn protects this target from Berserk.')
     if (allyCast && !targetIds.length && chosen?.length) return t('Aliado fora de alcance ou sem linha de visão.', 'Ally out of range or out of sight.')
     if (profile) {
@@ -272,6 +275,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const position = moveToCast ?? undefined
   const review = <div className="league-cast-review">
     <ConditionRelief spell={spell.entry.id} />
+    {profile?.kind === 'damage' && profile.damage && profile.targets.some(({ kind, id }) =>
+      kind !== 'ice' && charmsTarget(battle, hero.id, id, kind === 'hero')) &&
+      <strong>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</strong>}
     {spell.entry.id === 'bless' && <strong>{t('Bênção · +d4 nas Resistências', 'Bless · +d4 to Saves')}</strong>}
     {spell.entry.id === 'blink' && <strong>{t('Trocar Movimento por salto de até ', 'Trade Move for Blink up to ')}
       {gmFormatMovement(rangeLimits.near, language === 'en')}</strong>}
@@ -496,6 +502,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {affliction && <p className="quiet">{affliction === 'berserk'
       ? t('Só pode atacar, saltar ou correr. Não pode se concentrar, sentir medo ou testar Moral.',
         'Can only Attack, Jump or Rush. Cannot Focus, be Frightened or make Morale Checks.')
+      : affliction === 'charmed'
+      ? t('Não pode atacar você. Se você causar dano ao alvo, o efeito termina.', 'Cannot attack you. If you damage the target, the effect ends.')
       : affliction === 'blinded'
       ? t('Sem visão e Vulnerável. Outros sentidos ainda funcionam.', 'Cannot see and is Vulnerable. Other senses still work.')
       : t('Desvantagem em testes e Resistências. Vantagem ao resistir às ações do alvo.', 'Hinder on Checks and Saves. Favor on Saves against the target’s Actions.')}</p>}
