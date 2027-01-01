@@ -181,7 +181,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const limited = usesHitDice(spell?.entry.id) ? spell.entry.id : undefined
   const hold = limited === 'hold'
   const affliction = isAffliction(spell.entry.id) ? afflictions[spell.entry.id] : undefined
+  const speak = spell.entry.id === 'speak'
   const doom = spell.entry.id === 'doom'
+  const influence = doom || speak
   const guidance = spell?.entry.id === 'guide'
   const enflesh = isLeagueEnfleshEffect(spell.entry.id, mode)
   const petrified = enflesh ? leaguePetrifiedHeroes(battle.effects, battle.heroes) : undefined
@@ -285,7 +287,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (value === 'immune') return hold ? t('Imune a Paralisia', 'Immune to Paralysis') : t('Imune a Sono', 'Immune to Sleep')
     return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
   }
-  const request = { ...geometry, ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || doom || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const request = { ...geometry, ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
     ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: forge ? forge.steps : enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
@@ -356,6 +358,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     + (o.metal ? ' · ' + displayName(language, o.metal) : '') + (o.pieces ? t(' · fragmentos', ' · fragments') : ' #' + o.copy)
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
   function castBlock() {
+    if (speak && battle.encounter.enemies.some(e => targetIds.includes(e.id) && e.grantedSpeech))
+      return t('Esta criatura já recebeu a fala por magia uma vez.', 'Magic has already granted this creature speech once.')
+    if (speak && battle.encounter.enemies.some(e => targetIds.includes(e.id) && e.profileId === 'dungeonheart'))
+      return t('O Coração não negocia.', 'The Dungeonheart cannot negotiate.')
     if (summoning && !profile) {
       if (!creatures.length) return t('Nenhum corpo disponível. Artificiais e mortos-vivos não servem.', 'No eligible body. Excludes Artificial and Undead.')
       if (battle.encounter.enemies.some(e => e.conjured?.caster === hero.id && e.conjured.spell === spell.entry.id))
@@ -599,6 +605,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {glow && !shade && mode === 'damage' && <small>{t('Só dano. Toque em um herói para iluminá-lo sem ferir.', 'Damage only. Tap a hero to light them without harm.')}</small>}
     {glow && !shade && mode !== 'damage' && <strong>{displayName(language, spell.entry)} · {gmFormatMovement(rangeLimits.near, language === 'en')}
       {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
+    {speak && <small>{t('Uma criatura sem fala só pode recebê-la uma vez. Se todos puderem conversar, role a Reação. Com 10+, há passagem pacífica.',
+      'A speechless creature gains speech only once. If all can communicate, roll Reaction. A 10+ allows peaceful passage.')}</small>}
     {doom && <strong>{t('Sem recuperação de PV', 'Cannot regain HP')}
       {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</strong>}
     {shrink && <strong>{t('Tamanho e dados de dano dos ataques −1 passo', 'Size and attack damage dice −1 step')}</strong>}
@@ -689,7 +697,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       if (pane && pane.scrollHeight > pane.clientHeight)
         pane.scrollTop += event.currentTarget.getBoundingClientRect().top - pane.getBoundingClientRect().top
       else event.currentTarget.scrollIntoView({ block: 'nearest' })
-      if (tempo || limited || doom || affliction || sustained || quickTouch) revealReview(event.currentTarget)
+      if (tempo || limited || influence || affliction || sustained || quickTouch) revealReview(event.currentTarget)
     }
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
@@ -764,7 +772,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
-        if (event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
+        if (event.target.value === 'speak' || event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
         setFloor(false); setLanding(undefined); setPower(0); setGates({}); setSide(1); setItems([]); setPowers([]); setEarth({ operation: 'rough' })
         setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setSlimeSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
@@ -845,7 +853,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         setHostileForm(event.target.checked)
         setChosen(undefined)
       }} />{t('Transformar inimigos', 'Transform enemies')}</label>}
-    {direct && !morph && !tempo && !pushing && !limited && !doom && !affliction && !sustained && review}
+    {direct && !morph && !tempo && !pushing && !limited && !influence && !affliction && !sustained && review}
     <div className="league-combat-fields">
       {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
         <select value={source} onChange={(event) => setSource(Number(event.target.value))}>
@@ -1002,13 +1010,13 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           {fearedTokens.map(token => <option key={token.id} value={token.id}>{fearLabel(battle, token.id, t)}</option>)}
         </select>
       </label>}
-      {!rust && !allyCast && (hold || doom || affliction || sustained && canFocus) && <label className="check-field league-hold-focus">
+      {!rust && !allyCast && (hold || influence || affliction || sustained && canFocus) && <label className="check-field league-hold-focus">
         <input type="checkbox" aria-label={t('Manter Concentração', 'Maintain Focus')} aria-describedby="league-hold-cost"
           checked={focus} onChange={(event) => setFocus(event.target.checked)} />
         <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{isSpellField(spell.entry.id)
           ? t('Manter · 1 Mana', 'Upkeep · 1 Mana') : t('1 Mana/rodada extra', '1 Mana/extra Round')}</small></span>
       </label>}
-      {!summonOnly && !shade && !portal && !morph && !tempo && !limited && !doom && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {!summonOnly && !shade && !portal && !morph && !tempo && !limited && !influence && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
@@ -1137,8 +1145,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per additional Target when Casting with Focus and each Turn you maintain it.')}</p>}
     {focus && canFocus && (fade || spell.entry.id === 'bless' || spell.entry.id === 'hymn' || spell.entry.id === 'cure') &&
       <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
-    {!portal && canFocus && !doom && !tempo && !hold && (!affliction || allyCast) && !sustained && !quickTouch && focusControl}
-    {direct && (morph || tempo || hold || doom || affliction) && review}
+    {!portal && canFocus && !influence && !tempo && !hold && (!affliction || allyCast) && !sustained && !quickTouch && focusControl}
+    {direct && (morph || tempo || hold || influence || affliction) && review}
     {lift && <p className="quiet">{t('Flutua sobre o solo. Use a caminhada para passar por limo e terreno difícil sem tocá-los. A queda causa dano a partir de 4 m.',
       'Hover over solid ground. Walk across slime and Difficult Terrain without touching them. Falling deals damage from 10 ft.')}</p>}
     {!lift && !shrink && tempo && focus && <p className="quiet">{t('1 Mana por alvo adicional ao conjurar e a cada rodada. Alvos involuntários exigem novo teste a cada rodada.',
@@ -1154,7 +1162,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       : affliction === 'blinded'
       ? t('Sem visão e Vulnerável. Outros sentidos ainda funcionam.', 'Cannot see and is Vulnerable. Other senses still work.')
       : t('Desvantagem em testes e Resistências. Vantagem ao resistir às ações do alvo.', 'Hinder on Checks and Saves. Favor on Saves against the target’s Actions.')}</p>}
-    {!rust && focus && canFocus && !allyCast && (freezing || guidance || hold || doom || affliction || sustained) && !water && <p className="quiet">{isSpellField(spell.entry.id)
+    {!rust && focus && canFocus && !allyCast && (freezing || guidance || hold || influence || affliction || sustained) && !water && <p className="quiet">{isSpellField(spell.entry.id)
       ? t('Sem custo de manutenção na área vazia. Gaste 1 Mana e teste Conjuração na primeira entrada e a cada rodada com outra criatura.',
         'Upkeep is free while the area is empty. Spend 1 Mana and make a Cast Check on first entry and each Round with another creature.')
       : t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
@@ -1258,6 +1266,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : cast.request.spell === 'shade' ? t('Escuridão · ', 'Darkness · ') + gmFormatMovement(rangeLimits.close, language === 'en')
           : isGlow(cast.request.spell) ? t('luz de ', 'light radius ') + gmFormatMovement(rangeLimits.near, language === 'en') + (cast.benefit === 'effect' ? t(' · Cego Cd4', ' · Blinded Cd4') : '')
           : cast.request.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
+          : cast.request.spell === 'speak' ? t('Comunicação', 'Communication')
           : cast.request.spell === 'doom' ? t('Sem recuperação de PV', 'Cannot regain HP') + (cast.benefit === 'effect' ? t(' · Vulnerável', ' · Vulnerable') : '')
           : cast.request.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
           : cast.request.spell === 'frostburn' ? cast.benefit === 'effect' || maintainingCold?.intense

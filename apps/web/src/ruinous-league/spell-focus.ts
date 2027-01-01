@@ -27,7 +27,7 @@ type ProtectionFocus = { spell: 'beast' | 'raise' | 'hand' | 'animate' | 'forge'
 export type LifeFocus = { spell: 'life'; targets: number[]; healing?: QuickDiceResult }
 export type WardFocus = { spell: 'ward'; aura?: boolean; source: number; targets: number[]; paidThrough: number }
 export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; enemies: number[]; ice: number[]; paidThrough: number; damage?: true }
-type EnemyFocus = { fearOf?: number; spell: 'guide' | 'hold' | Affliction; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: never }
+type EnemyFocus = { fearOf?: number; spell: 'speak' | 'guide' | 'hold' | Affliction; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: never }
 type BlinkFocus = { spell: 'blink'; targets: number[] }
 type ShockFocus = { spell: 'zap'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true; paralysis?: true }
 type FrostburnFocus = { spell: 'frostburn'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true; intense?: true }
@@ -40,7 +40,7 @@ type ShrinkFocus = Omit<TempoFocus, 'spell' | 'feet'> & { spell: 'shrink' }
 type ActiveFocus = RustFocus | import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  spell === 'speak' || spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -151,6 +151,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           return [{ ...effect, ...occupants, waiting: waiting || undefined, paidThrough: unwilling ? effect.paidThrough : round }]
         }
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
+        if (effect.spell === 'speak') return enemies.length ? [{ ...effect, enemies }] : []
         if (effect.spell === 'rust') {
           const plan = rustPlan(encounter, heroes, effect)
           return plan ? [{ ...effect, ...plan.selection, paidThrough: plan.weapons.length ? effect.paidThrough : round }] : []

@@ -118,10 +118,14 @@ function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; acto
   if (!row || !id || !profile && !passage && battle.encounter.time.round > 1) return null
   return <section className="league-combat-controls" aria-label={t('Reação', 'Reaction')}>
     <p>{contact.faces.join(' + ')}{!!contact.bonus && ' + ' + contact.bonus} = {total} · {total >= 12 ? t('Amigável', 'Friendly') : t(...row.result)}</p>
+    {contact.voices && !passage && !profile && <p>{t('Para negociar depois, mantenha a fala e reserve uma Ação para Influência.',
+      'To parley later, maintain speech and keep an Action for Influence.')}</p>}
     {contact.speaker && !passage && <p>{t('Recusaram a passagem.', 'They refused passage.')}</p>}
-    {passage ? <Button variant="contained" onClick={() => submit({ kind: 'passage' })}>
+    {passage ? <><Button variant="contained" onClick={() => submit({ kind: 'passage' })}>
       {t('Aceitar passagem pacífica', 'Accept peaceful passage')}
-    </Button> : profile && (profile.heard ? <>
+    </Button>
+      <small>{t('Encerrar o turno recusa a passagem.', 'Ending the turn declines passage.')}</small>
+    </> : profile && (profile.heard ? <>
       <p>{profile.hero.choices.name} · {t('Influência', 'Influence')} {profile.difficulty} · {t('Presença', 'Presence')} +{profile.presence}</p>
       {check && <DiceResults result={check} />}
       <p className="quiet">{t('Nova Reação de 10+ permite passar.', 'A new Reaction of 10+ allows passage.')}</p>
@@ -530,7 +534,9 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
   ].filter(Boolean).join(' · ')
   const rustItem = exchange.rustContact && itemById.get(exchange.rustContact.item)
   return <section className="league-combat-controls league-decision" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
-    <h3>{enemy && `#${enemy.id} · `}{leagueEnemyName(enemy, english, true)} · {action?.names[english ? 1 : 0]}</h3>
+    <h3>{enemy && `#${enemy.id} · `}{leagueEnemyName(enemy, english, true)} · {action?.names[english ? 1 : 0]}
+      {exchange.last?.receipt.action === draft.action && exchange.last.receipt.target?.id === draft.target?.id
+        && t(' · novo ataque', ' · repeat attack')}</h3>
     <p>{target?.name ?? draft.target?.name}{check && ` · ${name} ${check.difficulty}`}
       {!guard && check && !check.unable && target && (result ? exchange.blessing : leagueBlessed(battle, target.id)) && t(' · Bênção +d4', ' · Bless +d4')}
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
@@ -661,6 +667,8 @@ function SpellResult({ result, heroes, map }: {
   if (result.earth && !result.damageSummary) return <p role="status">{result.earth.operation === 'rough'
     ? t('Terreno difícil criado', 'Created Difficult Terrain') : result.earth.operation === 'clear' ? t('Terreno limpo', 'Cleared terrain')
     : t('Terra deslocada', 'Moved earth')} · {result.earth.cells.length} {result.earth.cells.length === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')} · {result.mana} Mana</p>
+  if (result.speakers) return <p role="status">{t('Fala concedida', 'Speech granted')} · {result.speakers.map(id => '#' + id).join(', ')}
+    {result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')} · {result.mana - result.refund} Mana</p>
   if (result.doomed) {
     const names = result.doomed.flatMap(({ target, kind }) => {
       const name = kind === 'hero' ? heroes.find(hero => hero.id === target)?.name
@@ -1092,7 +1100,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
@@ -1352,7 +1360,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && !hexChoicesForCast(next, next.pending.cast).length
-      && ((next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && ((next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'speak' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail' && !next.pending.cast.damage
@@ -1367,7 +1375,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (!next || !save(next)) return false
     if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
@@ -1405,7 +1413,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const stopped = hold && difficulty != null && command.kind === 'freeze-upkeep-accept'
         && upkeepTargets(battle.encounter, hold, battle.pending, difficulty).pass
       setFocusResult('#' + enemy + (stopped ? t(' · Fuga impedida', ' · Escape stopped') : t(' · Livre', ' · Free')))
-    } else if (maintaining && (maintaining.spell === 'rust' || maintaining.spell === 'shrink' || maintaining.spell === 'levitate' || maintaining.spell === 'shade' || maintaining.spell === 'doom' || maintaining.spell === 'polymorph' || maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+    } else if (maintaining && (maintaining.spell === 'rust' || maintaining.spell === 'shrink' || maintaining.spell === 'levitate' || maintaining.spell === 'shade' || maintaining.spell === 'speak' || maintaining.spell === 'doom' || maintaining.spell === 'polymorph' || maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
       setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')
         : command.kind === 'freeze-upkeep-accept' && command.continual ? t('Contínuo', 'Continual') : t('Efeito encerrado', 'Effect ended')))
@@ -1433,7 +1441,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     (!missed?.includes(entry.id) && !gmImmobile(entry.conditions) &&
       (!battle.encounter.acted?.heroIds.includes(entry.id) || leagueCarriedHold(battle, entry.id, 'action')))).length
   const outOfActions = heroTurn && !remainingActions
-  const endTurn = reaction === undefined && <Button className="league-end-turn" variant={outOfActions ? 'contained' : 'outlined'}
+  const endTurn = reaction === undefined && <Button className="league-end-turn" variant={outOfActions && !canPassPeacefully(battle) ? 'contained' : 'outlined'}
     aria-label={t('Encerrar turno dos heróis', 'End Heroes’ turn')}
     onClick={() => submit({ kind: 'end-turn' })}>{outOfActions ? t('Encerrar turno dos heróis', 'End Heroes’ turn') : <span>
       {t('Encerrar turno', 'End turn')}
@@ -1551,7 +1559,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -1940,6 +1948,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>
             {t('Voltar à forma original', 'Return to original form')}</Button>}
         </div>}
+        {battle.contact?.voices && <ContactControls battle={battle} actor={hero?.id} submit={submit} />}
         {outOfActions && endTurn}
         {(outOfActions || hasEarth) && activeFocus}
         {heroTurn && hero && [...battle.encounter.hexes ?? [], ...battle.awayHexes?.map(entry => ({
@@ -1996,7 +2005,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           failed: battle.lastDoor.brokenPick ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.'),
         })[battle.lastDoor.result]}</p>}
-        <ContactControls battle={battle} actor={hero?.id} submit={submit} />
+        {!battle.contact?.voices && <ContactControls battle={battle} actor={hero?.id} submit={submit} />}
         <SurpriseControls battle={battle} submit={submit} />
         {heroTurn && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
         {battle.lastEscape && <p role="status">{heroes.find(({ id }) => id === battle.lastEscape?.hero)?.name}

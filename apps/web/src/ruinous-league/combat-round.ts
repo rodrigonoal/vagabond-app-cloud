@@ -4,6 +4,7 @@ import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { escapePlants, sproutContest, expireRoundFields, upgradeField, isHazardousGround, isSpellField, syncSpellFields } from './spell-field'
+import { grantSpeech, understandsOpposition } from './spell-speech'
 import { doomActive, recordDoom } from './spell-doom'
 import { blindByLight, recordGlow, moonExposure } from './spell-radiance'
 import { liftHeight, recordTempo } from './spell-tempo'
@@ -133,7 +134,7 @@ export type LeagueBattle = {
   beastCombos?: Record<number, BeastCombo>
   sneakUsed?: number[]
   thrownWeapons?: ThrownWeapon[]
-  contact?: { faces: number[]; speaker?: number; bonus?: number; passage?: true }
+  contact?: { voices?: number; faces: number[]; speaker?: number; bonus?: number; passage?: true }
   hunterMarks?: Record<number, number>
   rageAttacks?: number[]
   rageDamage?: number[]
@@ -326,13 +327,13 @@ export function beginLeagueBattle(encounter: GmEncounter, heroes: PartyHero[], r
   return checks.length ? { ...ready, phase: 'surprise', pending: { kind: 'surprise', heroes: checks } } : ready
 }
 
-export function beginLeagueContact(state: LeagueBattle): LeagueBattle {
+export function beginLeagueContact(state: LeagueBattle, voices?: number): LeagueBattle {
   const opposition = state.encounter.enemies.filter((enemy) => enemy.hp && hostile(state.encounter, enemy))
-  if (state.contact || !opposition.length || !opposition.every(({ profileId }) =>
-    profileId && ['goblin', 'bugbear', 'ogre'].includes(profileId))) return state
+  if (state.contact || !opposition.length || (voices !== undefined ? !understandsOpposition(state, voices) : !opposition.every(({ profileId }) =>
+    profileId && ['goblin', 'bugbear', 'ogre'].includes(profileId)))) return state
   const dice = leagueDice(state.random)
   const faces = dice.roll([{ sides: 6, count: 2 }]).groups[0].dice.flat()
-  return { ...state, random: dice.state, contact: { faces } }
+  return { ...state, random: dice.state, contact: { faces, ...(voices && { voices }) } }
 }
 
 export function reactionTotal(contact: NonNullable<LeagueBattle['contact']>) {
@@ -341,11 +342,12 @@ export function reactionTotal(contact: NonNullable<LeagueBattle['contact']>) {
 
 export function canPassPeacefully(state: LeagueBattle) {
   return state.phase === 'heroes' && !state.pending && state.contact && reactionTotal(state.contact) >= 10
-    && (state.contact.speaker !== undefined || state.encounter.time.round === 1 && !state.encounter.acted?.heroIds.length)
+    && (state.contact.speaker !== undefined || (state.contact.voices ? understandsOpposition(state, state.contact.voices) : state.encounter.time.round === 1 && !state.encounter.acted?.heroIds.length))
 }
 
 export function parleyProfile(state: LeagueBattle, id: number) {
   const { contact, encounter } = state
+  if (contact?.voices && !understandsOpposition(state, id)) return
   if (!contact || contact.speaker !== undefined || state.phase !== 'heroes' || encounter.acted?.heroIds.includes(id)
     || encounter.time.round === 1 && (reactionTotal(contact) <= 3 || state.missedFirstTurn?.includes(id))) return
   const hero = state.heroes.find((member) => member.id === id)
@@ -1215,6 +1217,12 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   if (rust && 'spell' in applied.request) focus = startLeagueFocus(focus, applied.hero, {
     spell: 'rust', source: applied.request.source, paidThrough: board.time.round,
     targets: rust.targets, enemies: rust.enemies, objects: rust.objects })
+  const speakers = receipt && 'mana' in receipt && receipt.speakers
+  if (speakers && 'spell' in applied.request) {
+    if (focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'speak', source: applied.request.source,
+      paidThrough: board.time.round, targets: [], enemies: speakers })
+    board = { ...board, enemies: board.enemies.map(e => speakers.includes(e.id) ? grantSpeech(e, id, !!focused) : e) }
+  }
   const focusDoom = focused && !!doomed?.length
   if (doomed?.length && 'spell' in applied.request) {
     if (focusDoom) focus = startLeagueFocus(focus, applied.hero, { spell: 'doom', source: applied.request.source,
@@ -1360,7 +1368,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, upgrade && spell === 'gas' ? undefined : board.time.round)
   }
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = (rust || (summons || forge || enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = (rust || (speakers || summons || forge || enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1384,7 +1392,9 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     ...(doorAttack && { lastDoor: doorAttack, doorDamageAttempts: (state.doorDamageAttempts ?? 0) + 1 }),
     ...(receipt?.mark && { checkMarks: [...new Set([...state.checkMarks ?? [], receipt.mark])] }),
   }, damage)
-  const updated = resolveMorale(rust ? rollRust(impacted, id, true) : impacted)
+  const heard = speakers ? beginLeagueContact(impacted, id)
+    : state.contact?.voices && damage.length ? { ...impacted, contact: undefined } : impacted
+  const updated = resolveMorale(rust ? rollRust(heard, id, true) : heard)
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
   const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.launch || receipt.pushed?.length || receipt.water || slowed?.length
@@ -1713,7 +1723,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       ? { ...token, side: 'neutral' as const } : token)
     return finishIfDecided({ ...state, contact: { ...state.contact, passage: true }, encounter: { ...state.encounter, tokens } })
   }
-  if (state.contact?.speaker !== undefined && canPassPeacefully(state)) state = { ...state, contact: undefined }
+  if ((state.contact?.speaker !== undefined || state.contact?.voices && command.kind === 'end-turn') && canPassPeacefully(state))
+    state = { ...state, contact: undefined }
   if (command.kind === 'resume-enemy-turn') {
     return canResumeLeagueEnemyTurn(state) ? advanceEnemies({ ...state, pending: undefined }) : undefined
   }

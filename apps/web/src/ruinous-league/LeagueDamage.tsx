@@ -68,7 +68,7 @@ export function CheckRerolls({ luck, edge, d4, roll, change }: {
   const t = useT()
   const dice = ([20, 6, 4] as const).filter(sides => sides === 20 || (sides === 6 ? edge : d4))
   return <div className="league-save-rerolls">
-    <small>{t('Rerrolar · 1 Sorte', 'Reroll · 1 Luck')}{change && <strong className="league-reroll-change">{change}</strong>}</small>
+    <small>{t('Rerrolar · 1 Sorte →', 'Reroll · 1 Luck →')}{change && <strong className="league-reroll-change">{change}</strong>}</small>
     {dice.map(sides => <Button key={sides} disabled={!luck} variant="outlined"
       aria-label={t(`Rerrolar d${sides} · 1 Sorte`, `Reroll d${sides} · 1 Luck`)}
       onClick={() => roll(`reroll-d${sides}`)}>d{sides}</Button>)}

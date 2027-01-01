@@ -88,6 +88,8 @@ export type GmEnemy = {
   reinforcementTable?: string[]
   effects?: GmTimedEffect[]
   winter?: { occupied?: boolean; covered?: boolean; sunlight?: boolean; arms?: number[]; song?: boolean; darkness?: boolean; ink?: boolean }
+  /** Speak can only give a nonverbal creature a voice once. */
+  grantedSpeech?: true
   conjured?: { caster: number; source: number; difficulty: number; spell: 'beast' | 'raise' | 'hand' | 'animate'
     object?: { owner: number; item: string; metal?: string; copy: number }; rider?: number; round?: number; commanded?: number; moved?: number; acted?: number; dealtDamage?: number }
   raisedBy?: number
@@ -549,6 +551,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
     optional(form.goblinRole,r=>form.profileId==='goblin'&&(r==='mage'||r==='warrior')) &&
     optional(form.split,flag=>flag===true&&form.profileId==='ochre-jelly') &&
     optional(form.marker,marker=>record(marker)&&token({...marker,id:1,name:'',kind:'enemy',color:'red',symbol:'skull',x:0,y:0}))) &&
+  optional(value.grantedSpeech, v => v === true) &&
   optional(value.conjured, c => record(c) && id(c.caster) && signed(c.difficulty) && integer(c.source)
     && (c.spell === 'beast' || c.spell === 'raise' || c.spell === 'hand' || c.spell === 'animate')
     && (c.spell === 'animate' ? record(c.object) && id(c.object.owner) && id(c.object.copy)

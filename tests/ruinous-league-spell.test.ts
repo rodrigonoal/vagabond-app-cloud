@@ -1268,6 +1268,40 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(dismissed.focus).toBeUndefined()
   })
 
+  it('Speak · a granted voice enables a truce only while understood, remains spent through reload, and cannot bypass the finale', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'speak' }
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'owl-bear', morale: 10 }]
+    const target = encounter.enemies[0].id
+    encounter.tokens = encounter.tokens.filter(t => !t.enemyId || t.enemyId === target)
+    const request = { spell: 'speak', delivery: 'touch', targets: [target], source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    function cast(focus?: true) {
+      const prepared = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: { ...request, focus } })!
+      const rolled = restore(advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!)
+      const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+      return restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    }
+    const brief = cast()
+    expect(advanceLeagueBattle(brief, { kind: 'passage' })?.contact?.passage).toBe(true)
+    const active = cast(true)
+    expect(active.contact?.faces).toEqual([5, 5])
+    expect(active.lastCast).toMatchObject({ mana: 0, speakers: [target], concentrated: true })
+    expect(active.encounter.enemies[0].grantedSpeech).toBe(true)
+    const peace = restore(advanceLeagueBattle(active, { kind: 'passage' })!)
+    expect(peace.contact?.passage).toBe(true)
+    expect(peace.encounter.enemies[0].hp).toBe(encounter.enemies[0].hp)
+    const released = restore(advanceLeagueBattle(active, { kind: 'drop-focus', spell: 'speak', hero: 1 })!)
+    expect(advanceLeagueBattle(released, { kind: 'passage' })).toBeUndefined()
+    expect(leagueSpellProfile({ ...released.encounter, acted: undefined }, hero, request)).toBeUndefined()
+    expect(leagueSpellProfile({ ...encounter, enemies: [{ ...encounter.enemies[0], profileId: 'dungeonheart' }] }, hero, request)).toBeUndefined()
+  })
+
   it('Animate · exclusively transfers two copies, returns survivors once and leaves pieces for a broken one', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'animate' }

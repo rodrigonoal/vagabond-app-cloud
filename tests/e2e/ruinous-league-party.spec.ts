@@ -117,6 +117,37 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+test('Dom da Fala · oferece acordo antes do fim do turno e retoma a passagem', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'speak' }
+  Object.assign(save.battle.encounter.enemies[0], { profileId: 'owl-bear', hp: 22, maxHp: 22, armor: 2, morale: 10 })
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  const select = (name: string) => page.getByRole('combobox', { name })
+  await select('Feitiço').selectOption('speak')
+  await page.getByRole('checkbox', { name: /Concentração/ }).check()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await button('Confirmar teste').click()
+  const peace = button('Aceitar passagem pacífica')
+  await expect(peace).toBeInViewport()
+  await expect(page.getByText('Encerrar o turno recusa a passagem.')).toBeInViewport()
+  await page.reload()
+  await expect(peace).toBeInViewport()
+  await expect(page.getByText(/5 \+ 5 = 10/)).toBeVisible()
+  await peace.click()
+  await expect(button('Voltar ao exterior')).toBeVisible()
+})
+
 test('Animar · duas adagas voam, agem e voltam à mochila após recarregar', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 })
   const save = savedCombatFixture('wizard')
