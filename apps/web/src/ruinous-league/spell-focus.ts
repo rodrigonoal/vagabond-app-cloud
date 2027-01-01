@@ -168,7 +168,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           const paidThrough = !enemies.length && targets.length === 1 ? round : effect.paidThrough
           return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough }] : []
         }
-        if (effect.spell === 'light' || effect.spell === 'moon') {
+        if (effect.spell === 'light' || effect.spell === 'moon' || effect.spell === 'shade') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
           return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough: !enemies.length && !effect.damage ? round : effect.paidThrough }] : []
         }

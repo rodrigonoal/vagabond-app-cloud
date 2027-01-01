@@ -24,6 +24,10 @@
 .gm-zone[data-zone=fog] i {
   background:radial-gradient(ellipse at 65% 58%,#fff9,transparent 46%);
 }
+.gm-zone[data-zone=shade] {
+  background:radial-gradient(ellipse,#120d3077,#19123168 65%,#51309947);
+}
+.gm-cloud-edge[data-cloud=shade] path { stroke:#bc9bec; }
 .gm-zone[data-zone=water] { background:#2894c287; }
 .gm-zone[data-zone=gas] i {
   background:radial-gradient(ellipse at 68% 32%,#e0ff955c,transparent 35%),

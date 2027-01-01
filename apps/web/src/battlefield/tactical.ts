@@ -19,7 +19,7 @@ export type Guides = {
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
   underFigures?: boolean
-  surfaces?: readonly { kind: 'adhere' | 'sprout' | 'erupt' | 'goop' | 'portal'; side?: number; cells: GmPoint[] }[]
+  surfaces?: readonly { kind: 'shade' | 'adhere' | 'sprout' | 'erupt' | 'goop' | 'portal'; side?: number; cells: GmPoint[] }[]
   range?: readonly GmPoint[]
   blocked?: readonly GmPoint[]
   cover?: readonly GmPoint[]
@@ -162,7 +162,7 @@ export class Tactical {
     const surfaces = this.surfaces.clear()
     // Ground spells and movement must remain behind the actor batch even
     // while figures travel between cells. Never tint an entire miniature.
-    const palette = { adhere: [0xcc771a, 0xffdf77], sprout: [0x356926, 0xdbec74],
+    const palette = { shade: [0x100b23, 0xcbacff], adhere: [0xcc771a, 0xffdf77], sprout: [0x356926, 0xdbec74],
       erupt: [0xc53911, 0xffb24c], goop: [0x15995b, 0x8bff9a] }
     for (const {kind, cells, side = 1} of plan.surfaces ?? []) {
       if (kind === 'portal') {
@@ -178,8 +178,8 @@ export class Tactical {
       const [color, rim] = palette[kind]
       const heights = new Map(cells.map(p => [p.x + ',' + p.y, shift(p)]))
       for (const p of cells) surfaces.rect(p.x, (p.y - shift(p)) * pitch, 1, pitch)
-      surfaces.fill({ color, alpha: .68 })
-      for (const p of cells) {
+      surfaces.fill({ color, alpha: kind === 'shade' ? .85 : .68 })
+      if (kind !== 'shade') for (const p of cells) {
         const y = (p.y - shift(p)) * pitch
         for (const u of [.17, .51]) {
           const left = p.x + u

@@ -99,7 +99,7 @@ export type GmPublicScene = {
   overlays: PublicOverlay[]
   previewArea?: GmAreaGeometry
   weather?: { snow?:boolean; rain?:boolean; fog?:boolean; sheltered?:GmPoint[] }
-  spellZones?: { kind:'gas'|'fog'|'erupt'|'goop'|'sprout'|'adhere'|'water'|'portal'; cells:GmPoint[]; side?:number }[]
+  spellZones?: { kind:'gas'|'shade'|'fog'|'erupt'|'goop'|'sprout'|'adhere'|'water'|'portal'; cells:GmPoint[]; side?:number }[]
   actionArea?: GmPoint[]
   clocks: { id: string; name: string; segments: number; filled: number }[]
   camera?: GmPresentationCamera
@@ -194,6 +194,14 @@ export function projectGmScene({ turn, cast, encounter, heroes, view, clocks = [
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
         ...(points && { points: { current, max } }) } : undefined
     const effects = settings.conditions && publication?.showEffects !== false ? participant?.effects?.flatMap((effect, index, list) => {
+      if (effect.name === 'shade-contact' && effect.condition === 'blinded') return conditions?.includes('blinded')
+        ? [{ id: effect.id, name: statusRules.blinded[language].name, die: undefined, remaining: undefined }] : []
+      const radiance = /^(?:glow(?:-focus)?:|hex-)(shade|light|moon):\d+(?::\d+)?$/.exec(effect.name)?.[1]
+      if (radiance) {
+        const name = radiance === 'shade' ? (language === 'en' ? 'Shade' : 'Escuridão')
+          : radiance === 'light' ? (language === 'en' ? 'Light' : 'Luz') : (language === 'en' ? 'Moon' : 'Luar')
+        return [{ id: effect.id, name, die: undefined, remaining: effect.name.startsWith('glow:') ? effect.remaining : undefined }]
+      }
       // A field can own more than one condition. When those are private,
       // only publish the localized spell name once per field.
       if (effect.gasCloud || effect.fieldContact) {
@@ -532,7 +540,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       && (value.scene.weather.rain===undefined || typeof value.scene.weather.rain==='boolean')
       && (value.scene.weather.sheltered===undefined || Array.isArray(value.scene.weather.sheltered) && value.scene.weather.sheltered.every(point)))
     && (value.scene.spellZones === undefined || Array.isArray(value.scene.spellZones) && value.scene.spellZones.every(z=>
-      record(z) && Array.isArray(z.cells) && z.cells.every(point) && (z.kind==='gas'||z.kind==='fog'||z.kind==='erupt'||z.kind==='goop'||z.kind==='adhere'||z.kind==='sprout'||z.kind==='water'||
+      record(z) && Array.isArray(z.cells) && z.cells.every(point) && (z.kind==='shade'||z.kind==='gas'||z.kind==='fog'||z.kind==='erupt'||z.kind==='goop'||z.kind==='adhere'||z.kind==='sprout'||z.kind==='water'||
         z.kind==='portal' && z.cells.length===2 && nonNegativeInteger(z.side) && z.side>=1 && z.side<=gmLimits.maxGrid)))
     && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))
 }

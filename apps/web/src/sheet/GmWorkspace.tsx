@@ -1553,6 +1553,7 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
         onClick={()=>zone.kind==='portal' && zone.duration==='focus' ? stopFocus(zone.caster,'portal') :
           edit(board=>({...board,spellZones:board.spellZones?.filter(z=>z.id!==zone.id)}),true,t('Encerrar área','End area'))}>
         {zone.kind==='portal' ? t('Fechar portal','Close portal') : zone.kind==='water' ? t('Secar água','Dry water') : zone.kind==='erupt' ? t('Remover magma','Remove magma')
+          : zone.kind==='shade' ? t('Dissipar escuridão','Dispel darkness')
           : zone.kind==='adhere' ? t('Remover limo','Remove slime')
           : zone.kind==='sprout' ? t('Remover plantas','Remove plants')
           : zone.kind==='goop' ? t('Remover lodo','Remove goo') : zone.kind==='fog' ? t('Dispersar névoa','Disperse fog') : t('Dispersar gás','Disperse gas')}

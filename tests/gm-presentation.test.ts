@@ -11,6 +11,30 @@ import { presentationFixture } from './fixtures/gm-presentation'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 
 describe('projeção pública da Mesa', () => {
+  it('shares mobile darkness by name without exposing the caster or a private condition', () => {
+    const heroes = party()
+    const encounter = tavernEncounter(1,heroes,false)
+    const token = encounter.tokens.find(t => t.heroId === 3)!
+    token.publication = { visible: true, showEffects: true, showConditions: false }
+    heroes[2].conditions = ['blinded']
+    heroes[2].effects = [
+      { id: 1, name: 'glow-focus:shade:436', timing: 'round', remaining: 1 },
+      { id: 2, name: 'shade-contact', condition: 'blinded', timing: 'round', remaining: 1 },
+    ]
+    encounter.spellZones = [{ id: 1, caster: 436, kind: 'shade', duration: 'round', cells: [{ x: token.x, y: token.y }] }]
+    const project = () => projectGmScene({ encounter, heroes }, { ...initialGmPresentationSettings, conditions: true, background: true, overlays: true }, 'en')
+    expect(project().spellZones).toEqual([])
+    encounter.spellZones[0].caster = 3
+    const privateScene = project()
+    expect(privateScene.tokens.find(t => t.id === token.id)?.effects).toEqual([{ id: 1, name: 'Shade' }])
+    expect(privateScene.spellZones).toEqual([])
+    token.publication.showConditions = true
+    const scene = project()
+    expect(scene.spellZones?.[0]).toEqual({ kind: 'shade', cells: [{ x: token.x, y: token.y }] })
+    expect(isPresentationMessage({ type: 'scene', revision: 1, scene })).toBe(true)
+    expect(scene.tokens.find(t => t.id === token.id)?.effects?.map(e => e.name)).toEqual(['Shade', 'Blinded'])
+  })
+
   it('separates cosmetic snow from game weather and withholds private shelter', () => {
     const heroes = party()
     const encounter = tavernEncounter(1,heroes,false)

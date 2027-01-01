@@ -17,7 +17,7 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   const effects = { ...state.effects }
   const heroes = state.heroes.map((hero) => {
     const active = effects[hero.id] ?? []
-    const counters = active.filter((effect) => effect.name.startsWith('glow:') || effect.name.startsWith('glow-focus:')
+    const counters = active.filter((effect) => effect.name === 'shade-contact' || effect.name.startsWith('glow:') || effect.name.startsWith('glow-focus:')
       || effect.condition === 'blinded' && effect.die !== undefined || effect.name === 'doom' || effect.gasCloud || effect.fieldContact || effect.frostburn || effect.charmCaster || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'fear' || effect.name === 'confuse'
       || effect.name === 'zap' || effect.timing === 'round' && (effect.condition === 'invisible' && effect.name.startsWith('fade:') || effect.die !== undefined
       && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect))))

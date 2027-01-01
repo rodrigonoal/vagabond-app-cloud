@@ -6,11 +6,11 @@ import './gm-spell-zones.css'
 
 type Projection={pitch:number;shift:(p:GmPoint)=>number}
 export const FieldMist=memo(function FieldMist({cells,kind,pitch,shift}:Projection & {
-  cells:GmPoint[];kind:'gas'|'fog'|'erupt'|'goop' | 'sprout' | 'adhere'|'water'|'preview'
+  cells:GmPoint[];kind:'gas'|'shade'|'fog'|'erupt'|'goop' | 'sprout' | 'adhere'|'water'|'preview'
 }) {
   const shape=useMemo(()=>{
     if(!cells.length)return
-    const {mask,left,top,width,height}=fieldInk(cells,{pitch,shift},kind==='gas' || kind==='fog' ? .34 : 0)
+    const {mask,left,top,width,height}=fieldInk(cells,{pitch,shift},kind==='gas' || kind==='shade' || kind==='fog' ? .34 : 0)
     return {left:gmMapCells(left),top:gmMapCells(top),width:gmMapCells(width),height:gmMapCells(height),
       maskImage:'url('+mask.toDataURL()+')',maskSize:'100% 100%'}
   },[cells,pitch,shift,kind])
@@ -21,7 +21,7 @@ export const FieldMist=memo(function FieldMist({cells,kind,pitch,shift}:Projecti
 
 // The mist has a soft edge. A thin ground outline shows exactly which squares
 // affect a moving miniature, including gaps and steps between terraces.
-function CloudEdge({ cells, pitch, shift, kind }: Projection & { cells: GmPoint[]; kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' }) {
+function CloudEdge({ cells, pitch, shift, kind }: Projection & { cells: GmPoint[]; kind: 'gas' | 'shade' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' }) {
   const shape = useMemo(() => {
     const at = (x: number, y: number) => x + ',' + y
     const heights = new Map(cells.map(cell => [at(cell.x, cell.y), shift(cell)]))
@@ -46,7 +46,7 @@ export function groundSpells(zones?: readonly Zone[], concealed?: readonly GmPoi
   if (!zones?.length) return
   const hidden = new Set(concealed?.map(p => p.x + ',' + p.y))
   return zones.flatMap(({ kind, cells, side }) => {
-    if (kind !== 'portal' && kind !== 'adhere' && kind !== 'sprout' && kind !== 'goop' && kind !== 'erupt') return []
+    if (kind !== 'portal' && kind !== 'shade' && kind !== 'adhere' && kind !== 'sprout' && kind !== 'goop' && kind !== 'erupt') return []
     const visible = cells.filter(p => !hidden.has(p.x + ',' + p.y))
     return visible.length ? [{ kind, cells: visible, side }] : []
   })
@@ -55,7 +55,7 @@ export function groundSpells(zones?: readonly Zone[], concealed?: readonly GmPoi
 export function GmSpellZones({ zones,pitch,shift,concealed,native }: Projection & {
   native?: boolean
   concealed?: readonly GmPoint[]
-  zones?: readonly { kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
+  zones?: readonly { kind: 'gas' | 'shade' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
 }) {
   const visible = useMemo(() => {
     if (!concealed?.length || !zones?.length) return zones

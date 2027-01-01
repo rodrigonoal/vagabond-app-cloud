@@ -4496,6 +4496,41 @@ test.describe('opções por toque', () => {
     await expect(canvas).toHaveAttribute('data-sources', '0')
   })
 
+  test('Escuridão · prevê aliado em risco e preserva o nome na manutenção', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'shade' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    const canvas = grid.locator('canvas[data-battlefield=ready]')
+    const cell = async (x: number, y: number) => {
+      const box = (await grid.boundingBox())!
+      await page.touchscreen.tap(box.x + box.width * (x - .5) / 12, box.y + box.height * (y - .5) / 9)
+    }
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    await expect(canvas).toBeVisible()
+    await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).tap()
+    await expect(page.getByText('Cegueira no grupo · Lia')).toBeVisible()
+    await page.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Confirmar teste').tap()
+    await expect(canvas).toHaveAttribute('data-surfaces', 'shade')
+    await cell(2, 5)
+    await page.reload()
+    await expect(canvas).toHaveAttribute('data-surfaces', 'shade')
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByRole('heading', { name: 'Manter Escuridão' })).toBeVisible()
+    await button('Manter · 1 Mana').tap()
+    await button('Confirmar teste').tap()
+    await expect(canvas).toHaveAttribute('data-surfaces', 'shade')
+  })
+
   test('Portal · duas aberturas e uma passagem hostil por toque sobrevivem à recarga', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

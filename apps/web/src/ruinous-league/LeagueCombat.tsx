@@ -316,11 +316,13 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
       return token && token.publication?.visible !== false ? [`#${id}`] : []
     }),
   ]
-  const spellName = upkeep.spell === 'doom' || upkeep.spell === 'polymorph' || upkeep.spell === 'tempo' || isAffliction(upkeep.spell) || sustainedDamage(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
+  const spellName = upkeep.spell !== 'freeze' && upkeep.spell !== 'hold' && upkeep.spell !== 'guide' ? displayName(language, spellById.get(upkeep.spell)!) : undefined
   const ground = 'zone' in upkeep && (isHazardousGround(upkeep.spell) || upkeep.spell === 'adhere') && battle.encounter.spellZones?.find(z => z.id === upkeep.zone)
   const condition = ground && ground.adhesiveLevel ? t('Limo · até ', 'Slime · up to ') + ground.adhesiveLevel + t(' DV · mover custa 1 Ação', ' HD · moving costs 1 Action')
     : ground ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
     (ground.critical ? ground.kind === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
+        : upkeep.spell === 'shade' ? t('Escuridão · ', 'Darkness · ') + gmFormatMovement(rangeLimits.close, language === 'en')
+        : upkeep.spell === 'light' || upkeep.spell === 'moon' ? t('Iluminação · ', 'Light radius · ') + gmFormatMovement(rangeLimits.near, language === 'en')
         : upkeep.spell === 'sprout' ? t('Plantas · Contido', 'Plants · Restrained')
         : upkeep.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
         : upkeep.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
@@ -340,7 +342,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
       : t('Primeira entrada na nuvem nesta rodada', 'First entry into the cloud this Round')}</small>}
     {upkeep.spell === 'doom' && <small>{t('Sem recuperação de PV', 'Cannot regain HP')}{upkeep.vulnerable && t(' · Vulnerável', ' · Vulnerable')}</small>}
     {upkeep.spell === 'tempo' && <small>{t('Velocidade', 'Speed')} {upkeep.feet > 0 ? '+' : '−'}{gmFormatMovement(Math.abs(upkeep.feet), language === 'en')}</small>}
-    {!struggle && !upkeep.damage && sustainedDamage(upkeep.spell) && <small>{condition}</small>}
+    {!struggle && !upkeep.damage && (upkeep.spell === 'shade' || sustainedDamage(upkeep.spell)) && <small>{condition}</small>}
     {upkeep.damage && <div className="league-upkeep-dice">
       <small>{condition}</small>
       {!check && limit > 0 ? <select aria-label={t('Dados adicionais', 'Extra damage dice')} value={damageSteps}
@@ -680,7 +682,7 @@ function SpellResult({ result, heroes, map }: {
   const conditions = result.conditions?.filter(effect => effect.kind === 'hero' || map.tokens.some(token => token.enemyId === effect.target))
   if (!groups.size && !conditions?.length && !result.glow && !result.cloud) return null
   return <div role="status">
-    {result.glow && <p>{displayName(language, spellById.get(result.glow.spell)!)} · {gmFormatMovement(rangeLimits.near, language === 'en')}
+    {result.glow && <p>{displayName(language, spellById.get(result.glow.spell)!)} · {gmFormatMovement(result.glow.spell === 'shade' ? rangeLimits.close : rangeLimits.near, language === 'en')}
       {' · '}{result.glow.recipients.flatMap(({ target, kind }) => kind === 'hero' ? heroes.find(h => h.id === target)?.name ?? []
         : map.tokens.some(token => token.enemyId === target) ? ['#' + target] : []).join(', ')}
       {result.hex && t(' · Maldição em #', ' · Hex on #') + result.hex}
@@ -1262,7 +1264,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && !hexChoicesForCast(next, next.pending.cast).length
-      && (next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && (next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail' && !next.pending.cast.damage

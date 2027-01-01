@@ -408,7 +408,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             && entry.enemies.every((id) => encounter.enemies.some((enemy) => enemy.id === id && enemy.hp > 0))
             && (entry.paidThrough === encounter.time.round || entry.enemies.length > 0 || entry.targets.some((target) => target !== caster.id))
             && optional(entry.damage, (flag) => flag === true && Array.isArray(entry.ice) && entry.ice.length === 0)
-            : entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell) ? (entry.targets.length === 0 || entry.spell === 'doom' || entry.spell === 'tempo' || entry.spell === 'polymorph' || isAffliction(entry.spell) || sustainedDamage(entry.spell)) && entry.ice === undefined
+            : entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell) ? (entry.targets.length === 0 || entry.spell === 'doom' || entry.spell === 'tempo' || entry.spell === 'polymorph' || isAffliction(entry.spell) || isGlow(entry.spell) || sustainedDamage(entry.spell)) && entry.ice === undefined
               && optional(entry.damage, flag => sustainedDamage(entry.spell) && flag === true)
               && Array.isArray(entry.enemies) && (isSpellField(entry.spell) || entry.targets.length + entry.enemies.length > 0) && new Set(entry.enemies).size === entry.enemies.length
               && entry.enemies.every(id => encounter.enemies.some(enemy => enemy.id === id && enemy.hp > 0))
@@ -707,7 +707,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
-        || !optional(request.willing, selected => selected === true && (request.spell === 'apoplex' || request.spell === 'tempo' || isGlow(request.spell) && request.mode === 'effect') && !attack.damage && !attack.check
+        || !optional(request.willing, selected => selected === true && (request.spell === 'apoplex' || request.spell === 'tempo' || request.spell === 'shade' || isGlow(request.spell) && request.mode === 'effect') && !attack.damage && !attack.check
           && attack.outcome === 'pass' && Array.isArray(request.targets)
           && (request.spell !== 'apoplex' || !request.targets.some(id => protectedFromAffliction({ ...value, heroes } as LeagueBattle, id, 'berserk')))
           && !!leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined,

@@ -1,5 +1,6 @@
 import { gmFootprintCells, gmFootprintsOverlap, type GmPoint } from '@vagabond/domain/gm-grid'
 import { gmRecipientImmune, gmResolutionRecipients } from '@vagabond/domain/gm-resolution'
+import { syncShade } from './spell-radiance'
 import { gmGasOccupants } from '@vagabond/domain/gm-spell-zones'
 import { gmLimits, linkedToken, nextGmId, type GmEncounter, type GmHero, type GmEnemy, type GmSpellZone, type GmToken } from '@vagabond/domain/gm-table'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
@@ -142,6 +143,7 @@ function surfaceContact(board: GmEncounter, party: GmHero[], zones: GmSpellZone[
 }
 
 export function syncSpellFields(state: LeagueBattle, previewEntry = false): LeagueBattle {
+  state = syncShade(state)
   const { encounter, phase } = state
   const active = phase === 'heroes' || phase === 'enemies' || phase === 'surprise'
   const zones = encounter.spellZones

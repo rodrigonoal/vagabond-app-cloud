@@ -90,6 +90,7 @@ export type LeagueSpellCast = {
 
 export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (spell.id === 'portal') return 'Linked portals'
+  if (spell.id === 'shade') return 'Mobile darkness'
   if (supportsLeagueSpellModes(spell.id)) return 'Mode selector'
   if (spell.id === 'polymorph') return 'Polymorph (willing or unwilling)'
   if (isLeagueSupportSpell(spell.id)) return 'Support'
@@ -149,7 +150,7 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
   const pushing = isLeaguePushSpell(request.spell)
   const includeIce = leagueCastDamagesIce(request.spell, request.mode)
   if (iceTargets.length && !includeIce) return
-  if (!damageType && !pushing && request.spell !== 'guide' && request.spell !== 'doom' && request.spell !== 'tempo' && !request.hostile && !isAffliction(request.spell) && !usesHitDice(request.spell)) return
+  if (!damageType && request.spell !== 'shade' && !pushing && request.spell !== 'guide' && request.spell !== 'doom' && request.spell !== 'tempo' && !request.hostile && !isAffliction(request.spell) && !usesHitDice(request.spell)) return
   const shape = area ? leagueSpellArea(encounter, hero.id, request, includeIce) : undefined
   if (area && !shape || !area && (request.aim || request.areaSteps || request.lineWidthSteps || request.lineHeightSteps)) return
   const reach = leagueSpellReach(terrain, actor, delivery === 'touch', includeIce && !!iceTargets.length)
@@ -224,7 +225,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     || request.focus && (!supportsLeagueFocus(request.spell) || active.has('dazed'))) return
   if (request.focus && (request.spell === 'freeze' || sustainedDamage(request.spell)) && !request.water && (!request.mode || request.mode === 'damage')) return
   if (request.iceTargets && (request.water || !leagueCastDamagesIce(request.spell, request.mode))) return
-  if (request.willing && !tempo && request.spell !== 'apoplex' && !(isGlow(request.spell) && request.mode === 'effect')) return
+  if (request.willing && request.spell !== 'shade' && !tempo && request.spell !== 'apoplex' && !(isGlow(request.spell) && request.mode === 'effect')) return
   if (request.temporaryWater && request.water !== 'fill' || request.water && !isLeagueWaterOperation(request.spell, request.water)) return
   const combined = combinesLeagueFreezeDamage(request.spell, request.water, request.mode)
   let icePlan: ReturnType<typeof planLeagueWater>
@@ -301,7 +302,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   }
   const portal = request.spell === 'portal' ? portalPlan(encounter, hero, request) : undefined
   if (request.spell === 'portal' ? !portal : request.portal !== undefined) return
-  const effectOnly = !!portal || morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
+  const effectOnly = request.spell === 'shade' || !!portal || morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
   if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
   if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0), sheet.level >= 2 ? hero.id : undefined).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request

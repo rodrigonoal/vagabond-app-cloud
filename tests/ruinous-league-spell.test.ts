@@ -1,4 +1,4 @@
-import { moonExposure, withGlow } from '../apps/web/src/ruinous-league/spell-radiance'
+import { shadeCells, shadeRisk, moonExposure, withGlow } from '../apps/web/src/ruinous-league/spell-radiance'
 import { halfCovered, disperseGas, fogHindersCast, fieldFootprint, fieldOccupants, syncSpellFields } from '../apps/web/src/ruinous-league/spell-field'
 import { enemyDoomed } from '../apps/web/src/ruinous-league/spell-doom'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
@@ -1053,6 +1053,34 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(paid.focus).toBeUndefined()
     expect(paid.encounter.enemies[0].conditions).toContain('sickened')
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
+  })
+
+  it.each(['archer', 'goblin', 'skeleton'])('Shade · %s inside a mobile aura, extinguish once and restore sight on exit', profile => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'shade' }
+    encounter.tokens[1].lights = [{ id: 'torch-basic', on: true }, { id: 'light', on: true }]
+    encounter.enemies[0].profileId = profile
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell: 'shade', delivery: 'touch', targets: [1], source: 0, damageSteps: 0, tap: 0, willing: true, focus: true } satisfies CastRequest
+    expect(shadeRisk(state, [{ id: 1 }])).toEqual(['Lia'])
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(shadeCells(active.encounter, leagueBattleHeroes(active)).size).toBe(9)
+    expect(leagueBattleHeroes(active)[0].conditions).toContain('blinded')
+    expect(active.encounter.enemies[0].conditions.includes('blinded')).toBe(profile === 'archer')
+    expect(active.encounter.enemies[1].conditions).not.toContain('blinded')
+    expect(active.encounter.tokens[1].lights?.map(light => light.on)).toEqual([false, true])
+    const moved = restore(advanceLeagueBattle(active, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 3 } })!)
+    expect(moved.encounter.enemies[0].conditions).not.toContain('blinded')
+    expect(leagueBattleHeroes(moved)[0].conditions).toContain('blinded')
+    const dropped = restore(advanceLeagueBattle(moved, { kind: 'drop-focus', hero: 1, spell: 'shade' })!)
+    expect(leagueBattleHeroes(dropped)[0].conditions).not.toContain('blinded')
+    expect(dropped.encounter.tokens[1].lights?.map(light => light.on)).toEqual([false, true])
   })
 
   it.each(['light', 'moon'] as const)('%s · willing light moves with a hero, expires and releases without losing a held light', spell => {

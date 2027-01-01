@@ -12,7 +12,7 @@ import { validTempo } from './spell-tempo'
 
 // The GM records the Witch, target and spell IDs. Each manual effect on the
 // recipient additionally keeps the original parameter (e.g. Fear's source).
-const spells = ['light', 'moon', 'sleep', 'hold', 'guide', 'freeze', 'tempo', 'doom', 'zap', 'burn', 'frostburn', 'leech']
+const spells = ['shade', 'light', 'moon', 'sleep', 'hold', 'guide', 'freeze', 'tempo', 'doom', 'zap', 'burn', 'frostburn', 'leech']
 export const canHex = (spell: string) => isAffliction(spell) || spells.includes(spell)
 export type HexSpell = { spell: string; value: number }
 export type AwayHex = { hero: number; spells: HexSpell[] }

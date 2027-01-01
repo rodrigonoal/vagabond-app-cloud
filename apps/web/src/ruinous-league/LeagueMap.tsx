@@ -1,4 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { shadeCells, mundaneLight } from './spell-radiance'
+import { nextGmId, type GmEncounter } from '@vagabond/domain/gm-table'
+import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { itemById } from '@vagabond/domain/gear'
 import type { GmConditionLight } from '@vagabond/domain/gm-relief'
 import type { BattlefieldHealth } from '../battlefield/scene'
@@ -28,6 +31,13 @@ type Props = Pick<
 const noop = () => {}
 const saveMap = () => false
 const key = 'vagabond-league-view'
+function readLamps(): LeagueLamps {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key + '-lamps') ?? '{}')
+    return Object.fromEntries(Object.entries(saved).filter(([, v]) =>
+      v === 'off' || v === 'close' || v === 'near' || v === 'cone' || v === 'line')) as LeagueLamps
+  } catch { return {} }
+}
 function readAmbient() {
   try {
     const saved = sessionStorage.getItem(key + '-ambient')
@@ -91,9 +101,25 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
   const [inspection, setInspection] = useState<{ board: Props['encounter']; text: string }>()
   const hint = inspection?.board === encounter ? inspection.text : resume
   const [ambient, setAmbient] = useState<GmConditionLight | undefined>(readAmbient)
-  const [lamps, setLamps] = useState<LeagueLamps>({})
+  const [lamps, setLamps] = useState<LeagueLamps>(readLamps)
+  const shade = shadeCells(encounter, heroes)
+  const sources = heroes.flatMap(hero => {
+    const token = encounter.tokens.find(t => t.heroId === hero.id && t.lights === undefined)
+    if (!token) return []
+    const dark = shade.size > 0 && gmFootprintCells(token).some(p => shade.has(p.y * encounter.columns + p.x))
+    return leagueLights(hero, lamps).map(l => ({ ...l, hero, extinguished: dark && mundaneLight(l.source) }))
+  })
+  const snuffed = sources.filter(item => item.extinguished && item.selection !== 'off')
+  const switches = snuffed.length ? { ...lamps, ...Object.fromEntries(snuffed.map(item => [item.key, 'off' as const])) } : lamps
+  useLayoutEffect(() => {
+    if (switches !== lamps) setLamps(switches)
+    try { sessionStorage.setItem(key + '-lamps', JSON.stringify(switches)) } catch { /* in-memory fallback */ }
+  }, [switches, lamps])
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
-  const board = diorama ? leagueDiorama(encounter, heroes, outdoors, light, lamps) : leagueTactical(encounter)
+  const visible = diorama ? leagueDiorama(encounter, heroes, outdoors, light, switches) : leagueTactical(encounter)
+  const zones = visible.spellZones ?? []
+  const board: GmEncounter = !shade.size ? visible : { ...visible, spellZones: [...zones,
+    { kind: 'shade', id: nextGmId(zones), duration: 'round', caster: 0, cells: [...shade.values()] }] }
   // The diorama can clone torch bearers. Pass the original legal route to
   // the final visible token that useTravel receives, including in tactical view.
   if (options.motion && options.quality !== 'off') {
@@ -111,11 +137,6 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
       /* Storage is optional for the camera. */
     }
   }
-  const sources = heroes.flatMap((hero) =>
-    encounter.tokens.some((t) => t.heroId === hero.id && t.lights === undefined)
-      ? leagueLights(hero, lamps).map((l) => ({ ...l, hero }))
-      : [],
-  )
   const controls = (
     <>
       <select
@@ -134,14 +155,14 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
       {sources.length > 0 && (
         <details className="league-map-lights">
           <summary>{t('Luzes do grupo', 'Party lights')}</summary>
-          {sources.map(({ hero, key, selection, source, beam, range }) => (
+          {sources.map(({ hero, key, selection, source, beam, range, extinguished }) => (
             <label key={key}>
               {hero.name} · {itemById.get(source.id)?.[en ? 'original' : 'name'] ?? source.id}
               <select
-                value={selection}
+                disabled={extinguished} value={extinguished ? 'off' : selection}
                 onChange={(event) => setLamps({ ...lamps, [key]: event.target.value as LeagueLamps[string] })}
               >
-                <option value="off">{t('Apagada', 'Off')}</option>
+                <option value="off">{extinguished ? t('Escuridão mágica', 'Magical darkness') : t('Apagada', 'Off')}</option>
                 {beam ? (
                   <>
                     <option value="cone">{t('Cone', 'Cone')}</option>
