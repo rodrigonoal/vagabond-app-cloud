@@ -9,7 +9,7 @@ import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import type { LeagueBattle } from './combat-round'
 import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
@@ -91,7 +91,7 @@ export function advanceLeagueDoor(state: LeagueBattle, command: DoorCommand): Le
   if (!roll || command.takeLuck && roll.dice[0][0] !== 20) return
   const pass = edgedTotal(roll.dice[0], roll.edge, 0) >= profile.difficulty
   const brokenPick = !pass && profile.sheet.countPerk('master-breaker') === 0
-  const hero = command.takeLuck ? changeCombatLuck(profile.hero, 1) ?? profile.hero : profile.hero
+  const hero = awardCritical(profile.hero, roll.dice[0][0] === 20, command.takeLuck)
   const removed = brokenPick ? planInventoryChange(hero.choices, profile.sheet, { id: 'lockpick',
     quantity: profile.pick.quantity - 1, carried: profile.pick.carried - 1 }) : undefined
   if (removed && 'error' in removed) return

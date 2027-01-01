@@ -1,3 +1,4 @@
+import { gainLuckLabel } from './critical-label'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { StudyRoll } from './StudyRoll'
 import Button from '@mui/material/Button'
@@ -74,7 +75,7 @@ export function LeagueKnock({ party, hero, door, submit }: {
         {critical && pending.spell === 'mute' && <Button data-league-response variant="contained" onClick={() => submit({ kind: 'knock-confirm' })}>
           {t('Silêncio contínuo', 'Continual Mute')}</Button>}
         <Button data-league-response variant="contained" onClick={() => submit({ kind: 'knock-confirm', ...(critical && { takeLuck: true as const }) })}>
-          {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar Conjuração', 'Confirm Cast')}</Button>
+          {critical ? gainLuckLabel(t, profile.hero, true) : t('Confirmar Conjuração', 'Confirm Cast')}</Button>
       </> : <>
         <Button variant="contained" onClick={() => submit({ kind: 'knock-roll', choice: 'roll' })}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
         {!profile.blocked && <StudyRoll hero={profile.hero} edge={profile.edge} roll={() => submit({ kind: 'knock-roll', choice: 'study' })} />}

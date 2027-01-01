@@ -149,6 +149,10 @@ export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
   return { attacks, equipment, heldLights }
 }
 
+export function gmReflexCrit(sheet: Character) {
+  return sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined
+}
+
 export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, includeKeys = false): GmHeroCombat {
   const { luck } = currentResources(sheet, tracking)
   const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
@@ -193,7 +197,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),
     ...(sheet.damageImmunities.length && { damageImmunities: sheet.damageImmunities.map((damage) => gmDamageType[damage]) }),
     ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
-    reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,
+    reflexCrit: gmReflexCrit(sheet),
     ...(sheet.sneakAttackDice && {sneakDice:sheet.sneakAttackDice}),
     ...(sheet.features.some(feature => feature.id === 'hunters-mark') && {hunter:true as const}),
     saveNotes, traits: rules(sheet.traits), features: rules(sheet.features),

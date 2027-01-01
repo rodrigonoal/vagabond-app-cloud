@@ -8,7 +8,7 @@ import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { planInventoryPurchase, planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { checkRoll } from './combat-save'
 import { expeditionSaleOffers, planExpeditionSale } from './expedition-sale'
@@ -111,7 +111,7 @@ export function advancePickpocket(party: PartySave, command: PickpocketCommand):
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
   const passed = group.dice[0][0] === 20 || edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
   const transferred = passed ? { ...hero, choices: { ...hero.choices, ...profile.patch } } : hero
-  const updatedHero = command.takeLuck ? changeCombatLuck(transferred, 1) : transferred
+  const updatedHero = awardCritical(transferred, group.dice[0][0] === 20, command.takeLuck)
   if (!updatedHero) return
   const updatedMerchant: ExplorationMerchant = passed
     ? { ...merchant, stock: removeStockUnit(merchant.stock, stock), theft: 'stolen' } : { ...merchant, theft: 'caught' }

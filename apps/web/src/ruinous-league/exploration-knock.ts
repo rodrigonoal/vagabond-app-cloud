@@ -8,7 +8,7 @@ import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, modifierTotal, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { checkRoll } from './combat-save'
 import { leagueLeylineFavor } from './combat-leyline'
@@ -94,7 +94,7 @@ export function advanceExplorationKnock(party: PartySave, command: KnockCommand)
   if (!group || command.takeLuck && (group.dice[0][0] !== 20 || profile.blocked)) return
   const passed = !profile.blocked && edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
   const paid = { ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, mana: profile.mana - profile.cost } } }
-  const updatedHero = command.takeLuck ? changeCombatLuck(paid, 1) : paid
+  const updatedHero = awardCritical(paid, !profile.blocked && group.dice[0][0] === 20, command.takeLuck)
   if (!updatedHero) return
   const mark = checkAccomplishment(check, passed)
   const mute = pending.spell === 'mute'

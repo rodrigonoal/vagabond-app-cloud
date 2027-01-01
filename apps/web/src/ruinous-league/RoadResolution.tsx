@@ -1,3 +1,4 @@
+import { gainLuckLabel, knackLabel } from './critical-label'
 import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
@@ -75,7 +76,7 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
   const hero = party.heroes.find(({ id }) => id === check?.hero)
   if (pending?.find) return <FoundSupplies key={pending.find.hero} party={party} save={save} find={pending.find} />
   if (!check || !hero) return null
-  const { sheet, armor, difficulty, unable } = roadCheckData(hero, check.kind)
+  const { sheet, armor, difficulty, unable, criticalAt } = roadCheckData(hero, check.kind)
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
   const name = hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero')
   const label = check.kind === 'survival' || check.kind === 'forage' ? t('Sobrevivência', 'Survival')
@@ -89,7 +90,7 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
     if (next) save(next)
   }
   const face = check.face
-  const crit = face === 20
+  const crit = (face ?? 0) >= criticalAt
   const passed = roadCheckPasses(check, difficulty)
   const goal = roadCheckMark(check, passed)
   const canAvoid = crit && !passed && (check.kind === 'reflex' || check.kind === 'endure')
@@ -128,7 +129,8 @@ export function RoadResolution({ party, save }: RoadResolutionProps) {
         <Button disabled={!luck} onClick={() => roll('reroll')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
         {check.edgeFace !== undefined && <Button disabled={!luck} onClick={() => roll('edge')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
         {crit ? <>
-          <Button variant="contained" onClick={() => resolve('luck')}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
+          <Button variant="contained" onClick={() => resolve('luck')}>{gainLuckLabel(t, hero)}</Button>
+          {(canAvoid || check.kind === 'forage') && knackLabel(t, hero) && <small>{t('Outros benefícios', 'Other benefits')}{knackLabel(t, hero)}</small>}
           {check.kind === 'forage' && <Button disabled={!passed} onClick={() => resolve('forage')}>{t('Dobrar o achado', 'Double the find')}</Button>}
           {(check.kind === 'reflex' || check.kind === 'endure') && <Button onClick={() => resolve('save')}>{t('Evitar os efeitos', 'Avoid the effects')}</Button>}
         </> : <Button variant="contained" onClick={() => resolve()}>{t('Aplicar resultado', 'Apply result')}</Button>}

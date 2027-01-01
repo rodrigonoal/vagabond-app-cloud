@@ -53,7 +53,7 @@ import { leagueLeylineFavor } from './combat-leyline'
 import { estimateSpell, spellForCalculator } from '@vagabond/domain/spell-calculator'
 import type { SpellMode } from '@vagabond/domain/spell-calculator'
 import { rangeLimits } from '@vagabond/domain/gear'
-import { changeCombatLuck, checkAccomplishment, rerollCombatDamage } from './combat-dice'
+import { awardCritical, checkAccomplishment, rerollCombatDamage } from './combat-dice'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import type { CombatAccomplishment } from './expedition-xp'
 import { leagueDice } from './league-dice'
@@ -591,7 +591,7 @@ export function acceptLeagueSpellCheck(state: LeagueSpellCast, benefit?: CastBen
     || leagueSpellCritical(state) !== !!benefit) return
   if (benefit === 'effect' && !(state.maintenance && (state.request.spell === 'light' || elementalCondition(state.request.spell) || state.request.spell === 'adhere' || isHazardousGround(state.request.spell) || state.request.spell === 'gas')) && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
     || benefit === 'damage' && (profile.kind !== 'damage' || !profile.damage)) return
-  const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
+  const hero = awardCritical(state.hero, !!benefit, benefit === 'luck')
   if (!hero) return
   const margin = checkTotal(state) - profile.source.difficulty!
   const outcome = profile.antimagic || margin < 0 ? 'fail' : benefit ? 'critical' : 'pass'

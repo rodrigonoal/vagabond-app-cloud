@@ -16,7 +16,21 @@ export function checkAccomplishment(check: QuickDiceResult | undefined, passed: 
   return check.groups[0].edge?.kind === 'hinder' ? 'hindered' : undefined
 }
 
-export function changeCombatLuck(hero: PartyHero, amount: 1 | -1) {
+// Knack adds Luck even when the player chooses a different Crit benefit.
+// Lucky Streak replaces the normal award only when Luck was chosen.
+export function criticalLuck(hero?: PartyHero, chosen = true) {
+  const ordinary = Number(chosen)
+  const id = hero?.choices.heroClass
+  if (!hero || id !== 'rogue' && id !== 'jester' || deriveCharacter(hero.choices).level < 4) return ordinary
+  return id === 'rogue' ? ordinary + 1 : ordinary * 2
+}
+
+export function awardCritical(hero: PartyHero, critical: boolean, chosen: boolean = false) {
+  const gain = critical ? criticalLuck(hero, chosen) : 0
+  return gain ? changeCombatLuck(hero, gain) ?? hero : hero
+}
+
+export function changeCombatLuck(hero: PartyHero, amount: number) {
   const tracking = hero.choices.tracking
   const luck = currentResources(deriveCharacter(hero.choices), tracking).luck
   if (luck === null || luck + amount < 0 || !Number.isSafeInteger(luck + amount)) return

@@ -383,7 +383,7 @@ export default function LeagueExploration({ exploration, party, save }: {
             ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
           {exploration.trap && <LeagueTrap party={party} submit={submit} />}
-          {!object && !exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
+          {(!object || object.id === exploration.lastTrap?.token) && !exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
             name={heroes.find(hero => hero.id === exploration.lastTrap?.hero)?.name} />}
           {!active && party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined) &&
             <Button variant="contained" onClick={() => {
@@ -459,7 +459,7 @@ export default function LeagueExploration({ exploration, party, save }: {
             {t('Procurar na área', 'Search area')}</Button>}
           {!freshSearch && searchReceipt}
         </>}
-          {object && !exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
+          {object && object.id !== exploration.lastTrap?.token && !exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
             name={heroes.find(hero => hero.id === exploration.lastTrap?.hero)?.name} />}
         <div className="league-actor-tools">
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>

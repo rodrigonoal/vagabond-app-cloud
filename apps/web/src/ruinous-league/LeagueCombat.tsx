@@ -1,3 +1,4 @@
+import { gainLuckLabel, knackLabel } from './critical-label'
 import { LeagueLayHands, handsResult } from './LeagueLayHands'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { beastStatText } from '../sheet/beast-display'
@@ -148,7 +149,7 @@ function TarControls({ battle, submit }: { battle: LeagueBattle; submit: Submit 
       <div className="league-party-actions">
         <Button variant="contained" onClick={() => submit({ kind: 'tar-accept' })}>{t('Confirmar teste', 'Confirm check')}</Button>
         {check.groups[0].dice[0][0] === 20 && <Button onClick={() => submit({ kind: 'tar-accept', takeLuck: true })}>
-          {t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}</Button>}
+          {gainLuckLabel(t, hero, true)}</Button>}
       </div>
       <CheckRerolls luck={luck} edge={!!check.groups[0].edge} d4={false}
         roll={choice => choice !== 'reroll-d4' && submit({ kind: 'tar-roll', choice })} />
@@ -251,7 +252,7 @@ function ContactControls({ battle, actor, submit }: { battle: LeagueBattle; acto
         {group ? <>
           <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
           {group.edge && <Button disabled={!profile.luck} onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'reroll-d6' })}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
-          {group.dice[0][0] >= profile.critical && <Button onClick={() => submit({ kind: 'parley-accept', hero: id, takeLuck: true })}>{t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}</Button>}
+          {group.dice[0][0] >= profile.critical && <Button onClick={() => submit({ kind: 'parley-accept', hero: id, takeLuck: true })}>{gainLuckLabel(t, profile.hero, true)}</Button>}
           <Button variant="contained" onClick={() => submit({ kind: 'parley-accept', hero: id })}>{t('Confirmar Influência', 'Confirm Influence')}</Button>
         </> : <>
           <Button onClick={() => submit({ kind: 'parley-roll', hero: id, choice: 'roll' })}>{t('Negociar · 1 Ação', 'Parley · 1 Action')}</Button>
@@ -288,7 +289,7 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
           {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
         </Button>}
         {result.dice[0][0] === 20 && <Button onClick={() => submit({ kind: 'surprise-accept', hero: id, takeLuck: true })}>
-          {t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}
+          {gainLuckLabel(t, hero, true)}
         </Button>}
         <Button variant="contained" onClick={() => submit({ kind: 'surprise-accept', hero: id })}>
           {t('Confirmar Detecção', 'Confirm Detect')}
@@ -354,7 +355,7 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
           {check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'reroll-d6' })}>
             {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
           <Button variant="contained" onClick={() => submit({ kind: 'door-accept', ...(crit && { takeLuck: true as const }) })}>
-            {crit ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
+            {crit ? gainLuckLabel(t, profile.hero, true) : t('Confirmar teste', 'Confirm Check')}
           </Button>
         </>}
       </div>
@@ -498,8 +499,9 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
         {check.groups[0].edge && <Button disabled={!luck || antimagic} onClick={() => roll('reroll-d6')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
         <Button variant="contained" onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id,
           ...(critical && { takeLuck: true as const }) })}>
-          {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
+          {critical ? gainLuckLabel(t, hero, true) : t('Confirmar teste', 'Confirm Check')}
         </Button>
+        {critical && knackLabel(t, hero) && <small>{t('Outros benefícios', 'Other benefits')}{knackLabel(t, hero)}</small>}
         {critical && (upkeep.spell === 'morph' || isAffliction(upkeep.spell) || soundSpell(upkeep.spell)) && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, continual: true })}>
           {t('Duração contínua sem Concentração', 'Continual without Focus')}</Button>}
         {critical && upkeep.spell === 'shrink' && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, shrinkCrit: true })}>
@@ -575,8 +577,8 @@ function WardReaction({ ward, options, name, incoming, friendlyCast, submit, str
         <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('reroll-d20')}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
         {check.groups[0].edge && <Button disabled={!caster?.luck || caster.antimagic} onClick={() => roll('reroll-d6')}>{t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
         {!caster?.antimagic && check.groups[0].dice[0][0] === 20 && <Button onClick={() => submit({ kind: 'ward-confirm', key: strike, takeLuck: true })}>
-          {friendlyCast ? t('Ganhar 1 Sorte e confirmar reação', 'Gain 1 Luck and confirm reaction')
-            : t('Ganhar 1 Sorte e aplicar ataque', 'Gain 1 Luck and apply attack')}</Button>}
+          {friendlyCast ? gainLuckLabel(t, caster?.hero) + t(' e confirmar reação', ' and confirm reaction')
+            : gainLuckLabel(t, caster?.hero) + t(' e aplicar ataque', ' and apply attack')}</Button>}
         <Button variant="contained" onClick={() => submit({ kind: 'ward-confirm', key: strike })}>{t('Confirmar reação', 'Confirm reaction')}</Button>
       </> : <>
         <Button variant="contained" disabled={!caster} onClick={() => roll('roll')}>{t('Rolar Conjuração', 'Roll Cast')}</Button>
@@ -745,9 +747,9 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
         </Button>}
       </div> : <div className="league-party-actions">
         {crit ? <>
-          {!allied && <Button onClick={() => submit({ kind: 'save-accept', key, benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>}
+          {!allied && <Button onClick={() => submit({ kind: 'save-accept', key, benefit: 'luck' })}>{gainLuckLabel(t, defender)}</Button>}
           <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key, benefit: guard ? 'reduce' : 'avoid' })}>
-            {allied ? t('Evitar efeito', 'Avoid effect') : guard ? t('Somar atributo à redução', 'Add Stat to reduction') : t('Evitar efeito e agir', 'Avoid effect and act')}
+            {allied ? t('Evitar efeito', 'Avoid effect') : guard ? t('Somar atributo à redução', 'Add Stat to reduction') : t('Evitar efeito e agir', 'Avoid effect and act')}{!allied && knackLabel(t, defender)}
           </Button>
         </> : <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key })}>
           {guard ? t('Confirmar Defesa', 'Confirm Guard') : t('Confirmar Resistência', 'Confirm Save')}
@@ -1124,9 +1126,9 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
         <Button onClick={() => submit({ kind: 'weapon-cancel' })}>{t('Cancelar ataque', 'Cancel attack')}</Button>
       </> : <>
         {crit ? <>
-          <Button variant={preview?.stat ? 'text' : 'contained'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
+          <Button variant={preview?.stat ? 'text' : 'contained'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'luck' })}>{gainLuckLabel(t, attack.hero)}</Button>
           {!preview?.noDamage && <Button variant={preview?.stat ? 'contained' : 'text'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'damage' })}>
-            {t('Somar atributo ao dano', 'Add Stat to damage')} · +{preview?.stat ?? 0}
+            {t('Somar atributo ao dano', 'Add Stat to damage')} · +{preview?.stat ?? 0}{knackLabel(t, attack.hero)}
           </Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept' })}>{t('Confirmar ataque', 'Confirm attack')}</Button>}
         <CheckRerolls change={change} luck={luck} edge={!!attack.check.groups[0].edge} d4={!!attack.displacement}

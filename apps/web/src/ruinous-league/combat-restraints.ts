@@ -14,7 +14,7 @@ import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/
 import type { GmEncounter, GmEnemy, GmHero, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
-import { changeCombatLuck, checkAccomplishment } from './combat-dice'
+import { awardCritical, checkAccomplishment } from './combat-dice'
 import { rollEscapeSave, type SaveRoll } from './spell-bless'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
@@ -133,11 +133,12 @@ export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand)
       pending: { kind: 'escape', hero: id, save, check: rolled.check, blessing: rolled.blessing }, lastEscape: undefined }
   }
   const group = check?.groups[0]
-  if (!group || command.takeLuck && group.dice[0][0] !== 20) return
+  const critical = !!group && group.dice[0][0] >= (save === 'reflex' ? actor.combat?.reflexCrit ?? 20 : 20)
+  if (!group || command.takeLuck && !critical) return
   const passed = edgedTotal(group.dice[0], group.edge, 0) + (pending?.kind === 'escape' ? pending.blessing ?? 0 : 0) >= difficulty
   const free = passed ? gmFinishEffect(actor, binding, undefined, true) : actor
   const released = passed ? recordLeagueCombatHero(hero, free, [binding]) : hero
-  const updatedHero = command.takeLuck ? changeCombatLuck(released, 1) : released
+  const updatedHero = awardCritical(released, critical, command.takeLuck)
   if (!updatedHero) return
   const marker = linkedToken(state.encounter, { type: 'hero', id })
   const encounter = passed && marker && profile.plants ? escapePlants(state.encounter, marker.id, profile.plants) : state.encounter
@@ -193,7 +194,7 @@ export function advanceSticky(state: LeagueBattle, command: StickyCommand): Leag
   const passed = edgedTotal(group.dice[0], group.edge, 0) + (pending.blessing ?? 0) >= difficulty
   const result = passed ? actor : recordLeagueRestraint(actor, { enemy, reach: rangeLimits.close })
   const member = passed ? hero : recordLeagueCombatHero(hero, result)
-  const updated = command.takeLuck ? changeCombatLuck(member, 1) : member
+  const updated = awardCritical(member, group.dice[0][0] === 20, command.takeLuck)
   if (!updated) return
   const mark = checkAccomplishment(check, passed)
   return { ...state, pending: undefined, heroes: replaceHero(updated), effects: { ...state.effects, [id]: result.effects ?? [] },

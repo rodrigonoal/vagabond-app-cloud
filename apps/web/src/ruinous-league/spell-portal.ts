@@ -6,7 +6,7 @@ import type { GmEncounter, GmHero, GmToken } from '@vagabond/domain/gm-table'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { leagueCombatHero } from './combat-hero'
-import { checkAccomplishment, changeCombatLuck } from './combat-dice'
+import { checkAccomplishment, awardCritical } from './combat-dice'
 import { leagueLeylineFavor } from './combat-leyline'
 import type { LeagueBattle } from './combat-round'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
@@ -109,7 +109,7 @@ export function crossLeaguePortal(state: LeagueBattle, party: GmHero[], command:
   const takeLuck = command.kind === 'portal-accept' && command.takeLuck
   if (takeLuck && pending?.check.groups[0].dice[0][0] !== 20) return
   const mark = checkAccomplishment(pending?.check, success)
-  const updated = !pending ? pay(hero) : takeLuck ? changeCombatLuck(hero, 1) ?? hero : hero
+  const updated = !pending ? pay(hero) : awardCritical(hero, pending.check.groups[0].dice[0][0] === 20, takeLuck)
   return { ...state, heroes: replace(updated), pending: undefined,
     ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }),
     encounter: !success ? state.encounter : { ...state.encounter, tokens: state.encounter.tokens.map(t =>

@@ -2,7 +2,7 @@ import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { markExpedition } from './expedition-xp'
 import { advanceExplorationScene } from './exploration-clock'
@@ -90,7 +90,7 @@ export function advanceExplorationTracking(party: PartySave, command: TrackComma
   }
   const group = pending.check?.groups[0]
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
-  const updatedHero = command.takeLuck ? changeCombatLuck(hero, 1) : hero
+  const updatedHero = awardCritical(hero, group.dice[0][0] === 20, command.takeLuck)
   if (!updatedHero) return
   const passed = trackingSuccess(pending.check!, profile.difficulty)
   const result = advanceExplorationScene({ ...party, heroes: party.heroes.map((entry) => entry === hero ? updatedHero : entry),

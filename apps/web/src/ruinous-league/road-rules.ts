@@ -1,3 +1,5 @@
+import { gmReflexCrit } from '@vagabond/domain/gm-hero-combat'
+import { criticalLuck } from './combat-dice'
 import { potionBody } from './potion-time'
 import { gmDruidProfile } from '@vagabond/domain/gm-druid'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
@@ -50,7 +52,8 @@ export function roadCheckData(hero: PartyHero, kind: RoadCheckKind) {
   const favor = (kind === 'survival' || kind === 'endure') && sheet.features.some(({ id }) => id === 'survivalist')
   const hinder = skill && conditions.has('confused')
   const unable = kind === 'reflex' && conditions.has('incapacitated')
-  return { sheet, armor: form?.profile.armor ?? armor, difficulty, favor, hinder, unable }
+  const criticalAt = kind === 'reflex' ? gmReflexCrit(sheet) ?? 20 : 20
+  return { sheet, criticalAt, armor: form?.profile.armor ?? armor, difficulty, favor, hinder, unable }
 }
 
 function roadCheck(hero: PartyHero, kind: RoadCheckKind, fog = false): RoadCheck {
@@ -171,9 +174,9 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const check = pending?.checks[0]
   const hero = party.heroes.find(({ id }) => id === check?.hero)
   if (!road || !pending || pending.find || !check || !hero) return
-  const { sheet, armor, difficulty, unable } = roadCheckData(hero, check.kind)
+  const { sheet, armor, difficulty, unable, criticalAt } = roadCheckData(hero, check.kind)
   if (check.face === undefined && !unable) return
-  const isCrit = !unable && check.face === 20
+  const isCrit = !unable && (check.face ?? 0) >= criticalAt
   if (isCrit !== !!critical || critical === 'save' && (check.kind === 'survival' || check.kind === 'forage')
     || critical === 'forage' && check.kind !== 'forage') return
   const current = currentResources(sheet, hero.choices.tracking)
@@ -183,7 +186,7 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
     ? Math.max(0, (road.last?.harm ?? 0) - (armor ?? 0)) : 0
   const fatigue = !passes && check.kind === 'endure' ? Math.min(5, current.fatigue + 1) : current.fatigue
   const hp = fatigue === 5 ? 0 : Math.max(0, (current.hp ?? 0) - damage)
-  const luck = (current.luck ?? 0) + Number(critical === 'luck')
+  const luck = (current.luck ?? 0) + (isCrit ? criticalLuck(hero, critical === 'luck') : 0)
   const heroes = party.heroes.map((entry) => entry.id === hero.id ? {
     ...entry, ...(current.hp && hp === 0 && { fallen: true as const }),
     choices: { ...entry.choices, tracking: { ...entry.choices.tracking, fatigue, hp, luck } },

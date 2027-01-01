@@ -9,7 +9,7 @@ import { contextualDamageTotal, edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { gmPotionResistance, gmDamageAfterProtection, gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmAddTimedCondition } from '@vagabond/domain/gm-tactical-events'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { leagueSickness, recordLeagueSickness } from './combat-conditions'
@@ -82,12 +82,13 @@ export function trapCheckProfile(hero: PartyHero, hazard: ExplorationHazard, act
   if (!actor.hp) return
   if (hazard.pitfall) {
     const detection = surpriseProfile(hero)
-    if (detection) return { difficulty: detection.difficulty, edge: detection.edgeBalance }
+    if (detection) return { criticalAt: 20, difficulty: detection.difficulty, edge: detection.edgeBalance }
     return
   }
   const difficulty = actor.saves?.[hazard.save]
   const bonus = gmPotionResistance(actor, hazard.damageType) ? 2 : 0
-  if (difficulty != null) return { difficulty: difficulty - bonus, edge: -Number(actor.conditions.includes('confused')) }
+  const criticalAt = hazard.save === 'reflex' ? actor.combat?.reflexCrit ?? 20 : 20
+  if (difficulty != null) return { criticalAt, difficulty: difficulty - bonus, edge: -Number(actor.conditions.includes('confused')) }
 }
 
 export function explorationTrapProfile(party: Pick<PartySave, 'exploration' | 'heroes'>) {
@@ -110,7 +111,7 @@ export function explorationTrapProfile(party: Pick<PartySave, 'exploration' | 'h
 
 export function trapCheckPassed(check: QuickDiceResult, difficulty: number) {
   const group = check.groups[0]
-  return group.dice[0][0] === 20 || edgedTotal(group.dice[0], group.edge, 0) >= difficulty
+  return edgedTotal(group.dice[0], group.edge, 0) >= difficulty
 }
 
 export function acidTrapEquipment(party: PartySave, profile: NonNullable<ReturnType<typeof explorationTrapProfile>>) {
@@ -146,14 +147,17 @@ export function advanceExplorationTrap(party: PartySave, command: TrapCommand): 
       exploration: { ...exploration, random: rolled.random, trap: { ...pending, check: rolled.check } } }
   }
   const group = pending.check?.groups[0]
-  if (!group || command.takeLuck && group.dice[0][0] !== 20) return
-  const critical = group.dice[0][0] === 20
-  const passed = trapCheckPassed(pending.check!, difficulty)
+  if (!group) return
+  const critical = group.dice[0][0] >= profile.criticalAt
+  if (command.takeLuck && !critical) return
+  const avoided = critical && !hazard.pitfall && !command.takeLuck
+  const success = trapCheckPassed(pending.check!, difficulty)
+  const passed = success || avoided
   const sacrificed = command.loseGear === undefined ? undefined
     : acidTrapEquipment(party, profile).find(({ line }) => line.key === command.loseGear)
-  if (command.loseGear !== undefined && !sacrificed) return
+  if (command.loseGear !== undefined && (!sacrificed || avoided)) return
   const gearLost = sacrificed && { id: sacrificed.line.item.id, name: sacrificed.line.item.name, metal: sacrificed.line.metal?.id }
-  const half = passed && !critical && hazard.halfOnSave === true
+  const half = passed && !avoided && hazard.halfOnSave === true
   const dice = leagueDice(exploration.random)
   const depth = hazard.pitfall && !passed ? dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] : undefined
   const fallDice = Math.floor((depth ?? 0) / 2)
@@ -169,16 +173,16 @@ export function advanceExplorationTrap(party: PartySave, command: TrapCommand): 
   const lost = Math.min(hp, depth
     ? actor.combat?.perks.includes('cat-like-reflexes') ? Math.floor(fallDamage / 2) : fallDamage
     : protection.half ? Math.floor(damage / 2) : damage)
-  const awarded = command.takeLuck ? changeCombatLuck(hero, 1) ?? hero : hero
   const poisoned = hazard.gas && due && !blocked
     ? recordLeagueSickness(gmAddTimedCondition(actor, 'sickened', 4, 'round'), actor.effects ?? [], 1, 4, true) : undefined
   const sickness = poisoned && leagueSickness(poisoned.effects)
   const sickened = !!sickness?.some(({ sicknessDamage }) => sicknessDamage?.poison)
-  const hurt = sickened && poisoned ? { ...recordLeagueCombatHero(hero, {
+  const affected = sickened && poisoned ? { ...recordLeagueCombatHero(hero, {
     ...poisoned, conditions: [...new Set([...poisoned.conditions, 'sickened' as const])],
   }), sickness } : lost ? recordLeagueCombatHero(hero, { ...actor, hp: hp - lost,
     conditions: depth && !actor.conditions.includes('prone') ? [...actor.conditions, 'prone'] : actor.conditions })
-    : sacrificed ? { ...hero, choices: { ...hero.choices, ...sacrificed.patch } } : awarded
+    : sacrificed ? { ...hero, choices: { ...hero.choices, ...sacrificed.patch } } : hero
+  const hurt = awardCritical(affected, critical, command.takeLuck)
   const updated = hurt.fallen ? { ...hurt, dungeonDeathDawn: nextLeagueDawn(party.elapsedShifts) } : hurt
   const result: PartySave = { ...party, heroes: party.heroes.map((entry) => entry.id === hero.id ? updated : entry),
     ...(sickened && party.sicknessRandom === undefined && { sicknessRandom: dice.state }),
@@ -190,6 +194,6 @@ export function advanceExplorationTrap(party: PartySave, command: TrapCommand): 
       floorTraps: exploration.floorTraps?.map((entry) => entry === floor ? { ...entry, spent: true as const } : entry),
       containers: exploration.containers?.map((entry) => entry === container
         ? { ...entry, trap: undefined, ...(pending.fromDisarm ? { sprung: true as const } : { opened: true as const }) } : entry) } }
-  const accomplishment = checkAccomplishment(pending.check, passed)
+  const accomplishment = avoided && !success ? undefined : checkAccomplishment(pending.check, success)
   return accomplishment ? markExpedition(result, accomplishment) : result
 }

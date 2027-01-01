@@ -1,3 +1,4 @@
+import { criticalLuck } from './combat-dice'
 import { sensesBeing, sightOf } from './hero-senses'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { leagueCombatTerrain, leagueDifficultFooting } from './enemy-antimagic'
@@ -245,7 +246,8 @@ export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit
   const total = rolled && edgedTotal(rolled.dice[0], rolled.edge, 0) + (state.blessing ?? 0)
   const critical = face !== undefined && face >= check.criticalAt
   if (critical !== !!benefit || guard && benefit === 'avoid' || !guard && benefit === 'reduce') return
-  const heroes = benefit === 'luck' ? changeLuck(state, strike.hero, 1) : state.heroes
+  const gain = critical ? criticalLuck(hero, benefit === 'luck') : 0
+  const heroes = gain ? changeLuck(state, strike.hero, gain) : state.heroes
   if (!heroes) return
   const passed = (total ?? -Infinity) >= check.difficulty
   const outcome = benefit === 'avoid' || passed ? 'pass' : 'fail'

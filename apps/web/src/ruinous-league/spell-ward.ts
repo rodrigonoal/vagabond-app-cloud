@@ -6,7 +6,7 @@ import { edgedTotal, quickDiceCountLimit } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { leagueLeylineFavor } from './combat-leyline'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
@@ -61,7 +61,7 @@ export function confirmLeagueWardCheck(ward: WardCheck, random: number, option: 
   if (ward.caster !== option.hero.id) return
   const check = ward.check.groups[0]
   if (takeLuck && (option.antimagic || check.dice[0][0] !== 20)) return
-  const hero = takeLuck ? changeCombatLuck(option.hero, 1) : option.hero
+  const hero = awardCritical(option.hero, !option.antimagic && check.dice[0][0] === 20, takeLuck)
   if (!hero) return
   const pass = !option.antimagic && edgedTotal(check.dice[0], check.edge, 0) >= option.difficulty
   const dice = leagueDice(random)

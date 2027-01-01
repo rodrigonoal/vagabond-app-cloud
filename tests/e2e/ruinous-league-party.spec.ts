@@ -9,7 +9,7 @@ import { serializeSheet } from '../../apps/web/src/export/sheet'
 import { advanceLeagueBattle, beginLeagueBattle } from '../../apps/web/src/ruinous-league/combat-round'
 import { advancedPlayClass } from '../fixtures/class-play'
 import { readyParty } from '../../apps/web/src/ruinous-league/ready-party'
-import { enterExploration, readDungeonLayouts } from '../../apps/web/src/ruinous-league/exploration'
+import { advanceExploration, enterExploration, readDungeonLayouts } from '../../apps/web/src/ruinous-league/exploration'
 import layouts from '../../apps/web/src/ruinous-league/dungeon-layouts.json' with { type: 'json' }
 import { stoneParty } from '../fixtures/league-stone'
 import { reinforcementBattle, stickyBattle } from '../fixtures/league-reinforcements'
@@ -3541,6 +3541,67 @@ for (const passed of [true, false]) {
     }
   })
 }
+
+test.describe('Knack e benefícios de crítico', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  for (const damage of [true, false]) test('Knack · mantém a Sorte após recarregar e aplicar ' + (damage ? 'dano' : 'Sorte'), async ({ page }) => {
+    const save = savedCombatFixture()
+    const c = { ...advancedPlayClass('rogue', 4), name: 'Iara' }
+    c.tracking = { ...c.tracking, inventory: [{ id: 'dagger', quantity: 1 }] }
+    c.weapons = [{ item: 'dagger', copy: 1, grip: '1h' }]
+    save.heroes[0].choices = c
+    const map = save.battle.encounter
+    map.tokens[0].name = 'Iara'
+    map.enemies[0].profileId = 'wolf'
+    save.battle = beginLeagueBattle(map, save.heroes, 15500)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Atacar').tap()
+    await button('Rolar ataque').tap()
+    const hit = button('Somar atributo ao dano · +6 · +1 Sorte')
+    const luck = button('Ganhar 2 Sorte')
+    await expect(hit).toBeInViewport({ ratio: 1 })
+    await expect(luck).toBeInViewport({ ratio: 1 })
+    await (damage ? hit : luck).tap()
+    const total = page.getByText(damage ? 'Sorte 5' : 'Sorte 6', { exact: true })
+    await expect(total).toBeInViewport()
+    await page.reload()
+    await expect(total).toBeInViewport()
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText(damage ? 'Iara → #4 · −9 PV' : 'Iara → #4 · −3 PV')).toBeInViewport()
+    await expect(total).toBeInViewport()
+  })
+
+  for (const luck of [true, false]) test('armadilha de fogo · crítico com ' + (luck ? 'Sorte e meio dano' : 'esquiva'), async ({ page }) => {
+    const party = savedTrappedContainerExploration()
+    party.exploration!.containers![0].trap = { save: 'reflex', die: 6, count: 2, damageType: 'fire', halfOnSave: true }
+    const triggered = advanceExploration(enterExploration(party)!, { kind: 'container-open', hero: 1, token: 11 })!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(triggered))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Rolar Resistência').tap()
+    const avoid = button('Evitar efeito')
+    const risk = button('Ganhar 1 Sorte · ½ dano')
+    await expect(avoid).toBeFocused()
+    await page.reload()
+    await expect(avoid).toBeInViewport({ ratio: 1 })
+    await expect(risk).toBeInViewport({ ratio: 1 })
+    await (luck ? risk : avoid).tap()
+    await expect(page.getByText(luck ? /3 PV perdidos · Fogo/ : /evitou a armadilha.*Fogo/)).toBeInViewport()
+    await expect(button('Recolher moedas · 49 o')).toBeInViewport()
+    await page.reload()
+    await expect(page.getByText(luck ? 'Sorte 5' : 'Sorte 4', { exact: true })).toBeVisible()
+    await expect(risk).toHaveCount(0)
+  })
+})
 
 test.describe('Imposição de Mãos', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })

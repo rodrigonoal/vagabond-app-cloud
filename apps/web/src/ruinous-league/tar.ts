@@ -7,7 +7,7 @@ import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { planStudy } from '@vagabond/domain/sheet-study'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck, type CombatRollChoice } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck, type CombatRollChoice } from './combat-dice'
 import type { LeagueBattle } from './combat-round'
 import { targetTotal } from './displacement'
 
@@ -67,7 +67,7 @@ export function resolveTar(state: LeagueBattle, pending: TarContest, command: Ta
   if (command.kind === 'tar-release' ? !!pending.check : !pending.check || command.takeLuck && pending.check.groups[0].dice[0][0] !== 20) return
   const margin = pending.check ? targetTotal(pending) - difficulty : -Infinity
   const mark = checkAccomplishment(pending.check, margin >= 0)
-  const paid = command.kind === 'tar-accept' && command.takeLuck ? changeCombatLuck(hero, 1) ?? hero : hero
+  const paid = awardCritical(hero, pending.check?.groups[0].dice[0][0] === 20, command.kind === 'tar-accept' && command.takeLuck)
   const studied = profile.id === 'craft' && margin >= 10 && planStudy(paid.choices, sheet, { method: 'dice', id: 'eureka' })
   return { ...state, pending: undefined, heroes: replace(studied ? { ...paid, choices: { ...paid.choices, ...studied } } : paid),
     encounter: margin >= 0 ? state.encounter : removeTar(state.encounter, pending.enemy),

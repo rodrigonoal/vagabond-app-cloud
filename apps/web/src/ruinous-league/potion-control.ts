@@ -5,7 +5,7 @@ import { gmLimits, linkedToken, type GmEnemy } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { edgedTotal, type QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { recordLeagueRoundCondition } from './combat-conditions'
-import { changeCombatLuck, checkAccomplishment } from './combat-dice'
+import { awardCritical, checkAccomplishment } from './combat-dice'
 import { leagueCombatHero } from './combat-hero'
 import type { LeagueBattle } from './combat-round'
 import { controlType, isControl, type ControlDrink } from './control-dose'
@@ -81,7 +81,7 @@ export function tryControl(state: LeagueBattle, command: Extract<ControlCommand,
   }
   if (!pending || command.takeLuck && command.useAction ||
     (command.takeLuck || command.useAction) && pending.check.groups[0].dice[0][0] !== 20) return
-  const paid = command.takeLuck ? changeCombatLuck(member, 1) : member
+  const paid = awardCritical(member, pending.check.groups[0].dice[0][0] === 20, command.takeLuck)
   if (!paid) return
   const passed = controlPass(pending.check, profile.difficulty, pending.blessing)
   const mark = checkAccomplishment(pending.check, passed)

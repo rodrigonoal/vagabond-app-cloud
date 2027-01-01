@@ -1,3 +1,4 @@
+import { gainLuckLabel } from './critical-label'
 import { StudyRoll } from './StudyRoll'
 import Button from '@mui/material/Button'
 import { Footprints } from 'lucide-react'
@@ -47,7 +48,7 @@ export function LeagueTracking({ party, hero, submit }: { party: PartySave; hero
     <div className="league-party-actions">
       {check ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'track-confirm', ...(critical && { takeLuck: true as const }) })}>
-          {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar rastreamento', 'Confirm tracking')}</Button>
+          {critical ? gainLuckLabel(t, member, true) : t('Confirmar rastreamento', 'Confirm tracking')}</Button>
         <Button disabled={!profile.luck} onClick={() => submit({ kind: 'track-roll', choice: 'reroll-d20' })}>
           {t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
         {check.groups[0].edge && <Button disabled={!profile.luck} onClick={() => submit({ kind: 'track-roll', choice: 'reroll-d6' })}>

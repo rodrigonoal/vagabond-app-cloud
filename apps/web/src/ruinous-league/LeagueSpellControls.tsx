@@ -1,3 +1,4 @@
+import { gainLuckLabel, knackLabel } from './critical-label'
 import { perceptionFor } from './hero-senses'
 import { potionInvisible } from './potion-time'
 import { mirageBlock } from './spell-mirage'
@@ -1486,7 +1487,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         <Button onClick={() => submit({ kind: 'cast-cancel' })}>{move ? t('Cancelar ataque', 'Cancel attack') : breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>
       </> : <>
         {crit ? <>
-          <Button onClick={() => submit({ kind: 'cast-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
+          <Button onClick={() => submit({ kind: 'cast-accept', benefit: 'luck' })}>{gainLuckLabel(t, cast.hero)}</Button>
+          {knackLabel(t, cast.hero) && <small>{t('Outros benefícios', 'Other benefits')}{knackLabel(t, cast.hero)}</small>}
           {profile.kind === 'damage' && profile.damage && <Button variant="contained"
             aria-label={t('Somar atributo ao dano', 'Add Stat to damage') + ' · +' + leagueSpellCriticalBonus(cast, profile)}
             onClick={() => submit({ kind: 'cast-accept', benefit: 'damage' })}>

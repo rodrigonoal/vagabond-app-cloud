@@ -1,3 +1,4 @@
+import { gainLuckLabel, knackLabel } from './critical-label'
 import { StudyRoll } from './StudyRoll'
 import Button from '@mui/material/Button'
 import { useEffect, useRef, useState } from 'react'
@@ -60,8 +61,9 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
     fortitude: t('Fortitude', 'Fortitude'),
     will: t('Vontade', 'Will'),
   }[profile.hazard.save ?? 'reflex']
-  const critical = check?.groups[0].dice[0][0] === 20
+  const critical = !!check && check.groups[0].dice[0][0] >= profile.criticalAt
   const passed = check && trapCheckPassed(check, profile.difficulty)
+  const tradeoff = critical && !detect && !immuneToTrap && (!passed || hazard.halfOnSave)
   const effect = immuneToTrap ? t('Imune', 'Immune')
     : hazard.gas ? t('Gás · Enjoado · Cd4 por Rodada', 'Gas · Sickened · Cd4 per Round')
     : detect ? t('Fosso · queda de 1d6 quadrados', 'Pit · fall 1d6 squares')
@@ -78,32 +80,43 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
   const current = picked && deriveCharacter(profile.hero.choices).gear
   const after = picked && deriveCharacter({ ...profile.hero.choices, ...picked.patch }).gear
   return <section ref={panel} className="league-combat-controls league-decision" aria-label={t('Armadilha acionada', 'Trap triggered')}>
-    <h3>{t('Armadilha acionada', 'Trap triggered')}</h3>
+    <div className="league-decision-heading">
+      <h3>{t('Armadilha acionada', 'Trap triggered')}</h3>
+      {source && <small>{profile.floor ? t('Piso', 'Floor') : t('Recipiente', 'Container')} · {source.x + 1}, {source.y + 1}</small>}
+    </div>
     {party.exploration?.trap?.fromDisarm && <p>{t('A tentativa de desarme falhou.', 'The disarm attempt failed.')}</p>}
-    {source && <small>{profile.floor ? t('Piso', 'Floor') : t('Recipiente', 'Container')} · {source.x + 1}, {source.y + 1}</small>}
-    <p>{profile.actor.name} · {profile.actor.hp} {t('PV', 'HP')} · {save} {profile.difficulty} · {t('Sorte', 'Luck')} {luck}</p>
+    <p>{profile.actor.name} · {save} {profile.difficulty} · {profile.actor.hp} {t('PV', 'HP')} · {t('Sorte', 'Luck')} {luck}</p>
     {approaching ? <Button onClick={() => setApproaching(false)}>{t('Mostrar teste', 'Show check')}</Button> : <>
-      {(!passed || hazard.halfOnSave && !critical) && <p>{effect}</p>}
+      {(!passed || hazard.halfOnSave && (!critical || tradeoff)) && <p>{effect}</p>}
       {!check && <small>{profile.edge < 0 && t('Desvantagem · ', 'Hinder · ')}
-        {hazard.halfOnSave ? t('Sucesso reduz à metade. Crítico evita o dano.', 'Success halves damage. A critical avoids it.')
+        {hazard.halfOnSave ? t('Sucesso reduz à metade. No crítico, pode evitar o dano.', 'Success halves damage. A critical lets you avoid it.')
           : t('Sucesso evita o efeito.', 'Success avoids the effect.')}</small>}
       {check && <>
         <DiceResults result={check} />
-        <strong role="status" tabIndex={-1} data-league-response={!passed || hazard.halfOnSave && !critical || undefined}>{critical ? t('Crítico · evita a armadilha', 'Critical · avoids the trap')
+        <strong role="status" tabIndex={-1} data-league-response={!passed || hazard.halfOnSave && !critical || undefined}>{tradeoff ? t('Crítico · escolha um benefício', 'Critical · choose a benefit')
+          : critical && passed ? t('Crítico · evita a armadilha', 'Critical · avoids the trap')
           : passed ? hazard.halfOnSave ? t('Sucesso · metade do dano', 'Success · half damage') : t('Sucesso · evita a armadilha', 'Success · avoids the trap')
           : !luck ? t('Falha · sem Sorte', 'Failure · no Luck') : t('Falha · confirme ou use Sorte para rerrolar', 'Failure · confirm or spend Luck to reroll')}</strong>
       </>}
       <div className="league-party-actions">
+        {tradeoff && <>
+          <Button variant="contained" data-league-response onClick={() => submit({ kind: 'trap-resolve' })}>
+            {t('Evitar efeito', 'Avoid effect')}{knackLabel(t, profile.hero)}
+          </Button>
+          <Button onClick={() => submit({ kind: 'trap-resolve', takeLuck: true })}>
+            {gainLuckLabel(t, profile.hero)}{passed ? t(' · ½ dano', ' · ½ damage') : t(' · falha', ' · fail')}
+          </Button>
+        </>}
         {check ? <>
           <Button disabled={!luck} onClick={() => submit({ kind: 'trap-roll', choice: 'reroll-d20' })}>
             {t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
           {check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'trap-roll', choice: 'reroll-d6' })}>
             {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
-          <Button variant="contained" data-league-response={passed && (!hazard.halfOnSave || critical) || undefined}
+          {!tradeoff && <Button variant="contained" data-league-response={passed && (!hazard.halfOnSave || critical) || undefined}
             onClick={() => submit({ kind: 'trap-resolve', ...(critical && { takeLuck: true as const }) })}>
-            {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')
+            {critical ? gainLuckLabel(t, profile.hero, true)
               : equipment.length ? t('Sofrer dano de ácido', 'Take acid damage')
-                : detect ? t('Confirmar Detecção', 'Confirm Detect') : t('Confirmar Resistência', 'Confirm Save')}</Button>
+                : detect ? t('Confirmar Detecção', 'Confirm Detect') : t('Confirmar Resistência', 'Confirm Save')}</Button>}
         </> : <>
           <Button variant="contained" onClick={() => submit({ kind: 'trap-roll', choice: 'roll' })}>
             {detect ? t('Rolar Detecção', 'Roll Detect') : t('Rolar Resistência', 'Roll Save')}</Button>
@@ -129,8 +142,8 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
           {after.armorRating !== current.armorRating && ' · ' + t('Armadura', 'Armor') + ' ' + current.armorRating + ' → ' + after.armorRating}
         </small>}
         <Button variant="outlined" disabled={!picked} onClick={() => {
-          if (picked && submit({ kind: 'trap-resolve', loseGear: picked.line.key })) setPickedGear('')
-        }}>{t('Perder um item', 'Lose one item')}</Button>
+          if (picked && submit({ kind: 'trap-resolve', loseGear: picked.line.key, ...(critical && { takeLuck: true as const }) })) setPickedGear('')
+        }}>{t('Perder um item', 'Lose one item')}{critical && ' · ' + gainLuckLabel(t, profile.hero)}</Button>
       </>}
     </>}
   </section>

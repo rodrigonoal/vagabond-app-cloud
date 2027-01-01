@@ -1,3 +1,4 @@
+import { criticalLuck } from './combat-dice'
 import Button from '@mui/material/Button'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import type { GmHero, GmToken } from '@vagabond/domain/gm-table'
@@ -104,7 +105,7 @@ export function PortalRoll({ battle, heroes, submit }: Props & { submit: Submit 
         <Button key={sides} onClick={() => submit({ kind: 'portal-reroll', choice: sides === 20 ? 'reroll-d20' : sides === 6 ? 'reroll-d6' : 'reroll-d4' })}>
           {t('Rerrolar', 'Reroll')} d{sides} · {t('1 Sorte', '1 Luck')}</Button>)}
       <Button variant="contained" onClick={() => submit({ kind: 'portal-accept', ...(critical && { takeLuck: true }) })}>
-        {t('Confirmar passagem', 'Confirm crossing')}{critical && t(' · +1 Sorte', ' · +1 Luck')}</Button>
+        {t('Confirmar passagem', 'Confirm crossing')}{critical && ' · +' + criticalLuck(route.hero) + t(' Sorte', ' Luck')}</Button>
     </div>
   </section>
 }

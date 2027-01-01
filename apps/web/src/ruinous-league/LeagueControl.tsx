@@ -1,3 +1,4 @@
+import { gainLuckLabel } from './critical-label'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { itemById } from '@vagabond/domain/gear'
@@ -50,7 +51,7 @@ export function LeagueControl({ battle, hero, submit }: {
       <div className="league-party-actions">
         <Button variant="contained" onClick={() => submit({ kind: 'control-accept' })}>{t('Confirmar Controle', 'Confirm Control')}</Button>
         {group?.dice[0][0] === 20 && <>
-          <Button onClick={() => submit({ kind: 'control-accept', takeLuck: true })}>{t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}</Button>
+          <Button onClick={() => submit({ kind: 'control-accept', takeLuck: true })}>{gainLuckLabel(t, profile.member, true)}</Button>
           {passed && <Button onClick={() => submit({ kind: 'control-accept', useAction: true })}>
             {t('Confirmar e dar ordens grátis', 'Confirm and command for free')}</Button>}
         </>}

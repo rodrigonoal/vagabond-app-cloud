@@ -1,3 +1,4 @@
+import { gainLuckLabel } from './critical-label'
 import { CheckRerolls } from './LeagueDamage'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { StudyRoll } from './StudyRoll'
@@ -57,8 +58,8 @@ export function LeagueEscape({ battle, hero, submit }: {
     </>}
     <div className="league-party-actions">
       {group ? <>
-        {group.dice[0][0] === 20 && <Button onClick={() => accept(true)}>
-          {t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')}
+        {group.dice[0][0] >= (save === 'reflex' ? profile.actor.combat?.reflexCrit ?? 20 : 20) && <Button onClick={() => accept(true)}>
+          {gainLuckLabel(t, profile.hero, true)}
         </Button>}
         <Button variant="contained" onClick={() => accept()}>
           {sticky ? t('Confirmar Resistência', 'Confirm Save') : t('Confirmar tentativa', 'Confirm attempt')}

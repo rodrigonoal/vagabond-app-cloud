@@ -28,6 +28,21 @@ function sickParty(hp: number, die: 4 | 6): PartySave {
 }
 
 describe('complicações na estrada da Liga Ruinosa', () => {
+  it.each([1, 2, 3, 4])('uses the Jester Reflex threshold and award at level %i on the road', level => {
+    const state = travel(1)
+    state.heroes[0].choices = { ...advancedPlayClass('rogue', level), heroClass: 'jester', jesterPath: 'sneak-attack' }
+    state.road!.pending!.checks[0].face = 19
+    const lucky = resolveRoadCheck(state, 'luck')
+    expect(lucky?.heroes[0].choices.tracking?.luck).toBe(level === 1 ? undefined : level === 4 ? 6 : 5)
+    expect(!!resolveRoadCheck(state)).toBe(level === 1)
+    state.road!.pending!.checks[0].kind = 'endure'
+    expect(resolveRoadCheck(state, 'luck')).toBeUndefined()
+    state.road!.pending!.checks[0].face = 20
+    state.heroes[0].choices.heroClass = 'rogue'
+    expect(resolveRoadCheck(state, 'save')?.heroes[0].choices.tracking?.luck).toBe(level === 4 ? 5 : 4)
+    expect(resolveRoadCheck(state, 'luck')?.heroes[0].choices.tracking?.luck).toBe(level === 4 ? 6 : 5)
+  })
+
   it('advances active Regeneration during a Shift and expires the die without a second dose', () => {
     const before = party()
     const hero = before.heroes[0]

@@ -33,7 +33,7 @@ import { contextualDamageTotal, spellDamageDicePool, structuredAttackPool } from
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
 import type { PartyHero } from './party-save'
 import { leagueDice } from './league-dice'
-import { changeCombatLuck, checkAccomplishment, rerollCombatDamage } from './combat-dice'
+import { awardCritical, checkAccomplishment, rerollCombatDamage } from './combat-dice'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import type { CombatAccomplishment } from './expedition-xp'
 import { damageLeagueIce, leagueIceArmor } from './spell-water'
@@ -324,7 +324,7 @@ export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: Att
   const passed = targetTotal(state) >= skill.difficulty!
   const critical = leagueWeaponCheckCritical(state)
   if (critical !== !!benefit || profile.noDamage && benefit === 'damage') return
-  const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
+  const hero = awardCritical(state.hero, !!benefit, benefit === 'luck')
   if (!hero) return
   const outcome = critical ? 'critical' : passed ? 'pass' : 'fail'
   // The Check still has to meet its difficulty unless the target is subject to automatic Close criticals.

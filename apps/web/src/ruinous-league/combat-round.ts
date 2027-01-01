@@ -50,7 +50,7 @@ import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, modifierTotal, sheetConditionEffects, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import type { VirtuosoBenefit } from '@vagabond/domain/sheet-tracking'
 import { spendLeagueStudy } from './study'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import { leagueLeylineFavor, restoreLeagueLeylineMana } from './combat-leyline'
 import { rollLeagueReinforcement } from './enemy-reinforcements'
 import type { ReinforcementRoll } from './enemy-reinforcements'
@@ -421,7 +421,7 @@ function resolveParley(state: LeagueBattle, command: Extract<LeagueBattleCommand
   }
   const group = pending?.check.groups[0]
   if (!pending || !group || command.takeLuck && group.dice[0][0] < profile.critical) return
-  const speaker = command.takeLuck ? changeCombatLuck(hero, 1) : hero
+  const speaker = awardCritical(hero, group.dice[0][0] >= profile.critical, command.takeLuck)
   if (!speaker) return
   const passed = edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
   const mark = checkAccomplishment(pending.check, passed)
@@ -458,7 +458,7 @@ function resolveSurprise(state: LeagueBattle, command: Extract<LeagueBattleComma
   }
   const group = pending.check?.groups[0]
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
-  const updatedHero = command.takeLuck ? changeCombatLuck(hero, 1) : hero
+  const updatedHero = awardCritical(hero, group.dice[0][0] === 20, command.takeLuck)
   if (!updatedHero) return
   const passed = edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
   const mark = checkAccomplishment(pending.check, passed)
@@ -1807,7 +1807,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   if (struggle && 'zone' in upkeep) {
     const held = pass && command.kind === 'freeze-upkeep-accept'
     const mark = checkAccomplishment(pending.check, held)
-    const hero = command.kind === 'freeze-upkeep-accept' && command.takeLuck ? changeCombatLuck(caster, 1) ?? caster : caster
+    const hero = awardCritical(caster, !antimagic && roll?.dice[0][0] === 20, command.kind === 'freeze-upkeep-accept' && command.takeLuck)
     const token = linkedToken(state.encounter, { type: 'creature', id: struggle })
     const released = !held && token ? escapePlants(state.encounter, token.id, upkeep.zone) : state.encounter
     const updated = syncLeagueSpells({ ...state, pending: undefined, encounter: released, heroes: withCaster(hero),
@@ -1831,7 +1831,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     return accepted && { ...state, focus: remaining, pending: { kind: 'cast', cast: accepted } }
   }
   const mark = checkAccomplishment(pending.check, pass)
-  const hero = command.kind === 'freeze-upkeep-accept' && command.takeLuck ? changeCombatLuck(caster, 1) ?? caster : caster
+  const hero = awardCritical(caster, !antimagic && roll?.dice[0][0] === 20, command.kind === 'freeze-upkeep-accept' && command.takeLuck)
   const extend = pass && command.kind === 'freeze-upkeep-accept' && (command.guideCrit || command.shrinkCrit || command.continual || command.hour)
   let encounter = state.encounter
   const effects = { ...state.effects }
@@ -2164,7 +2164,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       return [id, prior.length >= gmLimits.counters || prior.some((entry) => entry.name === name) ? prior
         : [...prior, { id: nextGmId(prior), name, timing: 'round' as const, remaining: 1 }]]
     })) : state.effects
-    return { ...spent, effects, random: rolled.random,
+    const performer = awardCritical(hero, group.dice[0][0] === 20, true)
+    return { ...spent, effects, random: rolled.random, heroes: spent.heroes.map(h => h.id === hero.id ? performer : h),
       lastPerformance: { hero: hero.id, benefit: command.benefit, difficulty, passed, roll: rolled.check } }
   }
   if (command.kind === 'altitude') return changeAltitude(state, command.hero, command.feet)

@@ -8,9 +8,9 @@ import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
 import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { advanceLeagueBattle, beginLeagueBattle, beginLeagueContact, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
-import { advanceExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
+import { advanceExploration, enterExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
 import { leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
-import { savedExploration } from './fixtures/league-exploration'
+import { savedExploration, savedTrappedContainerExploration } from './fixtures/league-exploration'
 import { advancedPlayClass } from './fixtures/class-play'
 import { leagueReferenceParty } from './fixtures/league-reference-party'
 
@@ -37,6 +37,46 @@ function rollAttack(battle: LeagueBattle, request: Extract<Parameters<typeof adv
 }
 
 describe('habilidades de herói da Liga Ruinosa', () => {
+  it.each(['rogue', 'jester'] as const)('awards the level-four %s critical benefit only once, for either choice', heroClass => {
+    for (const level of [1, 2, 3, 4]) {
+      const choices = { ...advancedPlayClass('rogue', level), heroClass, jesterPath: 'sneak-attack' as const }
+      choices.tracking = { ...choices.tracking, inventory: [{ id: 'dagger', quantity: 1 }] }
+      choices.weapons = [{ item: 'dagger', copy: 1, grip: '1h' }]
+      const opened = advanceLeagueBattle(fixture(choices), { kind: 'weapon', hero: 1,
+        request: { weapon: 'dagger-1', skill: 'finesse', target: 8, source: 'pierce' } })!
+      const rolled = advanceLeagueBattle(opened, { kind: 'weapon-roll', choice: 'roll' })!
+      for (const benefit of ['damage', 'luck'] as const) {
+        const ready = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit })!
+        const resumed = readLeagueBattle(JSON.parse(JSON.stringify(ready)), ready.heroes, () => ready.heroes[0])!
+        expect(advanceLeagueBattle(resumed, { kind: 'weapon-accept', benefit })).toBeUndefined()
+        const applied = advanceLeagueBattle(resumed, { kind: 'weapon-apply' })!
+        const expected = 4 + Number(benefit === 'luck') + Number(level === 4 && (heroClass === 'rogue' || benefit === 'luck'))
+        expect(applied.heroes[0].choices.tracking?.luck).toBe(expected)
+      }
+    }
+  })
+
+  it('keeps trap avoidance and Luck mutually exclusive, including a Jester Reflex 19', () => {
+    const save = savedTrappedContainerExploration()
+    save.heroes[0].choices = { ...advancedPlayClass('rogue', 4), heroClass: 'jester', jesterPath: 'sneak-attack' }
+    save.exploration!.containers![0].trap = { save: 'reflex', die: 6, count: 2, damageType: 'fire', halfOnSave: true }
+    const open = advanceExploration(enterExploration(save)!, { kind: 'container-open', token: 11, hero: 1 })!
+    const rolled = advanceExploration(open, { kind: 'trap-roll', choice: 'roll' })!
+    const face = rolled.exploration!.trap!.check!.groups[0].dice[0]
+    const take = { kind: 'trap-resolve', takeLuck: true } as const
+    face[0] = 18
+    expect(advanceExploration(rolled, take)).toBeUndefined()
+    face[0] = 19
+    const saved = advanceExploration(rolled, { kind: 'trap-resolve' })!
+    expect(saved.exploration?.lastTrap).toMatchObject({ passed: true, lost: 0 })
+    expect(saved.heroes[0].choices.tracking?.luck).toBe(4)
+    const lucky = advanceExploration(rolled, take)!
+    expect(lucky.exploration?.lastTrap).toMatchObject({ passed: true, half: true })
+    expect(lucky.exploration?.lastTrap?.lost).toBeGreaterThan(0)
+    expect(lucky.heroes[0].choices.tracking?.luck).toBe(6)
+    expect(advanceExploration(lucky, take)).toBeUndefined()
+  })
+
   it('resolves a failed lockpick and its encounter check in one Scene', () => {
     const party = savedExploration()
     party.heroes[0].choices = leagueReferenceParty()[1]

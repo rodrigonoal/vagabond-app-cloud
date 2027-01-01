@@ -1,3 +1,4 @@
+import { gainLuckLabel } from './critical-label'
 import { ArmorComparison } from './LeagueArmor'
 import { EquipmentReference } from '../sheet/EquipmentReference'
 import { planExpeditionSale } from './expedition-sale'
@@ -103,7 +104,7 @@ function MerchantTrade({ merchant, name, party, active, submit, picked, setPicke
               setOffered('')
             }
           }}>
-            {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar furto', 'Confirm pickpocketing')}</Button>
+            {critical ? gainLuckLabel(t, buyer?.hero, true) : t('Confirmar furto', 'Confirm pickpocketing')}</Button>
         </> : <>
           <Button variant="contained" onClick={() => submit({ kind: 'pickpocket-roll', choice: 'roll' })}>
             {t('Rolar Acuidade', 'Roll Finesse')}</Button>
