@@ -9,6 +9,7 @@ import { recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
 import { endFearTurn } from './spell-fear'
 import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, activeUngarmax, applyContinual, conditionFocus, dismissContinual, sustainedDamage, isAffliction } from './spell-affliction'
+import { crossLeaguePortal, teleportTerrain, type PortalCheck, type PortalCommand } from './spell-portal'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
@@ -89,6 +90,7 @@ import { advanceLeagueDoor } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 
 type Pending =
+  | PortalCheck
   | { kind: 'sticky'; blessing?: number; hero: number; enemy: number; check?: QuickDiceResult; resume?: EnemyExchange }
   | { kind: 'parley'; hero: number; check: QuickDiceResult }
   | { kind: 'surprise'; heroes: number[]; check?: QuickDiceResult }
@@ -148,7 +150,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = EscapeCommand | StickyCommand
+export type LeagueBattleCommand = PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -506,7 +508,7 @@ export function leagueBlinkPlan(state: LeagueBattle, id: number, heroes = league
   const source = caster && linkedToken(state.encounter, { type: 'hero', id: Number(caster[0]) })
   const party = source ? heroes.map(actor => actor.id !== id ? actor : { ...actor,
     effects: [...actor.effects ?? [], { id: nextGmId(actor.effects ?? []), name: 'blink', timing: 'round' as const, remaining: 1, blinkCaster: source.id }] }) : heroes
-  const board = leagueCombatTerrain(state.encounter)
+  const board = teleportTerrain(leagueCombatTerrain(state.encounter))
   if (leagueGround(board, token, hero).stuck) return
   const accepts = gmTeleportLanding(board, token, party, true)
   if (!accepts) return
@@ -1525,10 +1527,23 @@ function checkFieldEntry(state: LeagueBattle): LeagueBattle {
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
   const resolved = resolveCommand(state, command)
   const result = resolved && checkFieldEntry(syncForms(resolved))
-  return result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
+  const final = result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
+  const traveler = command.kind === 'portal-cross' ? command.token
+    : command.kind === 'portal-accept' && state.pending?.kind === 'portal-check' ? state.pending.token : undefined
+  if (final && traveler) {
+    const before = state.encounter.tokens.find(t => t.id === traveler)
+    const after = final.encounter.tokens.find(t => t.id === traveler)
+    if (before && after && (before.x !== after.x || before.y !== after.y)) recordLeagueBlink(final.encounter, traveler)
+  }
+  return final
 }
 
 function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (command.kind === 'portal-cross' || command.kind === 'portal-reroll' || command.kind === 'portal-accept') {
+    const next = crossLeaguePortal(state, leagueBattleHeroes(state), command)
+    if (!next || next.encounter === state.encounter) return next
+    return syncLeagueRestraints(next)
+  }
   if (command.kind === 'end-hex') {
     if (state.pending || state.phase !== 'heroes') return
     const encounter = endHex(state.encounter, command.hero, command.spell)

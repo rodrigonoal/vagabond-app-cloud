@@ -10,6 +10,8 @@ import { PlayDialog } from '../sheet/PlayDialog'
 import { doomActive, enemyDoomed } from './spell-doom'
 import { charmsTarget, continualSpells, sustainedDamage, isAffliction } from './spell-affliction'
 import { guided } from './spell-guide'
+import { PortalChoices, PortalDestination, PortalRoll, type Journey } from './LeaguePortal'
+import { passagePlan, portalLabel } from './spell-portal'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
 import { leagueEnemyName, leagueRoomLabels } from './room-language'
@@ -688,9 +690,10 @@ function SpellResult({ result, heroes, map }: {
           ? <span key={enemy.id}> · #{enemy.id} {t('Contido', 'Restrained')}</span> : null)}</>}
       {isHazardousGround(result.cloud.spell) && <>{t(' · Em chamas d', ' · Burning d')}
         {result.cloud.critical ? result.cloud.spell === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6'}</>}
-      {' · '}{result.cloud.cells} {result.cloud.cells === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')}
+      {result.cloud.spell === 'portal' ? t(' · 1 Mana por criatura', ' · 1 Mana per being')
+        : <> · {result.cloud.cells} {result.cloud.cells === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')}</>}
       {result.cloud.hour ? t(' · 1 hora', ' · 1 hour') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}
-      {' · '}{result.mana - result.refund}&nbsp;Mana</p>}
+      {result.cloud.spell === 'portal' ? t(' · Abertura ', ' · Opening ') : ' · '}{result.mana - result.refund}&nbsp;Mana</p>}
     {result.beastArea === gasAttack && result.mark === 'failed' && <p>{t('Falha · metade do dano', 'Miss · half damage')}</p>}
     {[...groups.values()].map(({ labels, outcome, index }) => <div key={index}>
       <p>{labels.join(', ')} · {outcome}{labels.length > 1 && !result.damage[index].immune && t(' por alvo', ' each')}
@@ -892,6 +895,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const previewSpell = (next: SpellPreview) => {
     if (next.iceSurface !== castPreview.iceSurface || next.waterAndDamage !== castPreview.waterAndDamage
       || next.position?.x !== castPreview.position?.x || next.position?.y !== castPreview.position?.y
+      || JSON.stringify(next.openings) !== JSON.stringify(castPreview.openings)
       || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
   }
   function revealStrike(restoreFocus = false) {
@@ -947,7 +951,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [recent, setRecent] = useState<object | undefined>(() => {
     // Restore a still-present area without replaying transient casting effects.
     const receipt = battle.lastCast?.cloud
-    return receipt && battle.phase === 'heroes' && !battle.pending && battle.encounter.spellZones?.some(zone =>
+    return receipt && receipt.spell !== 'portal' && battle.phase === 'heroes' && !battle.pending && battle.encounter.spellZones?.some(zone =>
       zone.id === receipt.zone && zone.kind === receipt.spell) ? battle.lastCast : undefined
   })
   const priorBattle = useRef(battle)
@@ -994,7 +998,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const missed = battle.encounter.time.round === 1 ? battle.missedFirstTurn : undefined
   const maintaining = battle.pending?.kind === 'freeze-focus' ? hostileUpkeep(battle.focus, battle.encounter.time.round)
     : battle.pending?.kind === 'ward-focus' ? leagueWardUpkeep(battle.focus, battle.encounter.time.round) : undefined
-  const acting = battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape' ? battle.pending.hero : maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
+  const crossing = battle.pending?.kind === 'portal-check' ? battle.pending : undefined
+  const portalCaster = crossing && battle.encounter.spellZones?.find(z => z.id === crossing.zone)?.caster
+  const acting = battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape' ? battle.pending.hero : portalCaster ?? maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
   const hero = living.find(({ id }) => id === acting) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
@@ -1183,20 +1189,29 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const moved = advanceLeagueBattle(battle, { kind: 'move', hero: hero.id, point: { x, y }, mode })
       return moved && advanceLeagueBattle(moved, { kind: 'weapon', hero: hero.id, request })
     })
+  const [journey, setJourney] = useState<Journey>()
+  const passage = journey?.battle === battle ? journey : undefined
+  const destinations = useMemo(() => {
+    const token = passage && battle.encounter.tokens.find(t => t.id === passage.token)
+    const route = token && passagePlan(battle.encounter, heroes, passage.zone, token)
+    return route ? leagueAreaCells(battle.encounter, route.accepts) : []
+  }, [battle, heroes, passage])
   const [focusResult, setFocusResult] = useState<string>()
   const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
-  const [hazard, setHazard] = useState<{ command: Extract<LeagueBattleCommand, { kind: 'move' | 'blink' }>; cost?: number; gas: boolean; vulnerable: boolean; burns: number[]; sustained: number[]; check: boolean; restrained: boolean }>()
+  const [hazard, setHazard] = useState<{ command: Extract<LeagueBattleCommand, { kind: 'move' | 'blink' | 'portal-cross' }>; traveler: number; cost?: number; gas: boolean; vulnerable: boolean; burns: number[]; sustained: number[]; check: boolean; restrained: boolean }>()
   const submit = (command: LeagueBattleCommand, confirmed = false): boolean => {
     let next = advanceLeagueBattle(battle, command)
-    if (!confirmed && next && (command.kind === 'move' || command.kind === 'blink')) {
-      const prior = battle.effects[command.hero] ?? []
+    const traveler = command.kind === 'portal-cross' ? battle.encounter.tokens.find(t => t.id === command.token)?.heroId
+      : command.kind === 'move' || command.kind === 'blink' ? command.hero : undefined
+    if (!confirmed && next && traveler && (command.kind === 'move' || command.kind === 'blink' || command.kind === 'portal-cross')) {
+      const prior = battle.effects[traveler] ?? []
       const check = next.pending?.kind === 'freeze-focus'
       const preview = check ? syncSpellFields(next, true) : next
-      const entered = (preview.effects[command.hero] ?? []).filter(e => e.gasCloud ? !prior.some(p => p.gasCloud)
+      const entered = (preview.effects[traveler] ?? []).filter(e => e.gasCloud ? !prior.some(p => p.gasCloud)
         : e.fieldContact && !prior.some(p => p.fieldContact?.zone === e.fieldContact?.zone))
       if (entered.length) {
         const cost = command.kind === 'move' ? moves.find(p => p.x === command.point.x && p.y === command.point.y)?.cost : undefined
-        setHazard({ command, cost, gas: entered.some(e => e.gasCloud), vulnerable: entered.some(e => e.condition === 'vulnerable'),
+        setHazard({ command, traveler, cost, gas: entered.some(e => e.gasCloud), vulnerable: entered.some(e => e.condition === 'vulnerable'),
           check, burns: entered.flatMap(e => e.fieldContact?.die ?? []),
           sustained: entered.flatMap(e => e.fieldContact?.die && preview.encounter.spellZones?.some(zone =>
             zone.id === e.fieldContact?.zone && zone.duration === 'focus') ? [e.fieldContact.die] : []),
@@ -1257,7 +1272,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
-    if (command.kind === 'blink') {
+    if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
+      setJourney(undefined)
+      const route = command.kind === 'portal-cross' ? command : crossing
+      const moved = next.encounter.tokens.find(t => t.id === route?.token)
+      const arrived = moved && moved.x === route?.point.x && moved.y === route.point.y
+      setFocusResult(next.pending?.kind === 'portal-check' ? undefined : 'Portal · ' + (arrived ? portalLabel(route?.point)
+        : t('Passagem falhou', 'Crossing failed')) + (moved?.kind === 'object' ? '' : ' · −1 Mana'))
+    } else if (command.kind === 'blink') {
       setTrip(undefined)
       setFocusResult(t('Teletransporte', 'Blink') + ' · ' + hero?.name + ' → ' + (command.point.x + 1) + ', ' + (command.point.y + 1)
         + t(' · Movimento gasto', ' · Move spent'))
@@ -1377,7 +1399,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : leagueWaterCells(battle.encounter, waterCaster.id, waterGeometry)) : undefined
   const waterAndDamage = cast ? combinesLeagueFreezeDamage(cast.request.spell, cast.request.water, cast.request.mode) : castPreview.waterAndDamage
   const antimagic = leagueAntimagicCoverage(battle.encounter)
-  const highlighted = teleport ? cells.map(point => ({ ...point, tone: 'spell-target' as const }))
+  const openings = cast?.request.portal ? [cast.request.portal.first, cast.request.portal.exit] : pickingSpell ? castPreview.openings : undefined
+  const highlighted = passage ? destinations.map(p => ({ ...p, tone: p.x === passage.point?.x && p.y === passage.point.y ? 'reachable' as const : 'spell-target' as const }))
+    : openings ? openings.map(p => ({ ...p, tone: 'spell-target' as const }))
+    : teleport ? cells.map(point => ({ ...point, tone: 'spell-target' as const }))
     : pickingSpell && castPreview.position ? [{ ...castPreview.position, tone: 'reachable' as const }]
     : (waterAndDamage ? area?.cells ?? waterCells : waterCells ?? area?.cells)?.map((point) => ({ ...point, tone: 'spell-target' as const }))
     ?? (coverage ? leagueAreaCells(battle.encounter, coverage).map((point) => ({ ...point, tone: 'enemy-area' as const })) : undefined)
@@ -1482,9 +1507,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <Button onClick={() => setHazard(undefined)}>{t('Cancelar', 'Cancel')}</Button>
         <Button variant="contained" onClick={() => {
           if (submit(hazard.command, true)) setHazard(undefined)
-        }}>{hazard.gas ? t('Entrar no gás', 'Enter gas') : t('Entrar na área', 'Enter area')} · {hazard.cost ? gmFormatMovement(hazard.cost, english) : t('Movimento', 'Move')}</Button>
+        }}>{hazard.gas ? t('Entrar no gás', 'Enter gas') : t('Entrar na área', 'Enter area')} · {hazard.command.kind === 'portal-cross' ? '1 Mana' : hazard.cost ? gmFormatMovement(hazard.cost, english) : t('Movimento', 'Move')}</Button>
       </>}>
-      <strong>{hero?.name} → {hazard.command.point.x + 1}, {hazard.command.point.y + 1}</strong>
+      <strong>{heroes.find(h => h.id === hazard.traveler)?.name} → {hazard.command.point.x + 1}, {hazard.command.point.y + 1}</strong>
       {hazard.check && <p>{t('Risco se a Conjuração passar', 'Risk if the Cast succeeds')}</p>}
       {hazard.gas && <p>{t('Dentro da nuvem', 'Inside the cloud')} · {t('Enjoado', 'Sickened')}{hazard.vulnerable && t(' e Vulnerável', ' and Vulnerable')}</p>}
       {!!hazard.burns.length && <p>{t('Em chamas na área', 'Burning inside the area')} · {hazard.burns.map(d => 'd' + d).join(' + ')}<br />
@@ -1524,15 +1549,21 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         }} />
     </header>
 
-      <LeagueMap aimAtCell={!!directing?.floor || !!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
+      <LeagueMap aimAtCell={!!openings || !!passage || !!directing?.floor || !!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
         strikeTarget={impactTarget} selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
-        movementCells={directing || pickingSpell || landing || teleport ? undefined : moves}
-        rangeTargets={directing ? new Set(area?.tokens.map(token => token.id)) : teleport ? undefined : landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
+        movementCells={passage || directing || pickingSpell || landing || teleport ? undefined : moves}
+        rangeTargets={directing ? new Set(area?.tokens.map(token => token.id)) : passage || teleport ? undefined : landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
           : spellMarkers ?? (!area && !cast && mark ? new Set([mark.id]) : undefined)}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
           if (landing || battle.pending && reaction === undefined) return true
+          if (passage) {
+            const cell = destinations.find(p => p.x === point.x && p.y === point.y)
+            setJourney({ ...passage, point: cell, invalid: !cell })
+            return true
+          }
+          if (pickingSpell && openings) { spellPicker.current?.(item?.id ?? -1, point); return true }
           if (directing) { if (directing.beast?.delivery !== 'aura') setCone({ ...directing, aim: point }); return true }
           if (teleport) {
             if (blink?.accepts(point)) submit({ kind: 'blink', hero: teleport.hero, point })
@@ -1579,6 +1610,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </div>}
         <Button variant="outlined" onClick={() => setLanding(undefined)}>{t('Mostrar resultado', 'Show result')}</Button>
       </div>}
+      {passage && <div className="league-combat-side">
+        <PortalDestination trip={passage} cells={destinations} battle={battle} heroes={heroes} submit={submit} change={setJourney} />
+      </div>}
       {teleport && <div className="league-combat-side">
         <section className="league-combat-controls league-decision" aria-label={t('Teletransporte', 'Blink')}
           onKeyDown={event => {
@@ -1603,7 +1637,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       </div>}
       {directing && hero && <LeagueBreath key={hero.id} battle={battle} hero={hero} area={area} cone={directing} change={setCone}
         cancel={() => { setCone(undefined); requestAnimationFrame(() => breathButton.current?.focus()) }} submit={submit} />}
-      <div className="league-combat-side" ref={actionPane} style={landing || directing || teleport ? { display: 'none' } : undefined}>
+      <div className="league-combat-side" ref={actionPane} style={landing || directing || teleport || passage ? { display: 'none' } : undefined}>
         {heroTurn && hero && marker?.movement?.adhesiveAction && moves.length > 0 &&
           leagueGround(leagueCombatTerrain(battle.encounter), marker, hero, false).stuck &&
           <strong role="status">{t('Movimento liberado · escolha um destino no mapa.', 'Move unlocked · choose a destination on the map.')}</strong>}
@@ -1624,6 +1658,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           })}
         {(battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape') && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
         <DefenseControls battle={battle} submit={submit} reroll={reroll && reroll.pending === battle.pending ? reroll.text : undefined} />
+        {crossing && <PortalRoll battle={battle} heroes={heroes} submit={submit} />}
         <WardUpkeep battle={battle} submit={submit} />
         <HostileUpkeep battle={battle} submit={submit} />
         <AttackControls battle={battle} submit={submit} change={reroll && reroll.pending === battle.pending ? reroll.text : undefined} clock={room && !room.conclusion ? room.progress ?? 0 : undefined} />
@@ -1634,6 +1669,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </div>}
         {focusResult && <div className="league-receipt" role="status">{focusResult}</div>}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
+        {heroTurn && !pickingSpell && battle.encounter.spellZones?.some(z => z.kind === 'portal') && <PortalChoices battle={battle} heroes={heroes} start={setJourney} />}
         {room?.conclusion && room.finale?.room === room.current && !battle.pending && <div className="league-heart-result" role="status">
           <strong>{t('O Coração da masmorra caiu', 'Dungeonheart has fallen')}</strong>
           {battle.phase === 'heroes' || battle.phase === 'enemies'
@@ -2036,7 +2072,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </section>}
         {battle.lastCast?.beastArea ? <p className="quiet">{t('Ação da fera', 'Beast Action')}</p>
           : battle.lastCast?.breath ? <p className="quiet">{t('Sopro', 'Breath')} · {battle.lastCast.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
-          : battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
+          : battle.lastCast && <p className="quiet">{battle.lastCast.cloud?.spell === 'portal'
+            ? t('Abertura do portal', 'Opened portal') : t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
           {battle.lastCast.hp > 0 && t(` · −${battle.lastCast.hp} PV máximos até o Descanso`, ` · −${battle.lastCast.hp} maximum HP until Rest`)}
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}
         {recent !== battle.lastCast && spellResult}

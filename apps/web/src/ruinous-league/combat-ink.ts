@@ -97,7 +97,10 @@ export function recordLeagueInk(
     return
   }
   const { delivery, aim } = request
-  if (isAreaDelivery(delivery)) {
+  if (request.portal) {
+    events.push({ attacker, targets: [], damageType, visual, method: delivery, mode: 'effect', result: 'contact',
+      field: { shape: 'cube', origin: request.portal.first, cells: [request.portal.first, request.portal.exit] } })
+  } else if (isAreaDelivery(delivery)) {
     const area = leagueSpellArea(board, id, request, !!request.iceTargets)
     const p = (delivery === 'sphere' || delivery === 'cube') && aim ? aim : source
     if (area?.cells.length)

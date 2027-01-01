@@ -5,6 +5,7 @@ import { rollBlessedSave } from './spell-bless'
 import { fearSources } from './spell-fear'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
+import { portalPlan, type PortalAim } from './spell-portal'
 import { castField, fieldFootprint, disperseGas, fogHindersCast, isSpellField, isHazardousGround, type FieldReceipt } from './spell-field'
 import { doomActive } from './spell-doom'
 import { tempoFeet } from './spell-tempo'
@@ -60,7 +61,7 @@ import { damageLeagueIce, isLeagueWaterOperation, leagueIceArmor, planLeagueWate
 import type { WaterChange } from './spell-water'
 
 export type Breath = { save: 'fortitude' | 'will'; cost: 'action' | 'move' }
-export type CastRequest = CastGeometry & { beast?: string; variant?: number; hostile?: true; breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
+export type CastRequest = CastGeometry & { portal?: PortalAim; beast?: string; variant?: number; hostile?: true; breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
   focus?: true; willing?: true; faster?: true; fearOf?: number; mode?: SpellMode; pushSizeSteps?: number; pushDistanceSteps?: number; pushLength?: number; pushAllies?: true; temporaryWater?: true; iceTargets?: number[] }
 type CastOutcome = 'pass' | 'fail' | 'critical'
 type CastBenefit = 'luck' | 'damage' | 'effect'
@@ -87,6 +88,7 @@ export type LeagueSpellCast = {
 }
 
 export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
+  if (spell.id === 'portal') return 'Linked portals'
   if (supportsLeagueSpellModes(spell.id)) return 'Mode selector'
   if (spell.id === 'polymorph') return 'Polymorph (willing or unwilling)'
   if (isLeagueSupportSpell(spell.id)) return 'Support'
@@ -296,13 +298,15 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
       handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp
         && cost.mana + focusMana <= (resources.mana ?? 0) }
   }
-  const effectOnly = morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
+  const portal = request.spell === 'portal' ? portalPlan(encounter, hero, request) : undefined
+  if (request.spell === 'portal' ? !portal : request.portal !== undefined) return
+  const effectOnly = !!portal || morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
   if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
   if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0), sheet.level >= 2 ? hero.id : undefined).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
   if (isSpellField(request.spell) && request.mode && request.mode !== 'damage' &&
     (leagueHeroInAntimagic(encounter, hero.id) || (encounter.spellZones?.length ?? 0) >= gmLimits.overlays || !fieldFootprint(encounter, hero.id, request).length)) return
-  const targets = spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
+  const targets = portal ? [] : spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
   if (!targets || active.has('charmed') && (!pushing || targets.some(({ kind }) => kind === 'enemy'))) return
   if (morph) {
     const ids = targets.filter(t => t.kind === 'enemy').map(t => t.id)
@@ -315,7 +319,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   }
   const mode = pushing || effectOnly ? 'effect' : request.mode ?? 'damage'
   const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: request.delivery, mode,
-    deliverySteps: request.delivery === 'remote' ? targets.length - Number(!combined) : request.areaSteps,
+    deliverySteps: request.delivery === 'remote' ? targets.length - Number(!combined && !portal) : request.areaSteps,
     lineWidthSteps: request.lineWidthSteps, lineHeightSteps: request.lineHeightSteps,
     damageSteps: request.damageSteps, hpPayment: request.tap, elvenDiscount: !!source.discount,
     ...(request.spell === 'gust' ? { effectSteps: pushDistanceSteps } : { effectSteps: request.effectSteps ?? pushSizeSteps, pushDistanceSteps }),
@@ -338,7 +342,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     bolts = targets.map(({ id }) => allocation[request.targets.indexOf(id)])
   }
   const sightFavor = !!targets.length && !active.has('blinded') && targets.every(target => target.kind === 'enemy' && guided(encounter, target.id))
-  return { kind: 'damage' as const, sheet, targets, known, source, resources, cost, damage: estimate.damageDice, mode, ...(bolts && { bolts }),
+  return { kind: 'damage' as const, sheet, targets, known, source, resources, cost, ...(portal && { portal }), damage: estimate.damageDice, mode, ...(bolts && { bolts }),
     icePlan,
     antimagic: !targets.every(({ kind }) => kind === (pushing ? 'hero' : 'ice')) && leagueHeroInAntimagic(encounter, hero.id),
     ...(pushing && { push: (pushLength ?? 1 + (pushDistanceSteps ?? 0)) * feetPerSquare }),
@@ -689,9 +693,9 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     if (!transformed) return
     board = transformed
   }
-  const cloud = isSpellField(state.request.spell) && profile.mode !== 'damage' && state.outcome !== 'fail'
+  const cloud = ('portal' in profile && profile.portal) || (isSpellField(state.request.spell) && profile.mode !== 'damage' && state.outcome !== 'fail'
     ? castField(board, state.hero.id, state.request.spell, fieldFootprint(state.encounter, state.hero.id, state.request),
-      !!state.request.focus, state.benefit === 'effect', state.request.source, sheet.level + (state.request.effectSteps ?? 0)) : undefined
+      !!state.request.focus, state.benefit === 'effect', state.request.source, sheet.level + (state.request.effectSteps ?? 0)) : undefined)
   const dispersed = state.request.spell === 'gust' && state.outcome !== 'fail'
     ? disperseGas(board, fieldFootprint(state.encounter, state.hero.id, state.request)) : board
   const cleared = dispersed !== board

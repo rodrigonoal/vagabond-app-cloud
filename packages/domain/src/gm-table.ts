@@ -117,7 +117,7 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
-export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; adhesiveLevel?: number; vines?: { source: number; escaped: number[] }; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
+export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; portalSource?: number; adhesiveLevel?: number; vines?: { source: number; escaped: number[] }; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
   cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
@@ -668,6 +668,7 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
     record(zone) && id(zone.id) && id(zone.caster) &&
       optional(zone.scenes, n => zone.kind === 'gas' && zone.duration === 'hour' && integer(n, 1, 6)) &&
+      optional(zone.portalSource, s => zone.kind === 'portal' && integer(s, 0)) &&
       (zone.kind === 'adhere' ? integer(zone.adhesiveLevel, 1) && (zone.duration === 'focus' || zone.duration === 'round') : zone.adhesiveLevel === undefined) &&
       optional(zone.critical, flag => (zone.kind === 'adhere' || zone.kind === 'erupt' || zone.kind === 'goop') && flag === true) &&
       (zone.kind === 'sprout' ? record(zone.vines) && integer(zone.vines.source, 0) &&

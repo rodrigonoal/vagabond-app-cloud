@@ -19,7 +19,7 @@ export type Guides = {
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
   underFigures?: boolean
-  surfaces?: readonly { kind: 'adhere' | 'sprout' | 'erupt' | 'goop'; cells: GmPoint[] }[]
+  surfaces?: readonly { kind: 'adhere' | 'sprout' | 'erupt' | 'goop' | 'portal'; side?: number; cells: GmPoint[] }[]
   range?: readonly GmPoint[]
   blocked?: readonly GmPoint[]
   cover?: readonly GmPoint[]
@@ -164,7 +164,17 @@ export class Tactical {
     // while figures travel between cells. Never tint an entire miniature.
     const palette = { adhere: [0xcc771a, 0xffdf77], sprout: [0x356926, 0xdbec74],
       erupt: [0xc53911, 0xffb24c], goop: [0x15995b, 0x8bff9a] }
-    for (const {kind, cells} of plan.surfaces ?? []) {
+    for (const {kind, cells, side = 1} of plan.surfaces ?? []) {
+      if (kind === 'portal') {
+        for (const p of cells) {
+          const x = p.x + side / 2, y = (p.y + side / 2 - shift(p)) * pitch
+          const ring = (radius: number) => surfaces.ellipse(x, y, radius * side, radius * side * pitch)
+          ring(.5).fill({ color: 0x372389, alpha: .93 }).stroke({ color: 0x6542d6, width: 2 * unit })
+          ring(.44).stroke({ color: 0x99f4ff, width: 1.8 * unit })
+          ring(.32).fill({ color: 0x7155db, alpha: .75 }).stroke({ color: 0xbe95ff, width: unit })
+        }
+        continue
+      }
       const [color, rim] = palette[kind]
       const heights = new Map(cells.map(p => [p.x + ',' + p.y, shift(p)]))
       for (const p of cells) surfaces.rect(p.x, (p.y - shift(p)) * pitch, 1, pitch)
@@ -279,7 +289,8 @@ export class Tactical {
     }
     for (const p of plan.highlights ?? []) {
       const color = tones[p.tone] ?? 0xffd582
-      box(floor, p).fill({ color, alpha: 0.31 }).stroke({ width: unit, color, alpha: 0.88 })
+      const layer = plan.underFigures && (p.tone === 'spell-target' || p.tone === 'reachable') ? spell : floor
+      box(layer, p).fill({ color, alpha: 0.31 }).stroke({ width: unit, color, alpha: 0.88 })
     }
     for (const area of plan.areas) {
       if ([area.tool, area.origin.x, area.origin.y].join(',') === paused) continue

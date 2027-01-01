@@ -22,7 +22,8 @@ import { gmLimits, isGmEncounter, isGmHero, isGmResolutionDraft, isGmResolutionR
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
-import { canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
+import { travelDetails, type PortalCheck } from './spell-portal'
+import { leagueBattleHeroes, canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
 import { validExpeditionStock } from './expedition-stock'
 import type { LeagueBattle } from './combat-round'
 import { activeUngarmax, conditionFocus, sustainedDamage, isAffliction } from './spell-affliction'
@@ -557,7 +558,13 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         heroId(id) && !encounter.acted?.heroIds.includes(id)) || !optional(pending.check, checkRoll)) return
   } else if (pending !== undefined) {
     if (!record(pending) || value.phase !== 'heroes' && value.phase !== 'enemies') return
-    if (pending.kind === 'parley') {
+    if (pending.kind === 'portal-check') {
+      if (value.phase !== 'heroes' || !checkRoll(pending.check) || !integer(pending.zone, 1) || !integer(pending.token, 1)
+        || !record(pending.point) || !integer(pending.point.x, 0, encounter.columns - 1) || !integer(pending.point.y, 0, encounter.rows - 1)) return
+      const party = leagueBattleHeroes({ ...value, heroes } as LeagueBattle)
+      const route = travelDetails(encounter, party, heroes, pending as PortalCheck)
+      if (!route?.unwilling || (route.displaced ? !integer(pending.displacement, 1, 4) : pending.displacement !== undefined)) return
+    } else if (pending.kind === 'parley') {
       if (!heroId(pending.hero) || !checkRoll(pending.check)
         || !parleyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero))?.heard) return
     } else if (pending.kind === 'sticky') {
@@ -665,7 +672,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.ammunition, (item) => typeof item === 'string')) return
       } else if (typeof request.spell !== 'string' || request.delivery !== 'touch' && request.delivery !== 'remote' && !isAreaDelivery(request.delivery)
         || !Array.isArray(request.targets) || (water && !combinedFreeze ? request.targets.length > 0
-          : !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
+          : request.spell !== 'portal' && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
         || request.targets.length + iceTargets.length > (request.delivery === 'touch' ? 1 : combinedFreeze && request.delivery === 'remote' ? 19 : 20)
         || !optional(request.iceTargets, (targets) => Array.isArray(targets) && targets.length > 0
           && leagueCastDamagesIce(request.spell, request.mode) && !water
@@ -736,6 +743,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             || group.sides !== profile.damage?.sides) return
         }
       } else if (request.bolts !== undefined) return
+      if (pending.kind === 'cast' && (request.spell === 'portal'
+        ? attack.check || attack.outcome !== 'pass' : request.portal !== undefined)) return
       const emptyField = pending.kind === 'cast' && isSpellField(request.spell) && !attack.check && attack.outcome === 'pass'
       if (emptyField) {
         const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,

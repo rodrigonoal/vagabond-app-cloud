@@ -9,9 +9,9 @@ import type { CastRequest } from './hero-spell'
 import type { PartySave } from './party-save'
 import { isAreaDelivery, leagueSpellArea } from './spell-area'
 
-export type SpellField = 'adhere' | 'sprout' | 'gas' | 'fog' | 'erupt' | 'goop'
+export type SpellField = 'portal' | 'adhere' | 'sprout' | 'gas' | 'fog' | 'erupt' | 'goop'
 export const isHazardousGround = (spell: unknown): spell is 'erupt' | 'goop' => spell === 'erupt' || spell === 'goop'
-export const isSpellField = (spell: unknown): spell is SpellField => spell === 'gas' || spell === 'fog' || spell === 'adhere' || spell === 'sprout' || isHazardousGround(spell)
+export const isSpellField = (spell: unknown): spell is SpellField => spell === 'portal' || spell === 'gas' || spell === 'fog' || spell === 'adhere' || spell === 'sprout' || isHazardousGround(spell)
 export type FieldFocus = { spell: SpellField; zone: number; waiting?: true; source: number; paidThrough: number; targets: number[]; enemies: number[]; damage?: true }
 export type FieldReceipt = { spell: SpellField; zone: number; cells: number; hour?: true; critical?: true }
 
@@ -81,6 +81,8 @@ export function sproutContest(board: GmEncounter, enemy: number): (FieldFocus & 
 }
 
 export function fieldOccupants(board: GmEncounter, zone: GmSpellZone, living: Set<number>, damage = false) {
+  // Portal occupants are charged per passage, never for standing on an opening.
+  if (zone.kind === 'portal') return { targets: [], enemies: [] }
   // Partial overlap can still hurt a large target. Only the grapple needs half coverage.
   const inside = (token: GmToken) => damage && zone.kind === 'sprout'
     ? zone.cells.some(cell => gmFootprintsOverlap(token, cell)) : catches(zone, token)

@@ -18,7 +18,8 @@ export function expireBlink<T extends GmHero|GmEnemy>(actor:T):T {
   return actor.effects?.some(expires) ? {...actor,effects:actor.effects.filter(effect=>!expires(effect))} : actor
 }
 
-function portalGround(board:GmEncounter,heroes:readonly GmHero[],strike:Strike) {
+export function portalGround(board:GmEncounter,heroes:readonly GmHero[],strike:Pick<Strike,
+  'aim'|'portalExit'|'portalSide'|'actor'|'targets'|'delivery'|'area'|'publicArea'|'concentrate'|'releaseFocus'>) {
   const first=strike.aim, second=strike.portalExit, side=strike.portalSide??1
   const caster=linkedToken(board,strike.actor)
   const zones=board.spellZones??[]

@@ -1054,6 +1054,66 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
   })
 
+  it('Portal · links both openings, charges only the traveler and saves the unwilling Cast Check once', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'portal' }
+    const state = beginLeagueBattle(encounter, [hero], 15500)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const first = { x: 1, y: 1 }, exit = { x: 6, y: 4 }
+    const portal = { first, exit, side: 2 }
+    const request = { spell: 'portal', delivery: 'touch', portal, targets: [], source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    for (const invalid of [{ first: exit }, { side: 0 }, { exit: { x: 8, y: 1 } }, { exit: { x: 2, y: 2 } }]) {
+      expect(leagueSpellProfile(encounter, hero, { ...request, portal: { ...portal, ...invalid } })).toBeUndefined()
+    }
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    const mana = (battle: typeof state) => leagueBattleHeroes(battle)[0].mana!
+    expect(active.encounter.spellZones?.[0]).toMatchObject({ kind: 'portal', side: 2, cells: [first, exit], duration: 'focus' })
+    expect(mana(active)).toBe(mana(state))
+    const trip = { kind: 'portal-cross', token: 1, zone: 1, point: exit } as const
+    expect(advanceLeagueBattle(active, { ...trip, point: { x: 4, y: 1 } })).toBeUndefined()
+    const hidden = { ...active, encounter: { ...active.encounter, tokens: [...active.encounter.tokens,
+      { id: 8, name: 'Armadilha', kind: 'object' as const, color: 'amber' as const, symbol: 'zap' as const, ...exit, publication: { visible: false } }] } }
+    const landed = restore(advanceLeagueBattle(hidden, trip)!)
+    expect(landed.encounter.tokens.at(-1)?.publication?.visible).toBe(false)
+    expect(advanceLeagueBattle(landed, { ...trip, point: { x: 1, y: 2 }, token: 8 })).toBeUndefined()
+    const goods = { ...active, encounter: { ...active.encounter, tokens: [...active.encounter.tokens,
+      { id: 9, name: 'Recipiente', kind: 'object' as const, symbol: 'box' as const, color: 'copper' as const, x: 2, y: 2 }] } }
+    const delivered = restore(advanceLeagueBattle(goods, { ...trip, token: 9 })!)
+    expect(mana(delivered)).toBe(mana(active))
+    expect(delivered.encounter.tokens.at(-1)).toMatchObject(exit)
+    expect(delivered.pending).toBeUndefined()
+    expect(landed.encounter.tokens[0]).toMatchObject(exit)
+    expect(landed.encounter.acted).toEqual(active.encounter.acted)
+    expect(landed.encounter.tokens[0].movement).toEqual(active.encounter.tokens[0].movement)
+    expect(mana(landed)).toBe(mana(state) - 1)
+    expect(advanceLeagueBattle(landed, { ...trip, point: { x: 2, y: 1 } })).toBeUndefined()
+    const back = restore(advanceLeagueBattle(landed, { ...trip, point: first })!)
+    expect(back.encounter.tokens[0]).toMatchObject(first)
+    expect(mana(back)).toBe(mana(state) - 2)
+    const enemy = { ...trip, token: 2 }
+    const roll = restore(advanceLeagueBattle(active, enemy)!)
+    expect(roll.pending).toMatchObject({ kind: 'portal-check', token: 2, point: exit })
+    expect(roll.encounter.tokens[1]).toMatchObject({ x: 2, y: 1 })
+    expect(mana(roll)).toBe(mana(state) - 1)
+    expect(advanceLeagueBattle(roll, enemy)).toBeUndefined()
+    const again = restore(advanceLeagueBattle(roll, { kind: 'portal-reroll', choice: 'reroll-d20' })!)
+    expect(mana(again)).toBe(mana(roll))
+    for (const face of [1, 20]) {
+      const pending = roll.pending!
+      if (pending.kind !== 'portal-check') throw Error()
+      const check = { capped: false, groups: [{ sides: 20 as const, dice: [[face]] }] }
+      const accepted = restore(advanceLeagueBattle({ ...roll, pending: { ...pending, check } }, { kind: 'portal-accept' })!)
+      expect(accepted.encounter.tokens[1]).toMatchObject(face === 20 ? exit : { x: 2, y: 1 })
+      expect(mana(accepted)).toBe(mana(roll))
+      expect(advanceLeagueBattle(accepted, { kind: 'portal-accept' })).toBeUndefined()
+    }
+  })
+
   it('Adhere · spend Mana once, double the effective level and force movement instead of an attack', () => {
     const { encounter, hero } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'adhere' }
@@ -2068,6 +2128,7 @@ describe('Blink', () => {
   it('uses the GM landing check for preview and commitment and never doubles a Move', () => {
     const cast = grant()
     expect(cast.lastCast).toMatchObject({ mana: 0, blink: [1] })
+    cast.encounter.tokens.push({ id: 8, name: 'Armadilha', kind: 'object', color: 'amber', symbol: 'zap', ...trip.point, publication: { visible: false } })
     const plan = leagueBlinkPlan(cast, 1)!
     for (const point of [{ x: 2, y: 1 }, { x: 4, y: 1 }, { x: 5, y: 1 }, { x: 1, y: 8 }]) {
       expect(plan.accepts(point)).toBe(false)
