@@ -1,3 +1,4 @@
+import { LeagueLayHands } from './LeagueLayHands'
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { projectPotionForms } from './spell-form'
 import type { GmMovementMode } from '@vagabond/domain/gm-table'
@@ -471,6 +472,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
             turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
         </div>
+        {member && pendingHero === undefined && <LeagueLayHands key={'hands-' + member.id} hero={member.id} party={party} encounter={encounter} save={save} />}
         {member && pendingHero === undefined && <TravelSpellbook hero={member} party={party} save={save} />}
         {member && pendingHero === undefined && <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={command => {
           const next = prepareAlchemy(party, command)

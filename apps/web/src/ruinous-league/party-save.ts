@@ -1,3 +1,4 @@
+import { validHandsLog, type HandsReceipt } from './lay-hands'
 import { type Anger, validAnger, validTimers, type PotionTimer } from './potion-time'
 import { ageBonus } from './spell-leech'
 import { canBackUpCharacter } from '@vagabond/domain/backup'
@@ -31,7 +32,7 @@ export const ruinsDistance = 8
 export type PartySave = { version: 1; heroes: PartyHero[]; elapsedShifts: number; distanceFromTown: number;
   road?: RoadState; expedition?: Expedition; lastExpedition?: ExpeditionSummary; battle?: LeagueBattle; lastEncounter?: GmEncounter;
   exploration?: Exploration;
-  sicknessRandom?: number; lastSickness?: ExpeditionSickness; recoveryRandom?: number; lastRecovery?: RecoveryReceipt;
+  sicknessRandom?: number; lastSickness?: ExpeditionSickness; recoveryRandom?: number; lastHands?: HandsReceipt; lastRecovery?: RecoveryReceipt;
   lastRegeneration?: ExpeditionRegeneration; lastDawn?: ExpeditionRegeneration }
 export type PartyRead = { raw: string | null; party?: PartySave; error?: 'invalid' | 'storage' }
 const emptyParty = (): PartySave => ({ version: 1, heroes: [], elapsedShifts: 0, distanceFromTown: 0 })
@@ -181,6 +182,8 @@ function readSlot(key: string): PartyRead {
         const recoveryRandom = 'recoveryRandom' in saved ? saved.recoveryRandom : undefined
         if (recoveryRandom !== undefined && (typeof recoveryRandom !== 'number' || !Number.isInteger(recoveryRandom)
           || recoveryRandom < 1 || recoveryRandom > 0xffff_ffff)) return { raw, error: 'invalid' }
+        const lastHands = 'lastHands' in saved ? saved.lastHands : undefined
+        if (lastHands !== undefined && (!validHandsLog(lastHands) || lastHands.cost || lastHands.creature)) return { raw, error: 'invalid' }
         const lastRecovery = 'lastRecovery' in saved ? saved.lastRecovery : undefined
         if (lastRecovery !== undefined && !isLeagueRecovery(lastRecovery)) return { raw, error: 'invalid' }
         const lastDawn = 'lastDawn' in saved ? saved.lastDawn : undefined
@@ -200,7 +203,7 @@ function readSlot(key: string): PartyRead {
           }) : heroes
         return { raw, party: { version: 1, heroes: returned, elapsedShifts, distanceFromTown, road, expedition, lastExpedition, battle, lastEncounter,
           exploration: exploration && restoreLeagueEncounterTables(exploration, packagedDungeons),
-          sicknessRandom, lastSickness, recoveryRandom, lastRecovery, lastRegeneration, lastDawn } }
+          sicknessRandom, lastSickness, recoveryRandom, lastHands, lastRecovery, lastRegeneration, lastDawn } }
       }
     }
   } catch { /* Preserve the unreadable save until the player explicitly deletes it. */ }

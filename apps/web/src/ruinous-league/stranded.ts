@@ -37,7 +37,7 @@ export function settleStrandedParty(party: PartySave): PartySave | undefined {
   const room = party.exploration
   return { ...party, distanceFromTown: 0, heroes: party.heroes.filter(hero => hero.dungeonDeathDawn !== undefined),
     exploration: room && { ...room, outside: true, tracks: undefined, tracksRoom: undefined },
-    expedition: undefined, lastExpedition: undefined, lastDawn: undefined, lastRecovery: undefined,
+    expedition: undefined, lastExpedition: undefined, lastDawn: undefined, lastRecovery: undefined, lastHands: undefined,
     lastRegeneration: undefined, lastSickness: undefined,
     road: party.road && { ...party.road, last: undefined, receipts: undefined } }
 }

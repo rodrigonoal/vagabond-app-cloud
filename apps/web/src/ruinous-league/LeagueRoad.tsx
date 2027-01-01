@@ -1,3 +1,5 @@
+import { LeagueLayHands, handsResult } from './LeagueLayHands'
+import { handsOptions } from './lay-hands'
 import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
@@ -32,6 +34,7 @@ const startingLayouts = readDungeonLayouts(packagedDungeons['./dungeon-layouts.j
 export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (party: PartySave) => boolean; equip: (id: number) => void }) {
   const t = useT()
   const english = useLanguage() === 'en'
+  const [treatment, setTreatment] = useState<PartySave['lastHands']>()
   const [navigatorId, setNavigator] = useState<number>()
   const [pace, setPace] = useState<RoadPace>('normal')
   const [direction, setDirection] = useState<1 | -1>()
@@ -61,9 +64,19 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
     const edge = Number(favor) - Number(hinder || !!weather?.fog)
     const tracking = hero.choices.tracking
     const speed = sheet.travel ?? 0
-    const able = !hero.stoneCurse && speed > 0 && (currentResources(sheet, tracking).hp ?? 0) > 0
-      && !sheetConditionEffects(sheet, tracking).active.has('incapacitated')
-    return { hero, able, speed, difficulty, edge, scout: able && sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
+    const { active } = sheetConditionEffects(sheet, tracking)
+    const obstacle = hero.stoneCurse ? t('Petrificado', 'Petrified')
+      : !(currentResources(sheet, tracking).hp ?? 0) ? t('Sem PV', 'No HP')
+      : active.has('unconscious') ? t('Inconsciente', 'Unconscious')
+      : active.has('paralyzed') ? t('Paralisado', 'Paralyzed')
+      : active.has('incapacitated') ? t('Incapacitado', 'Incapacitated')
+      : speed <= 0 ? t('Sem Velocidade de Viagem', 'No Travel Speed') : undefined
+    const able = !obstacle
+    const healer = active.has('paralyzed') && !hero.stoneCurse && !active.has('unconscious')
+      ? party.heroes.find(h => h.choices.heroClass === 'revelator' &&
+        handsOptions(party, h.id)?.options.some(o => o.target === hero.id && !o.reason && o.removed.includes('paralyzed')))
+      : undefined
+    return { hero, able, obstacle, healer, speed, difficulty, edge, scout: able && sheet.countPerk('scout') > 0, name: hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero') }
   })
   const navigators = travelers.filter(({ able }) => able)
   // A dungeon visit remounts this view. Only infer the previous navigator if
@@ -177,8 +190,20 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
         </div>}
         {!pending && (reshaped ? <p role="status">{t('As ruínas mudaram ao amanhecer.', 'The ruins shifted at dawn.')}</p>
           : atRuins && party.exploration?.collapse && <p className="quiet">{t('A masmorra desabou.', 'The dungeon collapsed.')}</p>)}
-        {(!canReturn || !navigator) && <p className="quiet">{t('O grupo precisa conseguir viajar e ter um navegador com Velocidade de Viagem.',
-          'The party must be able to travel and have a navigator with a Travel Speed.')}</p>}
+        {!pending && travelers.map(({ hero, name, obstacle, healer }) => obstacle && <div key={hero.id}>
+          <p className="quiet">{name} · {obstacle} · {hero.stoneCurse && canReturn && navigator && !atTown
+            ? t('Pode voltar com o grupo.', 'Can be carried home.')
+            : t('Não pode viajar.', 'Cannot travel.')}</p>
+          {healer && <LeagueLayHands hero={healer.id} party={party}
+            treatment={{ id: hero.id, label: healer.choices.name + ' · ' + t('Imposição de Mãos', 'Lay on Hands') + ' · 1 Mana' }}
+            save={next => {
+              if (!save(next)) return false
+              setTreatment(next.lastHands)
+              return true
+            }} />}
+        </div>)}
+        {treatment && treatment === party.lastHands && <p className="league-receipt" role="status">{handsResult(party, treatment, english)}</p>}
+        {!pending && !travelers.length && <p className="quiet">{t('Sem navegador disponível.', 'No navigator available.')}</p>}
         {(weather?.fog || weather?.storm || weather?.heat || weather?.cold) && <ul className="league-weather">
           {weather.fog && <li>{t('Visão prejudicada', 'Obscured sight')} · Cd{weather.fog}</li>}
           {weather.storm && <li>{t('Tempestade', 'Storm')} · Cd{weather.storm}</li>}

@@ -3542,6 +3542,82 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Imposição de Mãos', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+  test('libera a viagem pelo mapa ao curar o viajante paralisado', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const save = savedCombatFixture()
+    save.heroes[0].choices = { ...advancedPlayClass('revelator', 4), name: 'Lia' }
+    save.heroes.push({ id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Leo', tracking: { hp: 1,
+      conditions: [{ id: 'sickened', note: '' }, { id: 'blinded', note: '' }, { id: 'paralyzed', note: '' }] } } })
+
+    const town = { ...save, distanceFromTown: 0, battle: undefined }
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(town))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const travel = button('Rumo às ruínas')
+    const remedy = button('Lia · Imposição de Mãos · 1 Mana')
+    await expect(travel).toBeDisabled()
+    await expect(page.getByText('Leo · Paralisado · Não pode viajar.')).toBeInViewport()
+    await expect(remedy).toBeInViewport({ ratio: 1 })
+    await remedy.tap()
+    await expect(page.getByText('Leo · 1 → 4/4 PV')).toBeInViewport()
+    await button('Curar · 1 Mana').tap()
+    await expect(page.getByText(/^Lia → Leo · \+3 PV/).first()).toBeInViewport()
+    await expect(travel).toBeEnabled()
+    await page.reload()
+    await expect(remedy).toHaveCount(0)
+    await expect(page.getByText(/Última cura · Lia → Leo · \+3 PV/)).toBeVisible()
+    await travel.tap()
+    await page.getByRole('combobox', { name: 'Navegador' }).tap()
+    await expect(page.getByRole('option', { name: /^Leo/ })).toBeVisible()
+  })
+
+  test('recupera o turno do aliado, preserva a Ação e recarrega a cura sem repetir o custo', async ({ page }) => {
+    const save = savedCombatFixture()
+    save.heroes[0].choices = { ...advancedPlayClass('revelator', 4), name: 'Lia' }
+    save.heroes.push({ id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Leo', tracking: { hp: 1,
+      conditions: [{ id: 'sickened', note: '' }, { id: 'blinded', note: '' }, { id: 'paralyzed', note: '' }] } } })
+    const map = save.battle.encounter
+    map.enemies[0].profileId = 'wolf'
+    map.heroIds.push(2)
+    map.tokens.push({ id: 5, heroId: 2, name: 'Leo', x: 0, y: 1, kind: 'hero', color: 'green', symbol: 'initials' })
+    save.battle = beginLeagueBattle(map, save.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const heal = button('Imposição de Mãos · 1 Mana')
+    await expect(heal).toBeInViewport({ ratio: 1 })
+    await heal.tap()
+    await expect(page.getByText('Leo · Enjoado −2')).toBeInViewport()
+    await expect(page.getByText(/Ao curar, remove Cego, Paralisado, Enjoado/)).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(heal).toBeFocused()
+    await heal.tap()
+    const move = button('Curar · Movimento')
+    await expect(move).toBeInViewport({ ratio: 1 })
+    await move.tap()
+    await expect(page.getByRole('status').filter({ hasText: /Leo · \+3 PV.*Removeu Cego, Paralisado, Enjoado.*−1 Mana · Movimento/ }).first()).toBeInViewport()
+    await page.reload()
+    await heal.tap()
+    await expect(move).toHaveCount(0)
+    await expect(page.getByText(/Lia · Mana 1 → 0/)).toBeInViewport()
+    await button('Curar · 1 Ação').tap()
+    await expect(heal).toHaveCount(0)
+    await expect(page.getByText('Imposição de Mãos · Falta 1 Mana')).toBeInViewport()
+    await page.getByText('Leo', { exact: true }).first().tap()
+    await button('Aproximar de #4 · 2,83 m').tap()
+    await expect(button('Atacar')).toBeEnabled()
+    await expect(button('Atacar')).toBeInViewport()
+  })
+})
+
 test.describe('Forma Gasosa', () => {
   function loadout(hero: ReturnType<typeof savedCombatFixture>['heroes'][number]) {
     const c = hero.choices

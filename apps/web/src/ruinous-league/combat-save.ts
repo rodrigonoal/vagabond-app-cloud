@@ -1,3 +1,4 @@
+import { validHandsLog } from './lay-hands'
 import { tarContest } from './tar'
 import { flaskItem, flaskSource, physicalSource, weaponFlask } from './alchemy-flask'
 import { validGuise } from './spell-morph'
@@ -628,6 +629,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || !optional(value.rageDamage, (ids) => Array.isArray(ids) && ids.every(heroId) && new Set(ids).size === ids.length)
     || !optional(value.hunterMarks, (marks) => record(marks) && Object.entries(marks).every(([id, target]) =>
       heroId(Number(id)) && encounter.enemies.some((enemy) => enemy.id === target)))
+    || !optional(value.lastHands, r => validHandsLog(r) && !!r.cost && heroId(r.hero) && (r.creature || heroId(r.target)))
     || !optional(value.lastPerformance, (performance) => record(performance) && heroId(performance.hero)
       && virtuosoBenefits.some((benefit) => benefit === performance.benefit) && integer(performance.difficulty, 0)
       && checkRoll(performance.roll) && bool(performance.passed))

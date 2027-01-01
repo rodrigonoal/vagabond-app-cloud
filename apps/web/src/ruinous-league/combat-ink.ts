@@ -205,6 +205,14 @@ export function recordLeagueLanding({ encounter, lastLanding }: LeagueBattle) {
   if (hits.length) playback.set(lastLanding, hits)
 }
 
+export function recordLeagueHands(board: GmEncounter, receipt: import('./lay-hands').HandsReceipt) {
+  const source = linkedToken(board, { type: 'hero', id: receipt.hero })
+  const target = linkedToken(board, { type: receipt.creature ? 'creature' : 'hero', id: receipt.target })
+  if (!source || !target || !receipt.restored) return
+  playback.set(receipt, [{ attacker: source.id, targets: [target.id], damageType: 'magic',
+    cues: ['revelator-lay-on-hands', 'heal'], recovered: receipt.restored, result: 'contact' }])
+}
+
 export function recordLeagueRevival({ encounter, lastRevival }: LeagueBattle) {
   if (!lastRevival) return
   const targets: number[] = []

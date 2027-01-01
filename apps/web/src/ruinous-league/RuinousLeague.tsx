@@ -1,3 +1,4 @@
+import { LeagueLayHands } from './LeagueLayHands'
 import { gaseous } from './potion-time'
 import { TravelSpellbook } from './LeagueSpellbook'
 import { LeagueAlchemy } from './LeagueAlchemy'
@@ -314,6 +315,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
                 const next = prepareAlchemy(party, command)
                 return !!next && commit(next)
               }} />}
+              {!pendingRoad && !hero.fallen && <LeagueLayHands hero={id} party={party} save={commit} />}
               {!pendingRoad && !hero.fallen && <LeagueRecovery hero={hero} drink={(key, shape) => {
                 const next = usePartyRecovery(party, id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0], shape)
                 return !!next && commit(next)
@@ -357,7 +359,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
       title={t('Remover herói?', 'Remove Hero?')} open onClose={() => setRemovingId(undefined)} footer={<>
         <Button onClick={() => setRemovingId(undefined)}>{t('Cancelar', 'Cancel')}</Button>
         <Button variant="contained" color="error" onClick={() => {
-          if (commit({ ...party, heroes: party.heroes.filter(({ id }) => id !== removingId) })) setRemovingId(undefined)
+          if (commit({ ...party, lastHands: undefined, heroes: party.heroes.filter(({ id }) => id !== removingId) })) setRemovingId(undefined)
         }}>{t('Remover da Liga', 'Remove from League')}</Button>
       </>}>
       <p>{removingHero.choices.name} · {removingHero.choices.progress?.xp ?? 0} XP</p>

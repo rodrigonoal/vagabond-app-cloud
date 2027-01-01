@@ -1,3 +1,4 @@
+import { LeagueLayHands, handsResult } from './LeagueLayHands'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { beastStatText } from '../sheet/beast-display'
 import { detectingSense } from './enemy-perception'
@@ -94,7 +95,7 @@ import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { LeagueSpellbook } from './LeagueSpellbook'
-import { altitudePlan, potionFallRisks, canRecall, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { altitudePlan, potionFallRisks, canRecall, canLayHands, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -1247,7 +1248,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     else if (prior.lastDefense !== battle.lastDefense) setRecent(battle.lastDefense)
     else if (prior !== battle && prior.answers === battle.answers && !battle.contact?.relay) setRecent(undefined)
     const trips = takeLeagueInk(battle.encounter)
-    const effects = [battle.lastAttack, battle.lastCast, battle.lastOrder, battle.lastDefense, battle.lastRevival, battle.lastLanding].flatMap(takeLeagueInk)
+    const effects = [battle.lastAttack, battle.lastCast, battle.lastOrder, battle.lastDefense, battle.lastRevival, battle.lastLanding, battle.lastHands].flatMap(takeLeagueInk)
     if (!effects.length && !trips.length) { setLanding(undefined); return }
     // The destination is already committed. Blink needs no pre-impact pose or delay.
     setLanding(trips.length ? undefined : prior)
@@ -1618,7 +1619,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     const drinker = command.kind === 'recovery' && next.heroes.find(h => h.id === command.hero)
     const drank = drinker && (drinker.anger?.die ? drinker.anger : drinker.potions?.find(p =>
       !member?.potions?.some(prior => prior.id === p.id)))
-    if (drank || command.kind === 'page-master' || command.kind === 'recall') {
+    if (drank || command.kind === 'lay-hands' || command.kind === 'page-master' || command.kind === 'recall') {
       // After the modal restores its trigger, keep the cost and next action together.
       requestAnimationFrame(() => {
         if (!actionReceipt.current || !actionPane.current) return
@@ -1626,7 +1627,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         actionPane.current.scrollTop = 0
       })
     }
-    if (command.kind === 'recovery' && drank) {
+    if (command.kind === 'lay-hands' && next.lastHands) {
+      setFocusResult(handsResult(next, next.lastHands, english))
+    } else if (command.kind === 'recovery' && drank) {
       setFocusResult(hero?.name + ' · ' + displayName(language, itemById.get(drank.id)!) + ' · '
         + ('rounds' in drank ? drank.rounds + t(' rodadas', ' rounds') : 'Cd' + drank.die) + ' · ' + (command.cost === 'move'
           ? hero?.conditions.includes('dazed') ? t('Ação e Movimento gastos', 'Action and Move spent') : t('Movimento gasto', 'Move spent')
@@ -1956,6 +1959,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       <span className="league-sheet-long">{t('Ficha do herói', 'Hero sheet')}</span>
       <span className="league-sheet-short">{t('Ficha', 'Sheet')}</span>
     </Button>}
+    {member && sheet?.features.some(f => f.id === 'revelator-lay-on-hands') && !second && (heroTurn || actionWindow) &&
+      <LeagueLayHands key={'hands-' + member.id} hero={member.id} battle={battle} submit={submit}
+        move={canLayHands(battle, member.id, 'move')} action={canLayHands(battle, member.id, 'action')}
+        dazed={hero.conditions.includes('dazed')} />}
     {member && sheet?.heroClass?.id === 'alchemist' && !shape && (heroTurn || actionWindow && !second) &&
       <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={submit} dazed={hero.conditions.includes('dazed')}
         costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}
@@ -2736,6 +2743,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {battle.lastAttack?.haymaker && <p className="quiet" role="status">{t('Golpe demolidor · Atordoado', 'Haymaker · Dazed')}</p>}
         {battle.lastAttack?.imbue && <p className="quiet" role="status">{t('Imbuimento', 'Imbue')} · {battle.lastAttack.imbue.mana} Mana ·
           {battle.lastAttack.imbue.passed ? t(' Sucesso', ' Success') : t(' Falha na Conjuração', ' Cast failed')}</p>}
+        {battle.lastHands && <p className="quiet">{t('Imposição de Mãos', 'Lay on Hands')} · {handsResult(battle, battle.lastHands, english)}</p>}
         {battle.lastPerformance && <section className="league-combat-controls" aria-label={t('Resultado de Atuação', 'Performance result')}>
           <p role="status">{benefitNames[battle.lastPerformance.benefit]} · {battle.lastPerformance.passed ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</p>
           <DiceResults result={battle.lastPerformance.roll} />

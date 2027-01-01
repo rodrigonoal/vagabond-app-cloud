@@ -39,7 +39,7 @@ export function advanceTownTime(party: PartySave, shifts: number, traveling = fa
   const elapsedShifts = party.elapsedShifts + shifts
   if (!Number.isSafeInteger(shifts) || shifts < 1 || !Number.isSafeInteger(elapsedShifts + shiftsPerDay) || party.road?.pending) return
   party = advancePotionTime(party, roundsPerShift * shifts, elapsedShifts >= nextLeagueDawn(party.elapsedShifts))
-  party = { ...advanceFieldTime(advanceAge(party)), lastDawn: undefined, lastRecovery: undefined }
+  party = { ...advanceFieldTime(advanceAge(party)), lastDawn: undefined, lastRecovery: undefined, lastHands: undefined }
   let road = party.road
   for (let remaining = shifts; remaining > 0 && road && Object.keys(road.weather).length; remaining--) {
     road = roadWeatherAfterShift(road)

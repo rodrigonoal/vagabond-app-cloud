@@ -71,7 +71,8 @@ import { syncShrink, recordShrink } from './spell-shrink'
 import { advanceLeagueEscape, advanceSticky, stickyProfile, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
 import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
-import { recordLeagueBlink, recordLeagueInk, recordLeagueLanding, recordLeagueRevival } from './combat-ink'
+import { layHands, type HandsCommand, type HandsReceipt } from './lay-hands'
+import { recordLeagueHands, recordLeagueBlink, recordLeagueInk, recordLeagueLanding, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
 import { leaveBrokenGear, applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
@@ -154,6 +155,7 @@ export type LeagueBattle = {
   hunterMarks?: Record<number, number>
   rageAttacks?: number[]
   rageDamage?: number[]
+  lastHands?: HandsReceipt
   lastPerformance?: { hero: number; benefit: VirtuosoBenefit; difficulty: number; roll: QuickDiceResult; passed: boolean }
   actedBeforeRound?: number[]
   answers?: Answer[]
@@ -184,7 +186,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = ControlCommand | LinkCommand | SpellbookCommand | TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
+export type LeagueBattleCommand = HandsCommand | ControlCommand | LinkCommand | SpellbookCommand | TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -989,6 +991,25 @@ function useWindow(state: LeagueBattle, id: number, cost: UseCost, movePerk: str
 
 export function canUse(state: LeagueBattle, id: number, cost: UseCost) {
   return !!useWindow(state, id, cost)
+}
+
+export function canLayHands(state: LeagueBattle, id: number, cost: UseCost) {
+  return !state.secondWeapons?.[id] && !!useWindow(state, id, cost, null)
+}
+
+function healByTouch(state: LeagueBattle, command: HandsCommand): LeagueBattle | undefined {
+  if (state.secondWeapons?.[command.hero]) return
+  const window = useWindow(state, command.hero, command.cost, null)
+  if (!window) return
+  const { spent, resume } = window
+  const healed = layHands(spent, command, spent.random)
+  if (!healed?.encounter || !healed.effects) return
+  const { heroes, encounter, effects, random, receipt } = healed
+  receipt.cost = command.cost === 'move' && window.hero.conditions.includes('dazed') ? 'both' : command.cost
+  const next = { ...spent, heroes, encounter, effects, random, lastHands: receipt }
+  recordLeagueHands(encounter, receipt)
+  return resume ? recordExchange(next, { ...resume, random, encounter, reaction: undefined, held: undefined,
+    heroes: leagueBattleHeroes(next) }) : next
 }
 
 export function canRecall(state: LeagueBattle, id: number, cost: UseCost) {
@@ -2310,6 +2331,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return defense ? { ...updated, pending: { ...defense, exchange: { ...defense.exchange,
       encounter: updated.encounter, heroes: leagueBattleHeroes(updated) } } } : updated
   }
+  if (command.kind === 'lay-hands') return healByTouch(state, command)
   if (command.kind === 'recall' || command.kind === 'page-master') return useSpellbook(state, command)
   if (command.kind === 'douse' || command.kind === 'antitoxin' || command.kind === 'recovery' || command.kind === 'catalyze')
     return useInCombat(state, command)
