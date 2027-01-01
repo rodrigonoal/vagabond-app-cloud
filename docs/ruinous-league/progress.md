@@ -326,3 +326,7 @@ Alpha 6 p. 14. The GM combo resolver now supplies selectable sequences. The Leag
 
 - Compare probe-badger9/0008 (disabled after one claw) with probe-badger-after9/0005 (−2 HP and second claw). 0006–0013 reload, cancel, improve the missing counter on the roll panel, hit again for zero after Armor. A separate touch replay in probe-combo-touch9/0001–0008 shows both steps, deliberately ends early, defends and returns to a normal round.
 - Typecheck and 535 Vitest checks passed. Three League browser cases, including the new touch test that initially counted history in the pending roll. The corrected test independently checks both sets of dice and passed on replay. Special riders and status-only attacks still require separate coverage.
+
+### Enchanted weapon types · after 8e0937ea
+
+The whole-catalog assertion in gm-offense.test.ts failed first on league-enchanted-arbalest. Register both localized names for the +1 Scroll variants alongside their source weapons. This keeps the original default damage type after transfer or retrieval. Replayed that assertion successfully in the 13-file Vitest group.

@@ -6,7 +6,7 @@ import type {HeldLight} from './light-items'
 import {isPortableLight} from './light-items'
 import { spellById } from './abilities'
 import type { Character } from './character'
-import { isMusicalInstrument, itemById, preferredAttackSkill } from './gear'
+import { isMusicalInstrument, itemById, leagueEnchantedId, preferredAttackSkill } from './gear'
 import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 
 import type { GmDruidDamageType } from './gm-druid'
@@ -43,8 +43,10 @@ function addNames(type: GmDruidDamageType, ...names: string[]) {
 }
 for (const type of Object.keys(weaponDefaults) as GmDruidDamageType[]) {
   for (const id of weaponDefaults[type]!) {
-    const item = itemById.get(id)
-    if (item) addNames(type, item.original, item.name)
+    for (const key of [id, leagueEnchantedId(id)]) {
+      const item = itemById.get(key)
+      if (item) addNames(type, item.original, item.name)
+    }
   }
 }
 for (const [id, damage] of Object.entries(alchemyDamage)) {
