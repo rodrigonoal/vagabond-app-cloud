@@ -1,3 +1,4 @@
+import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
@@ -362,6 +363,7 @@ export function canPassPeacefully(state: LeagueBattle) {
 
 export function parleyProfile(state: LeagueBattle, id: number) {
   const { contact, encounter } = state
+  if (state.effects[id]?.some(e => e.name === 'thunderstone')) return
   if (contact?.voices && !understandsOpposition(state, id)) return
   if (contact && !contact.voices && !encounter.enemies.some(e => e.hp && hostile(encounter, e) && !muted(state, e))) return
   if (!contact || contact.speaker !== undefined || state.phase !== 'heroes' || encounter.acted?.heroIds.includes(id)
@@ -928,6 +930,19 @@ function offerHeld(state: LeagueBattle, exchange: EnemyExchange): EnemyExchange 
 
 function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   state = endFearTurn(state)
+  // Hero blast effects last until the end of the next heroes' turn.
+  const expiring = (effect: GmTimedEffect) => effect.remaining === 1 && (effect.name === 'levin-shell' || effect.name === 'thunderstone')
+  if (Object.values(state.effects).some(group => group.some(expiring))) {
+    const effects = { ...state.effects }
+    const heroes = state.heroes.map(hero => {
+      const ending = effects[hero.id]?.filter(expiring)
+      if (!ending?.length) return hero
+      const actor = ending.reduce((current, effect) => gmFinishEffect(current, effect), leagueCombatHero(hero, effects[hero.id]))
+      effects[hero.id] = actor.effects ?? []
+      return recordLeagueCombatHero(hero, actor, ending)
+    })
+    state = { ...state, effects, heroes }
+  }
   const { encounter } = state
   const dice = leagueDice(state.random)
   const hits: EnemyBurnLog['hits'] = []
@@ -1134,6 +1149,13 @@ function withSecondWeapon(state: LeagueBattle, id: number, weapon?: string, comb
 }
 
 function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | LeagueSpellCast, resume?: EnemyExchange) {
+  const blast = applied.receipt && 'flask' in applied.receipt && applied.receipt.flask
+    ? detonate(state, leagueBattleHeroes(state), applied as LeagueWeaponAttack) : undefined
+  if (blast) {
+    const weapon = applied as LeagueWeaponAttack
+    applied = { ...weapon, encounter: blast.encounter, random: blast.random, hero: blast.party.find(h => h.id === weapon.hero.id)!,
+      receipt: { ...weapon.receipt!, blast: blast.blast } }
+  }
   const raw = applied.receipt
   const id = applied.hero.id
   const receipt = raw && ('mana' in raw ? {
@@ -1166,7 +1188,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const protections = spell && leagueRestoration(spell)
   const focused = 'focus' in applied.request && applied.request.focus && !(receipt && 'mana' in receipt && receipt.continual)
   const upkeep = { paidThrough: state.encounter.time.round, ...('delivery' in applied.request && applied.request.delivery === 'aura' && { aura: true }) }
-  const effects = { ...state.effects }
+  const effects = blast?.effects ?? { ...state.effects }
   let focus = state.focus
   if (actionId.startsWith('beast-')) {
     if (isBeastArea(actionId)) state = { ...state, rageAttacks: [...new Set([...state.rageAttacks ?? [], id])] }
@@ -1192,7 +1214,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   if (ward && focused) focus = startLeagueFocus(focus, applied.hero, {
     spell: 'ward', source: ward.source, targets: ward.targets, ...upkeep,
   })
-  let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
+  let resolvedHeroes = (blast?.party ?? state.heroes).map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
   const summons = receipt && 'mana' in receipt && receipt.summons
   if (summons && focused) focus = startLeagueFocus(focus, applied.hero, { spell: summons.spell, targets: [applied.hero.id] })
@@ -1435,6 +1457,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     : undefined
   const damage: CharmDamage[] = !receipt ? [] : 'mana' in receipt
     ? receipt.damage.filter(hit => hit.hpLost > 0).map(hit => ({ target: hit.target, caster: id, kind: hit.kind }))
+    : receipt.blast ? receipt.blast.filter(hit => hit.hpLost).map(({ target, kind }) => ({ target, caster: id, kind: kind === 'hero' ? kind : undefined }))
     : receipt.strike && receipt.hpLost ? [{ target: receipt.strike.target, caster: id }] : []
   const impacted = breakCharms({ ...state, encounter: board, random: applied.random, pending: undefined,
     effects, focus: retained,

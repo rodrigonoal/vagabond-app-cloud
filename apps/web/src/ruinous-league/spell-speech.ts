@@ -41,7 +41,7 @@ export function understandsOpposition(state: LeagueBattle, hero: number) {
 }
 
 export function muted(state: LeagueBattle, enemy: GmEnemy) {
-  return state.heroes.some(hero => activeVoice(state, enemy, hero.id, 'mute'))
+  return !!enemy.effects?.some(e => e.name === 'thunderstone') || state.heroes.some(hero => activeVoice(state, enemy, hero.id, 'mute'))
 }
 
 export function amplified(state: LeagueBattle, enemy: GmEnemy) {
@@ -57,7 +57,7 @@ export function relayVoices(state: LeagueBattle, hero: number) {
 }
 
 function canAnswer(state: LeagueBattle, e: GmEnemy, hero: number) {
-  return !muted(state, e) && (nativeSpeaker(e) || activeVoice(state, e, hero, 'speak'))
+  return !state.effects[hero]?.some(effect => effect.name === 'thunderstone') && !muted(state, e) && (nativeSpeaker(e) || activeVoice(state, e, hero, 'speak'))
 }
 
 export type Inquiry = { kind: 'ask'; hero: number; enemy: number; topic: 'defense' | 'attacks' }

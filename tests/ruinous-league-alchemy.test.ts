@@ -135,3 +135,35 @@ describe('Glass Bottle attacks', () => {
     expect(startLeagueBurnTurn(enemy, leagueDice(1)).damage).toBe(2)
   })
 })
+
+describe('Blast radius', () => {
+  it('hits the thrower once, halves before Armor, preserves paid Luck and applies Dazed only after HP loss', () => {
+    const battle = apply(aim('levin-shell'), true)
+    expect(battle.lastAttack?.blast).toEqual(expect.arrayContaining([
+      { kind: 'hero', target: 1, hpLost: 1, status: 'dazed' },
+      { kind: 'enemy', target: 4, hpLost: 4, status: 'dazed' },
+    ]))
+    expect(battle.heroes[0].choices.tracking).toMatchObject({ hp: 3, luck: 3 })
+    expect(battle.effects[1]).toMatchObject([{ condition: 'dazed', remaining: 2 }])
+    expect(battle.encounter.enemies[0].effects).toMatchObject([{ condition: 'dazed', remaining: 1 }])
+    const next = advanceLeagueBattle({ ...battle, surprisedEnemies: true }, { kind: 'end-turn' })!
+    expect(next.effects[1]).toMatchObject([{ condition: 'dazed', remaining: 1 }])
+    expect(next.encounter.enemies[0].conditions).not.toContain('dazed')
+    const after = advanceLeagueBattle(next, { kind: 'end-turn' })!
+    expect(after.heroes[0].choices.tracking?.conditions?.some(c => c.id === 'dazed')).toBeFalsy()
+    expect(after.effects[1]).toHaveLength(0)
+    const miss = apply(aim('levin-shell', 1))
+    expect(miss.lastAttack?.blast).toBeUndefined()
+    expect(miss.heroes[0].choices.tracking?.hp).toBe(4)
+  })
+
+  it('deafens without damage and recovers after the next turn', () => {
+    const battle = apply(aim('thunderstone'), true)
+    expect(battle.lastAttack?.blast).toEqual(expect.arrayContaining([
+      { kind: 'hero', target: 1, hpLost: 0, status: 'deafened' },
+      { kind: 'enemy', target: 4, hpLost: 0, status: 'deafened' },
+    ]))
+    expect(battle.effects[1]).toMatchObject([{ name: 'thunderstone', remaining: 2 }])
+    expect(battle.encounter.enemies[0].effects).toMatchObject([{ name: 'thunderstone', remaining: 1 }])
+  })
+})

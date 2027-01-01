@@ -14,7 +14,7 @@ export function leagueSensesInvisible(enemy: Pick<GmEnemy, 'profileId' | 'condit
     if (feet && distance > Number(feet[1]) || sense.includes('(Near)') && distance > rangeLimits.near) return false
     if (sense === 'Blindsight') return true
     if (sense === 'Echolocation') return !enemy.effects?.some(e =>
-      e.name === 'mute-focus' || e.name.startsWith('mute:') || e.name.startsWith('continual:mute:'))
+      e.name === 'thunderstone' || e.name === 'mute-focus' || e.name.startsWith('mute:') || e.name.startsWith('continual:mute:'))
     if (sense === 'Allsight') return !enemy.conditions.includes('blinded')
     if (sense.startsWith('Telepathy')) return target.heroId !== undefined
     return sense.startsWith('Seismicsense') && [actor, target].every(({ movementMode }) => !movementMode || movementMode === 'walk')

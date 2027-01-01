@@ -6,6 +6,7 @@ import { gmLimits, nextGmId, type GmEnemy } from '@vagabond/domain/gm-table'
 const sources = {
   'acid-basic': 'acid', 'acid-oxidizing': 'acid', 'acid-defoliator': 'acid',
   'alchemists-fire': 'fire', 'frigid-azote': 'cold', 'holy-water': 'untyped', 'dwarfblind-stone': 'untyped',
+  'levin-shell': 'shock', 'thunderstone': 'untyped',
 } as const
 export type Flask = keyof typeof sources
 export type FlaskSource = typeof sources[Flask]
@@ -23,7 +24,7 @@ export function holyTarget(enemy?: GmEnemy) {
 
 export function flaskContact(enemy: GmEnemy, item: Flask, immune: boolean, hero: number, potency: number): GmEnemy {
   const effects = enemy.effects ?? []
-  if (!enemy.hp || effects.length >= gmLimits.counters) return enemy
+  if (item === 'levin-shell' || item === 'thunderstone' || !enemy.hp || effects.length >= gmLimits.counters) return enemy
   const profile = gmReferenceProfileById.get(enemy.profileId ?? '')
   if (item === 'frigid-azote') {
     if (immune || effects.some(e => e.name === item)) return enemy

@@ -6,6 +6,7 @@ import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { leagueSensesInvisible } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import type { BlastHit } from './flask-area'
 import { flaskItem, flaskContact, flaskSource, holyTarget, physicalSource, type Flask, type FlaskSource } from './alchemy-flask'
 import { planStudy } from '@vagabond/domain/sheet-study'
 import { damageDie, damageRollText, potencyBonus } from '@vagabond/domain/attack-dice'
@@ -66,7 +67,7 @@ export type LeagueWeaponAttack = {
     dice?: { check: QuickDiceResult; difficulty: number; displacement?: number; damage?: QuickDiceResult; critical?: true }
     beast?: BeastResult; woke?: true; brokeCharm?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
-    imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true; flask?: Flask; eureka?: true }
+    imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true; flask?: Flask; eureka?: true; blast?: BlastHit[] }
 }
 
 export function leagueEquippedWeapons(hero: PartyHero, includeTwoHanded = false) {
@@ -181,7 +182,8 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const weapon = thrown?.line ?? equipped?.line
   const flask = flaskItem(weapon?.item.id) ? weapon.item.id : undefined
   if (flask ? request.source !== flaskSource(flask) : !physicalSource(request.source)) return
-  const noDamage = flask === 'dwarfblind-stone' || !!natural && !natural.mechanics.damage.base
+  if (flask === 'levin-shell' && (attackObject || request.imbue)) return
+  const noDamage = flask === 'thunderstone' || flask === 'dwarfblind-stone' || !!natural && !natural.mechanics.damage.base
   if (attackObject && noDamage || requiresHold(move) && !conditions.includes('restrained')
     || move === 'web' && (encounter.tokens.length >= gmLimits.tokens || 'effects' in foe && foe.effects?.some(e => e.webSource !== undefined))
     || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
@@ -309,7 +311,7 @@ export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: Att
   if (!hero) return
   const outcome = critical ? 'critical' : passed ? 'pass' : 'fail'
   // The Check still has to meet its difficulty unless the target is subject to automatic Close criticals.
-  if (profile.noDamage || (!passed && !autoCritical) || defense.immune && !defense.weak && !state.request.imbue) return { ...state, outcome, hero, benefit }
+  if (profile.noDamage || (!passed && !autoCritical) || defense.immune && !defense.weak && !state.request.imbue && profile.flask !== 'levin-shell') return { ...state, outcome, hero, benefit }
 
   return rollWeaponDamage({ ...state, hero, outcome, benefit }, profile)
 }
@@ -345,7 +347,7 @@ function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<Return
   const extra = Number(vicious) + Number(defense.weak)
   const stat = criticalStat(profile)
   const bonus = (base.bonus ?? 0) + (state.flanked ? 2 : 0) + (state.benefit === 'damage' ? stat : 0) + (willRoll ? 0 : extra)
-  const weaponPool = defense.immune && !defense.weak ? [] : structuredAttackPool({ ...base, bonus,
+  const weaponPool = defense.immune && !defense.weak && profile.flask !== 'levin-shell' ? [] : structuredAttackPool({ ...base, bonus,
     ...(willRoll && { count: (base.count ?? 1) + extra, bonusPerDie: (base.bonusPerDie ?? 0) - (active.has('frightened') ? 2 : 0) }),
   }, { check: false, extra: !state.sneakUnavailable && profile.sneak && state.check?.groups[0].edge?.kind === 'favor'
     ? [{ base: 4, die: true, count: profile.sneak, exploding: sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') }] : [] })
@@ -380,7 +382,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
   const total = state.damage ? contextualDamageTotal(state.damage) ?? 0 : 0
   const unarmoredSpell = imbue?.weak && imbue.dice.length && state.damage
     ? contextualDamageTotal({ ...state.damage, groups: state.damage.groups.slice(-imbue.dice.length) }) ?? 0 : 0
-  const dealt = Math.max(0, total - unarmoredSpell - armor) + unarmoredSpell
+  const dealt = defense.immune && !defense.weak && profile.flask === 'levin-shell' ? 0 : Math.max(0, total - unarmoredSpell - armor) + unarmoredSpell
   const damage = dealt + (dealt && state.marked && !state.reaction && sheet.heroClass?.id === 'hunter' ? Math.floor(sheet.level / 4) : 0)
   const hp = Math.max(0, foe.hp - damage)
   const check = state.check?.groups[0]

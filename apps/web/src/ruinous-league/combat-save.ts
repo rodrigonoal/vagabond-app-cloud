@@ -189,6 +189,11 @@ function attackLog(value: unknown) {
       && optional(entry.status, s => s === 'restrained' || s === 'blinded' || s === 'paralyzed')
       && optional(entry.immune, flag => flag === true))
     && optional(value.flask, item => typeof item === 'string' && flaskItem(item) && value.thrown === undefined)
+    && optional(value.blast, hits => (value.flask === 'levin-shell' || value.flask === 'thunderstone') &&
+      record(value.strike) && value.strike.hit === true && Array.isArray(hits) && hits.length <= gmLimits.tokens &&
+      hits.every(hit => record(hit) && (hit.kind === 'hero' || hit.kind === 'enemy') && integer(hit.target, 1)
+        && integer(hit.hpLost, 0) && optional(hit.split, flag => flag === true && hit.kind === 'enemy')
+        && optional(hit.status, s => s === 'dazed' && value.flask === 'levin-shell' || s === 'deafened' && value.flask === 'thunderstone')))
     && optional(value.eureka, flag => flag === true)
     && optional(value.haymaker, (flag) => flag === true && !value.defeated && !value.ice && !value.door && !value.web)
     && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)

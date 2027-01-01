@@ -60,12 +60,19 @@ export function recordLeagueInk(
       names:attack?.names ?? [request.weapon,request.weapon]},combat)
     const element = !hand || leagueHeroInAntimagic(board, id) ? undefined : handMagic(combat)?.[hand]
     const charge = receipt.strike.hit && receipt.imbue?.passed ? spellVisual(receipt.imbue.spell) : undefined
+    // The first target owns the flight. Other recipients share the hit cue.
+    const extra = receipt.blast?.flatMap(hit => {
+      const token = linkedToken(board, { type: hit.kind === 'hero' ? 'hero' : 'creature', id: hit.target })
+      return token && token.id !== target.id && token.publication?.visible !== false ? [{ id: token.id, lost: hit.hpLost }] : []
+    }) ?? []
+    const hurt = [ ...(receipt.hpLost ? [target.id] : []), ...extra.filter(hit => hit.lost).map(hit => hit.id) ]
     playback.set(receipt, [
       {
         attacker,
-        targets: [target.id],
+        targets: [target.id, ...extra.map(hit => hit.id)],
+        ...(extra.length && hurt.length ? { hurt } : {}),
         damageType: request.source,
-        result: !receipt.strike.hit ? 'miss' : receipt.hpLost ? 'damage' : receipt.strike.immune ? 'immune' : 'contact',
+        result: !receipt.strike.hit ? 'miss' : hurt.length ? 'damage' : receipt.strike.immune ? 'immune' : 'contact',
         ...(receipt.defeated && { cues: ['defeat'] }),
         ...(charge && {visual:charge,method:'imbue',mode:'damage'}),
         ...(receipt.strike.hit && action.outcome === 'critical' && {critical:true}),

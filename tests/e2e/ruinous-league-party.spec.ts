@@ -286,6 +286,30 @@ function alchemistFixture() {
 test.describe('Alquimia no celular', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 
+  test('Pedra do trovão · recupera a mira no rodapé e conserva a surdez de cada alvo', async ({ page }) => {
+    const save = alchemistFixture()
+    save.heroes[0].choices.tracking!.inventory = [{ id: 'levin-shell', quantity: 1 }, { id: 'thunderstone', quantity: 1 }]
+    save.battle = beginLeagueBattle(save.battle.encounter, save.heroes, 10492)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Mirar arremesso · Pedra do trovão').tap()
+    await expect(page.getByRole('combobox', { name: 'Alvo', exact: true })).toBeInViewport()
+    await expect(page.getByText('Risco para Lia.')).toBeInViewport()
+    await expect(button('Arremessar')).toBeInViewport()
+    await button('Arremessar').tap()
+    await expect(button('Cancelar ataque')).toBeInViewport()
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    await expect(page.getByText('Lia · Ensurdecido').first()).toBeInViewport()
+    await page.reload()
+    await expect(page.getByText('Sem ouvir · Lia, #4')).toBeInViewport()
+    await expect(button('Encerrar turno dos heróis')).toBeInViewport()
+  })
+
   test('Catalisar · troca Movimento, arremessa e recarrega o dano sem duplicar o frasco', async ({ page }) => {
     await page.addInitScript(raw => {
       if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
@@ -306,13 +330,43 @@ test.describe('Alquimia no celular', () => {
     await page.reload()
     await expect(button('Aplicar resultado')).toBeInViewport()
     await button('Aplicar resultado').tap()
-    await expect(page.getByText(/−4 PV · Frasco gasto · Em Chamas Cd4/).first()).toBeInViewport()
+    await expect(page.getByText(/−4 PV · Item gasto · Em Chamas Cd4/).first()).toBeInViewport()
     await expect(aim).toHaveCount(0)
     await page.reload()
     await button('Encerrar turno dos heróis').tap()
     await expect(page.getByText(/Dano das chamas · Sentinela −2 PV/)).toBeInViewport()
     await expect(button('Rolar Resistência')).toBeInViewport()
   })
+})
+
+test('Cápsula elétrica · avisa sobre dano aliado e muda os alvos antes da rolagem', async ({ page }) => {
+  const save = alchemistFixture()
+  save.heroes[0].choices.tracking!.inventory = [{ id: 'levin-shell', quantity: 1 }]
+  const board = save.battle.encounter
+  board.enemies.push({ ...board.enemies[0], id: 5, name: 'Vigia' })
+  board.tokens.push({ ...board.tokens[1], id: 5, enemyId: 5, x: 3, name: 'Vigia' })
+  save.battle = beginLeagueBattle(board, save.heroes, 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Mirar arremesso · Cápsula elétrica').click()
+  const risk = page.getByText('Risco para Lia.')
+  await expect(risk).toBeInViewport()
+  await page.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption({ label: '#5 · Vigia' })
+  await expect(risk).toHaveCount(0)
+  await expect(page.getByText('Também atinge #4.')).toBeVisible()
+  await button('Arremessar').click()
+  await button('Usar Sorte · 1 · Vantagem').click()
+  await button('Confirmar ataque').click()
+  await button('Aplicar resultado').click()
+  await expect(page.getByText(/#5 · −4 PV · Item gasto · Atordoado/).first()).toBeInViewport()
+  await expect(page.getByText('#4 −1 PV · Atordoado').first()).toBeInViewport()
+  await page.reload()
+  await expect(button('Mirar arremesso · Cápsula elétrica')).toHaveCount(0)
+  await expect(button('Encerrar turno dos heróis')).toBeVisible()
 })
 
 test('Catalisar · cria fórmula e produto comum sem gastar Jornada nem ignorar um cobre', async ({ page }) => {
