@@ -43,7 +43,7 @@ function DrinkPreview({ hero, id, count, combat, inspiration }: {
   </div>
 }
 
-export function LeagueRecovery({ hero, enabled = true, drink, combat, inspiration, doomed }: { hero: PartyHero; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean }) {
+export function LeagueRecovery({ move, hero, enabled = true, drink, combat, inspiration, doomed }: { hero: PartyHero; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean; move?: { label: string; drink: (key: string) => boolean } }) {
   const t = useT()
   const language = useLanguage()
   const [open, setOpen] = useState(false)
@@ -53,20 +53,25 @@ export function LeagueRecovery({ hero, enabled = true, drink, combat, inspiratio
   const selected = options.find(({ line }) => line.key === picked) ?? options[0]
   if (!selected) return null
   return <>
-    <Button disabled={!enabled} aria-haspopup="dialog" onClick={() => { setOpen(true); setFailed(false) }}>
+    <Button disabled={!enabled && !move} aria-haspopup="dialog" onClick={() => { setOpen(true); setFailed(false) }}>
       {t('Beber poção', 'Drink potion')}
     </Button>
     {open && <PlayDialog title={t('Beber poção', 'Drink potion')} open onClose={() => setOpen(false)}
-      footer={<Button variant="contained" disabled={!enabled} onClick={() => {
+      footer={<>
+        {move && <Button variant="outlined" onClick={() => {
+          if (move.drink(selected.line.key)) setOpen(false)
+          else setFailed(true)
+        }}>{t('Beber', 'Drink')} · {move.label}</Button>}
+        <Button variant="contained" disabled={!enabled} onClick={() => {
         if (drink(selected.line.key)) setOpen(false)
         else setFailed(true)
-      }}>{t('Beber', 'Drink')}</Button>}>
+      }}>{move ? t('Beber · 1 Ação', 'Drink · 1 Action') : t('Beber', 'Drink')}</Button></>}>
       <label className="field league-buyer">{t('Poção', 'Potion')}
         <select value={selected.line.key} onChange={(event) => setPicked(event.target.value)}>
           {options.map(({ line }) => <option key={line.key} value={line.key}>{displayName(language, line.item)} · {line.carried}</option>)}
         </select>
       </label>
-      <DrinkPreview hero={hero} id={selected.line.item.id} count={selected.line.carried} combat={combat} inspiration={inspiration} />
+      <DrinkPreview hero={hero} id={selected.line.item.id} count={selected.line.carried} combat={combat && !move} inspiration={inspiration} />
       {failed && <Toast severity="error" onDismiss={() => setFailed(false)}>{t('O uso da poção não foi salvo.', 'Potion use was not saved.')}</Toast>}
     </PlayDialog>}
   </>

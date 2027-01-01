@@ -272,6 +272,43 @@ for (const spell of ['babble', 'mute', 'amplify']) test('Voz · ' + spell, async
   }
 })
 
+function alchemistFixture() {
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices = { ...advancedPlayClass('alchemist', 1), name: 'Lia' }
+  hero.choices.tracking = { ...hero.choices.tracking, currency: 0, inventory: [
+    { id: 'alchemy-tools', quantity: 1 }, { id: 'materials', materialValue: 500, quantity: 2 },
+  ] }
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  return save
+}
+
+test('Catalisar · cria fórmula e produto comum sem gastar Jornada nem ignorar um cobre', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const { heroes } = alchemistFixture()
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify({ version: 1, heroes, elapsedShifts: 2, distanceFromTown: 0 }))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const open = page.getByRole('button', { name: 'Catalisar', exact: true })
+  const modal = page.getByRole('dialog')
+  const make = modal.getByRole('button', { name: 'Fabricar' })
+  await open.click()
+  await expect(modal).toContainText('Ácido Básico 0 → 1')
+  await expect(modal).toContainText('Materiais · 10 p → 5 p')
+  await make.click()
+  await open.click()
+  await modal.getByRole('combobox').selectOption('candle-basic')
+  await expect(modal).toContainText('4 p 99 c')
+  await make.click()
+  await expect(page.getByText('Dia 1 · Jornada 3')).toBeVisible()
+  await page.reload()
+  await open.click()
+  await expect(modal).toContainText('Faltam materiais na carga.')
+  await expect(make).toBeDisabled()
+})
+
 test('Miragem · o arqueiro ainda atira e a manutenção cabe no celular', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   const save = savedCombatFixture('wizard')

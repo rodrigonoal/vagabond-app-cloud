@@ -1,3 +1,5 @@
+import { LeagueAlchemy } from './LeagueAlchemy'
+import { prepareAlchemy } from './alchemy'
 import { leagueScenery } from './league-diorama'
 import { leagueRoomLabels } from './room-language'
 import { PartyTransfer } from './PartyTransfer'
@@ -422,6 +424,10 @@ export default function LeagueExploration({ exploration, party, save }: {
           {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
             turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
         </div>
+        {member && pendingHero === undefined && <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={command => {
+          const next = prepareAlchemy(party, command)
+          return !!next && save(next)
+        }} />}
         {member && pendingHero === undefined && <PartyTransfer key={member.id} party={party} sender={member.id} save={save} />}
         {member && pendingHero === undefined && <LeagueImbue key={`imbue-${member.id}`} hero={member}
           valid={(weapon, spell, steps) => !!advanceExploration(party, { kind: 'imbue-prepare', hero: member.id, weapon, spell, steps })}

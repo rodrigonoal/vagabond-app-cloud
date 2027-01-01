@@ -69,6 +69,7 @@ import { DiceResults } from '../sheet/DiceResults'
 import { LeagueMap } from './LeagueMap'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import { leagueBurns, leagueFreezeSpeedPenalty, leaguePoison } from './combat-conditions'
+import { LeagueAlchemy } from './LeagueAlchemy'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { LeagueEscape, StickyWarning } from './LeagueEscape'
 import { LeagueFacing } from './LeagueFacing'
@@ -79,7 +80,7 @@ import { leagueReadyImbue } from './hero-imbue'
 import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
-import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -1547,6 +1548,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
+  const useMove = !!hero && heroTurn && !!sheet?.countPerk('deft-hands') && canUse(battle, hero.id, 'move')
   const canCast = partyHero && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow)
   const pickingSpell = !cast && !!hero && spellOpen && !!canCast
   const breathRound = hero && battle.breathRounds?.[hero.id]
@@ -2131,6 +2133,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
         {reaction === undefined && actorTools}
+        {member && hero && sheet?.heroClass?.id === 'alchemist' && !shape && (heroTurn || actionWindow && !second) &&
+          <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={submit} dazed={hero.conditions.includes('dazed')}
+            costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}
         {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`} steps={spellOpen && heroTurn ? moves : []} movementMode={mode}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
           reaction={actionWindow || !!carriedAction} submit={submit}
@@ -2315,9 +2320,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               onClick={() => submit({ kind: 'douse', hero: hero.id })}>{t('Abafar chamas', 'Douse flames')}</Button>}
             {!(second && actionWindow) && (heroTurn || actionWindow) && !!leaguePoison(hero.effects).length && <Button disabled={!advanceLeagueBattle(battle, { kind: 'antitoxin', hero: hero.id })}
               onClick={() => submit({ kind: 'antitoxin', hero: hero.id })}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
+            {useMove && !!leaguePoison(hero.effects).length && <Button onClick={() => submit({ kind: 'antitoxin', hero: hero.id, cost: 'move' })}>
+              {t('Antitoxina', 'Antitoxin')} · {swapCost}</Button>}
             {doomActive(battle, hero.id) && <small>{t('Flagelo · Sem recuperação de PV', 'Doom · Cannot regain HP')}</small>}
             {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery combat doomed={doomActive(battle, hero.id)} inspiration={leagueVirtuoso(hero.effects, 'inspiration')} key={`recovery-${partyHero.id}`} hero={partyHero}
               enabled={actionWindow || !!carriedAction || !battle.encounter.acted?.heroIds.includes(hero.id)}
+              move={useMove ? { label: swapCost, drink: key => submit({ kind: 'recovery', hero: hero.id, key, cost: 'move' }) } : undefined}
               drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
             {(held || reserved) && !second && partyHero && partyHero.choices.weapons.length > 0 &&
               !!advanceLeagueBattle(battle, { kind: 'hold-defense', hero: hero.id }) &&

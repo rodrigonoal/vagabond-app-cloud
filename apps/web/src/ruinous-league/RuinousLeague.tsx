@@ -1,3 +1,5 @@
+import { LeagueAlchemy } from './LeagueAlchemy'
+import { prepareAlchemy } from './alchemy'
 import { LeagueResume } from './LeagueResume'
 import { PartyTransfer } from './PartyTransfer'
 import { ReadyParty } from './ReadyParty'
@@ -302,6 +304,10 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
             <div className="league-party-actions">
               {!pendingRoad && !hero.fallen && !!leaguePoison(hero.sickness).length && <Button disabled={!treated}
                 onClick={() => treated && commit(treated)}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
+              {!pendingRoad && !hero.fallen && <LeagueAlchemy hero={hero} craft={command => {
+                const next = prepareAlchemy(party, command)
+                return !!next && commit(next)
+              }} />}
               {!pendingRoad && !hero.fallen && <LeagueRecovery hero={hero} drink={(key) => {
                 const next = usePartyRecovery(party, id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
                 return !!next && commit(next)

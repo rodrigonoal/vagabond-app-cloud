@@ -52,6 +52,7 @@ import { rollLeagueReinforcement } from './enemy-reinforcements'
 import type { ReinforcementRoll } from './enemy-reinforcements'
 import { useGoldenNeedle } from './petrification'
 import { drinkLeagueAntitoxin } from './antitoxin'
+import { alchemyPlan, type Catalyze, type UseCost } from './alchemy'
 import { drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
 import { sleepRounds, wakeSleeper } from './spell-sleep'
@@ -198,8 +199,9 @@ export type LeagueBattleCommand = Inquiry | BeingOrder | PortalCommand | EscapeC
   | { kind: 'skip-move'; hero: number }
   | { kind: 'douse'; hero: number }
   | { kind: 'golden-needle'; hero: number; target: number }
-  | { kind: 'antitoxin'; hero: number }
-  | { kind: 'recovery'; hero: number; key: string }
+  | (Catalyze & { cost: UseCost })
+  | { kind: 'antitoxin'; hero: number; cost?: UseCost }
+  | { kind: 'recovery'; hero: number; key: string; cost?: UseCost }
   | { kind: 'end-turn' }
   | { kind: 'withdraw' }
   | { kind: 'hold-defense'; hero: number }
@@ -852,30 +854,58 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
 }
 
-function useRemedyInCombat(state: LeagueBattle, id: number, remedy: 'douse' | 'antitoxin' | 'recovery', key?: string): LeagueBattle | undefined {
+function useWindow(state: LeagueBattle, id: number, cost: UseCost) {
   const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
   const resume = exchange?.reaction === id && exchange.held !== 'move' ? exchange : undefined
   if (!resume && (state.phase !== 'heroes' || state.pending)) return
   const carried = leagueCarriedHold(state, id, 'action')
-  if (!resume && !carried && state.encounter.acted?.heroIds.includes(id)) return
   const member = state.heroes.find((entry) => entry.id === id)
   const hero = leagueBattleHeroes(state).find((actor) => actor.id === id)
   if (!member || !hero?.hp || gmImmobile(hero.conditions) || hero.conditions.includes('berserk')) return
+  const acted = state.encounter.acted?.heroIds.includes(id)
+  if (cost === 'action') {
+    if (!resume && !carried && acted) return
+    return { member, hero, resume, spent: { ...state,
+      encounter: resume ? state.encounter : markActed(state.encounter, 'heroIds', id),
+      ...((carried || resume?.held === 'action') && { holds: state.holds?.filter(hold => hold.hero !== id || hold.kind !== 'action') }) } }
+  }
+  if (cost !== 'move' || resume || hero.conditions.includes('dazed') && acted ||
+    !deriveCharacter(member.choices).countPerk('deft-hands')) return
+  const spent = heroMove(state, { kind: 'skip-move', hero: id })
+  if (!spent) return
+  return { member, hero, resume: undefined, spent: hero.conditions.includes('dazed')
+    ? { ...spent, encounter: markActed(spent.encounter, 'heroIds', id) } : spent }
+}
+
+export function canUse(state: LeagueBattle, id: number, cost: UseCost) {
+  return !!useWindow(state, id, cost)
+}
+
+function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
+  { kind: 'douse' | 'antitoxin' | 'recovery' | 'catalyze' }>): LeagueBattle | undefined {
+  const { hero: id, kind: remedy } = command
+  const window = useWindow(state, id, command.kind === 'douse' ? 'action' : command.cost ?? 'action')
+  if (!window) return
+  const { member, hero, resume, spent } = window
   const effects = state.effects[id] ?? []
   const antimagic = leagueHeroInAntimagic(state.encounter, id)
   const acting = leagueBattlePartyHero(state, member)
-  const recovery = remedy === 'recovery' && key ? drinkLeagueRecovery(acting, key, state.random,
+  const recovery = command.kind === 'recovery' ? drinkLeagueRecovery(acting, command.key, state.random,
     leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id)) : undefined
   let treatment: ReturnType<typeof drinkLeagueAntitoxin>
   if (recovery) treatment = { hero: restoreLeagueMagicConditions(recovery.hero, member, acting), effects }
+  else if (command.kind === 'catalyze') {
+    if (gmHeroForm(state.encounter, id)) return
+    const crafted = alchemyPlan(member, command.item, command.mana)?.hero
+    if (crafted) treatment = { hero: crafted, effects }
+  }
   else if (remedy === 'antitoxin') treatment = drinkLeagueAntitoxin(member, effects)
   else if (remedy === 'douse' && leagueBurns(effects, antimagic).length) {
     const doused = douseLeagueBurns(leagueCombatHero(member, effects), antimagic)
     treatment = { hero: recordLeagueCombatHero(member, doused, leagueBurns(effects, antimagic)), effects: doused.effects ?? [] }
   }
   if (!treatment) return
-  const updated: LeagueBattle = { ...state, encounter: resume ? state.encounter : markActed(state.encounter, 'heroIds', id),
-    ...((carried || resume?.held === 'action') && { holds: state.holds?.filter((hold) => hold.hero !== id || hold.kind !== 'action') }),
+  const updated: LeagueBattle = { ...spent,
     ...(recovery && { random: recovery.random, lastRecovery: recovery.receipt }),
     effects: { ...state.effects, [id]: treatment.effects },
     heroes: state.heroes.map((entry) => entry.id === id ? treatment.hero : entry) }
@@ -2007,8 +2037,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return defense ? { ...updated, pending: { ...defense, exchange: { ...defense.exchange,
       encounter: updated.encounter, heroes: leagueBattleHeroes(updated) } } } : updated
   }
-  if (command.kind === 'douse' || command.kind === 'antitoxin') return useRemedyInCombat(state, command.hero, command.kind)
-  if (command.kind === 'recovery') return useRemedyInCombat(state, command.hero, command.kind, command.key)
+  if (command.kind === 'douse' || command.kind === 'antitoxin' || command.kind === 'recovery' || command.kind === 'catalyze')
+    return useInCombat(state, command)
   if (command.kind === 'hold-defense') return sacrificeHold(state, command.hero)
   if (command.kind === 'hold') return declareHold(state, command.hero, command.choice)
   if (command.kind === 'blink') return blinkHero(state, command.hero, command.point)
