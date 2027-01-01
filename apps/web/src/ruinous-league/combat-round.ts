@@ -1,3 +1,4 @@
+import { recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
 import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, activeUngarmax, applyContinual, conditionFocus, dismissContinual, sustainedDamage, isAffliction } from './spell-affliction'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
@@ -61,7 +62,7 @@ import type { AttackRequest, LeagueWeaponAttack, ThrownWeapon } from './hero-att
 import { leagueSpellResolutionProfile, acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
 import type { CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
 import { isLeagueEnfleshEffect, leagueRestoration } from './spell-restoration'
-import { protectedFromAffliction, activeLeagueWards, leagueFocusImmunities, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, resolveLeagueLifeFocus, retainLeagueFocus,
+import { protectedFromAffliction, activeLeagueWards, leagueFocusImmunities, hostileMana, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, resolveLeagueLifeFocus, retainLeagueFocus,
   startLeagueFocus, syncHostileFocus, updateLeaguePaidFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
 import type { Revival } from './revival'
@@ -991,6 +992,17 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     })
   }
   let board = applied.encounter
+  const tempo = receipt && 'mana' in receipt && receipt.tempo?.recipients.length ? receipt.tempo : undefined
+  if (tempo && 'spell' in applied.request) {
+    if (focused) focus = startLeagueFocus(focus, applied.hero, { ...upkeep, spell: 'tempo', feet: tempo.feet,
+      source: applied.request.source,
+      targets: tempo.recipients.filter(hit => hit.kind === 'hero').map(hit => hit.target),
+      enemies: tempo.recipients.filter(hit => hit.kind === 'enemy').map(hit => hit.target) })
+    else for (const { target, kind } of tempo.recipients) {
+      if (kind === 'hero') effects[target] = recordTempo(effects[target], tempo.feet, id)
+      else board = patchGmEnemy(board, target, enemy => ({ ...enemy, effects: recordTempo(enemy.effects, tempo.feet, id) }))
+    }
+  }
   const drained = receipt && 'mana' in receipt && spell === 'leech' ? receipt.damage.filter(hit => hit.drained !== undefined) : []
   const focusLeech = focused && drained.length > 0
   for (const { target, aged, kind } of drained) {
@@ -1071,7 +1083,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const maintenance = 'maintenance' in applied && applied.maintenance
   if (maintenance && focus && (spell === 'freeze' || sustainedDamage(spell))) focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, board.time.round)
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = (focusFreeze || focusGuide || focusStatus || focusLeech) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = (focusFreeze || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1138,7 +1150,7 @@ function decideLeagueWardUpkeep(state: LeagueBattle, command: Extract<LeagueBatt
   const heroes = command.maintain ? state.heroes.map((hero) => hero.id === caster.id ? {
     ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, mana: mana - cost } },
   } : hero) : state.heroes
-  const updated = { ...state, heroes, focus: updatedFocus }
+  const updated = syncLeagueSpells({ ...state, heroes, focus: updatedFocus })
   if (ward.spell === 'fade' && !command.maintain) Object.assign(updated, resolveLeagueFade(updated))
   return { ...updated, pending: nextFocusUpkeep(updated) }
 }
@@ -1176,17 +1188,18 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   const antimagic = leagueHeroInAntimagic(state.encounter, caster.id)
   const mana = currentResources(sheet, caster.choices.tracking).mana ?? 0
   const withCaster = (hero: PartyHero) => state.heroes.map((entry) => entry.id === hero.id ? hero : entry)
+  const upkeepMana = hostileMana(upkeep, caster)
   if (command.kind === 'freeze-upkeep-roll') {
     const steps = command.damageSteps ?? 0
     if (!Number.isInteger(steps) || steps < 0 || (pending.check || !upkeep.damage ? steps !== 0 : steps > leagueFreezeUpkeepDamageLimit(caster))
-      || !pending.check && mana < 1 || antimagic && command.choice !== 'roll') return
+      || !pending.check && mana < upkeepMana || antimagic && command.choice !== 'roll') return
     const { active } = sheetConditionEffects(sheet, caster.choices.tracking)
     const edge = leagueLeylineFavor(state.encounter, caster.id) - Number(active.has('confused')) - Number(active.has('blinded'))
     const rolled = rollTargetCheck({ hero: caster, random: state.random, check: pending.check, displacement: pending.displacement },
       edge, command.choice, upkeep.enemies.some(id => displacedTarget(state.encounter, id)))
     if (!rolled) return
     const hero = pending.check ? rolled.hero : { ...rolled.hero, choices: { ...rolled.hero.choices,
-      tracking: { ...rolled.hero.choices.tracking, mana: mana - 1 - steps } } }
+      tracking: { ...rolled.hero.choices.tracking, mana: mana - upkeepMana - steps } } }
     return { ...state, random: rolled.random, heroes: withCaster(hero), pending: { ...pending, check: rolled.check,
       ...('displacement' in rolled && { displacement: rolled.displacement }), ...(steps > 0 && { damageSteps: steps }) } }
   }
@@ -1472,7 +1485,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     if (!member) return
     const hero = leagueBattlePartyHero(state, member)
     if (command.kind === 'cast') {
-      if (command.request.willing && command.request.targets.some(target => protectedFromAffliction(state, target, 'berserk'))) return
+      if (command.request.willing && command.request.spell === 'apoplex' && command.request.targets.some(target => protectedFromAffliction(state, target, 'berserk'))) return
       if (command.request.focus && !planLeagueFocus(state.focus, hero, command.request.spell)?.next) return
       const deaths = command.request.spell === 'life' ? leagueRecentDeaths(state, state.heroes) : undefined
       const petrified = isLeagueEnfleshEffect(command.request.spell, command.request.mode) ? leaguePetrifiedHeroes(state.effects, state.heroes) : undefined

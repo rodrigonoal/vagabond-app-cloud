@@ -69,7 +69,7 @@ import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueT
 import type { AttackRequest } from './hero-attack'
 import { LeagueSpellResolution, LeagueSpellSetup, type SpellPicker, type SpellPreview } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
-import { hostileUpkeep, leagueWardUpkeep } from './spell-focus'
+import { hostileMana, hostileUpkeep, leagueWardUpkeep } from './spell-focus'
 import type { WardCheck } from './spell-ward'
 import { leagueCastWardKey, leagueCastWardOptions } from './cast-ward'
 import { leagueLeylineFavor } from './combat-leyline'
@@ -258,7 +258,7 @@ function WardUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submit }
   const mana = caster.mana ?? 0
   const cost = protectionUpkeepCost(ward, battle.heroes.find(({ id }) => id === ward.caster)!)
   const title = ward.spell === 'ward' ? t('Escudo Arcano', 'Ward') : ward.spell === 'fade' ? t('Invisibilidade', 'Fade')
-    : ward.spell === 'bless' ? t('Bênção', 'Bless') : ward.spell === 'hymn' ? t('Hino', 'Hymn') : t('Cura', 'Cure')
+    : ward.spell === 'tempo' ? t('(Des)Acelerar', 'Tempo') : ward.spell === 'bless' ? t('Bênção', 'Bless') : ward.spell === 'hymn' ? t('Hino', 'Hymn') : t('Cura', 'Cure')
   return <section className="league-combat-controls" aria-label={t('Manutenção de ' + title, title + ' upkeep')}>
     <h3>{t('Manter ' + title, 'Maintain ' + title)}</h3>
     <p>{caster.name} · {recipients}</p>
@@ -288,7 +288,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
   const { pass, retained, displaced, ordinary } = upkeepTargets(battle.encounter, upkeep, battle.pending, difficulty ?? Infinity)
   const limit = upkeep.damage ? leagueFreezeUpkeepDamageLimit(hero) : 0
   const damageSteps = Math.min(pickedSteps, limit)
-  const mana = 1 + damageSteps
+  const mana = hostileMana(upkeep, hero) + damageSteps
   const antimagic = leagueHeroInAntimagic(battle.encounter, caster.id)
   const critical = !antimagic && check?.groups[0].dice[0][0] === 20
   const edge = leagueLeylineFavor(battle.encounter, caster.id) - Number(caster.conditions.includes('confused')) - Number(caster.conditions.includes('blinded'))
@@ -302,7 +302,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
       return token && token.publication?.visible !== false ? [`#${id}`] : []
     }),
   ]
-  const spellName = isAffliction(upkeep.spell) || sustainedDamage(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
+  const spellName = upkeep.spell === 'tempo' || isAffliction(upkeep.spell) || sustainedDamage(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
   const condition = upkeep.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
         : upkeep.spell === 'zap' ? upkeep.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
         : upkeep.spell === 'frostburn' ? upkeep.intense ? t('Em chamas d6', 'Burning d6') : t('Em chamas d4 · −4 m', 'Burning d4 · −10 ft')
@@ -313,6 +313,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
     <h3>{spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
+    {upkeep.spell === 'tempo' && <small>{t('Velocidade', 'Speed')} {upkeep.feet > 0 ? '+' : '−'}{gmFormatMovement(Math.abs(upkeep.feet), language === 'en')}</small>}
     {!upkeep.damage && sustainedDamage(upkeep.spell) && <small>{condition}</small>}
     {upkeep.damage && <div className="league-upkeep-dice">
       <small>{condition}</small>
@@ -558,6 +559,15 @@ function SpellResult({ result, heroes, map }: {
   if (result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
+  if (result.tempo) {
+    const { feet, recipients } = result.tempo
+    const names = recipients.flatMap(({ target, kind }) => kind === 'hero' ? heroes.find(hero => hero.id === target)?.name ?? []
+      : map.tokens.some(token => token.enemyId === target) ? ['#' + target] : [])
+    return <p role="status">{names.length ? names.join(', ') + t(' · Velocidade ', ' · Speed ')
+      + (feet > 0 ? '+' : '−') + gmFormatMovement(Math.abs(feet), language === 'en')
+      + (result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))
+      : t('Sem alvo visível afetado', 'No visible target affected')} · {result.mana - result.refund} Mana</p>
+  }
   if (result.blessed) return <p role="status">{t('Bênção · +d4 nas Resistências', 'Bless · +d4 to Saves')} · {result.blessed
     .map(id => heroes.find(hero => hero.id === id)?.name).join(', ')}</p>
   if (result.blink) return <p role="status">{t('Teletransporte', 'Blink')} · {result.blink
@@ -880,7 +890,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.pushed?.length || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.pushed?.length || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm)
   const projected = landing && (delayCast || delayWake) ? landing.encounter : battle.encounter
   const map = useMemo(() => {
@@ -1083,21 +1093,21 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
-      && (isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && (next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail'
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
       next = advanceLeagueBattle(next, { kind: 'cast-apply' }) ?? next
     }
-    // No Check or roll intervenes for a willing Apoplex target. Keep the
+    // No Check or roll intervenes for a willing target. Keep the
     // prepared state for the casting animation and persist only the outcome.
     const prepared = command.kind === 'cast' && command.request.willing && next?.pending?.kind === 'cast'
       && next.pending.cast.outcome === 'pass' ? next : undefined
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'blink') {
@@ -1115,7 +1125,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
     } else if (command.kind === 'dismiss-continual') {
       setFocusResult(t('Efeito contínuo encerrado', 'Continual effect ended'))
-    } else if (maintaining && (isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+    } else if (maintaining && (maintaining.spell === 'tempo' || isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
       setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')
         : command.kind === 'freeze-upkeep-accept' && command.continual ? t('Contínuo', 'Continual') : t('Efeito encerrado', 'Effect ended')))
@@ -1231,7 +1241,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -1282,7 +1292,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           const movement = token && leagueParticipantMovement(shownBattle.encounter, token, entry)
           const acted = !!shownBattle.encounter.acted?.heroIds.includes(entry.id)
           const remaining = !movement || shownBattle.skippedMoves.includes(entry.id) || movement.dazed && acted && !token?.movement?.dazedAction
-            ? 0 : movement.remaining ?? 0
+            ? 0 : Math.max(0, movement.remaining ?? 0)
           const antimagic = leagueHeroInAntimagic(shownBattle.encounter, entry.id)
           return {
             ready: shownBattle.phase === 'heroes' && (!acted || !!leagueCarriedHold(shownBattle, entry.id, 'action')) && !gmImmobile(entry.conditions),
@@ -1710,6 +1720,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             }
             return <div key={`${caster.id}-${spell}`} className="league-party-actions">
               <span>{caster.name} · {name}{recipients.length > 0 && ` · ${recipients.join(', ')}`}
+                {effect.spell === 'tempo' && ' · ' + (effect.feet > 0 ? '+' : '−') + gmFormatMovement(Math.abs(effect.feet), english)}
                 {spell === 'life' && t(' · Próximo turno dos heróis', ' · Next Heroes’ Turn')}</span>
               {(heroTurn || exchange) && <Button disabled={spell === 'ward' && !!exchange?.ward}
                 onClick={() => submit({ kind: 'drop-focus', hero: caster.id, spell })}>

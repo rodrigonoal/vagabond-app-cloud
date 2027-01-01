@@ -925,6 +925,81 @@ describe('conjuração direta da Liga Ruinosa', () => {
     }
   })
 
+  it.each([false, true])('modifies actual movement only while Tempo is active (faster %s)', faster => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'tempo' }
+    encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'tempo', willing: true, delivery: 'touch', targets: [1], source: 0,
+      damageSteps: 0, effectSteps: 1, tap: 0, focus: true, ...(faster && { faster: true as const }) } satisfies CastRequest
+    const speed = (state: typeof battle) => leagueParticipantMovement(state.encounter, state.encounter.tokens[0], leagueBattleHeroes(state)[0]).remaining!
+    const restore = (state: typeof battle) => readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, () => hero)!
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const applied = advanceLeagueBattle(restore(ready), { kind: 'cast-apply' })!
+    const feet = faster ? 10 : -10
+    expect(applied.lastCast).toMatchObject({ mana: 1, tempo: { feet, recipients: [{ kind: 'hero', target: 1 }] } })
+    expect(takeLeagueInk(applied.lastCast)[0]).toMatchObject({ visual: 'tempo', targets: [1] })
+    expect(speed(restore(applied))).toBe(speed(battle) + feet)
+    const next = advanceLeagueBattle(restore(applied), { kind: 'end-turn' })!
+    expect(next.pending).toBeUndefined()
+    expect(speed(restore(next))).toBe(speed(battle) + feet)
+    expect(speed(advanceLeagueBattle(next, { kind: 'drop-focus', hero: 1, spell: 'tempo' })!)).toBe(speed(battle))
+    const once = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: { ...request, focus: undefined } })!
+    const changed = advanceLeagueBattle(once, { kind: 'cast-apply' })!
+    expect(speed(changed)).toBe(speed(battle) + feet)
+    expect(speed(advanceLeagueBattle(changed, { kind: 'end-turn' })!)).toBe(speed(battle))
+  })
+
+  it('maintains Tempo for two willing heroes after reload with no hostile roll', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'tempo' }
+    const ally = { id: 2, choices: { ...advancedPlayClass('vanguard', 1), name: 'Iara' } }
+    encounter.heroIds.push(2)
+    encounter.tokens.push({ ...encounter.tokens[0], id: 7, heroId: 2, x: 0, name: 'Iara' })
+    encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero, ally], 10492)!
+    const request = { spell: 'tempo', willing: true, faster: true, delivery: 'remote', targets: [1, 2],
+      source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const applied = advanceLeagueBattle(ready, { kind: 'cast-apply' })!
+    expect(applied.lastCast?.mana).toBe(2)
+    const next = advanceLeagueBattle(applied, { kind: 'end-turn' })!
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(next)), next.heroes, () => hero)!
+    expect(restored.pending?.kind).toBe('ward-focus')
+    const paid = advanceLeagueBattle(restored, { kind: 'ward-upkeep', caster: 1, maintain: true })!
+    expect(paid.pending).toBeUndefined()
+    expect(paid.heroes[0].choices.tracking?.mana).toBe(1)
+    for (const id of [1, 2]) expect(paid.effects[id]).toContainEqual(expect.objectContaining({ name: 'tempo-focus:1:5' }))
+  })
+
+  it('charges Tempo per extra target initially and again with the hostile upkeep Check', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'tempo' }
+    encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'tempo', delivery: 'remote', targets: [4, 5], source: 0,
+      damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const applied = advanceLeagueBattle(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!, { kind: 'cast-apply' })!
+    // Remote costs zero for the first recipient. One for the second plus one for Focus.
+    expect(applied.lastCast?.mana).toBe(2)
+    const next = advanceLeagueBattle(applied, { kind: 'end-turn' })!
+    expect(next.pending?.kind).toBe('freeze-focus')
+    const pay = { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' } as const
+    const short = { ...next, heroes: [{ ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, mana: 1 } } }] }
+    expect(advanceLeagueBattle(short, pay)).toBeUndefined()
+    const upkeep = advanceLeagueBattle({ ...next, random: 10492 }, pay)!
+    expect(upkeep.heroes[0].choices.tracking?.mana).toBe(0)
+    const paid = advanceLeagueBattle(upkeep, { kind: 'freeze-upkeep-accept', caster: 1 })!
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(paid)), paid.heroes, () => hero)!
+    for (const enemy of restored.encounter.enemies) {
+      const token = encounter.tokens.find(token => token.enemyId === enemy.id)
+      const normal = gmParticipantMovement(token, undefined, enemy)
+      expect(leagueParticipantMovement(encounter, token, undefined, enemy).speeds.walk).toBe(normal.speeds.walk! - 5)
+    }
+  })
+
   it.each(['damage', 'effect', 'both'] as const)('resolves %s Leech once, preserving Focus and actual HP lost on reload', mode => {
     const { encounter, hero } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'leech' }

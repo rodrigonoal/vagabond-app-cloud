@@ -1,3 +1,4 @@
+import { validTempo } from './spell-tempo'
 import { usesHitDice } from './spell-hd'
 import { leagueEquippedWeapons } from './hero-attack'
 import { skillIds } from '@vagabond/domain/choices'
@@ -167,6 +168,7 @@ function castLog(value: unknown) {
   return record(value) && integer(value.mana, 0) && integer(value.hp, 0) && integer(value.refund, 0, value.mana)
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
     && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
+      || record(value.tempo) && Array.isArray(value.tempo.recipients) && value.tempo.recipients.length > 0
       || Array.isArray(value.damage) && value.damage.some(hit => record(hit) && hit.drained !== undefined)
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0
       || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'charmed' || entry.condition === 'confused'))))
@@ -211,6 +213,9 @@ function castLog(value: unknown) {
       && new Set(ids).size === ids.length && ids.every((id) => integer(id, 1)))
     && optional(value.depetrified, (ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 200
       && new Set(ids).size === ids.length && ids.every((id) => integer(id, 1)))
+    && optional(value.tempo, effect => record(effect) && validTempo(effect.feet) && Array.isArray(effect.recipients)
+      && effect.recipients.length <= gmLimits.tokens && effect.recipients.every(item => record(item)
+        && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')))
     && optional(value.slowed, (slowed) => Array.isArray(slowed) && slowed.length <= 200
       && slowed.every((item) => record(item) && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')))
     && optional(value.conditions, (conditions) => Array.isArray(conditions) && conditions.length <= 200
@@ -321,16 +326,17 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         && new Set(spells.map((entry) => record(entry) && entry.spell)).size === spells.length
         && spells.every((entry) => record(entry) && typeof entry.spell === 'string' && supportsLeagueFocus(entry.spell)
           && sheet.spells.some(({ entry: known }) => known.id === entry.spell) && Array.isArray(entry.targets)
-          && (entry.targets.length > 0 || entry.spell === 'freeze' || entry.spell === 'guide' || entry.spell === 'leech' || conditionFocus(entry.spell)) && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
+          && (entry.targets.length > 0 || entry.spell === 'freeze' || entry.spell === 'guide' || entry.spell === 'leech' || entry.spell === 'tempo' || conditionFocus(entry.spell)) && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
           && (entry.spell === 'life' ? optional(entry.healing, revivalRoll) && entry.targets.every((target) => recentFalls.includes(target)
             && heroes.some((hero) => hero.id === target && (hero.choices.tracking?.fatigue ?? 0) < 5)) : entry.healing === undefined)
-          && (entry.spell === 'freeze' || entry.spell === 'guide' || entry.spell === 'leech' || conditionFocus(entry.spell) || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
-            && integer(entry.paidThrough, Math.max(1, encounter.time.round - Number(entry.spell !== 'ward' ? freezeDecision : wardDecision)), encounter.time.round)
+          && (entry.spell === 'freeze' || entry.spell === 'guide' || entry.spell === 'leech' || entry.spell === 'tempo' || conditionFocus(entry.spell) || entry.spell === 'ward' ? integer(entry.source, 0) && spellForCalculator(sheet, entry.spell)?.casts[entry.source]?.difficulty != null
+            && integer(entry.paidThrough, Math.max(1, encounter.time.round - Number(entry.spell === 'ward' || entry.spell === 'tempo' && Array.isArray(entry.enemies) && !entry.enemies.length ? wardDecision : freezeDecision)), encounter.time.round)
             && entry.targets.every((target) => heroes.some(({ id, fallen }) => id === target && !fallen))
             : entry.source === undefined && (entry.paidThrough === undefined || entry.spell !== 'life'
               && integer(entry.paidThrough, entry.targets.length === 1 ? 1 : Math.max(1, encounter.time.round - Number(wardDecision)), encounter.time.round)))
           && (entry.spell !== 'blink' || entry.paidThrough === undefined && entry.aura === undefined
             && entry.targets.every(target => heroes.some(hero => hero.id === target && !hero.fallen)))
+          && (entry.spell === 'tempo' ? validTempo(entry.feet) : entry.feet === undefined)
           && optional(entry.intense, flag => flag === true && entry.spell === 'frostburn')
           && optional(entry.paralysis, flag => flag === true && entry.spell === 'zap')
           && optional(entry.aura, value => value === true)
@@ -341,7 +347,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             && entry.enemies.every((id) => encounter.enemies.some((enemy) => enemy.id === id && enemy.hp > 0))
             && (entry.paidThrough === encounter.time.round || entry.enemies.length > 0 || entry.targets.some((target) => target !== caster.id))
             && optional(entry.damage, (flag) => flag === true && Array.isArray(entry.ice) && entry.ice.length === 0)
-            : entry.spell === 'guide' || entry.spell === 'leech' || conditionFocus(entry.spell) ? (entry.targets.length === 0 || isAffliction(entry.spell) || sustainedDamage(entry.spell)) && entry.ice === undefined
+            : entry.spell === 'guide' || entry.spell === 'leech' || entry.spell === 'tempo' || conditionFocus(entry.spell) ? (entry.targets.length === 0 || entry.spell === 'tempo' || isAffliction(entry.spell) || sustainedDamage(entry.spell)) && entry.ice === undefined
               && optional(entry.damage, flag => sustainedDamage(entry.spell) && flag === true)
               && Array.isArray(entry.enemies) && entry.targets.length + entry.enemies.length > 0 && new Set(entry.enemies).size === entry.enemies.length
               && entry.enemies.every(id => encounter.enemies.some(enemy => enemy.id === id && enemy.hp > 0))
@@ -573,13 +579,14 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.water, () => water && (request.mode === undefined || request.mode === 'effect'
           || combinedFreeze && request.delivery !== 'touch'))
         || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
-        || !optional(request.effectSteps, (steps) => usesHitDice(request.spell) && integer(steps, 0, 18))
+        || !optional(request.faster, value => request.spell === 'tempo' && value === true)
+        || !optional(request.effectSteps, (steps) => (usesHitDice(request.spell) || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
-        || !optional(request.willing, selected => selected === true && request.spell === 'apoplex' && !attack.damage && !attack.check
+        || !optional(request.willing, selected => selected === true && (request.spell === 'apoplex' || request.spell === 'tempo') && !attack.damage && !attack.check
           && attack.outcome === 'pass' && Array.isArray(request.targets)
-          && !request.targets.some(id => protectedFromAffliction({ ...value, heroes } as LeagueBattle, id, 'berserk'))
+          && (request.spell !== 'apoplex' || !request.targets.some(id => protectedFromAffliction({ ...value, heroes } as LeagueBattle, id, 'berserk')))
           && !!leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined,
             attack.allies as PartyHero[])?.available)
         || !optional(request.pushAllies, (selected) => pushing && !water && selected === true && (!isAreaDelivery(request.delivery) || request.delivery === 'aura'))

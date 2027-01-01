@@ -18,6 +18,7 @@ import { coneTravel, playerCone } from './player-wave'
 
 type Point = { x: number; y: number }
 export interface SpellCast {
+  overhead?: number
   presentation?: boolean
   casterX?: number
   cues?: CombatEffect['cues']
@@ -500,6 +501,20 @@ export class Effects {
         mitigated: event.hurt !== undefined ? !event.hurt.includes(id) :
           result === 'contact' && (event.guard || event.cues?.includes('armor')),
         delay, duration, lead, seed: common.seed + id, physical: common.physical && !flight }
+      // A side motif must not mark the adjacent miniature as the recipient.
+      if (cast.spell && !cast.wave && cast.mode !== 'damage') {
+        const reach = .89 * Math.min(.91, size * .85)
+        for (const [other, look] of scene.appearances) {
+          if (other === id || look.remains || look.health === 0) continue
+          const neighbor = this.pieces.actor(other)
+          if (!neighbor || !neighbor.visible || neighbor.x <= chest.x) continue
+          if (Math.abs(neighbor.x - chest.x - reach) < neighbor.width * .5 + reach * .45
+            && Math.abs(neighbor.y - foot) < scene.pitch * .75) {
+            cast.overhead = target.height
+            break
+          }
+        }
+      }
       const respond = !reduced && event.mode!=='damage' && !event.drain &&
         (result==='contact'||result==='damage'||result==='weak') && common.method!=='imbue' && common.method!=='aura' && event.visual
       queue(delay + duration, ids, age => {

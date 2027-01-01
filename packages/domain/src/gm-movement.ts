@@ -18,7 +18,7 @@ import { fatiguePreventsRush } from './sheet-tracking'
 export const gmImmobile = (conditions: readonly GmCondition[]) =>
   conditions.some((condition) => condition === 'incapacitated' || condition === 'paralyzed' || condition === 'unconscious')
 
-export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
+export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm, speedChange = 0) {
   const profile = gmReferenceProfileById.get(enemy?.profileId ?? '')
   const printed = gmCreatureSpeeds(profile?.stats.Speed ?? '', enemy?.variant)
   const heroSpeed = hero?.speed == null ? undefined : hero.speed * feetPerSquare / metersPerSquare
@@ -41,7 +41,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const speeds = { ...baseSpeeds }
   for (const mode of gmMovementModes) {
     const speed = speeds[mode]
-    if (speed !== undefined) speeds[mode] = Math.max(0, speed - penalty)
+    if (speed !== undefined) speeds[mode] = Math.max(0, speed + speedChange - penalty)
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue

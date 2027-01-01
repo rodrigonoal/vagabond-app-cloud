@@ -1,3 +1,4 @@
+import { tempoChange } from './spell-tempo'
 import { leaguePerceived } from './enemy-perception'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
 import { gmFacings, gmTokenFacing } from '@vagabond/domain/gm-facing'
@@ -92,9 +93,10 @@ export function leagueEnemyInAntimagic(board: GmEncounter, enemyId: number) {
 
 export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
   const actor = hero ?? enemy
-  if (!actor?.effects?.some(({ name }) => name === 'freeze' || name === 'freeze-focus' || name === 'frostburn-slow') || !token || !tokenInAntimagic(board, token)) {
-    return gmParticipantMovement(token, hero, enemy, form)
+  const tempo = tempoChange(actor?.effects)
+  if (!tempo && !actor?.effects?.some(({ name }) => name === 'freeze' || name === 'freeze-focus' || name === 'frostburn-slow') || !token || !tokenInAntimagic(board, token)) {
+    return gmParticipantMovement(token, hero, enemy, form, tempo)
   }
-  const effects = actor.effects.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus' && name !== 'frostburn-slow')
+  const effects = actor?.effects?.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus' && name !== 'frostburn-slow')
   return gmParticipantMovement(token, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form)
 }

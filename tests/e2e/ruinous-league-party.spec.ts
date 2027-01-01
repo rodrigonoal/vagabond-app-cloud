@@ -4035,6 +4035,46 @@ test.describe('opções por toque', () => {
     await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
   })
 
+  test('Acelerar estende o movimento e libera o efeito após gastar a distância extra', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'tempo' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await expect(setup.getByText('1 Mana/rodada extra')).toBeInViewport()
+    await setup.getByRole('checkbox', { name: 'Grupo' }).tap()
+    await setup.getByRole('combobox', { name: 'Ajuste' }).selectOption('1')
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await expect(setup.getByText('0 Mana/rodada extra')).toBeInViewport()
+    await expect(button('Conjurar · Lia')).toBeInViewport({ ratio: 1 })
+    await button('Conjurar · Lia').tap()
+    await expect(page.getByText('Lia · Velocidade +4 m · Concentração · 1 Mana').first()).toBeInViewport()
+    await page.reload()
+    const roster = page.getByRole('list', { name: 'PV dos heróis' })
+    await expect(roster).toContainText('Movimento 18 m')
+    await expect(roster).toContainText('3 / 4 Mana')
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const actor = grid.locator('.gm-marker[data-token="1"]')
+    const box = (await actor.boundingBox())!
+    // The projected figure is narrower than its square. The sentry is one column east.
+    const neighbor = (await grid.locator('.gm-marker[data-kind="enemy"]').first().boundingBox())!
+    const tile = neighbor.x + neighbor.width / 2 - (box.x + box.width / 2)
+    await page.touchscreen.tap(box.x + box.width / 2 + tile * 8, box.y - box.height * .5)
+    await expect(actor).toHaveAttribute('data-x', '9')
+    await expect(roster).toContainText('Movimento 1,17 m')
+    await button('Encerrar Concentração · (Des)Acelerar').tap()
+    await expect(roster).toContainText('Movimento 0 m')
+    await expect(actor).toHaveAttribute('data-x', '9')
+  })
+
   test('Drenar Vida recupera metade do dano efetivo sem repetir a cura após recarregar', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
