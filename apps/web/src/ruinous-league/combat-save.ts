@@ -47,7 +47,7 @@ import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
-import { focusedSight, isSight } from './hero-senses'
+import { isSight, perceptionFor, validLinks } from './hero-senses'
 import { steadyAim, protectedFromAffliction, activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
@@ -513,6 +513,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             : entry.ice === undefined && entry.enemies === undefined && entry.damage === undefined))
     }))) return
   const focus = value.focus as LeagueFocus | undefined
+  if (!validLinks({ ...value, heroes } as LeagueBattle)) return
   const enemyFormRounds = value.enemyFormRounds
   if (enemyFormRounds !== undefined && (!record(enemyFormRounds) || !Object.entries(enemyFormRounds).every(([key, round]) =>
     round === encounter.time.round && encounter.enemies.some(e => String(e.id) === key && e.morphed)))) return
@@ -728,7 +729,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !record(attack.hero) || !heroId(attack.hero.id) || !readHero(attack.hero) || attack.receipt !== undefined
         || attack.scheduledLife !== undefined || attack.ward !== undefined) return
       const attacker = attack.hero.id
-      if (attack.sight !== undefined && (!isSight(String(attack.sight)) || attack.sight !== focusedSight(focus, Number(attacker)))) return
+      const sameSight = JSON.stringify(attack.sight) === JSON.stringify(perceptionFor({ ...value, heroes } as LeagueBattle, Number(attacker)))
+      if (attack.sight !== undefined && !sameSight) return
       const { request } = attack
       const breathing = pending.kind === 'cast' && request.spell === 'draken-breath'
       if (breathing ? !record(request.breath) || !record(breathRounds) || value.phase !== 'heroes'
@@ -786,7 +788,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.dustedKnuckle, (flag) => flag === true && request.skill === 'brawl')
           || !optional(attack.ungarmax, flag => flag === true && activeUngarmax({ ...value, heroes } as LeagueBattle, Number(attacker)))
           || !optional(attack.flanked, (flag) => flag === true && !attackIce && !attackDoor && !attackWeb)
-          || attack.sight !== focusedSight(focus, Number(attacker))
+          || !sameSight
           || !!attack.steady !== !!focus?.[Number(attacker)]?.some(f => f.spell === steadyAim)
           || !optional(attack.steady, flag => flag === true)
           || !optional(attack.marked, (flag) => flag === true)

@@ -19,7 +19,7 @@ import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { equipInHand, handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
 import { gmVerticalSeparation, gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
-import { mindSight, sensesBeing, type Sight } from './hero-senses'
+import { sensesBeing, type Perception } from './hero-senses'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmFlankers, gmOpposingTokens } from '@vagabond/domain/gm-size'
@@ -64,7 +64,7 @@ export type LeagueWeaponAttack = {
   displacement?: number
   flanked?: true
   steady?: true
-  sight?: Sight
+  sight?: Perception
   valor?: true
   ungarmax?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
@@ -141,7 +141,7 @@ export function leagueThrowBand(terrain: GmEncounter, actor: GmToken, target: Gm
   return attack.notes.some(({ id }) => id === 'knife-juggler') ? 'far' : 'hindered'
 }
 
-function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true, flanked?: true, steady?: boolean, sense?: Sight) {
+function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true, flanked?: true, steady?: boolean, sense?: Perception) {
   // Derive the bonus through the sheet's weapon pipeline. Imported sheet
   // Focus is independent of paying to aim in this encounter.
   const source = hero.choices
@@ -199,7 +199,8 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     || move === 'web' && (encounter.tokens.length >= gmLimits.tokens || 'effects' in foe && foe.effects?.some(e => e.webSource !== undefined))
     || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
   const perceived = sensesBeing(encounter, hero.id, target, sense, active.has('blinded'))
-  const mind = perceived && mindSight(sense)
+  const fog = inFog(encounter, actor, target)
+  const throughFog = fog && perceived && sensesBeing(encounter, hero.id, target, sense, active.has('blinded'), true)
   const guidance = !attackObject && !active.has('blinded') && guided(encounter, foe.id)
   const participant = leagueCombatHero(hero)
   const actorTerrain = leagueDifficultFooting(terrain, actor, participant)
@@ -210,7 +211,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     && gmFlankers(encounter, actor, [participant]).length > 0
   const hinder = Number(exposed || actorTerrain || active.has('vulnerable') || conditions.includes('invisible') && !perceived)
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
-    + Number(throwBand === 'hindered') + Number(!mind && inFog(encounter, actor, target))
+    + Number(throwBand === 'hindered') + Number(fog && !throughFog)
 
   const ammo = attack.mechanics.ammunition
   const ammunition = ammo && (request.ammunition
@@ -227,7 +228,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
     || attack.properties.some(({ id, active }) => id === 'keen' && active)) ? sheet.sneakAttackDice : undefined
-  return { sheet, attack, move, flask, equipped, noDamage, damage, criticalDamage, foe, skill, active, spent, thrown, target, sneak, defense, actorTerrain, targetTerrain, edgeBalance: favor - hinder, meleeContact: close && !ranged,
+  return { sheet, attack, move, flask, equipped, noDamage, damage, criticalDamage, foe, skill, active, spent, thrown, target, sneak, defense, actorTerrain, targetTerrain, fog, throughFog, edgeBalance: favor - hinder, meleeContact: close && !ranged,
     autoCritical: !thrown && close && conditions.includes('unconscious') }
 }
 
@@ -250,7 +251,7 @@ function weaponDefense(profileId: string | undefined, source: DamageSource, meta
 }
 
 export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, random: number, reaction?: true,
-  sneakUnavailable?: true, bonuses?: { sight?: Sight; steady?: boolean; comboBonus?: LeagueWeaponAttack['comboBonus']; marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
+  sneakUnavailable?: true, bonuses?: { sight?: Perception; steady?: boolean; comboBonus?: LeagueWeaponAttack['comboBonus']; marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
   if (!attackProfile(encounter, hero, request, reaction)) return
   return { encounter, hero, request, random: random || 1, reaction, sneakUnavailable,
     ...(bonuses?.sight && { sight: bonuses.sight }), ...(bonuses?.steady && { steady: true }), ...(bonuses?.comboBonus && { comboBonus: bonuses.comboBonus }), ...(bonuses?.ungarmax && { ungarmax: true }), ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
@@ -277,6 +278,7 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const enchantment = profile.sheet.gear.enchantments.has(profile.attack.id)
     ? state.hero.choices.tracking?.localSpellEffects?.enchant : undefined
   return { difficulty, damage, weapon, enchantment,
+    fog: profile.fog ? !profile.throughFog ? 'hinder' : typeof state.sight === 'object' ? 'borrowed' : 'telepathy' : undefined,
     ammunition: !profile.flask && !profile.thrown ? profile.spent : undefined, actorTerrain: profile.actorTerrain, targetTerrain: profile.targetTerrain,
     move: profile.move, noDamage: profile.noDamage, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.criticalDamage && leagueWeaponCheckCritical(state) && profile.criticalDamage) || profile.damage),

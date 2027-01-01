@@ -37,7 +37,8 @@ import { DamageAccount, LeagueDamageDice, DamageRerolls, CheckRerolls, rerollRec
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
-import { focusedSight, isSight, mindSight, sensesBeing, sightSources } from './hero-senses'
+import { BorrowedSenses } from './LeagueBorrowedSenses'
+import { focusedSight, isSight, mindSight, perceptionFor, sensesBeing, sightSources } from './hero-senses'
 import { steadyAim, protectionUpkeepCost } from './spell-focus'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
@@ -616,7 +617,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
   const recipient=target&&linkedToken(exchange.encounter,{type:'hero',id:target.id})
   const source = enemy && linkedToken(exchange.encounter, { type: 'creature', id: enemy.id })
   const sense = enemy && source && recipient && target?.conditions.includes('invisible') && detectingSense(enemy, source, recipient)
-  const perception = target && focusedSight(battle.focus, target.id)
+  const perception = target && perceptionFor(battle, target.id)
   const threats=recipient&&gmIsAttack(action)?gmFlankers(exchange.encounter,recipient,exchange.heroes):[]
   const luck = target?.combat?.luck ?? 0
   const result = exchange.roll?.groups[0]
@@ -664,7 +665,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
     {target && enemy?.conditions.includes('invisible') && gmIsAttack(action) && !result && <small>
       {perception && sensesBeing(exchange.encounter, target.id, source, perception, target.conditions.includes('blinded'))
-        ? focusName(english ? 'en' : 'pt', perception) + t(' · percebe o atacante invisível', ' · senses the invisible attacker')
+        ? (typeof perception === 'string' ? focusName(english ? 'en' : 'pt', perception) : t('Clarividência', 'Clairvoyance')) + t(' · percebe o atacante invisível', ' · senses the invisible attacker')
         : t('Atacante invisível', 'Invisible attacker')}
     </small>}
     {sense && <small>{beastStatText(sense, english)}{t(' · detecta alvos invisíveis', ' · detects invisible targets')}</small>}
@@ -963,6 +964,9 @@ function StrikePreview({ preview, request, pending }: { pending?: boolean; previ
   const { move } = preview
   const rider = beastMoveText(move, t)
   return <small>{pending && preview.weapon && displayName(language, preview.weapon) + ' · '}{request.thrown && (preview.noDamage ? t('Arremesso', 'Throw') : t('Arremesso · ', 'Throw · '))}{!preview.noDamage && source + ' ' + preview.damage}
+    {preview.fog && <strong> · {preview.fog === 'hinder' ? t('Névoa', 'Fog')
+      : preview.fog === 'borrowed' ? t('Clarividência evita a névoa', 'Clairvoyance bypasses fog')
+      : t('Telepatia atravessa a névoa', 'Telepathy pierces fog')}</strong>}
     {preview.enchantment && <strong> · {preview.enchantment.relicPowers
       ? <RelicPowerLabels powers={preview.enchantment.relicPowers} /> : t('Relíquia temporária', 'Temporary Relic')}
       {request.thrown && t(' · Encantamento termina após o arremesso', ' · Enchantment ends after the throw')}</strong>}
@@ -1300,13 +1304,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     }
   }, [projected, battle.encounter, battle.surrendered, room?.current, room?.containers, english])
   const sight = hero && focusedSight(battle.focus, hero.id)
+  const perception = useMemo(() => hero && perceptionFor(battle, hero.id), [battle, hero])
   const sheet = partyHero && deriveCharacter(partyHero.choices)
   const perceivedMap = useMemo(() => {
     const invisible = map.enemies.filter(e => e.hp && e.conditions.includes('invisible')).map(e => e.id)
     if (!invisible.length) return map
     return { ...map, tokens: map.tokens.filter(t => !t.enemyId || !invisible.includes(t.enemyId)
-      || hero && sensesBeing(map, hero.id, t, sight, hero.conditions.includes('blinded'))) }
-  }, [map, hero, sight])
+      || hero && sensesBeing(map, hero.id, t, perception, hero.conditions.includes('blinded'))) }
+  }, [map, hero, perception])
   const shape = gmDruidProfile(gmHeroForm(battle.encounter, hero?.id))
   const shapeFocus = hero && battle.focus?.[hero.id]?.find(e => e.spell === 'polymorph' && e.targets.length === 1 && e.targets[0] === hero.id)
   const natural = shape && sheet && partyHero && !leagueHeroInAntimagic(battle.encounter, partyHero.id)
@@ -1577,6 +1582,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
     if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true, true)
+    if (command.kind === 'link-sense' && command.potion === 'potion-clairvoyance' && command.token
+      && !spent && !pickingSpell && !door && strikePreview && !hero?.combat?.spells.length) revealStrike(false, true)
     if (command.kind === 'move' && !next.pending && !confirmed && !pickingSpell && !door && !spent
       && hero?.id === command.hero && !hero.combat?.spells.length && !breathRound && !next.encounter.acted?.heroIds.includes(hero.id)) {
       revealStrike(false, true)
@@ -1668,7 +1675,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const extended = command.kind === 'freeze-upkeep-accept' && command.guideCrit && maintaining.enemies.some(id => guided(next.encounter, id))
       setFocusResult(extended ? t('Marca Mística · 1 minuto', 'Guide · 1 minute')
         : maintained ? t('Marca Mística mantida', 'Guide maintained') : t('Marca Mística encerrada', 'Guide ended'))
-    } else setFocusResult(undefined)
+    } else if (command.kind !== 'link-sense') setFocusResult(undefined)
     if (command.kind === 'cast') {
       setSpellOpen(false)
       setGeometry(undefined)
@@ -2264,6 +2271,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>
             {t('Voltar à forma original', 'Return to original form')}</Button>}
         </div>}
+        {heroTurn && hero && !pickingSpell && !second && <BorrowedSenses battle={battle} hero={hero.id} submit={submit} />}
         {heroTurn && hero && sheet && !pickingSpell && !second && sightSources.map(source => {
           if (source === sight || (source === 'potion-esp' ? !member?.potions?.some(p => p.id === source)
             : !sheet.countPerk(source.slice(8)))) return null
@@ -2478,8 +2486,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {strikePreview && target && !attackDoor && !attackSurface && charmsTarget(battle, hero.id, target.id) &&
                 <small>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</small>}
               {target?.conditions.includes('invisible') && !attackDoor && !attackSurface && <small role="status">
-                {sight && perceivedMap.tokens.some(t => t.enemyId === target.id)
-                  ? focusName(language, sight) + t(' · percebe o alvo invisível', ' · senses the invisible target')
+                {perception && perceivedMap.tokens.some(t => t.enemyId === target.id)
+                  ? (typeof perception === 'string' ? focusName(language, perception) : t('Clarividência', 'Clairvoyance')) + t(' · percebe o alvo invisível', ' · senses the invisible target')
+                  : mindSight(sight) ? t('Alvo invisível · nenhuma mente detectada', 'Invisible target · no mind detected')
                   : t('Alvo invisível', 'Invisible target')}
               </small>}
               {strikePreview && <TerrainRisk actor={strikePreview.actorTerrain} target={strikePreview.targetTerrain} />}

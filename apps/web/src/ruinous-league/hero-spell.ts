@@ -1,4 +1,4 @@
-import { castSense, mindSight, type Sight } from './hero-senses'
+import { castSense, type Perception } from './hero-senses'
 import { mirageBlock, observers } from './spell-mirage'
 import { validMirage, type GmMirage } from '@vagabond/domain/gm-table'
 import { soundSpell, voiceSpell, type VoiceSpell } from './spell-speech'
@@ -90,7 +90,7 @@ export type LeagueSpellCast = {
   encounter: GmEncounter; hero: PartyHero; request: CastRequest; random: number; reaction?: true
   displacement?: number
   blessed?: true; blessing?: number
-  sight?: Sight
+  sight?: Perception
   valor?: true
   allies?: PartyHero[]
   deaths?: number[]
@@ -225,7 +225,7 @@ function spellTokenTargets(encounter: GmEncounter, hero: PartyHero, tokens: read
 }
 
 export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, request: CastRequest, reaction?: true,
-  allies: readonly PartyHero[] = [], deaths?: readonly number[], wardedAllies: readonly number[] = [], petrified?: readonly number[], sight?: Sight) {
+  allies: readonly PartyHero[] = [], deaths?: readonly number[], wardedAllies: readonly number[] = [], petrified?: readonly number[], sight?: Perception) {
   const { choices } = hero
   const tracking = choices.tracking
   if (request.breath || isBeastArea(request.spell) || hero.fallen || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
@@ -435,13 +435,13 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   const damage = launch?.hit && mode === 'effect'
     ? estimateSpell(sheet, { spellId: 'kinesis', delivery: 'touch', mode: 'damage' })?.damageDice : estimate.damageDice
   const sensed = castSense(encounter, hero.id, targets, sight, active.has('blinded'))
-  const minds = sensed && mindSight(sight)
+  const throughFog = sensed && castSense(encounter, hero.id, targets, sight, active.has('blinded'), true)
   const sightFavor = !!targets.length && !active.has('blinded') && targets.every(target => target.kind === 'enemy' && guided(encounter, target.id))
   return { kind: 'damage' as const, sheet, targets, known, source, resources, cost, ...(weapons && { weapons }), ...(rust && { rust }), ...(earth && { earth }), ...(summons && { summons }), ...(portal && { portal }), ...(launch && { launch }), damage, mode, ...(bolts && { bolts }),
     icePlan,
     antimagic: (request.spell === 'dispel' || !targets.every(({ kind }) => kind === (pushing ? 'hero' : 'ice'))) && leagueHeroInAntimagic(encounter, hero.id),
     ...(pushing && { push: (pushLength ?? 1 + (pushDistanceSteps ?? 0)) * feetPerSquare }),
-    edgeBalance: castingEdge + Number(sightFavor) - Number(!minds && fogHindersCast(encounter, hero.id, targets)) - Number(!minds && active.has('blinded')
+    edgeBalance: castingEdge + Number(sightFavor) - Number(!throughFog && fogHindersCast(encounter, hero.id, targets)) - Number(!throughFog && active.has('blinded')
       || !sensed && !isAreaDelivery(request.delivery) && targets.some(({ invisible }) => invisible)),
     frightened: active.has('frightened'),
     handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp,
@@ -449,7 +449,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
 }
 
 export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, request: CastRequest, random: number, reaction?: true,
-  allies: PartyHero[] = [], deaths?: number[], wardedAllies?: number[], petrified?: number[], bonuses?: { sight?: Sight; valor?: boolean; inspiration?: boolean }): LeagueSpellCast | undefined {
+  allies: PartyHero[] = [], deaths?: number[], wardedAllies?: number[], petrified?: number[], bonuses?: { sight?: Perception; valor?: boolean; inspiration?: boolean }): LeagueSpellCast | undefined {
   const profile = leagueSpellProfile(encounter, hero, request, reaction, allies, deaths, wardedAllies, petrified, bonuses?.sight)
   if (!profile?.available) return
   const cast: LeagueSpellCast = { encounter, hero, request, random: (random >>> 0) || 1, reaction,

@@ -1,4 +1,4 @@
-import { focusedSight } from './hero-senses'
+import { perceptionFor } from './hero-senses'
 import { potionInvisible } from './potion-time'
 import { mirageBlock } from './spell-mirage'
 import { MirageControls } from './MirageControls'
@@ -325,7 +325,7 @@ export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, ba
   const wards = leagueBattleWards(battle)
   const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
   const protectedAlly = !rust && !glow && !tempo && allyCast && targetIds.some(target => protectedFromAffliction(battle, target, 'berserk'))
-  const plan = protectedAlly || onFloor && !landing ? undefined : leagueSpellProfile(battle.encounter, hero, draft, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified, focusedSight(battle.focus, hero.id))
+  const plan = protectedAlly || onFloor && !landing ? undefined : leagueSpellProfile(battle.encounter, hero, draft, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified, perceptionFor(battle, hero.id))
   const splash = area && delivery !== 'aura'
   const magic = dispel && plan?.kind === 'damage' ? dispelOptions(battle, hero.id, draft, plan.targets) : []
   const picked = new Map<string, string>()

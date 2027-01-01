@@ -3542,8 +3542,77 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Sentidos emprestados', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  for (const sight of [true, false]) test(sight ? 'Clarividência' : 'Clariaudiência', async ({ page }) => {
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    if (sight) Object.assign(c, advancedPlayClass('alchemist', 1), { name: 'Lia' })
+    c.tracking = { ...c.tracking, inventory: [{ id: sight ? 'potion-clairvoyance' : 'potion-clairaudience', quantity: 1 }] }
+    const board = party.battle.encounter
+    board.spellZones = [{ id: 1, caster: 1, kind: 'fog', duration: 'round', cells: [{ x: 1, y: 1 }] }]
+    board.enemies.push({ ...board.enemies[0], id: 5, name: 'Lobo', profileId: 'wolf', conditions: [] })
+    board.tokens.push({ ...board.tokens[1], id: 5, enemyId: 5, x: 1, y: sight ? 4 : 2, name: 'Lobo' })
+    party.battle = beginLeagueBattle(board, party.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await expect(page.getByText('Desvantagem −d6', { exact: true })).toBeVisible()
+    await button('Beber poção').tap()
+    await button(sight ? 'Beber · abrir mão do Movimento' : 'Beber').tap()
+    const wolf = button('#5 · Lobo')
+    await expect(wolf).toBeInViewport({ ratio: 1 })
+    const before = await wolf.boundingBox()
+    await wolf.tap()
+    if (sight) {
+      await expect(button('Atacar')).toBeInViewport({ ratio: 1 })
+      await expect(page.getByText(/Clarividência evita a névoa/)).toBeInViewport()
+      await button('Atacar').tap()
+      await page.reload()
+      await expect(page.getByText(/Clarividência evita a névoa/)).toBeInViewport()
+      await button('Cancelar ataque').tap()
+      await expect(button('Atacar')).toBeInViewport()
+    } else {
+      await expect(wolf).toHaveAttribute('aria-pressed', 'true')
+      expect(await wolf.boundingBox()).toEqual(before)
+      await button('#4 · Sentinela').tap()
+      await expect(page.getByText(/Pode ouvir respostas de/)).toBeInViewport()
+      await page.reload()
+      await expect(wolf).toHaveAttribute('aria-pressed', 'true')
+      await expect(button('#4 · Sentinela')).toHaveAttribute('aria-pressed', 'true')
+      await expect(button('Encerrar turno dos heróis')).toBeInViewport()
+    }
+  })
+})
+
 test.describe('Perceber um atacante invisível', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  test('ESP não revela a gosma cinzenta', async ({ page }) => {
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    c.tracking = { ...c.tracking, inventory: [{ id: 'potion-esp', quantity: 1 }] }
+    const foe = party.battle.encounter.enemies[0]
+    foe.profileId = 'grey-ooze'
+    foe.conditions = ['invisible']
+    party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Beber poção').tap()
+    await button('Beber').tap()
+    await button('Focar · Grátis').tap()
+    await page.reload()
+    await expect(page.getByText(/nenhuma mente detectada/)).toBeVisible()
+    await expect(page.locator('.gm-grid .gm-marker[data-token="2"]')).toHaveCount(0)
+  })
 
   for (const id of ['telepath', 'witchsight', 'potion-esp']) test(id, async ({ page }) => {
     const party = savedCombatFixture()

@@ -1,4 +1,4 @@
-import { sensesBeing, focusedSight } from '../apps/web/src/ruinous-league/hero-senses'
+import { canHear, perceptionFor, senseOptions, sensesBeing, focusedSight } from '../apps/web/src/ruinous-league/hero-senses'
 import { potionBeastForms, randomPotionEntry, randomPotionForm } from '@vagabond/domain/item-use'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
 import { beastArea } from '../apps/web/src/ruinous-league/beast-area'
@@ -599,6 +599,86 @@ describe('ESP and focused senses', () => {
     return leagueEnemySave(exchange, exchange.queue[0].key)?.edge
   }
 
+  const eyes = 'potion-clairvoyance'
+  const ears = 'potion-clairaudience'
+  const link = { kind: 'link-sense', hero: 1, potion: eyes, token: 3 } as const
+  function remote(potion: string) {
+    const state = ready(drink(stock(potion), potion)!)
+    const board = state.encounter
+    board.enemies[0].conditions = []
+    board.enemies.push({ ...board.enemies[0], id: 5, name: 'Observer', conditions: [] })
+    board.tokens.push({ ...board.tokens[1], id: 3, enemyId: 5, name: 'Observer', x: 1, y: 4 })
+    board.spellZones = [{ id: 1, caster: 1, kind: 'fog', duration: 'round', cells: [{ x: 1, y: 1 }] }]
+    return state
+  }
+  function resume(state: ReturnType<typeof ready>) {
+    return reload({ ...stock(), heroes: state.heroes, distanceFromTown: 8, battle: state })?.battle
+  }
+  it('chooses one observer, retaining focus and spending neither resource for the link', () => {
+    const state = remote(eyes)
+    expect(edge(state)).toBe(-1)
+    const active = advanceLeagueBattle(state, link)!
+    expect(edge(active)).toBe(0)
+    expect(active.encounter.acted).toEqual(state.encounter.acted)
+    expect(active.skippedMoves).toEqual(state.skippedMoves)
+    expect(active.focus).toEqual(state.focus)
+    const aiming = advanceLeagueBattle(active, shot)!
+    expect(resume(aiming)?.pending?.kind).toBe('weapon')
+    expect(advanceLeagueBattle(aiming, link)).toBeUndefined()
+    expect(resume({ ...aiming, links: undefined })).toBeUndefined()
+    const changed = advanceLeagueBattle(active, { ...link, token: 2 })!
+    expect(changed.links).toHaveLength(1)
+    expect(edge(changed)).toBe(-1)
+    const dropped = advanceLeagueBattle(active, link)!
+    expect(dropped.links).toBeUndefined()
+    expect(edge(dropped)).toBe(-1)
+  })
+  it('loses the borrowed view to blindness, fog or a wall and never borrows a hidden being', () => {
+    const state = advanceLeagueBattle(remote(eyes), link)!
+    const board = state.encounter
+    const donor = board.enemies[1]
+    donor.conditions = ['blinded']
+    expect(edge(state)).toBe(-1)
+    donor.conditions = []
+    board.spellZones![0].cells.push({ x: 1, y: 4 })
+    expect(edge(state)).toBe(-1)
+    board.spellZones![0].cells.pop()
+    board.tokens[2].publication = { visible: false }
+    expect(senseOptions(state, 1, eyes)).toHaveLength(1)
+    expect(resume(state)).toBeUndefined()
+    board.tokens[2].publication = undefined
+    board.tokens.push({ id: 4, name: 'Wall', x: 1, y: 3, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    expect(perceptionFor(state, 1)).toBeUndefined()
+    expect(edge(state)).toBe(-1)
+    expect(advanceLeagueBattle({ ...state, links: undefined }, link)).toBeUndefined()
+    board.tokens.pop()
+    expect(edge(state)).toBe(0)
+    board.tokens[1].x = 5
+    board.tokens.push({ id: 4, name: 'Wall', x: 3, y: 1, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    expect(advanceLeagueBattle(state, shot)).toBeUndefined()
+  })
+  it('uses all selected listeners after a Thunderstone, until disconnected, deafened or expired', () => {
+    const state = remote(ears)
+    const effect = { id: 1, name: 'thunderstone', timing: 'round' as const, remaining: 1 }
+    state.effects[1] = [effect]
+    expect(canHear(state, 1)).toBe(false)
+    const listen = { ...link, potion: ears } as const
+    const first = advanceLeagueBattle(state, listen)!
+    const both = advanceLeagueBattle(first, { ...listen, token: 2 })!
+    expect(resume(both)?.links).toHaveLength(2)
+    both.encounter.enemies[1].effects = [effect]
+    expect(canHear(both, 1)).toBe(true)
+    const one = advanceLeagueBattle(both, { ...listen, token: 2 })!
+    expect(canHear(one, 1)).toBe(false)
+    expect(advanceLeagueBattle(one, { ...listen, token: 0 })!.links).toBeUndefined()
+    one.heroes[0].potions![0].rounds = 1
+    one.encounter.enemies.forEach(e => e.conditions.push('paralyzed'))
+    const next = advanceLeagueBattle(one, { kind: 'end-turn' })!
+    expect(next.heroes[0].potions).toBeUndefined()
+    expect(next.links).toBeUndefined()
+    expect(resume(next)).toBeDefined()
+  })
+
   it('distinguishes drinking, focusing and releasing while preserving costs and defense across reload', () => {
     const start = ready(stock(potion))
     expect(advanceLeagueBattle(start, focus)).toBeUndefined()
@@ -624,7 +704,7 @@ describe('ESP and focused senses', () => {
     const board = active.encounter
     const token = board.tokens[1]
     expect(sensesBeing(board, 1, { ...token, publication: { visible: false } }, potion)).toBe(false)
-    for (const profileId of ['dungeonheart', 'flying-sword', 'ochre-jelly', 'gelatinous-cube']) {
+    for (const profileId of ['dungeonheart', 'flying-sword', 'grey-ooze', 'ochre-jelly', 'gelatinous-cube']) {
       const room = { ...board, enemies: [{ ...board.enemies[0], profileId }] }
       expect(sensesBeing(room, 1, token, potion)).toBe(false)
       expect(sensesBeing(room, 1, token, 'ability-witchsight')).toBe(true)

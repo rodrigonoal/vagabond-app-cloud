@@ -20,7 +20,7 @@ import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, acti
 import { crossLeaguePortal, teleportTerrain, type PortalCheck, type PortalCommand } from './spell-portal'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
-import { focusedSight, isSight, type Sight } from './hero-senses'
+import { canHear, focusedSight, isSight, linkSense, perceptionFor, retainLinks, type LinkCommand, type SensoryLink, type Sight } from './hero-senses'
 import { canMaintainFocus, protectionUpkeepCost, steadyAim } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { rollRust } from './spell-rust'
@@ -157,6 +157,7 @@ export type LeagueBattle = {
   countersUsed?: number[]
   surprisedEnemies?: true
   fallAfterTurn?: Record<number, number>
+  links?: SensoryLink[]
   focus?: LeagueFocus
   wards?: LeagueWard[]
   lastLanding?: { target: number; side: 'hero' | 'enemy'; faces: number[]; damage: number }[]
@@ -179,7 +180,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = SpellbookCommand | TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
+export type LeagueBattleCommand = LinkCommand | SpellbookCommand | TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -267,7 +268,7 @@ export function leagueBattleHeroes(state: LeagueBattle) {
   return state.heroes.map((hero) => {
     const antimagic = leagueHeroInAntimagic(state.encounter, hero.id)
     const actor = leagueCombatHero(hero, state.effects[hero.id], leagueFocusImmunities(state.focus, hero.id), !antimagic && leagueWarded(wards, hero.id), antimagic)
-    const sense = focusedSight(state.focus, hero.id)
+    const sense = perceptionFor(state, hero.id)
     if (sense) Object.assign(actor, { focusedSight: sense })
     if (actor.combat && gmBreath(actor)) actor.combat.breathPrepared = !!state.breathRounds?.[hero.id]
     const form = !antimagic && gmHeroForm(state.encounter, hero.id)
@@ -378,7 +379,7 @@ export function canPassPeacefully(state: LeagueBattle) {
 
 export function parleyProfile(state: LeagueBattle, id: number) {
   const { contact, encounter } = state
-  if (state.effects[id]?.some(e => e.name === 'thunderstone')) return
+  if (!canHear(state, id)) return
   if (contact?.voices && !understandsOpposition(state, id)) return
   if (contact && !contact.voices && !encounter.enemies.some(e => e.hp && hostile(encounter, e) && !muted(state, e))) return
   if (!contact || contact.speaker !== undefined || state.phase !== 'heroes' || encounter.acted?.heroIds.includes(id)
@@ -1956,7 +1957,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const after = final.encounter.tokens.find(t => t.id === traveler)
     if (before && after && (before.x !== after.x || before.y !== after.y)) recordLeagueBlink(final.encounter, traveler)
   }
-  return final && syncSummons(syncEnchantedGear(syncForgedGear(final)))
+  return final && retainLinks(syncSummons(syncEnchantedGear(syncForgedGear(final))))
 }
 
 function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
@@ -2222,6 +2223,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       focus: updateLeaguePaidFocus(state.focus!, command.hero, 'terraform', round),
       lastCast: { earth: plan.change, mana: 0, hp: 0, refund: 0, damage: [], concentrated: true } }
   }
+  if (command.kind === 'link-sense') return linkSense(state, command)
   if (command.kind === 'sight') {
     const { hero, source, cost } = command
     const member = state.heroes.find(h => h.id === hero)
@@ -2312,7 +2314,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       const wardedAllies = state.heroes.filter(({ id }) => leagueWarded(wards, id, state.encounter)).map(({ id }) => id)
       const cast = beginLeagueSpellCast(state.encounter, hero, command.request, state.random, resume || carried ? true : undefined,
         state.heroes, deaths, wardedAllies, petrified, {
-          sight: focusedSight(state.focus, hero.id),
+          sight: perceptionFor(state, hero.id),
           valor: leagueVirtuoso(state.effects[hero.id], 'valor'), inspiration: leagueVirtuoso(state.effects[hero.id], 'inspiration'),
         })
       if (cast && command.request.spell === 'dispel') {
@@ -2342,7 +2344,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       state.sneakUsed?.includes(hero.id) ? true : undefined, {
         flanked: !!foe && gmAttackFlank(state.encounter, leagueBattleHeroes(state),
           linkedToken(state.encounter, { type: 'hero', id: hero.id }), foe).length > 0,
-        sight: focusedSight(state.focus, hero.id),
+        sight: perceptionFor(state, hero.id),
         steady: state.focus?.[hero.id]?.some(f => f.spell === steadyAim),
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),

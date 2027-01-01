@@ -1,3 +1,4 @@
+import { canHear } from './hero-senses'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { leagueEnemyActions } from './enemy-procedures'
@@ -57,7 +58,7 @@ export function relayVoices(state: LeagueBattle, hero: number) {
 }
 
 function canAnswer(state: LeagueBattle, e: GmEnemy, hero: number) {
-  return !state.effects[hero]?.some(effect => effect.name === 'thunderstone') && !muted(state, e) && (nativeSpeaker(e) || activeVoice(state, e, hero, 'speak'))
+  return canHear(state, hero) && !muted(state, e) && (nativeSpeaker(e) || activeVoice(state, e, hero, 'speak'))
 }
 
 export type Inquiry = { kind: 'ask'; hero: number; enemy: number; topic: 'defense' | 'attacks' }

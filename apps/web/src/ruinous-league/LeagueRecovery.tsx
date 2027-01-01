@@ -39,6 +39,14 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
       ? t('1 hora · tamanho +1 e mais um dado de dano por ataque.', '1 hour · size +1 and one extra damage die per attack.')
       : t('1 hora · tamanho −1 e dados de dano de ataque um passo menores.', '1 hour · size −1 and attack damage dice one step smaller.')}
       {' '}{t('Dano fixo não muda.', 'Fixed damage stays the same.')}</small>
+    if (id === 'potion-clairvoyance' || id === 'potion-clairaudience') return <small className="league-offer">
+      {id === 'potion-clairvoyance'
+        ? t('1 hora · em combate, veja pelos olhos de outro ser. A linha de ataque ainda parte de você.',
+          '1 hour · in combat, see through another being’s eyes. Your own attack path still applies.')
+        : t('1 hora · em combate, ouça por outros seres, mesmo se estiver ensurdecido.',
+          '1 hour · in combat, hear through other beings, even if deafened.')}
+      {' '}{t('Pedra densa e metal bloqueiam o sentido.', 'Dense stone and metal block this sense.')}
+    </small>
     if (id === 'potion-esp') return <small className="league-offer">{t(
       '1 hora · Foco para perceber mentes através da névoa e da invisibilidade. Pedra densa e metal bloqueiam o sentido.',
       '1 hour · Focus to sense minds through fog and invisibility. Dense stone and metal block this sense.')}</small>

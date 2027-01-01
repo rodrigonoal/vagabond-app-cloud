@@ -1,4 +1,4 @@
-import { mindSight, sensesBeing, sightOf } from './hero-senses'
+import { sensesBeing, sightOf } from './hero-senses'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { leagueCombatTerrain, leagueDifficultFooting } from './enemy-antimagic'
 import { inFog } from './spell-field'
@@ -119,7 +119,7 @@ function currentStrike(state: EnemyExchange, key: string) {
   const sight = sightOf(hero)
   const senses = !!hero && sensesBeing(state.encounter, hero.id, actor, sight, hero.conditions.includes('blinded'))
   const unseenAttacker = enemy.conditions.includes('invisible') && !senses
-  return { draft, enemy, action, target, hero, exposed, actorTerrain, targetTerrain, unseenAttacker, fog: !(senses && mindSight(sight)) && inFog(state.encounter, actor, target.token), preview, choices, bind, rider,
+  return { draft, enemy, action, target, hero, exposed, actorTerrain, targetTerrain, unseenAttacker, fog: inFog(state.encounter, actor, target.token) && !(hero && sensesBeing(state.encounter, hero.id, actor, sight, hero.conditions.includes('blinded'), true)), preview, choices, bind, rider,
     unfailing: !!hero && guided(state.encounter, enemy.id, hero.id), fatigue: leagueStrikeFatigue(base),
     engulf: leagueEngulf(base), stoneCurse: leagueStoneCurse(base), petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
