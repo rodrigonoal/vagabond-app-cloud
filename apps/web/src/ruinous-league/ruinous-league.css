@@ -669,6 +669,11 @@
   }
 }
 [data-color-mode=dark] .league-room .league-combat-controls { background-color: var(--league-water); border-color: var(--league-edge); }
+/* At five across, Mana and Luck can wrap. Keep a Turn row in reserve
+   when control passes back to exploration. */
+@media (min-width: 56rem) and (max-width: 75rem) {
+  .league-expedition-bar .league-party-roster:has(li:nth-child(5)) li { min-height: 6.5rem; }
+}
 @media (min-width: 56rem) and (max-width: 68rem) {
   .league-party-roster li { flex-basis: 20%; grid-template-columns: 1.9rem minmax(0,1fr); padding-inline: .35rem; gap: .12rem .3rem; }
   .league-mini .pixel-sprite { width: calc(1.9rem * var(--portrait-span, 1)); }
@@ -690,6 +695,10 @@
   .league-party-roster li { flex-basis: 13.5rem; min-height: 4.6rem; }
 }
 
+.league-strike-dice summary { cursor: pointer; color: var(--hero-ink); padding-block: .2rem; }
+@media (pointer: coarse) {
+  .league-strike-dice summary { min-block-size: 44px; align-content: center; }
+}
 .league-impact-result { border-color: var(--league-brass); }
 .league-impact-result p { margin: 0; font-weight: 650; }
 .league-impact-result [role=status] > div + div { margin-block-start: .4rem; }
@@ -807,6 +816,13 @@
 
 .league-party-summary { display: none; }
 @media (max-width: 42rem) and (orientation: portrait) {
+  .league-expedition-bar .league-party-roster:not([data-many]) li {
+    grid-template-columns: 2.45rem minmax(5rem, 1fr) auto;
+    grid-template-rows: auto .2rem auto auto;
+  }
+  .league-expedition-bar .league-party-roster:not([data-many]) :is(.league-hp-track, .league-turn-resources, .league-party-detail) {
+    grid-column: 2 / -1;
+  }
   .league-party-roster[data-many] { margin-bottom: 0; border-radius: 0; }
   .league-party-roster[data-many] li {
     flex: 1 1 0;

@@ -52,7 +52,9 @@ export type LeagueWeaponAttack = {
   flanked?: true
   valor?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
-  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: { woke?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
+  outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: {
+    dice?: { check: QuickDiceResult; difficulty: number; displacement?: number; damage?: QuickDiceResult; critical?: true }
+    woke?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }
@@ -385,6 +387,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
       ...(state.damage && { damageSummary: { ...damageSummary(total, total - dealt, damage),
         ...(state.damage.groups.every(group => !group.dice.length) && { fixed: true as const }) } }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(!state.request.door && !state.request.ice && !state.request.web && {
+        ...(state.check && { dice: { check: state.check, difficulty: profile.skill.difficulty!, displacement: state.displacement,
+          damage: state.damage, ...(state.outcome === 'critical' && { critical: true as const }) } }),
         ...(hp > 0 && hp < foe.hp && sleepRounds(state.encounter.enemies.find(enemy => enemy.id === foe.id)) && { woke: true as const }),
         strike: { hero: hero.id, target: foe.id, hit: passed, immune: !!defense.immune && !defense.weak,
           ...(passed && defense.immune && !defense.weak && { source: state.request.source }) },

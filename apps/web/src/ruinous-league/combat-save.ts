@@ -140,6 +140,9 @@ const validDamageSummary = (value: unknown) => record(value) && integer(value.ro
 
 function attackLog(value: unknown) {
   return record(value) && integer(value.hpLost, 0) && bool(value.defeated)
+    && optional(value.dice, dice => record(value.strike) && record(dice) && checkRoll(dice.check)
+      && Number.isSafeInteger(dice.difficulty) && optional(dice.displacement, face => integer(face, 1, 4))
+      && optional(dice.damage, roll) && optional(dice.critical, flag => flag === true))
     && optional(value.woke, flag => flag === true && !value.defeated && integer(value.hpLost, 1)) && optional(value.mark, combatMark)
     && optional(value.damageSummary, validDamageSummary)
     && optional(value.ice, (ice) => ice === true && integer(value.hpLost, 0, 4))

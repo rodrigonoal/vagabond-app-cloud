@@ -997,9 +997,15 @@ test('interrompe o ataque inimigo com uma Ação preparada após recarregar offl
   await page.goto('/liga-ruinosa/index.html')
   await disconnectInstalledLeague(page)
   const hero = page.getByRole('region', { name: 'Ações do herói' })
+  const grid = page.locator('.gm-grid')
+  await expect(grid).toBeVisible()
+  const origin = (await grid.boundingBox())!.y
   await hero.getByRole('button', { name: 'Preparar Ação', exact: true }).click()
   await expect(hero.getByRole('button', { name: 'Atacar', exact: true })).toBeDisabled()
-  await hero.getByRole('button', { name: 'Encerrar turno dos heróis' }).click()
+  const finish = page.getByRole('button', { name: 'Encerrar turno dos heróis', exact: true })
+  await expect(finish).toBeInViewport({ ratio: 1 })
+  expect((await grid.boundingBox())!.y).toBeCloseTo(origin, 0)
+  await finish.click()
   await expect(hero.getByRole('heading', { name: 'Ação preparada · Lia' })).toBeVisible()
   await page.reload()
   await expect(hero.getByRole('heading', { name: 'Ação preparada · Lia' })).toBeVisible()
@@ -3967,6 +3973,51 @@ test.describe('opções por toque', () => {
   })
 })
 
+for (const [seed, outcome] of [[21, 'miss'], [10492, 'hit'], [15500, 'critical'], [21, 'study']] as const) {
+  test('ataque sem Sorte preserva a decisão e os dados · ' + outcome, async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 })
+    const save = savedCombatFixture()
+    const hero = save.heroes[0]
+    hero.choices.tracking = { ...hero.choices.tracking, luck: 0, ...(outcome === 'study' && { counters: { study: 1 } }) }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], seed)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    if (outcome === 'study') {
+      await button('Atacar').click()
+      await expect(button(/1 Dado de Estudo/)).toBeVisible()
+      await button('Cancelar ataque').click()
+      await expect(button('Atacar')).toBeEnabled()
+      return
+    }
+    const action = button('Rolar ataque · 1 Ação')
+    await expect(action).toBeInViewport()
+    await action.click()
+    if (outcome === 'critical') {
+      await expect(button('Ganhar 1 Sorte')).toBeInViewport()
+      await expect(button(/Somar atributo ao dano/)).toBeEnabled()
+      await page.reload()
+      await expect(button('Ganhar 1 Sorte')).toBeEnabled()
+      return
+    }
+    const result = page.locator('.league-impact-result')
+    await expect(result).toBeInViewport()
+    await expect(result).toContainText(outcome === 'miss' ? 'Errou' : /−[0-9]+ PV|Acertou sem causar dano/)
+    await expect(button('Aplicar resultado')).toHaveCount(0)
+    const dice = page.locator('.league-strike-dice summary')
+    await expect(dice).toBeInViewport()
+    const summary = await dice.innerText()
+    expect(summary).toContain('Dificuldade')
+    await page.reload()
+    await expect(dice).toHaveText(summary)
+    await dice.click()
+    await expect(page.locator('.league-strike-dice')).toContainText('d20')
+  })
+}
+
 test('consulta Brisa na ficha em tela estreita e volta ao mapa sem usar a ação', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   const save = savedCombatFixture('wizard')
@@ -6113,6 +6164,33 @@ test('distingue linha de visão e limite por Conjuração da reserva de Mana', a
   await expect(prepare).toBeEnabled()
   await expect(prepare).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('4 / 4 Mana')
+})
+
+test('mantém a câmera ao voltar à exploração com cinco heróis e uma condição', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 })
+  const heroes = leagueReferenceParty().map((choices, i) => ({ id: i + 1, choices }))
+  const caster = heroes[4].choices
+  caster.tracking = { ...caster.tracking, fatigue: 1 }
+  const party = enterExploration({ version: 1, heroes, elapsedShifts: 2, distanceFromTown: 8 }, readDungeonLayouts(layouts), 12800)!
+  const encounter = party.exploration!.rooms.find(room => room.id === party.exploration!.current)!
+  const sentry = savedCombatFixture().battle.encounter
+  const battle = beginLeagueBattle({ ...encounter, enemies: sentry.enemies,
+    tokens: [...encounter.tokens, { ...sentry.tokens[1], id: 100 }] }, heroes, 10492)!
+  battle.encounter.enemies[0].hp = 0
+  battle.phase = 'victory'
+  await page.addInitScript(raw => localStorage.setItem('vagabond-ruinous-league', raw), JSON.stringify({ ...party, battle }))
+  await page.goto('/liga-ruinosa/index.html')
+  const board = page.locator('.gm-grid canvas[data-engine=three3d][data-battlefield=ready]')
+  await expect(board).toBeInViewport()
+  const actor = page.locator('.gm-grid [data-facing]').filter({ hasText: 'Bento' })
+  const y = (await actor.boundingBox())!.y
+  const scene = await board.elementHandle()
+  const resume = page.getByRole('button', { name: 'Continuar exploração' })
+  await expect(resume).toBeInViewport({ ratio: 1 })
+  await resume.click()
+  await expect(page.getByText('Área 1', { exact: true }).first()).toBeVisible()
+  expect(await board.evaluate((node, previous) => node === previous, scene)).toBe(true)
+  expect(Math.abs((await actor.boundingBox())!.y - y)).toBeLessThanOrEqual(1)
 })
 
 test('a 360 px o grupo, o alvo e as escolhas de ataque ficam em vista', async ({ page }) => {

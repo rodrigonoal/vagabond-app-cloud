@@ -582,6 +582,20 @@ function StrikePreview({ preview, request, pending }: { pending?: boolean; previ
   </small>
 }
 
+function AttackDice({ dice }: { dice: NonNullable<NonNullable<LeagueBattle['lastAttack']>['dice']> }) {
+  const t = useT()
+  const { check, damage, difficulty, displacement, critical } = dice
+  const { edge, dice: [die] } = check.groups[0]
+  return <details className="league-strike-dice">
+    <summary>{t('Teste', 'Check')} · {die[0]}{edge && (edge.kind === 'favor' ? ' + ' : ' − ') + edge.faces[0]}
+      {displacement && ' − ' + displacement}{(edge || displacement) && ' = ' + targetTotal(dice)} · {t('Dificuldade', 'Difficulty')} {difficulty}
+      {critical && t(' · Crítico', ' · Critical')}</summary>
+    <DiceResults result={check} penaltyDie={displacement
+      ? { label: t('Deslocamento', 'Displacement'), face: displacement, sides: 4 } : undefined} />
+    {damage && <LeagueDamageDice roll={damage} />}
+  </details>
+}
+
 function HoldDefense({ trade }: { trade: () => void }) {
   const t = useT()
   return <div>
@@ -930,6 +944,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const canAttack = (heroTurn || actionWindow) && request && hero
     && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
   const strikePreview = canAttack && canAttack.pending?.kind === 'weapon' ? leagueWeaponPreview(canAttack.pending.attack) : undefined
+  const directRoll = strikePreview && heroTurn && !second && !carriedAction && !request?.imbue
+    && sheet && partyHero && currentResources(sheet, partyHero.choices.tracking).luck === 0
+    && !(partyHero.choices.tracking?.counters?.study && strikePreview.edge >= -1 && strikePreview.edge <= 0)
   const reason = canAttack || !hero ? undefined
     : missed?.includes(hero.id) ? t('Perdeu o primeiro turno.', 'Missed the first turn.')
     : !second && !actionWindow && !carriedAction && battle.encounter.acted?.heroIds.includes(hero.id) ? t('Ação já usada.', 'Action already spent.')
@@ -955,6 +972,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
   const submit: Submit = (command) => {
     let next = advanceLeagueBattle(battle, command)
+    // The preview already quotes the roll. When there is no Luck or Study
+    // decision, stop only for critical benefits. Save one final state.
+    if (command.kind === 'weapon' && directRoll && next?.pending?.kind === 'weapon') {
+      const rolled = advanceLeagueBattle(next, { kind: 'weapon-roll', choice: 'roll' })
+      if (!rolled) return false
+      const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })
+      next = accepted ? advanceLeagueBattle(accepted, { kind: 'weapon-apply' }) ?? accepted : rolled
+    }
     // Keep Guard dice, secondary Saves and reactions visible. A normal acceptance
     // can resolve the strike in the same local transaction as the player's choice.
     if (command.kind === 'save-accept' && next?.pending?.kind === 'defense' && !next.pending.exchange.incoming?.guard) {
@@ -1044,7 +1069,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
-  }, [battle.phase, battle.encounter.time.round, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
+  }, [battle.phase, battle.encounter.time.round, battle.lastAttack, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
@@ -1093,6 +1118,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
       {battle.lastAttack.woke && t(' · Acordou', ' · Woke up')}{battle.lastAttack.defeated && t(' · Derrotado', ' · Defeated')}</p>
     {battle.lastAttack.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
+    {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
   const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
@@ -1117,8 +1143,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   </div>
   const impactPenalty = landing?.pending?.kind === 'cast' && !allTargetsDisplaced(landing.pending.cast) ? undefined : inFlight?.displacement
   const shownBattle = landing ?? battle
+  const quick = landing && !inFlight && landing.lastAttack !== battle.lastAttack ? battle.lastAttack?.dice : undefined
   const shot = landing?.pending?.kind === 'weapon' ? landing.pending.attack.request : undefined
-  const impactTarget = shot && (shot.ice || shot.door || shot.web ? shot.target
+  const impactTarget = quick && strike ? linkedToken(map, { type: 'creature', id: strike.target })?.id : shot && (shot.ice || shot.door || shot.web ? shot.target
     : linkedToken(map, { type: 'creature', id: shot.target })?.id)
   return <>
     <header className="league-expedition-bar">
@@ -1191,6 +1218,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           return true
         }} />
       {landing && <div className="league-combat-side">
+        {quick && <div className="league-combat-controls">
+          <h3>{hero?.name} · {t('Ataque', 'Attack')}</h3>
+          <DiceResults result={quick.check} penaltyDie={quick.displacement
+            ? { label: t('Deslocamento', 'Displacement'), face: quick.displacement, sides: 4 } : undefined} />
+          {quick.damage && <LeagueDamageDice roll={quick.damage} />}
+        </div>}
         {inFlight && <div className="league-combat-controls">
           <h3>{inFlight.hero.choices.name} · {'weapon' in inFlight.request ? t('Ataque', 'Attack') : t('Conjuração', 'Cast')}</h3>
           {inFlight.check && <DiceResults result={inFlight.check} penaltyDie={impactPenalty
@@ -1230,6 +1263,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           <LeagueDoorImpact door={room.lastDoor} roll={room.lastEncounterRoll}
             hp={map.tokens.find(token => token.id === room.lastDoor?.door)?.doorDurability?.hp} />}
         {showMorale && moraleLog}
+        {(battle.phase === 'victory' || battle.phase === 'withdrawn') && <Button variant="contained" onClick={leave}>
+          {leaveLabel}</Button>}
         {outOfActions && endTurn}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
           {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
@@ -1333,7 +1368,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {held === 'move' && <p>{t('Escolha para onde mover no mapa.', 'Choose where to move on the map.')}</p>}
           {held !== 'move' && weapon && <>
             <div className="league-aim">
-              <small>{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}</small>
+              <small>{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}
+                {supply && <> · {displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}</>}
+              </small>
               <label className="league-target"><span>{spellOpen ? t('Alvo do ataque', 'Attack target') : t('Alvo', 'Target')}</span><select value={attackDoor ? `door-${attackDoor.id}` : attackSurface
                 ? `${attackSurface.spiderWeb ? 'web' : 'ice'}-${attackSurface.id}` : target?.id ?? ''} onChange={(event) => {
                 const value = event.target.value
@@ -1348,6 +1385,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {map.tokens.filter(({ doorDurability }) => doorDurability).map(({ id, name, x, y, doorDurability }) =>
                   <option key={`door-${id}`} value={`door-${id}`}>{name || t('Porta', 'Door')} · {x + 1}, {y + 1} · {doorDurability?.hp} {t('PV', 'HP')}</option>)}
               </select></label>
+              {strikePreview && (strikePreview.edge !== 0 || strikePreview.displaced) && <small>
+                {strikePreview.edge > 0 ? t('Vantagem +d6', 'Favor +d6') : strikePreview.edge < 0 && t('Desvantagem −d6', 'Hinder −d6')}
+                {strikePreview.displaced && (strikePreview.edge !== 0 ? ' · ' : '') + t('Deslocamento −d4', 'Displacement −d4')}
+              </small>}
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
               {!selectedWeapon?.thrown && marker && destination && <small className="quiet">
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
@@ -1360,9 +1401,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {t('Vantagem nos testes de visão', 'Favor on sight-based Checks')}
                 {guideRounds > 1 ? t(` · ${guideRounds} rodadas`, ` · ${guideRounds} Rounds`) : t(' · nesta rodada', ' · this Round')}
               </small>}
-              {(supply || reason) && <p className="quiet" role="status" id="league-attack-status">
-                {supply && <>{displayName(language, supply.item)}{!supply.item.ammunition?.container && ` ×${supply.carried}`}{reason && ' · '}</>}{reason}
-              </p>}
+              {reason && <p className="quiet" role="status" id="league-attack-status">{reason}</p>}
               {selectedWeapon?.thrown && <p className="quiet">
                 {marker && destination && <strong>{gmFormatMovement(gmActionDistance(marker, destination), english)} · </strong>}
                 {throwBand && <>{throwBand === 'near' ? t('Próximo', 'Near')
@@ -1388,7 +1427,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {canRage && !attackDoor && !attackSurface && <label className="check-field"><input type="checkbox" checked={rageOnAttack}
                 onChange={(event) => setRageOnAttack(event.target.checked)} />{t('Entrar em Fúria ao atacar', 'Enter Rage with attack')}</label>}
               <Button variant="contained" disabled={!canAttack} aria-describedby={reason ? 'league-attack-status' : undefined} onClick={() => request && submit({ kind: 'weapon', hero: hero.id, request })}>
-                {selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
+                {directRoll ? (selectedWeapon?.thrown ? t('Rolar arremesso', 'Roll throw') : t('Rolar ataque', 'Roll attack'))
+                  + t(' · 1 Ação', ' · 1 Action') + (supply && !supply.item.ammunition?.container ? t(' · −1 munição', ' · −1 ammo') : '')
+                  : selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
                   : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>
             </div>
             {hunter && target && !attackDoor && !attackSurface && <small className="quiet">{t(
@@ -1590,8 +1631,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           name={heroes.find(({ id }) => id === battle.lastRecovery?.hero)?.name ?? `#${battle.lastRecovery.hero}`} />}
         {battle.lastRegeneration?.map((receipt) => <LeagueRecoveryResult key={receipt.hero} receipt={receipt}
           name={heroes.find(({ id }) => id === receipt.hero)?.name ?? `#${receipt.hero}`} />)}
-        {(battle.phase === 'victory' || battle.phase === 'withdrawn') && <Button variant="contained" onClick={leave}>
-          {leaveLabel}</Button>}
         {battle.phase === 'defeat' && <>
           <p>{t('O grupo ressuscita em Llerirell no próximo amanhecer.', 'The party will rise in Llerirell at the next dawn.')}</p>
           <Button variant="contained" onClick={returnAtDawn}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>
