@@ -1,4 +1,4 @@
-import { applyContinual, conditionFocus, dismissContinual, elementalCondition, isAffliction } from './spell-affliction'
+import { activeUngarmax, applyContinual, conditionFocus, dismissContinual, elementalCondition, isAffliction } from './spell-affliction'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
@@ -60,7 +60,7 @@ import type { AttackRequest, LeagueWeaponAttack, ThrownWeapon } from './hero-att
 import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
 import type { CastRequest, LeagueSpellCast, SpellReceipt } from './hero-spell'
 import { isLeagueEnfleshEffect, leagueRestoration } from './spell-restoration'
-import { activeLeagueWards, leagueFocusImmunities, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, resolveLeagueLifeFocus, retainLeagueFocus,
+import { protectedFromAffliction, activeLeagueWards, leagueFocusImmunities, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, resolveLeagueLifeFocus, retainLeagueFocus,
   startLeagueFocus, syncHostileFocus, updateLeaguePaidFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
 import type { Revival } from './revival'
@@ -893,7 +893,11 @@ function withSecondWeapon(state: LeagueBattle, id: number, weapon?: string) {
 }
 
 function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | LeagueSpellCast, resume?: EnemyExchange) {
-  const receipt = applied.receipt
+  const raw = applied.receipt
+  const receipt = raw && 'conditions' in raw && raw.conditions ? {
+    ...raw, conditions: raw.conditions.filter(({ kind, target, condition }) =>
+      kind !== 'hero' || !protectedFromAffliction(state, target, condition)),
+  } : raw
   const id = applied.hero.id
   const following = !!state.secondWeapons?.[id]
   const consumed = !following && (resume?.held === 'action' || !resume && applied.reaction)
@@ -993,7 +997,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       const inflict = <T extends GmHero | GmEnemy>(actor: T) => effect.condition === 'burning'
         ? effect.frostburn ? frostburn(actor, applied.hero.id, effect.die, !!focusStatus) : igniteLeagueSpell(actor, applied.hero.id, effect.die)
         : continual && isAffliction(spell) ? applyContinual(actor, spell, applied.hero.id)
-        : recordLeagueRoundCondition(actor, condition, focusStatus ? spell === 'zap' && condition === 'paralyzed' ? 'zap-critical-focus' : spell + '-focus' : spell)
+        : recordLeagueRoundCondition(actor, condition, focusStatus ? spell === 'zap' && condition === 'paralyzed' ? 'zap-critical-focus' : spell + '-focus' : spell === 'apoplex' ? 'apoplex:' + applied.hero.id : spell)
       if (kind === 'enemy') board = patchGmEnemy(board, target, inflict)
       else resolvedHeroes = resolvedHeroes.map((hero) => {
         if (hero.id !== target) return hero
@@ -1430,6 +1434,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     if (!member) return
     const hero = leagueBattlePartyHero(state, member)
     if (command.kind === 'cast') {
+      if (command.request.willing && command.request.targets.some(target => protectedFromAffliction(state, target, 'berserk'))) return
       if (command.request.focus && !planLeagueFocus(state.focus, hero, command.request.spell)?.next) return
       const deaths = command.request.spell === 'life' ? leagueRecentDeaths(state, state.heroes) : undefined
       const petrified = isLeagueEnfleshEffect(command.request.spell, command.request.mode) ? leaguePetrifiedHeroes(state.effects, state.heroes) : undefined
@@ -1454,6 +1459,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
           linkedToken(state.encounter, { type: 'hero', id: hero.id }), foe).length > 0,
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),
+        ungarmax: activeUngarmax(state, hero.id),
       })
     return attack && { ...state, pending: { kind: 'weapon', attack, resume } }
   }

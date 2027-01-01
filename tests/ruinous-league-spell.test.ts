@@ -22,6 +22,7 @@ import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { leaguePushDestination } from '../apps/web/src/ruinous-league/spell-push'
 import { leagueCombatTerrain, leagueHeroInAntimagic, leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-antimagic'
 import { planLeagueWater } from '../apps/web/src/ruinous-league/spell-water'
+import { leagueReferenceParty } from './fixtures/league-reference-party'
 import { advancedPlayClass } from './fixtures/class-play'
 
 function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
@@ -1654,6 +1655,37 @@ describe('Targeted spell conditions and Hit Dice limits', () => {
     expect(result?.lastCast).toEqual(applied.lastCast)
     return result
   }
+
+  it.each([true, false])('attributes ally Apoplex damage per die only to the actual Ungarmax caster (%s)', perk => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'apoplex' }
+    if (perk) hero.choices.perks = { initial: { id: 'ungarmax' } }
+    const ally = { id: 2, choices: leagueReferenceParty()[1] }
+    encounter.heroIds.push(2)
+    encounter.enemies.pop()
+    encounter.tokens[2] = { id: 5, heroId: 2, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' }
+    const battle = beginLeagueBattle(encounter, [hero, ally], 10492)!
+    const restore = (state: typeof battle) =>
+      readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, data => data as typeof ally)!
+    const spell = { ...request, spell: 'apoplex', delivery: 'touch', damageSteps: 0, targets: [2], willing: true, focus: true } as const
+    const cast = { kind: 'cast' as const, hero: 1, request: { ...spell, targets: [2] } }
+    expect(advanceLeagueBattle(battle, { ...cast, request: { ...spell, targets: [1] } })).toBeUndefined()
+    expect(advanceLeagueBattle({ ...battle, focus: { 2: [{ spell: 'hymn', targets: [2] }] } }, cast)).toBeUndefined()
+    const ready = restore(advanceLeagueBattle(battle, cast)!)
+    expect(ready.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(active.random).toBe(battle.random)
+    expect(active.lastCast).toMatchObject({ mana: 0, concentrated: true })
+    expect(leagueBattleHeroes(active)[1].conditions).toContain('berserk')
+    const ended = advanceLeagueBattle(active, { kind: 'drop-focus', spell: 'apoplex', hero: 1 })!
+    expect(leagueBattleHeroes(ended)[1].conditions).not.toContain('berserk')
+    const attack = { kind: 'weapon', hero: 2, request: { weapon: 'dagger-1', skill: 'finesse', source: 'pierce', target: 4 } } as const
+    const rolled = advanceLeagueBattle(advanceLeagueBattle(active, attack)!, { kind: 'weapon-roll', choice: 'roll' })!
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!)
+    if (accepted.pending?.kind !== 'weapon') throw Error('Missing dagger')
+    expect(accepted.pending.attack.damage?.groups.map(group => group.damage?.perDie)).toEqual(perk ? [1, 1] : [0, 0])
+    expect(advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!.lastAttack?.hpLost).toBe(perk ? 10 : 8)
+  })
 
   it.each([['color', 'blinded'], ['confuse', 'confused'], ['apoplex', 'berserk']] as const)('applies %s on a hit, survives a reload and ends with Focus', (spell, condition) => {
     const result = cast(10492, { ...sleep, spell, focus: true })

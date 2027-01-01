@@ -627,6 +627,7 @@ function StrikePreview({ preview, request, pending }: { pending?: boolean; previ
       {preview.favorCounts ? t(' com Vantagem ou no d20', ' with Favor or on d20') : t(' no d20', ' on d20')}
     </>}
     {!!preview.possibleSneak && <> · {preview.edge > 0 ? t('Ataque Furtivo', 'Sneak Attack') : t('Com Vantagem, Ataque Furtivo', 'With Favor, Sneak Attack')} +{preview.possibleSneak}d4</>}
+    {preview.ungarmax && (!preview.fixed || !!preview.possibleSneak || !!preview.sneak) && <strong>{t(' · Fúria devastadora · +1 por dado de dano', ' · Ungarmax · +1 per damage die')}</strong>}
   </small>
 }
 
@@ -773,7 +774,19 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       || next.position?.x !== castPreview.position?.x || next.position?.y !== castPreview.position?.y
       || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
   }
+  function revealStrike() {
+    requestAnimationFrame(() => {
+      const pane = actionPane.current
+      const turn = pane?.querySelector('.league-turn')
+      if (!pane || !turn || pane.scrollHeight <= pane.clientHeight) return
+      const action = turn.querySelector('.league-attack-choice')
+      const offset = (action ?? turn).getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 4
+      pane.scrollTop += Math.max(turn.getBoundingClientRect().top - pane.getBoundingClientRect().top,
+        action && action.clientHeight < pane.clientHeight ? offset : 0)
+    })
+  }
   const chooseHero = (id: number) => {
+    if (heroes.find(actor => actor.id === id)?.conditions.includes('berserk')) revealStrike()
     setTrip(undefined)
     setRecent(undefined)
     if (id !== hero?.id) setSpellOpen(false)
@@ -1068,9 +1081,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
       next = advanceLeagueBattle(next, { kind: 'cast-apply' }) ?? next
     }
+    // No Check or roll intervenes for a willing Apoplex target. Keep the
+    // prepared state for the casting animation and persist only the outcome.
+    const prepared = command.kind === 'cast' && command.request.willing && next?.pending?.kind === 'cast'
+      && next.pending.cast.outcome === 'pass' ? next : undefined
+    if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
+    if (prepared) priorBattle.current = prepared
     if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke))
-      || next.lastAttack !== battle.lastAttack && next.lastAttack?.woke) setLanding(battle)
+      || next.lastAttack !== battle.lastAttack && next.lastAttack?.woke) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'blink') {
       setTrip(undefined)
@@ -1149,7 +1168,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
-  }, [battle.phase, battle.encounter.time.round, battle.lastAttack, !!teleport, focusResult, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
+  }, [battle.phase, battle.encounter.time.round, battle.lastAttack, battle.lastCast, !!landing, !!teleport, focusResult, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
@@ -1297,12 +1316,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             setTarget(item.enemyId)
             setSurface(undefined)
             setDoor(undefined)
-            requestAnimationFrame(() => {
-              const pane = actionPane.current
-              const turn = pane?.querySelector('.league-turn')
-              if (pane && turn && pane.scrollHeight > pane.clientHeight)
-                pane.scrollTop += turn.getBoundingClientRect().top - pane.getBoundingClientRect().top
-            })
+            revealStrike()
             return true
           }
           if (item?.spellIce || item?.spiderWeb) { setSurface(item.id); setDoor(undefined); return true }

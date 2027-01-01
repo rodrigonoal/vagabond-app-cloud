@@ -83,6 +83,11 @@ export function hostileUpkeep(focus: LeagueFocus | undefined, round: number) {
   }
 }
 
+export function protectedFromAffliction(state: LeagueBattle, target: number, condition: string) {
+  return leagueFocusImmunities(state.focus, target).some(id => id === condition) ||
+    state.effects[target]?.some(effect => effect.immunities?.some(id => id === condition))
+}
+
 export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const { encounter, heroes } = state
   const { round } = encounter.time
@@ -109,16 +114,19 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
     const spells = entries.flatMap<ActiveFocus>((effect) => {
       if ('enemies' in effect && effect.spell !== 'freeze') {
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
-        const targets = effect.targets.filter(id => liveHeroes.has(id))
-        if (effect.spell === 'frostburn' && effect.paidThrough === round) {
+        const condition = effect.spell === 'guide' || effect.spell === 'frostburn' ? undefined : focusedConditions[effect.spell]
+        const targets = effect.targets.filter(id => liveHeroes.has(id) && !(condition && protectedFromAffliction(state, id, condition)))
+        // A willing ally doesn't impose a hostile upkeep Check.
+        const paidThrough = effect.spell === 'apoplex' && !enemies.length ? round : effect.paidThrough
+        if (effect.spell === 'frostburn' && paidThrough === round) {
           enemies.forEach(id => chill('enemy:' + id, caster, effect.intense ? 6 : 4))
           targets.forEach(id => chill('hero:' + id, caster, effect.intense ? 6 : 4))
-        } else if (effect.spell !== 'guide' && effect.paidThrough === round) {
+        } else if (effect.spell !== 'guide' && paidThrough === round) {
           const kind = effect.spell === 'zap' && effect.paralysis ? 'zap-critical' : effect.spell
           enemies.forEach(id => afflictions.add(`enemy:${id}:${kind}`))
           targets.forEach(id => afflictions.add(`hero:${id}:${kind}`))
         }
-        return enemies.length || targets.length ? [{ ...effect, enemies, targets }] : []
+        return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough }] : []
       }
       if (effect.spell !== 'freeze') return [effect]
       const targets = effect.targets.filter((target) => liveHeroes.has(target))

@@ -9,9 +9,11 @@ const signed = (value: number) => value < 0 ? '−' + -value : '+' + value
 
 export function LeagueDamageDice({ roll }: { roll: QuickDiceResult }) {
   const t = useT()
-  const modifiers = roll.groups.flatMap(({ damage, dice }) => [
+  const rolled = roll.groups.filter(group => group.dice.length)
+  const shared = rolled.length > 1 && rolled.every(group => group.damage?.perDie === rolled[0].damage?.perDie)
+  const modifiers = roll.groups.flatMap(({ damage, dice }, index) => [
     damage?.fixed && t(`Modificador ${signed(damage.fixed)}`, `Modifier ${signed(damage.fixed)}`),
-    damage?.perDie && t(`${signed(damage.perDie)} por dado`, `${signed(damage.perDie)} per die`),
+    damage?.perDie && (!shared || roll.groups[index] === rolled[0]) && t(`${signed(damage.perDie)} por dado`, `${signed(damage.perDie)} per die`),
     dice.some(chain => chain.length > 1) && t('Dado explosivo', 'Exploding die'),
   ]).filter(Boolean)
   return <>

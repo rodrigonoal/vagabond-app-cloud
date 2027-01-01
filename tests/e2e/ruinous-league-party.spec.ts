@@ -4107,6 +4107,49 @@ test.describe('opções por toque', () => {
     await expect(setup.getByText('Conjurar', { exact: true })).toBeVisible()
   })
 
+  test('Fúria devastadora concede um ponto por dado da adaga e do Ataque Furtivo', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'apoplex' }
+    hero.choices.perks = { initial: { id: 'ungarmax' } }
+    const heroes = [hero, { id: 2, choices: leagueReferenceParty()[1] }]
+    const { encounter } = save.battle
+    encounter.heroIds.push(2)
+    encounter.tokens.push({ id: 5, heroId: 2, name: 'Iara', x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+    const battle = beginLeagueBattle(encounter, heroes, 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, heroes, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    const marker = (id: number) => page.locator('.gm-grid .gm-marker[data-token="' + id + '"]')
+    await marker(5).tap()
+    await expect(setup.getByLabel('Aliados dispostos')).toBeChecked()
+    await setup.getByLabel('Manter Concentração').tap()
+    await expect(button('Conjurar · Iara')).toBeInViewport({ ratio: 0.99 })
+    await button('Conjurar · Iara').tap()
+    await expect(page.getByText('Iara · Em Fúria · Concentração')).toBeInViewport()
+    await page.reload()
+    await button('Selecionar Iara').tap()
+    await expect(button('Atacar')).toBeInViewport({ ratio: 0.99 })
+    const sentry = page.locator('.gm-grid .gm-marker[data-kind="enemy"]').first()
+    await expect(sentry).toBeVisible()
+    const box = (await sentry.boundingBox())!
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
+    await button('Atacar').tap()
+    await expect(page.getByText(/Adaga · Perfuração d4 \+ 2/)).toContainText('Fúria devastadora')
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    await page.reload()
+    await expect(page.getByText('Modificador +2 · +1 por dado', { exact: true })).toBeInViewport()
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText('Iara → #4 · −10 PV')).toBeVisible()
+  })
+
   test('Frenesi impede o goblin de conjurar e mostra o dano do cajado antes da defesa', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

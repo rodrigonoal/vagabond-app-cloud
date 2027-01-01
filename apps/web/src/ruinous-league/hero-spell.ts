@@ -49,7 +49,7 @@ import { damageLeagueIce, isLeagueWaterOperation, leagueIceArmor, planLeagueWate
 import type { WaterChange } from './spell-water'
 
 export type CastRequest = CastGeometry & { spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
-  focus?: true; mode?: SpellMode; pushSizeSteps?: number; pushDistanceSteps?: number; pushLength?: number; pushAllies?: true; temporaryWater?: true; iceTargets?: number[] }
+  focus?: true; willing?: true; mode?: SpellMode; pushSizeSteps?: number; pushDistanceSteps?: number; pushLength?: number; pushAllies?: true; temporaryWater?: true; iceTargets?: number[] }
 type CastOutcome = 'pass' | 'fail' | 'critical'
 type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
@@ -195,6 +195,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     || request.focus && (!supportsLeagueFocus(request.spell) || active.has('dazed'))) return
   if (request.focus && (request.spell === 'freeze' || elementalCondition(request.spell)) && !request.water && (!request.mode || request.mode === 'damage')) return
   if (request.iceTargets && (request.water || !leagueCastDamagesIce(request.spell, request.mode))) return
+  if (request.willing && request.spell !== 'apoplex') return
   if (request.temporaryWater && request.water !== 'fill' || request.water && !isLeagueWaterOperation(request.spell, request.water)) return
   const combined = combinesLeagueFreezeDamage(request.spell, request.water, request.mode)
   let icePlan: ReturnType<typeof planLeagueWater>
@@ -227,12 +228,12 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     || pushSizeSteps !== undefined && pushSizeSteps > 5
     || pushLength !== undefined && (!Number.isSafeInteger(pushLength) || pushLength < 1 || pushLength > 1 + (pushDistanceSteps ?? 0))
     || pushAllies && isAreaDelivery(request.delivery) && request.delivery !== 'aura')) return
-  if (isLeagueSupportSpell(request.spell, request.mode)) {
+  if (request.willing || isLeagueSupportSpell(request.spell, request.mode)) {
     const restoration = leagueRestoration(request.spell) ?? []
     const fade = request.spell === 'fade'
     const bless = request.spell === 'bless'
     const blink = request.spell === 'blink'
-    if ((bless || blink || fade) && leagueHeroInAntimagic(encounter, hero.id)) return
+    if ((bless || blink || fade || request.willing) && leagueHeroInAntimagic(encounter, hero.id)) return
     const ward = request.spell === 'ward'
     const life = request.spell === 'life'
     const enflesh = isLeagueEnfleshEffect(request.spell, request.mode)
@@ -246,7 +247,12 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     const eligible = leagueRestorationCandidates(encounter, hero, request, allies, life ? deaths : undefined, enflesh ? petrified : undefined)
     const targets = eligible?.filter(({ id }) => !selectable || ids.includes(id))
     if (!targets?.length || selectable && targets.length !== ids.length) return
-    if ((bless || blink) && targets.some(target => leagueHeroInAntimagic(encounter, target.id))) return
+    if (request.willing && targets.some(({ id }) => {
+      const member = allies.find(other => other.id === id)
+      return id === hero.id || !member || gmRecipientImmune({ id, name: '', type: 'hero', participant: leagueCombatHero(member),
+        form: gmHeroForm(encounter, id) }, 'berserk')
+    })) return
+    if ((bless || blink || request.willing) && targets.some(target => leagueHeroInAntimagic(encounter, target.id))) return
     const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: request.delivery, mode: 'effect',
       deliverySteps: request.delivery === 'remote' ? targets.length - 1 : request.areaSteps,
       lineWidthSteps: request.lineWidthSteps, lineHeightSteps: request.lineHeightSteps,
@@ -326,7 +332,7 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
 }
 
 export function displacedCast(board: GmEncounter, request: CastRequest) {
-  return !isAreaDelivery(request.delivery) && !request.pushAllies && !isLeagueSupportSpell(request.spell, request.mode)
+  return !isAreaDelivery(request.delivery) && !request.pushAllies && !request.willing && !isLeagueSupportSpell(request.spell, request.mode)
     && !isLeagueMissile(request.spell, request.mode) && request.targets.some(id => displacedTarget(board, id))
 }
 
@@ -603,7 +609,7 @@ function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, 
   const healed: NonNullable<SpellReceipt['restored']> = []
   const revived: number[] = []
   const restore = (hero: PartyHero) => {
-    if (bless || blink || fade || ward || enflesh || !!hero.fallen !== life || !targets.some(({ id }) => id === hero.id)) return hero
+    if (state.request.willing || bless || blink || fade || ward || enflesh || !!hero.fallen !== life || !targets.some(({ id }) => id === hero.id)) return hero
     if (life) {
       if (scheduledLife) return hero
       const result = resolveLeagueLife(hero, state.damage)
@@ -628,6 +634,7 @@ function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, 
     hero: restore(paySpellCost(state.hero, resources, { ...cost, mana: cost.mana + focusMana }, 0)),
     allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(restore),
     encounter: spendCastAction(state, state.encounter), receipt: { mana: cost.mana + focusMana, hp: cost.hp, refund: 0, damage: [],
-      ...(bless ? { blessed: targets.map(({ id }) => id) } : blink ? { blink: targets.map(({ id }) => id) } : fade ? { faded: targets.map(({ id }) => id) } : enflesh ? { depetrified: targets.map(({ id }) => id) } : { restored: healed }),
+      ...(state.request.willing ? { conditions: targets.map(({ id }) => ({ kind: 'hero' as const, target: id, condition: 'berserk' as const })) }
+        : bless ? { blessed: targets.map(({ id }) => id) } : blink ? { blink: targets.map(({ id }) => id) } : fade ? { faded: targets.map(({ id }) => id) } : enflesh ? { depetrified: targets.map(({ id }) => id) } : { restored: healed }),
       ...(focusMana > 0 && { focusMana }), ...(life && { revived }) } }
 }

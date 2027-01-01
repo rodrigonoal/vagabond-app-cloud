@@ -23,7 +23,8 @@ import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
-import { activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
+import { activeUngarmax } from './spell-affliction'
+import { protectedFromAffliction, activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
 import type { RecoveryReceipt } from './recovery-potions'
@@ -508,7 +509,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !attack.check || attack.outcome !== 'pass' && attack.outcome !== 'critical') return
       }
       const iceTargets = Array.isArray(request.iceTargets) ? request.iceTargets : []
-      const restoration = pending.kind === 'cast' && typeof request.spell === 'string' && isLeagueSupportSpell(request.spell, request.mode)
+      const restoration = pending.kind === 'cast' && typeof request.spell === 'string' && (request.willing === true || isLeagueSupportSpell(request.spell, request.mode))
       const enflesh = pending.kind === 'cast' && isLeagueEnfleshEffect(request.spell, request.mode)
       const pushing = pending.kind === 'cast' && typeof request.spell === 'string' && isLeaguePushSpell(request.spell)
       const water = pending.kind === 'cast' && isLeagueWaterOperation(request.spell, request.water)
@@ -536,6 +537,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.rage, (flag) => flag === true)
           || !optional(request.imbue, (flag) => flag === true)
           || !optional(request.dustedKnuckle, (flag) => flag === true && request.skill === 'brawl')
+          || !optional(attack.ungarmax, flag => flag === true && activeUngarmax({ ...value, heroes } as LeagueBattle, Number(attacker)))
           || !optional(attack.flanked, (flag) => flag === true && !attackIce && !attackDoor && !attackWeb)
           || !optional(attack.marked, (flag) => flag === true)
           || !optional(attack.sneakUnavailable, (flag) => flag === true)
@@ -571,6 +573,11 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
+        || !optional(request.willing, selected => selected === true && request.spell === 'apoplex' && !attack.damage && !attack.check
+          && attack.outcome === 'pass' && Array.isArray(request.targets)
+          && !request.targets.some(id => protectedFromAffliction({ ...value, heroes } as LeagueBattle, id, 'berserk'))
+          && !!leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined,
+            attack.allies as PartyHero[])?.available)
         || !optional(request.pushAllies, (selected) => pushing && !water && selected === true && (!isAreaDelivery(request.delivery) || request.delivery === 'aura'))
         || !optional(request.focus, (selected) => selected === true && typeof request.spell === 'string'
           && !!planLeagueFocus(focus, heroes.find(({ id }) => id === attacker)!, request.spell)?.next)

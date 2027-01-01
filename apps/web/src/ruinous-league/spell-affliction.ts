@@ -3,6 +3,18 @@ import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { recordLeagueRoundCondition } from './combat-conditions'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import type { LeagueBattle } from './combat-round'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { leagueHeroInAntimagic } from './enemy-antimagic'
+
+// A native Rage, an enemy's Apoplex and another ally's perk don't qualify.
+export function activeUngarmax(state: LeagueBattle, id: number) {
+  const effects = state.effects[id]
+  if (!effects?.some(effect => effect.condition === 'berserk') || leagueHeroInAntimagic(state.encounter, id)) return false
+  return state.heroes.some(caster => caster.id !== id && effects.some(effect =>
+    effect.name === 'apoplex:' + caster.id || effect.name === 'continual:apoplex:' + caster.id ||
+    effect.name === 'apoplex-focus' && state.focus?.[caster.id]?.some(spell => spell.spell === 'apoplex' && spell.targets.includes(id)))
+    && deriveCharacter(caster.choices).countPerk('ungarmax') > 0)
+}
 
 export const afflictions = { apoplex: 'berserk', color: 'blinded', confuse: 'confused' } as const
 export type Affliction = keyof typeof afflictions

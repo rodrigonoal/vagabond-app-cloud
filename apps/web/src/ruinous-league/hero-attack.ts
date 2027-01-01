@@ -51,6 +51,7 @@ export type LeagueWeaponAttack = {
   displacement?: number
   flanked?: true
   valor?: true
+  ungarmax?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
   outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: {
     dice?: { check: QuickDiceResult; difficulty: number; displacement?: number; damage?: QuickDiceResult; critical?: true }
@@ -204,10 +205,10 @@ function weaponDefense(profileId: string | undefined, source: DamageSource, meta
 }
 
 export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, random: number, reaction?: true,
-  sneakUnavailable?: true, bonuses?: { marked?: boolean; valor?: boolean; flanked?: boolean }): LeagueWeaponAttack | undefined {
+  sneakUnavailable?: true, bonuses?: { marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
   if (!attackProfile(encounter, hero, request, reaction)) return
   return { encounter, hero, request, random: random || 1, reaction, sneakUnavailable,
-    ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
+    ...(bonuses?.ungarmax && { ungarmax: true }), ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
 }
 
 function criticalStat({ sheet, skill }: NonNullable<ReturnType<typeof attackProfile>>) {
@@ -228,7 +229,7 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const weapon = profile.thrown?.line.item ?? profile.sheet.gear.equipped.find(({ line, copy }) =>
     line.key + '-' + copy === profile.attack.id)?.line.item
   const edge = profile.edgeBalance + Number(!!state.valor)
-  return { difficulty, damage, weapon, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
+  return { difficulty, damage, weapon, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.attack.criticalDamage && leagueWeaponCheckCritical(state) && profile.attack.criticalDamage) || profile.damage),
     stat: passed && !immune ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
@@ -314,7 +315,9 @@ function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<Return
     ...(willRoll && { count: (base.count ?? 1) + extra, bonusPerDie: (base.bonusPerDie ?? 0) - (active.has('frightened') ? 2 : 0) }),
   }, { check: false, extra: !state.sneakUnavailable && profile.sneak && state.check?.groups[0].edge?.kind === 'favor'
     ? [{ base: 4, die: true, count: profile.sneak, exploding: sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') }] : [] })
-  const pool = [...weaponPool, ...triggeredImbue(state, profile)?.dice ?? []]
+  const dicePool = [...weaponPool, ...triggeredImbue(state, profile)?.dice ?? []]
+  const pool = !state.ungarmax ? dicePool : dicePool.map(die => die.count && die.damage
+    ? { ...die, damage: { ...die.damage, perDie: die.damage.perDie + 1 } } : die)
   if (!pool.length) return state
   const dice = leagueDice(state.random)
   return { ...state, pool, damage: dice.roll(pool), random: dice.state }

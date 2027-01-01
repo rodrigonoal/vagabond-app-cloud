@@ -3,9 +3,33 @@ import { createPortal } from 'react-dom'
 import type { GmCondition } from '@vagabond/domain/gm-table'
 import { statusRules } from '@vagabond/rulebook/status'
 import { visibleInk } from '../art/map-fit'
-import { actorBounds } from '../battlefield/scene'
+import { actorBounds, type ActorBox } from '../battlefield/scene'
 import { StatusPixel } from './StatusPixel'
 import './battle-indicators.css'
+
+// At small scales the usual four-pixel gap from one figure can put a
+// condition button directly over another. Include its CSS tap margin.
+function badgeLeft(actors: Map<number, ActorBox>, actor: ActorBox, cell: number, boardWidth: number,
+  width: number, height: number, bottom: number) {
+  const ink = actor.ink ?? actor
+  const right = (ink.x + ink.width) * cell + 4
+  const left = ink.x * cell - width - 4
+  if (right + width > boardWidth) return Math.max(0, left)
+  if (left < 0) return right
+  function overlap(x: number) {
+    let area = 0
+    for (const other of actors.values()) {
+      if (other === actor) continue
+      const box = other.ink ?? other
+      const w = Math.min(x + width + 4, (box.x + box.width) * cell) - Math.max(x - 4, box.x * cell)
+      const h = Math.min(bottom + 4, (box.y + box.height) * cell) - Math.max(bottom - height - 4, box.y * cell)
+      if (w > 0 && h > 0) area += w * h
+    }
+    return area
+  }
+  const covered = overlap(right)
+  return covered && overlap(left) < covered ? left : right
+}
 
 type Props = { conditions: readonly GmCondition[]; hexed?: boolean; language: 'pt' | 'en' }
 
@@ -31,16 +55,17 @@ export function BattleIndicators({ conditions, hexed, language }: Props) {
     if (!row || !marker) return
     const board = marker.closest<HTMLElement>('.gm-grid')
     const position = () => {
-      const actor = board && actorBounds.get(board)?.get(Number(marker.dataset.token))
+      const actors = board && actorBounds.get(board)
+      const actor = actors?.get(Number(marker.dataset.token))
       const cell = board && parseFloat(board.style.getPropertyValue('--gm-cell'))
-      if (board && actor && cell && active) {
+      if (board && actors && actor && cell && active) {
         const ink = actor.ink ?? actor
         const width = row.offsetWidth
-        const right = (ink.x + ink.width) * cell + 4
-        const left = right + width <= board.clientWidth ? right : Math.max(0, ink.x * cell - width - 4)
         const height = ink.height * cell
+        const bottom = ink.y * cell + Math.max(row.offsetHeight, height * .36)
+        const left = badgeLeft(actors, actor, cell, board.clientWidth, width, row.offsetHeight, bottom)
         const x = left + width / 2 - marker.offsetLeft - marker.clientLeft
-        const y = ink.y * cell + Math.max(row.offsetHeight, height * .36) - marker.offsetTop - marker.clientTop
+        const y = bottom - marker.offsetTop - marker.clientTop
         row.style.left = x + 'px'
         row.style.top = y + 'px'
         row.style.setProperty('--skull', Math.round(Math.max(12, Math.min(26, height * .23))) + 'px')
