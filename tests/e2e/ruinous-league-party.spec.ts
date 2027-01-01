@@ -9584,6 +9584,47 @@ test('Hunter sees a repeated damage face, then stows the bow for the remaining M
   await expect(page.getByRole('button', { name: 'Encerrar turno dos heróis' })).toBeInViewport({ ratio: 1 })
 })
 
+test('Lethal Precision · two allies share the Mark after reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture()
+  const members = leagueReferenceParty(4)
+  const map = save.battle.encounter
+  save.heroes = [members[2], members[4], members[1]].map((choices, i) => ({ id: i + 1, choices }))
+  Object.assign(map.tokens[0], { name: 'Nilo', x: 0 })
+  map.heroIds = [1, 2, 3]
+  map.tokens.push({ id: 5, name: 'Cora', heroId: 2, x: 1, y: 2, kind: 'hero', color: 'green', symbol: 'initials' },
+    { id: 6, name: 'Iara', heroId: 3, x: 2, y: 2, kind: 'hero', color: 'green', symbol: 'initials' })
+  map.enemies[0].profileId = 'wolf'
+  save.battle = beginLeagueBattle(map, save.heroes, 15260)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const mark = button('Marcar · abrir mão do Movimento')
+  await expect(mark).toBeInViewport({ ratio: 1 })
+  await mark.click()
+  await page.getByRole('button', { name: 'Selecionar Cora' }).click()
+  await page.getByText('Conjurar', { exact: true }).first().click()
+  await button('Preparar Conjuração · Ação').click()
+  await expect(page.getByText('Precisão letal · +1 se causar dano após Armadura')).toBeInViewport()
+  await button('Rolar Conjuração').click()
+  await button('Ganhar 1 Sorte').click()
+  await page.reload()
+  await button('Aplicar Conjuração').click()
+  await expect(page.getByText('Dano rolado 6 · Armadura −1 · Precisão letal +1')).toBeInViewport()
+  await page.getByRole('button', { name: 'Selecionar Iara' }).click()
+  await button('Atacar').click()
+  await button('Rolar ataque').click()
+  await button('Confirmar ataque').click()
+  await button('Aplicar resultado').click()
+  await expect(page.getByText('Dano rolado 10 · Precisão letal +1 · 5 além dos PV restantes')).toBeInViewport()
+  await page.reload()
+  await expect(button('Voltar ao exterior')).toBeVisible()
+  await expect(page.getByText('Dano rolado 10 · Precisão letal +1 · 5 além dos PV restantes')).toBeVisible()
+})
+
 test('Hunter fires a shortbow across the room with a quiver', async ({ page }) => {
   const { battle: { encounter } } = savedCombatFixture()
   const heroes = [{ id: 1, choices: leagueReferenceParty()[2] }]

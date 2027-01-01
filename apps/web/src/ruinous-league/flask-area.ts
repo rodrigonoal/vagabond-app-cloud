@@ -17,7 +17,9 @@ import { wakeSleeper } from './spell-sleep'
 import type { LeagueWeaponAttack } from './hero-attack'
 import type { LeagueBattle } from './combat-round'
 
-export type BlastHit = { kind: 'hero' | 'enemy'; target: number; hpLost: number; status?: 'dazed' | 'deafened'; split?: true }
+import { lethalPrecision } from './hero-features'
+
+export type BlastHit = { precision?: number; kind: 'hero' | 'enemy'; target: number; hpLost: number; status?: 'dazed' | 'deafened'; split?: true }
 
 // Use the same footprint and sight test in the warning and at impact.
 // Do not collect a new target when a jelly divides during resolution.
@@ -90,6 +92,13 @@ export function detonate(state: LeagueBattle, heroes: GmHero[], applied: LeagueW
         const stats = gmReferenceProfileById.get(enemy.profileId ?? '')?.stats
         const shock = (text?: string) => !!text?.toLowerCase().split(/[,;]\s*/).includes('shock')
         hit.hpLost = direct ? receipt.hpLost : loss(enemy, shock(stats?.Immune), shock(stats?.Weak))
+        if (!direct && hit.hpLost) {
+          const extra = lethalPrecision(state, target)
+          if (extra) {
+            hit.precision = extra
+            hit.hpLost = Math.min(enemy.hp, hit.hpLost + extra)
+          }
+        }
         const resolved = direct || !hit.hpLost ? enemy : resolveEnemyDeath(enemy,
           { ...wakeSleeper(enemy), hp: enemy.conjured?.spell === 'beast' ? 0 : enemy.hp - hit.hpLost }, 'shock')
         return affected(resolved, thunder, encounter.acted?.enemyIds.includes(target) ? 2 : 1, hit)

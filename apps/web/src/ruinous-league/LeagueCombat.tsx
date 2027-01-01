@@ -39,7 +39,7 @@ import { passagePlan, portalLabel } from './spell-portal'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
 import { leagueEnemyName, leagueRoomLabels } from './room-language'
-import { DamageAccount, LeagueDamageDice, DamageRerolls, CheckRerolls, rerollReceipt } from './LeagueDamage'
+import { PrecisionPreview, DamageAccount, LeagueDamageDice, DamageRerolls, CheckRerolls, rerollReceipt } from './LeagueDamage'
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
@@ -1081,6 +1081,7 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
       <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
       {door && <p>{door.name || t('Porta', 'Door')} · {door.doorDurability?.hp} {t('PV', 'HP')}</p>}
       {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english, true)}</p>}
+      {enemy && !attack.check && <PrecisionPreview battle={battle} target={enemy.id} marking={attack.request.mark ? attack.hero.id : undefined} />}
       {steps && <strong>Combo · {(combo?.index ?? 0) + 1}/{steps.length}</strong>}
       {!steps && !attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] === feralAction ? t('Ação da fera', 'Beast Action')
         : battle.secondWeapons?.[attack.hero.id] ? t('Segunda arma', 'Second weapon')
@@ -1468,6 +1469,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const barbarian = sheet?.features.some(({ id }) => id === 'rage')
   const canRage = !!barbarian && !hero?.conditions.includes('berserk')
   const marked = hero && targets.find(({ id }) => id === battle.hunterMarks?.[hero.id])
+  const markMove = hero && hunter && heroTurn && !attackSurface && !attackDoor && target && target.id !== marked?.id &&
+    <Button variant="outlined" disabled={!advanceLeagueBattle(battle, { kind: 'hunters-mark', hero: hero.id, target: target.id })}
+      onClick={() => submit({ kind: 'hunters-mark', hero: hero.id, target: target.id })}>{t('Marcar · abrir mão do Movimento', 'Mark · give up Move')}</Button>
   const imbue = !attackDoor && !attackSurface && weapon && partyHero && leagueReadyImbue(partyHero, weapon.id)
   const brawlDamage = skill?.id === 'brawl' ? weapon?.alternativeDamage : undefined
   const benefitNames: Record<VirtuosoBenefit, string> = {
@@ -1874,6 +1878,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.blast?.filter(hit => hit.kind === 'hero' || hit.target !== strike.target).map(hit => <div key={hit.kind + hit.target}><small>
       {hit.kind === 'hero' ? heroes.find(h => h.id === hit.target)?.name : '#' + hit.target}
       {battle.lastAttack?.flask === 'levin-shell' && ' −' + hit.hpLost + t(' PV', ' HP')}
+      {hit.precision && t(' · Precisão letal +', ' · Lethal Precision +') + hit.precision}
       {hit.status === 'deafened' && t(' · Ensurdecido', ' · Deafened')}
       {hit.status === 'dazed' && t(' · Atordoado', ' · Dazed')}
       {hit.split && t(' · Dividiu-se', ' · Split')}
@@ -2242,6 +2247,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {battle.lastOrder && <div role="status" className="league-receipt">
           #{battle.lastOrder.being} → #{battle.lastOrder.target} · {battle.lastOrder.leadership && t('Liderança ', 'Leadership ')}{battle.lastOrder.face}/{battle.lastOrder.difficulty}
           {' · '}{battle.lastOrder.hit ? battle.lastOrder.damage + t(' de dano', ' damage') : t('Falhou', 'Miss')}
+          {battle.lastOrder.precision && t(' · Precisão letal +', ' · Lethal Precision +') + battle.lastOrder.precision}
           {!battle.lastOrder.leadership && ' · ' + battle.lastOrder.mana + ' Mana'}
         </div>}
         {hero && companion && <section className="league-combat-controls league-decision" aria-label={t('Criaturas aliadas', 'Allied beings')}>
@@ -2567,6 +2573,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               </small>}
               {strikePreview && <TerrainRisk actor={strikePreview.actorTerrain} target={strikePreview.targetTerrain} />}
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}
+              {strikePreview && request && !attackDoor && !attackSurface && <PrecisionPreview battle={battle} target={request.target} marking={request.mark ? hero.id : undefined} />}
               {strikePreview && eureka && skill?.id === 'craft' && skill.difficulty != null && <small>
                 {t('Eureca · +1 Dado de Estudo com total ', 'Eureka · +1 Studied Die on a total of ')}{skill.difficulty + 10}+
               </small>}
@@ -2619,6 +2626,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                   : selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
                   : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>
             </div>
+            {markMove}
             {!!aimOffer && (steadyActive ? <small role="status">{aimName} · {t('Foco até se mover', 'Focus until you move')}</small>
               : steady ? <>
                 <Button variant="outlined" sx={{ py: 0, lineHeight: 1.25, minHeight: 44 }} onClick={() => submit({ kind: 'sharpshooter', hero: hero.id })}>
@@ -2627,7 +2635,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 </Button>
                 {!!lostFocus?.length && <small className="warning">{t('Encerra', 'Ends')} {lostFocus.map(f => focusName(language, f.spell)).join(', ')}</small>}
               </> : <small>{aimName} · {t('Exige Movimento inteiro e Foco.', 'Requires a full Move and Focus.')}</small>)}
-            {hunter && target && !attackDoor && !attackSurface && <small className="quiet">{t(
+            {hunter && target && !attackDoor && !attackSurface && <small className="quiet">
+              {sheet?.level === 4 && marked?.id !== target.id && !markOnAttack && t('Precisão letal · +1 ao causar dano à Marca no turno dos heróis, inclusive por aliados. ',
+                'Lethal Precision · +1 when you or allies damage the Mark on the Heroes’ turn. ')}{t(
               'Marca · role 2d20 ao rastrear e use o maior. Armas Afiadas ou Brutais ganham ambas as propriedades e podem causar crítico com bônus.',
               'Mark · roll 2d20 to track and keep the higher. Keen or Vicious weapons gain both properties and can crit with a bonus.')}</small>}
           </>}
@@ -2718,10 +2728,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 onClick={() => submit({ kind: 'use-held-move', hero: hero.id })}>{t('Usar movimento preparado', 'Use held Move')}</Button>}
             </>}
           </div>
-          {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <>
-            {heroTurn && <Button disabled={!advanceLeagueBattle(battle, { kind: 'hunters-mark', hero: hero.id, target: target.id })}
-              onClick={() => submit({ kind: 'hunters-mark', hero: hero.id, target: target.id })}>{t('Marcar · abrir mão do Movimento', 'Mark · give up Move')}</Button>}
-          </>}
+          {!weapon && markMove}
           {moveNotice && <small className="quiet" id="league-move-status">{moveNotice}</small>}
           {!door && routeControls}
         </section>}

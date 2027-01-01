@@ -1,3 +1,4 @@
+import { lethalPrecision } from './hero-features'
 import { controlDifficulty } from './potion-control'
 import { gmActionCellDistance, gmVerticalSeparation } from '@vagabond/domain/gm-action-range'
 import { gmFootprintCells, type GmPoint } from '@vagabond/domain/gm-grid'
@@ -17,7 +18,7 @@ import type { LeagueBattle } from './combat-round'
 
 export type BeingOrder = { kind: 'move-being'; hero: number; being: number; destination: GmPoint; mode: GmMovementMode }
   | { kind: 'strike-being'; hero: number; being: number; action: string; target: number }
-export type BeingResult = { being: number; target: number; face: number; difficulty: number; damage: number; mana: number; hit: boolean; leadership?: true }
+export type BeingResult = { precision?: number; being: number; target: number; face: number; difficulty: number; damage: number; mana: number; hit: boolean; leadership?: true }
 
 export function summonedGroup(state: LeagueBattle, id: number) {
   return state.encounter.enemies.filter(e => e.hp && e.conjured?.caster === id)
@@ -89,12 +90,13 @@ export function orderBeing(state: LeagueBattle, heroes: GmHero[], command: Being
   const draft = { ...newGmResolution(action, 'ally-' + being.id + '-' + round),
     target: { type: 'creature' as const, id: target.id, name: target.name },
     outcome: hit ? 'fail' as const : 'pass' as const, secondary: hit ? 'fail' as const : 'pass' as const }
-  const result = applyLeagueEnemyStrike({ encounter, heroes, enemyId: being.id, random: dice.state, queue: [draft] }, draft.key)
+  const precision = lethalPrecision(state, target.id)
+  const result = applyLeagueEnemyStrike({ encounter, heroes, precision, enemyId: being.id, random: dice.state, queue: [draft] }, draft.key)
   if (!result?.last) return
   const damage = result.last.receipt.confirmedDamage
   const enemies = result.encounter.enemies.map(e => options.bond || e.id !== being.id ? e : { ...e, conjured: { ...being.conjured!, acted: round,
     ...(damage > 0 && { dealtDamage: round }) } })
-  const lastOrder = { being: being.id, target: target.id, face, difficulty, damage, mana: options.mana, hit, ...(options.bond && { leadership: true as const }) }
+  const lastOrder = { ...(damage && precision && { precision }), being: being.id, target: target.id, face, difficulty, damage, mana: options.mana, hit, ...(options.bond && { leadership: true as const }) }
   linkOrderInk(result.last.receipt, lastOrder)
   return { ...state, random: result.random, encounter: { ...result.encounter, enemies },
     ...(options.bond && { control: state.control?.map(c => c === options.bond ? { ...c, acted: round } : c) }),

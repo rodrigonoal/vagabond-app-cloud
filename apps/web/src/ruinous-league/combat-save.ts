@@ -169,6 +169,7 @@ const thrownWeapon = (value: unknown) => record(value) && integer(value.x, 0, gm
 
 const validDamageSummary = (value: unknown) => record(value) && integer(value.rolled, Number.MIN_SAFE_INTEGER)
   && optional(value.scaled, n => integer(n, Number.MIN_SAFE_INTEGER))
+  && optional(value.precision, n => integer(n, 1))
   && integer(value.armor, Number.MIN_SAFE_INTEGER) && integer(value.dealt, 0) && optional(value.fixed, flag => flag === true)
   && optional(value.blocked, flag => flag === true)
 
@@ -206,7 +207,7 @@ function attackLog(value: unknown) {
     && optional(value.blast, hits => (value.flask === 'levin-shell' || value.flask === 'thunderstone') &&
       record(value.strike) && value.strike.hit === true && Array.isArray(hits) && hits.length <= gmLimits.tokens &&
       hits.every(hit => record(hit) && (hit.kind === 'hero' || hit.kind === 'enemy') && integer(hit.target, 1)
-        && integer(hit.hpLost, 0) && optional(hit.split, flag => flag === true && hit.kind === 'enemy')
+        && integer(hit.hpLost, 0) && optional(hit.precision, n => hit.kind === 'enemy' && integer(n, 1)) && optional(hit.split, flag => flag === true && hit.kind === 'enemy')
         && optional(hit.status, s => s === 'dazed' && value.flask === 'levin-shell' || s === 'deafened' && value.flask === 'thunderstone')))
     && optional(value.bound, flag => flag === true && value.flask === 'tanglefoot-bag' && record(value.strike) && value.strike.hit === true)
     && optional(value.eureka, flag => flag === true)
@@ -991,7 +992,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   const battle = { ...value, heroes } as LeagueBattle
   if (!optional(value.packCheck, r => record(r) && heroId(r.caster) && integer(r.roll, 2, 12) && integer(r.target, 0)
     && typeof r.passed === 'boolean')) return
-  if (!optional(value.lastOrder, r => record(r) && integer(r.being, 1) && integer(r.target, 1) && integer(r.damage, 0)
+  if (!optional(value.lastOrder, r => record(r) && integer(r.being, 1) && integer(r.target, 1) && integer(r.damage, 0) && optional(r.precision, n => integer(n, 1))
     && optional(r.leadership, v => v === true && !r.mana) && integer(r.mana, 0, 1) && typeof r.hit === 'boolean' && integer(r.face, 1, 20) && integer(r.difficulty, -100))) return
   if (syncSummons(battle) !== battle || syncForgedGear(battle) !== battle) return
   if (encounter.enemies.some(e => e.conjured && (!heroId(e.conjured.caster) || e.conjured.object && !heroId(e.conjured.object.owner) ||

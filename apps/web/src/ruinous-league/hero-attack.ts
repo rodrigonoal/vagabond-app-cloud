@@ -384,7 +384,7 @@ export function rerollLeagueWeaponDamage(state: LeagueWeaponAttack, groupIndex: 
   return rolled && { ...state, ...rolled }
 }
 
-export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = false): LeagueWeaponAttack | undefined {
+export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = false, markBonus?: number): LeagueWeaponAttack | undefined {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked, state.steady, state.sight)
   if (!profile || !state.outcome || state.receipt) return
   const { sheet, defense, foe, spent, thrown, target, flask } = profile
@@ -400,7 +400,9 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
   const unarmoredSpell = imbue?.weak && imbue.dice.length && state.damage
     ? contextualDamageTotal({ ...state.damage, groups: state.damage.groups.slice(-imbue.dice.length) }) ?? 0 : 0
   const dealt = defense.immune && !defense.weak && profile.flask === 'levin-shell' ? 0 : Math.max(0, total - unarmoredSpell - armor) + unarmoredSpell
-  const damage = dealt + (dealt && state.marked && !state.reaction && sheet.heroClass?.id === 'hunter' ? Math.floor(sheet.level / 4) : 0)
+  const precision = dealt && !state.request.door && !state.request.ice && !state.request.web
+    ? markBonus ?? (state.marked && !state.reaction && sheet.heroClass?.id === 'hunter' ? Math.floor(sheet.level / 4) : 0) : 0
+  const damage = dealt + precision
   const hp = Math.max(0, foe.hp - damage)
   const check = state.check?.groups[0]
   const margin = check && targetTotal(state) - profile.skill.difficulty!
@@ -463,7 +465,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
       heroIds: [...encounter.acted?.heroIds ?? [], hero.id], enemyIds: encounter.acted?.enemyIds ?? [],
     } },
     receipt: { hpLost: foe.hp - hp, ...(beast && { beast }), defeated: hp === 0,
-      ...(state.damage && { damageSummary: { ...damageSummary(total, total - dealt, damage),
+      ...(state.damage && { damageSummary: { ...damageSummary(total, total - dealt, damage), ...(precision && { precision }),
         ...(state.damage.groups.every(group => !group.dice.length) && { fixed: true as const }) } }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(!state.request.door && !state.request.ice && !state.request.web && {
         ...(state.check && { dice: { check: state.check, difficulty: profile.skill.difficulty!, displacement: state.displacement,

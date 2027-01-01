@@ -22,6 +22,8 @@ import { gearSpell, planGearSpell, type GearResult } from './spell-items'
 import { validGuise, assignGuise, type Disguise } from './spell-morph'
 import { fitsDelivery } from './spell-shrink'
 import { tempoFeet, liftFeet } from './spell-tempo'
+import type { LeagueBattle } from './combat-round'
+import { lethalPrecision } from './hero-features'
 import { leechActive } from './spell-leech'
 import { recordLeagueTravel } from './league-travel'
 import { afflictions, sustainedDamage, elementalCondition, isAffliction } from './spell-affliction'
@@ -714,7 +716,7 @@ function pushSpellTargets(state: Pick<LeagueSpellCast, 'encounter' | 'hero' | 'a
   return { encounter, pushed }
 }
 
-export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly WardReduction[] = [], battle?: Parameters<typeof leechActive>[0]): LeagueSpellCast | undefined {
+export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly WardReduction[] = [], battle?: LeagueBattle): LeagueSpellCast | undefined {
   const profile = leagueSpellResolutionProfile(state)
   if (!profile?.available || !state.outcome || state.receipt) return
   if (profile.kind === 'restoration') return applyRestoration(state, profile)
@@ -777,9 +779,11 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const hits: SpellReceipt['damage'] = impacts.flatMap(({ target, kind, hp, damage, affected, immune, reached, rolled, scaled, armor }) => {
     if (kind === 'ice') return []
     const reduction = kind === 'hero' ? leagueWardReduction(successful.find((ward) => ward.target === target)?.reduction) : 0
-    const dealt = Math.max(0, damage - reduction)
+    const baseDamage = Math.max(0, damage - reduction)
+    const precision = battle && kind === 'enemy' && baseDamage ? lethalPrecision(battle, target) : 0
+    const dealt = baseDamage + precision
     const hpLost = Math.min(hp, dealt)
-    if (state.damage) summaries.push({ ...damageSummary(rolled, armor, dealt, !reached), ...(scaled !== rolled && { scaled }) })
+    if (state.damage) summaries.push({ ...damageSummary(rolled, armor, dealt, !reached), ...(precision && { precision }), ...(scaled !== rolled && { scaled }) })
     if (affected && !immune && hp > hpLost && profile.mode !== 'damage' && state.request.spell === 'freeze' && !icePlan) slowed.push({ target, kind })
     if (kind === 'enemy' && limited?.includes(target)) conditions.push({ target, kind, condition: asleep ? 'unconscious' : 'paralyzed' })
     const shock = state.request.spell === shockAttack && checkTotal(state) - profile.source.difficulty! >= 5

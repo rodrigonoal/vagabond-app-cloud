@@ -1,3 +1,4 @@
+import { leagueReferenceParty } from './fixtures/league-reference-party'
 import { leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-antimagic'
 import { flaskContact, flaskSource, type Flask } from '../apps/web/src/ruinous-league/alchemy-flask'
 import { startLeagueBurnTurn, douseLeagueBurns } from '../apps/web/src/ruinous-league/combat-conditions'
@@ -183,6 +184,29 @@ describe('Glass Bottle attacks', () => {
 })
 
 describe('Blast radius', () => {
+  it('only adds Lethal Precision to the marked secondary target of a shock blast', () => {
+    const ready = aim('levin-shell')
+    const board = ready.encounter
+    board.enemies.push({ ...board.enemies[0], id: 5, hp: 12, armor: 0 })
+    board.tokens.push({ ...board.tokens[1], id: 3, enemyId: 5, x: 3 })
+    board.heroIds.push(2)
+    board.tokens.push({ ...board.tokens[0], heroId: 2, id: 6, x: 0, name: 'Nilo' })
+    const joined = beginLeagueBattle(board, [...ready.heroes, { id: 2, choices: leagueReferenceParty(4)[2] }], 10492)!
+    const marked = advanceLeagueBattle(joined, { kind: 'hunters-mark', hero: 2, target: 5 })!
+    const opened = advanceLeagueBattle(marked, { kind: 'weapon', hero: 1, request: {
+      weapon: 'levin-shell-1', thrown: true, source: flaskSource('levin-shell'), skill: 'craft', target: 4 } })!
+    const rolled = advanceLeagueBattle(opened, { kind: 'weapon-roll', choice: 'favor' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit: 'luck' })
+      ?? advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    const applied = advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!
+    expect(applied.lastAttack?.blast).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'hero', target: 1, hpLost: 1 }),
+      expect.objectContaining({ kind: 'enemy', target: 4, hpLost: 4 }),
+      expect.objectContaining({ kind: 'enemy', target: 5, hpLost: 3, precision: 1 }),
+    ]))
+    expect(applied.encounter.enemies[1].hp).toBe(9)
+  })
+
   it('hits the thrower once, halves before Armor, preserves paid Luck and applies Dazed only after HP loss', () => {
     const battle = apply(aim('levin-shell'), true)
     expect(battle.lastAttack?.blast).toEqual(expect.arrayContaining([

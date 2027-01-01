@@ -3,6 +3,7 @@ import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { contextualDamageTotal, type QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { useT } from '../sheet/language'
 import { DiceResults } from '../sheet/DiceResults'
+import { lethalPrecision } from './hero-features'
 import type { DamageSummary } from './damage-summary'
 
 const signed = (value: number) => value < 0 ? '−' + -value : '+' + value
@@ -24,17 +25,27 @@ export function LeagueDamageDice({ roll, compact }: { roll: QuickDiceResult; com
   </>
 }
 
+export function PrecisionPreview({ battle, target, marking, numbered }: {
+  battle: LeagueBattle; target: number; marking?: number; numbered?: boolean
+}) {
+  const t = useT()
+  const bonus = lethalPrecision(battle, target, marking)
+  return bonus ? <small>{numbered && '#' + target + ' · '}{t('Precisão letal', 'Lethal Precision')} ·
+    {' '}{t(`+${bonus} se causar dano após Armadura`, `+${bonus} if damage gets past Armor`)}</small> : null
+}
+
 export function DamageAccount({ result, lost }: { result?: DamageSummary; lost: number }) {
   const t = useT()
   if (!result) return null
   if (result.blocked) return <small>{t('A magia não superou a proteção.', 'The spell failed to overcome protection.')}</small>
   const { rolled, armor, dealt } = result
-  const adjustment = dealt - Math.max(0, (result.scaled ?? rolled) - armor)
+  const adjustment = dealt - (result.precision ?? 0) - Math.max(0, (result.scaled ?? rolled) - armor)
   const excess = dealt - lost
   return <small className="quiet">{[
     result.fixed ? t(`Dano fixo ${rolled}`, `Fixed damage ${rolled}`) : t(`Dano rolado ${rolled}`, `Rolled ${rolled}`),
     result.scaled !== undefined && t('Reduzido a ', 'Reduced to ') + result.scaled,
     !!armor && t(`Armadura ${signed(-armor)}`, `Armor ${signed(-armor)}`),
+    result.precision && t('Precisão letal +', 'Lethal Precision +') + result.precision,
     !!adjustment && t(`Ajuste ${signed(adjustment)}`, `Adjustment ${signed(adjustment)}`),
     excess > 0 && t(`${excess} além dos PV restantes`, `${excess} beyond remaining HP`),
   ].filter(Boolean).join(' · ')}</small>

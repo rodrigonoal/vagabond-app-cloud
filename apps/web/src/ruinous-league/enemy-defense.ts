@@ -332,7 +332,7 @@ export function spendLimitedAction(board: GmEncounter, enemy: number, action: im
     }) : board
 }
 
-export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerWard = false,
+export function applyLeagueEnemyStrike(state: EnemyExchange & { precision?: number }, key: string, offerWard = false,
   actedBeforeRound?: readonly number[], missedFirstTurn?: readonly number[]): EnemyExchange | undefined {
   const strike = currentStrike(state, key)
   if (!strike || state.ward || state.roll || strike.choices.length || !strike.preview.outcome || strike.preview.needsSecondary) return
@@ -362,7 +362,12 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     return { ...state, area, incoming, ward: true, random: dice.state, queue: [prepared, ...state.queue.slice(1)] }
   }
   const mitigated = incoming.ward ? { ...prepared, damage: Math.max(0, (rolledHit.damage ?? 0) - diceTotal(incoming.ward)) } : prepared
-  const resolved = gmResolveEncounterStrike(state.encounter, state.heroes, enemy.id, mitigated, action)
+  // Use the GM's final damage, including flank and Armor. Reuse the same roll
+  // and original state for the bonus so riders and defeat resolve together.
+  const strikeResult = gmResolveEncounterStrike(state.encounter, state.heroes, enemy.id, mitigated, action)
+  const resolved = state.precision && strikeResult?.receipt.confirmedDamage && target.type === 'creature'
+    ? gmResolveEncounterStrike(state.encounter, state.heroes, enemy.id,
+      { ...mitigated, damage: strikeResult.receipt.confirmedDamage + state.precision }, action) : strikeResult
   if (!resolved) return
   let affected = resolved.hero
   let receipt = resolved.receipt

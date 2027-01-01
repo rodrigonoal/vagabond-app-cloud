@@ -70,7 +70,7 @@ import { recordGuise } from './spell-morph'
 import { syncShrink, recordShrink } from './spell-shrink'
 import { advanceLeagueEscape, advanceSticky, stickyProfile, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
-import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
+import { endLeagueRage, lethalPrecision, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
 import { layHands, type HandsCommand, type HandsReceipt } from './lay-hands'
 import { recordLeagueHands, recordLeagueBlink, recordLeagueInk, recordLeagueLanding, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
@@ -2442,7 +2442,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       return attack.check ? undefined : { ...state, pending: resume && { kind: 'defense', exchange: resume } }
     }
     if (command.kind === 'weapon-apply') {
-      const applied = applyLeagueWeaponAttack(attack, doomActive(state, attack.hero.id))
+      const applied = applyLeagueWeaponAttack(attack, doomActive(state, attack.hero.id),
+        lethalPrecision(state, attack.request.target, attack.request.mark ? attack.hero.id : undefined))
       return applied && finishHeroAction(state, applied, resume)
     }
     const next = command.kind === 'weapon-roll' ? rollLeagueWeaponCheck(attack, command.choice)

@@ -9,7 +9,7 @@ import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { advanceLeagueBattle, beginLeagueBattle, beginLeagueContact, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
 import { advanceExploration, enterExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
-import { leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
+import { lethalPrecision, leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
 import { savedExploration, savedTrappedContainerExploration } from './fixtures/league-exploration'
 import { advancedPlayClass } from './fixtures/class-play'
 import { leagueReferenceParty } from './fixtures/league-reference-party'
@@ -186,6 +186,32 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     const swapped = advanceLeagueBattle(armed, { kind: 'imbue-prepare', hero: 1, weapon: sword.weapon, spell: 'zap', steps: 0 })!
     expect(swapped.skippedMoves).toEqual([1])
     expect(swapped.heroes[0].choices.tracking?.details?.['imbued-spell']).toBe('zap')
+  })
+
+  it('uses the heroes’ shared Turn for Lethal Precision and never pierces fully absorbed damage', () => {
+    const choices = { ...advancedPlayClass('vanguard', 1), purchases: [{ id: 'longsword', quantity: 1 }],
+      weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] }
+    const base = fixture(choices)
+    const board = base.encounter
+    board.heroIds.push(2)
+    board.tokens.push({ ...board.tokens[0], heroId: 2, id: 3, x: 0, name: 'Nilo' })
+    const start = beginLeagueBattle(board, [...base.heroes, { id: 2, choices: leagueReferenceParty(4)[2] }], 15500)!
+    expect(lethalPrecision(start, 8)).toBe(0)
+    expect(lethalPrecision(start, 8, 2)).toBe(1)
+    const marked = advanceLeagueBattle(start, { kind: 'hunters-mark', hero: 2, target: 8 })!
+    expect(lethalPrecision(marked, 8)).toBe(1)
+    expect(lethalPrecision(marked, 7)).toBe(0)
+    expect(lethalPrecision({ ...marked, phase: 'enemies' }, 8)).toBe(0)
+    expect(lethalPrecision({ ...marked, heroes: [{ id: 2, choices: leagueReferenceParty(3)[2] }] }, 8)).toBe(0)
+    const plain = rollAttack(start).applied
+    const boosted = rollAttack(marked).applied
+    expect(boosted.lastAttack?.damageSummary?.precision).toBe(1)
+    expect(boosted.lastAttack!.hpLost).toBe(plain.lastAttack!.hpLost + 1)
+    expect(boosted.random).toBe(plain.random)
+    expect(takeLeagueInk(boosted.lastAttack)[0].cues).toContain('precision')
+    const blocked = rollAttack({ ...marked, encounter: { ...board, enemies: [{ ...board.enemies[0], armor: 40 }] } }).applied
+    expect(blocked.lastAttack?.hpLost).toBe(0)
+    expect(blocked.lastAttack?.damageSummary?.precision).toBeUndefined()
   })
 
   it('spends a Move for Hunter’s Mark and gives a Keen weapon its additional critical die', () => {

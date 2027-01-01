@@ -1,3 +1,4 @@
+import { leagueReferenceParty } from './fixtures/league-reference-party'
 import { changeLeagueHand } from '../apps/web/src/ruinous-league/hero-hands'
 import { changeLeagueArmor } from '../apps/web/src/ruinous-league/hero-armor'
 import { leagueSpellProfile } from '../apps/web/src/ruinous-league/hero-spell'
@@ -854,6 +855,27 @@ describe('Control potions', () => {
     expect(failed.control).toBeUndefined()
     expect(failed.focus).toBeUndefined()
     expect(failed.encounter.enemies[0].conditions).toEqual([])
+  })
+
+  it('adds Lethal Precision to a successful order and retains the actual damage across reload', () => {
+    const state = start()
+    const board = state.encounter
+    board.enemies.push({ ...board.enemies[0], id: 5, hp: 60, maxHp: 60, armor: 0 })
+    board.tokens.push({ ...board.tokens[1], id: 3, enemyId: 5, x: 3 })
+    board.heroIds.push(2)
+    board.tokens.push({ ...board.tokens[0], heroId: 2, id: 6, x: 0, name: 'Nilo' })
+    const joined = beginLeagueBattle(board, [...state.heroes, { id: 2, choices: leagueReferenceParty(4)[2] }], state.random)!
+    const active = advanceLeagueBattle(advanceLeagueBattle(joined, attempt)!, accept)!
+    const ready = advanceLeagueBattle(active, command)!
+    const strike = beingOptions(ready, leagueBattleHeroes(ready), ready.encounter.enemies[0])!.strikes[0]
+    const attack = { kind: 'strike-being', target: 5, hero: 1, being: 4, action: strike.action.id } as const
+    const marked = advanceLeagueBattle(ready, { kind: 'hunters-mark', hero: 2, target: 5 })!
+    const ordinary = advanceLeagueBattle({ ...ready, random: 15500 }, attack)!
+    const boosted = resume(advanceLeagueBattle({ ...marked, random: 15500 }, attack)!)!
+    expect(boosted.lastOrder?.precision).toBe(1)
+    expect(boosted.lastOrder?.damage).toBe(ordinary.lastOrder!.damage + 1)
+    expect(boosted.encounter.enemies[1].hp).toBe(ordinary.encounter.enemies[1].hp - 1)
+    expect(boosted.random).toBe(ordinary.random)
   })
 
   it('orders a strike against a hostile target and remembers the spent turn even after release', () => {

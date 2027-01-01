@@ -46,7 +46,7 @@ import { castBeing, summonOptions } from './spell-summon'
 import { portalLabel } from './spell-portal'
 import { targetTotal } from './displacement'
 import { previewPush, combatSpellPath, allTargetsDisplaced, checkTotal, displacedCast } from './hero-spell'
-import { LeagueDamageDice, DamageRerolls } from './LeagueDamage'
+import { PrecisionPreview, LeagueDamageDice, DamageRerolls } from './LeagueDamage'
 import { StudyRoll } from './StudyRoll'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import Button from '@mui/material/Button'
@@ -759,6 +759,8 @@ export function LeagueSpellSetup({ picker, quicken, initialSpell, steps, movemen
     {budget && !budget.blocked && targetIds.length > 0 && <small>{budget.total}/{budget.limit} {hd} · {(hold ? t('Paralisia nesta rodada', 'Paralysis this Round') : t('Sono por 1 min', 'Asleep for 1 min'))}</small>}
     {budget?.valid && budget.total > budget.limit && <p className="warning">{t('Exige crítico', 'Crit required')} · {targetIds
       .filter(id => !budget.affected(false).includes(id)).map(id => '#' + id).join(', ')}</p>}
+    {profile?.kind === 'damage' && profile.damage && profile.targets.map(target => target.kind === 'enemy' &&
+      <PrecisionPreview key={target.id} battle={battle} target={target.id} numbered={profile.targets.length > 1} />)}
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
       {mana} Mana{profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`} · {castCheckLabel(profile, t)}
@@ -1447,6 +1449,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       {cast.request.willing && cast.request.spell === 'apoplex' && <small>{t('Em Fúria', 'Berserk')}{profile.sheet.countPerk('ungarmax') > 0 && t(' · +1 por dado de dano', ' · +1 per damage die')}</small>}
       {cast.request.spell === 'bless' && <small>{t('+d4 nas Resistências', '+d4 to Saves')}</small>}
       <ConditionRelief spell={cast.request.spell} />
+      {profile.kind === 'damage' && profile.damage && !cast.check && profile.targets.map(target => target.kind === 'enemy' &&
+        <PrecisionPreview key={target.id} battle={battle} target={target.id} numbered={profile.targets.length > 1} />)}
       {profile.kind === 'damage' && cast.request.delivery === 'touch' && profile.targets.map(target => target.kind === 'enemy' &&
         <StickyWarning key={target.id} battle={battle} hero={cast.hero.id} target={target.id} />)}
       {cast.request.beast && <strong>{displayName(language, gmDruidProfile({ profileId: cast.request.beast, variant: cast.request.variant ?? 0 })!.profile)}</strong>}

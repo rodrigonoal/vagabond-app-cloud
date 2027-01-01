@@ -73,7 +73,10 @@ export function recordLeagueInk(
         ...(extra.length && hurt.length ? { hurt } : {}),
         damageType: request.source,
         result: !receipt.strike.hit ? 'miss' : hurt.length ? 'damage' : receipt.strike.immune ? 'immune' : 'contact',
-        ...(receipt.defeated && { cues: ['defeat'] }),
+        ...(receipt.defeated || receipt.damageSummary?.precision || request.mark ? { cues: [
+          ...(receipt.defeated ? ['defeat' as const] : []),
+          ...(receipt.damageSummary?.precision ? ['precision' as const] : request.mark ? ['hunters-mark' as const] : []),
+        ] } : {}),
         ...(charge && {visual:charge,method:'imbue',mode:'damage'}),
         ...(receipt.strike.hit && action.outcome === 'critical' && {critical:true}),
         ...cue,
@@ -92,13 +95,14 @@ export function recordLeagueInk(
     const area = leagueSpellArea(board, id, request, damageType === 'fire', beast)
     const feet = beast?.sizeFeet ?? 15
     const cue = effectField(board, undefined, source, { feet, size: feet, area: beast?.delivery ?? 'cone', centered: 'actor' }, request.aim, false, area?.cells)
-    for (const hit of receipt.damage) {
+    for (const [index, hit] of receipt.damage.entries()) {
       const target = linkedToken(board, { id: hit.target, type: hit.kind === 'hero' ? 'hero' : 'creature' })
       if (!target || target.publication?.visible === false) continue
       events.push({ attacker, targets: [target.id], damageType, gesture: 'breath',
         result: miss ? 'miss' : hit.immune ? 'immune' : hit.hpLost ? 'damage' : 'contact',
         ...(action.outcome === 'critical' && { critical: true }),
-        ...(!miss && { cues: hit.defeated ? ['breath', 'defeat'] : ['breath'] }) })
+        ...(!miss && { cues: ['breath', ...(hit.defeated ? ['defeat' as const] : []),
+          ...(receipt.damageSummary?.[index]?.precision ? ['precision' as const] : [])] }) })
     }
     playback.set(receipt, stageArea(events.length ? events : [{ attacker, targets: [], damageType, gesture: 'breath', result: 'contact' }], cue))
     return
@@ -131,7 +135,7 @@ export function recordLeagueInk(
         },
       })
   }
-  for (const entry of receipt.damage) {
+  for (const [index, entry] of receipt.damage.entries()) {
     const target = linkedToken(board, { type: entry.kind === 'hero' ? 'hero' : 'creature', id: entry.target })
     if (!target || target.publication?.visible === false) continue
     events.push({
@@ -142,6 +146,8 @@ export function recordLeagueInk(
       ...(entry.hpLost && entry.drained !== undefined && { drain: entry.drained ? 'return' as const : 'loss' as const }),
       ...(entry.hpLost && entry.kind === 'hero' && updated.heroes.some(h => h.id === entry.target && h.fallen) && { cues: ['down'] }),
       ...(entry.hpLost && entry.kind !== 'hero' && updated.encounter.enemies.some(e => e.id === entry.target && e.remains) && { cues: ['defeat'] }),
+      ...(receipt.damageSummary?.[index]?.precision && { cues: ['precision', ...(entry.defeated ? ['defeat' as const] : []),
+        ...(receipt.hex === entry.target ? ['hex' as const] : [])] }),
       ...(isLeagueMissile(request.spell, request.mode) && {
         bolts: request.bolts?.[request.targets.indexOf(entry.target)] ?? (request.targets.length === 1 ? request.damageSteps + 1 : 1),
       }),
