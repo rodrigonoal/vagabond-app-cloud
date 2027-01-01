@@ -19,7 +19,7 @@ import { PlayDialog } from '../sheet/PlayDialog'
 import { useLanguage, useT } from '../sheet/language'
 import { ruinsDistance } from './party-save'
 import type { PartySave } from './party-save'
-import { addStudiedDie, advanceTownTime, leagueDate } from './town-time'
+import { addStudiedDie, advanceTownTime, leagueDate, merchantShiftLuck } from './town-time'
 import { TownRest } from './TownRest'
 import { canForage, paceMultiplier, roadCheckData, roadResult, startRoadComplication, startRoadForaging } from './road-rules'
 import type { RoadPace } from './road-state'
@@ -96,6 +96,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
   const end = leagueDate(party.elapsedShifts + 1)
   const date = leagueDate(party.elapsedShifts)
   const foragers = travelers.filter(({ hero }) => canForage(hero, direction ? pace : undefined))
+  const merchants = travelers.filter(({ hero, able }) => able && merchantShiftLuck(hero)).map(({ name }) => name)
   const scouts = travelers.filter(({ scout }) => scout).map(({ name }) => name)
   const selected = foragers.filter(({ hero }) => selectedForagers.includes(hero.id)).map(({ hero }) => hero.id)
   const seed = () => party.road?.random ?? crypto.getRandomValues(new Uint32Array(1))[0]
@@ -236,6 +237,7 @@ export function LeagueRoad({ party, save, equip }: { party: PartySave; save: (pa
             {weather?.storm ? t('Tempestade · metade da distância. ', 'Storm · half distance. ') : ''}
             {remaining ? t('Ainda faltam ', 'Remaining distance · ') + formatTravelDistance(remaining, english)
               : direction === 1 ? t('Chegada ao exterior das ruínas.', 'Arrive outside the ruins.') : t('Chegada a Llerirell.', 'Arrive in Llerirell.')}
+            {!!merchants.length && <div>{merchants.join(', ')} · {t('Em alta · +1 Sorte', 'Line Goes Up · +1 Luck')}</div>}
           </div>
         </JourneyMap>
       </div>

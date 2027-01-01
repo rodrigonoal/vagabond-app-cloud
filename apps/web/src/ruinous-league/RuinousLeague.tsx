@@ -36,7 +36,7 @@ import { usePartyRecovery } from './recovery-potions'
 import { eligiblePartyHero, partySaveKey, readPartySave, readRecovery, rememberParty, saveParty } from './party-save'
 import type { PartySave } from './party-save'
 import { TownRest } from './TownRest'
-import { advanceTownTime, leagueDate } from './town-time'
+import { advanceTownTime, leagueDate, merchantShiftLuck } from './town-time'
 import { TownMarket } from './TownMarket'
 import { TownStudy } from './TownStudy'
 import { strandedOutcome } from './stranded'
@@ -89,6 +89,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
   const [advanceIssue, setAdvanceIssue] = useState(false)
   const [equipmentId, setEquipmentId] = useState<number>()
   const [advancingId, setAdvancingId] = useState<number>()
+  const [craftReceipt, setCraftReceipt] = useState<{ party: PartySave; hero: number; label: string }>()
   const [restOpen, setRestOpen] = useState(false)
   const source = useMemo(() => draft && deriveCharacter(draft), [draft])
   const party = saved.party
@@ -141,18 +142,20 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
     const id = party.heroes.reduce((last, hero) => Math.max(last, hero.id), 0) + 1
     return commit({ ...party, heroes: [...party.heroes, { id, choices: withLeagueProgress(structuredClone(choices)) }] })
   }
-  const reviseHero = (id: number, patch: Partial<Decisions>, shifts = 0) => {
+  const reviseHero = (id: number, patch: Partial<Decisions>, shifts = 0, label?: string) => {
     const hero = party?.heroes.find((entry) => entry.id === id)
     if (!party || !hero) return false
     const choices = { ...hero.choices, ...patch }
     if (!eligiblePartyHero(choices, deriveCharacter(choices))) return false
     const changed = { ...party, heroes: party.heroes.map((entry) => entry.id === id ? { ...entry, choices } : entry) }
-    const next = shifts === 0 ? changed : advanceTownTime(changed, shifts)
+    const next = shifts === 0 ? changed : advanceTownTime(changed, shifts, { craft: id })
     if (shifts > 0 && next?.lastSickness?.hits.some(({ hero, fallen }) => hero === id && fallen)) {
       const interrupted = advanceTownTime(party, shifts)
       return !!interrupted && commit(interrupted)
     }
-    return !!next && commit(next)
+    if (!next || !commit(next)) return false
+    if (label) setCraftReceipt({ party: next, hero: id, label })
+    return true
   }
 
   const resume = resuming && party && <LeagueResume party={party} close={() => setResuming(false)} />
@@ -326,8 +329,8 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
                 <TownSupplies owner={id} party={party} save={commit} heroes={heroes} change={reviseHero} />
                 <TownMarket state={choices} sheet={sheet} change={(patch) => reviseHero(id, patch)} />
                 <TownStudy party={party} hero={hero} sheet={sheet} save={commit} />
-                {crafts.length > 0 && <GeneralCraft state={choices} sheet={sheet} items={crafts}
-                  change={(patch) => reviseHero(id, patch)} schedule={(patch, shifts) => reviseHero(id, patch, shifts)} />}
+                {!hero.fallen && !hero.stoneCurse && crafts.length > 0 && <GeneralCraft state={choices} sheet={sheet} items={crafts} luckPerShift={merchantShiftLuck(hero) ? 1 : 0}
+                  change={(patch) => reviseHero(id, patch)} schedule={(patch, shifts, label) => reviseHero(id, patch, shifts, label)} />}
               </>}
               {!pendingRoad && <TravelSpellbook hero={hero} party={party} save={commit} />}
               {!pendingRoad && <PartyTransfer party={party} sender={id} save={commit} />}
@@ -340,6 +343,8 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
                 {t(`Remover ${name} do grupo`, `Remove ${name} from the party`)}
               </Button>}
             </div>
+            {craftReceipt?.party === party && craftReceipt.hero === id &&
+              <small role="status">{t('Fabricou', 'Crafted')} · {craftReceipt.label}</small>}
           </li>
         })}
       </ul>}

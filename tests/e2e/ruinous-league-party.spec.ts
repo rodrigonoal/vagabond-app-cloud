@@ -10024,3 +10024,42 @@ for (const where of ['room', 'road', 'empty'] as const) {
     expect(saved.heroes).toHaveLength(where === 'room' ? 2 : 0)
   })
 }
+
+test('Em alta · fabricação e viagem consecutivas conservam a Sorte', async ({ page }) => {
+  const base = advancedPlayClass('vanguard', 2)
+  const choices = { ...base, heroClass: 'merchant', name: 'Zeca', trainings: { 0: 'detect', 1: 'brawl' },
+    tracking: { ...base.tracking, inventory: [{ id: 'longsword', quantity: 1 }, { id: 'rations', quantity: 4 },
+      { id: 'blacksmithing-tools', quantity: 1 }, { id: 'materials', quantity: 2 }] } }
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify({ version: 1, elapsedShifts: 2, distanceFromTown: 0, road: { weather: {}, random: 10492 }, heroes: [{ id: 1, choices }] }))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const panel = page.getByRole('dialog')
+  await button('Fabricar').click()
+  const item = panel.getByRole('combobox', { name: 'Item' })
+  await item.press('ArrowDown')
+  await item.fill('Garrafa de Vidro')
+  await page.getByRole('option', { name: 'Garrafa de Vidro', exact: true }).click()
+  await panel.getByLabel('Quantidade').fill('11')
+  await expect(panel).toContainText('Carga atual 8/17. Sem espaço')
+  await expect(panel.getByRole('button', { name: 'Fabricar', exact: true })).toBeDisabled()
+  await panel.getByLabel('Quantidade').fill('1')
+  await expect(panel).toContainText('Zeca · Carga 8 → 8/17 · Em alta · +1 Sorte')
+  await panel.getByRole('button', { name: 'Fabricar', exact: true }).click()
+  await expect(page.getByText('Fabricou · Garrafa de Vidro ×1 · Em alta · +1 Sorte')).toBeVisible()
+  const stats = page.locator('.league-hero-resources')
+  await expect(stats).toContainText('5 (base 4)')
+  await button('Rumo às ruínas').click()
+  await expect(panel).toContainText('Zeca · Em alta · +1 Sorte')
+  await button('Cancelar').click()
+  await expect(stats).toContainText('5 (base 4)')
+  await button('Rumo às ruínas').click()
+  await button('Viajar por uma Jornada').click()
+  await expect(stats).toContainText('6 (base 4)')
+  await expect(page.getByText(/Fabricou · Garrafa/)).toHaveCount(0)
+  await page.reload()
+  await expect(stats).toContainText('6 (base 4)')
+  await expect(page.getByText('Faltam 2 km até as ruínas.')).toBeVisible()
+})

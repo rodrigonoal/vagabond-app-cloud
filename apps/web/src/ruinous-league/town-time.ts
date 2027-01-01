@@ -3,7 +3,7 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { planStudy, type StudyRequest } from '@vagabond/domain/sheet-study'
 import { advanceFieldTime } from './spell-field'
 import { advanceAge } from './spell-leech'
-import { endTemporarySpells } from '@vagabond/domain/sheet-tracking'
+import { currentResources, endTemporarySpells } from '@vagabond/domain/sheet-tracking'
 import { advanceLeagueSickness, finishLeagueSicknessRound, leagueSickness } from './combat-conditions'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { reuniteDungeonCasualties } from './dungeon-resurrection'
@@ -35,7 +35,13 @@ export function dateStudyGain(hero: PartyHero, elapsedShifts: number): PartyHero
   return earned > 0 ? { ...hero, studied: [...studied, { count: earned, expiresAt: elapsedShifts + shiftsPerDay }] } : hero
 }
 
-export function advanceTownTime(party: PartySave, shifts: number, traveling = false): PartySave | undefined {
+export function merchantShiftLuck(hero: PartyHero) {
+  return hero.choices.heroClass === 'merchant' && !hero.fallen && !hero.stoneCurse && hero.dungeonDeathDawn === undefined
+    && deriveCharacter(hero.choices).features.some(feature => feature.id === 'merchant-line-goes-up')
+}
+
+export function advanceTownTime(party: PartySave, shifts: number, activity: boolean | { craft: number } = false): PartySave | undefined {
+  const traveling = activity === true
   const elapsedShifts = party.elapsedShifts + shifts
   if (!Number.isSafeInteger(shifts) || shifts < 1 || !Number.isSafeInteger(elapsedShifts + shiftsPerDay) || party.road?.pending) return
   party = advancePotionTime(party, roundsPerShift * shifts, elapsedShifts >= nextLeagueDawn(party.elapsedShifts))
@@ -54,7 +60,18 @@ export function advanceTownTime(party: PartySave, shifts: number, traveling = fa
     return { ...hero, studied, choices: { ...hero.choices, tracking: count === oldCount ? rested
       : { ...rested, counters: { ...rested?.counters, study: count } } } }
   })
-  const settleTime = (elapsed: PartySave) => traveling ? elapsed : reuniteDungeonCasualties(elapsed)
+  const settleTime = (elapsed: PartySave) => {
+    // Only the crafter spends a Craft Shift. Every active traveler spends Travel,
+    // including the navigator and anyone foraging along the way.
+    const credited = !activity ? elapsed : { ...elapsed, heroes: elapsed.heroes.map(hero => {
+      if (typeof activity === 'object' && activity.craft !== hero.id || !merchantShiftLuck(hero)) return hero
+      const { choices } = hero
+      const luck = currentResources(deriveCharacter(choices), choices.tracking).luck
+      if (luck === null || !Number.isSafeInteger(luck + shifts)) return hero
+      return { ...hero, choices: { ...choices, tracking: { ...choices.tracking, luck: luck + shifts } } }
+    }) }
+    return traveling ? credited : reuniteDungeonCasualties(credited)
+  }
   if (!restedHeroes.some(({ sickness, choices }) => sickness || choices.tracking?.regenerationPotion)) {
     return settleTime({ ...party, elapsedShifts, heroes: restedHeroes, road, lastSickness: undefined, lastRegeneration: undefined })
   }

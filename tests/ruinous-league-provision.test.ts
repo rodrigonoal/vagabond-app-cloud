@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
-import { currentResources } from '@vagabond/domain/sheet-tracking'
+import { advanceTownTime, gainStudiedDie } from '../apps/web/src/ruinous-league/town-time'
+import { currentResources, planSheetRecovery } from '@vagabond/domain/sheet-tracking'
 import { coin } from '@vagabond/domain/choices'
 import { beginLeagueBattle, advanceLeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
 import { readPartySave, type PartyHero, type PartySave } from '../apps/web/src/ruinous-league/party-save'
@@ -14,8 +15,8 @@ import { newEncounter } from '@vagabond/domain/gm-table'
 const recall = { hero: 1, kind: 'resourceful', item: 'light-armor' } as const
 const exchange: Provision = { hero: 1, kind: 'gold-sink', item: 'shortbow', deposits: [{ key: 'longsword', quantity: 1 }] }
 const rogue = (): PartyHero => ({ id: 1, choices: leagueReferenceParty()[1] })
-function merchant(): PartyHero {
-  const choices = advancedPlayClass('vanguard', 1)
+function merchant(level = 1): PartyHero {
+  const choices = advancedPlayClass('vanguard', level)
   return { id: 1, choices: { ...choices, heroClass: 'merchant', name: 'Zeca', trainings: { 0: 'detect', 1: 'brawl' },
     tracking: { ...choices.tracking, inventory: [{ id: 'longsword', quantity: 1 }, { id: 'rations', quantity: 4 },
       { id: 'light-armor', quantity: 1 }, { id: 'potion-healing-i', quantity: 1 }] } } }
@@ -108,5 +109,36 @@ describe('Resourceful and Gold Sink', () => {
     const acted = advanceLeagueBattle(battle, { ...request, cost: 'action' })!
     expect(acted.encounter.acted?.heroIds).toEqual([1])
     expect(acted.skippedMoves).toEqual([])
+  })
+})
+
+describe('Line Goes Up', () => {
+  const stakes = (party: PartySave) => party.heroes.map(({ choices }) => choices.tracking?.luck)
+  it('counts completed Shifts for the working Merchant only, and Travel for the whole active party', () => {
+    const party = town(merchant(2))
+    party.heroes.push({ ...merchant(4), id: 2 }, { ...merchant(), id: 3 },
+      { ...merchant(2), id: 4, stoneCurse: { endsCondition: true } }, { ...merchant(2), id: 5, fallen: true })
+    const before = stakes(party)
+    const crafted = advanceTownTime(party, 10, { craft: 1 })!
+    expect(stakes(crafted)).toEqual([14, ...before.slice(1)])
+    const traveled = advanceTownTime(crafted, 1, true)!
+    expect(stakes(traveled)).toEqual([15, 5, ...before.slice(2)])
+    expect(stakes(advanceTownTime(traveled, 1)!)).toEqual(stakes(traveled))
+    expect(stakes(gainStudiedDie(traveled, 1)!)).toEqual(stakes(traveled))
+    expect(stakes(party)).toEqual(before)
+    const { choices } = traveled.heroes[0]
+    expect(planSheetRecovery(deriveCharacter(choices), choices.tracking, 'rest')?.luck).toBe(5)
+    expect(planSheetRecovery(deriveCharacter(choices), choices.tracking, 'breather')?.luck).toBe(16)
+  })
+
+  it('does not credit a Merchant who falls during an interrupted Shift', () => {
+    const hero = merchant(2)
+    hero.choices.tracking = { ...hero.choices.tracking, hp: 1, conditions: [{ id: 'sickened', note: '' }] }
+    hero.sickness = [{ id: 1, name: '', condition: 'sickened', timing: 'round', endsCondition: true, die: 4,
+      sicknessDamage: { interval: 6, untilRoll: 6 } }]
+    const party = { ...town(hero), sicknessRandom: 1 }
+    const after = advanceTownTime(party, 1, { craft: 1 })!
+    expect(after.heroes[0].fallen).toBe(true)
+    expect(stakes(after)).toEqual(stakes(party))
   })
 })
