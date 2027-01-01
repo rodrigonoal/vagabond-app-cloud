@@ -1,6 +1,6 @@
 import { leagueDice } from './league-dice'
 import { gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
-import { modifierPotionIds } from '@vagabond/domain/item-use'
+import { randomPotionEntry, randomPotionForm, modifierPotionIds } from '@vagabond/domain/item-use'
 import type { PartyHero, PartySave } from './party-save'
 
 export type Anger = { id: string; die?: 4 | 6 | 8; roll?: number }
@@ -36,11 +36,35 @@ export function tickAnger(hero: PartyHero, dice: ReturnType<typeof leagueDice>, 
     choices: { ...choices, tracking: { ...choices.tracking, conditions: conditions.filter(c => !ours(c)) } } }
 }
 
-export type PotionTimer = { id: string; rounds: number }
+// The English name lookup misses two descriptions in the bestiary.
+// Great Cat explicitly includes tigers and lions (p.126). Pit Viper covers
+// other venomous snakes that deliver venom only by biting (p.131).
+export function rolledProfile(face: number) {
+  if (face === 53 || face === 54) return 'cat-great'
+  if (face === 44) return 'snake-pit-viper'
+  return randomPotionForm(face)?.id
+}
+
+export function acceptsProfile(face: number, id: string) {
+  const exact = rolledProfile(face)
+  if (exact) return id === exact
+  if (face === 32) return id.startsWith('horse-')
+  if (face === 56) return id.startsWith('shark-')
+  return true
+}
+
+export const polymorphPotion = 'potion-polymorph'
+export type PotionTimer = { id: string; rounds: number; face?: number; variant?: number }
+export const shapeDose = (hero: PartyHero) => hero.potions?.find(p => p.id === polymorphPotion)
+export function potionBody(hero: PartyHero) {
+  const profileId = hero.choices.tracking?.potionForm
+  return profileId ? { heroId: hero.id, profileId, variant: shapeDose(hero)?.variant ?? 0, ownActions: true } : undefined
+}
+export const needsProfile = (hero: PartyHero) => !!shapeDose(hero)?.face && !hero.choices.tracking?.potionForm
 
 export const protectionPotion = (id: string) => id.startsWith('potion-invulnerability-')
 const elements = ['cold', 'fire', 'shock'] as const
-const leagueDrinks = new Set(['potion-levitation', 'potion-invisibility', 'potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
+const leagueDrinks = new Set([polymorphPotion, 'potion-levitation', 'potion-invisibility', 'potion-freedom', ...elements.map(type => 'potion-' + type + '-resistance')])
 export const canLevitate = (hero: PartyHero) => !!hero.potions?.some(p => p.id === 'potion-levitation')
 export const potionInvisible = (hero: PartyHero) : boolean => !!hero.potions?.some(p => p.id === 'potion-invisibility')
 
@@ -58,24 +82,32 @@ export const timedDrink = (id: string) => leagueDrinks.has(id) || modifierPotion
 // so use the one-hour duration of the other physical enhancements.
 export const potionRounds = (id: string) => protectionPotion(id) ? 6 : 360
 
-export function validTimers(value: unknown, active: string[] = []): value is PotionTimer[] {
+export function validTimers(value: unknown, active: string[] = [], form?: string): value is PotionTimer[] {
   return Array.isArray(value) && value.filter(p => modifierPotionIds.has(p?.id)).length === active.length
     && value.every(p => p && (leagueDrinks.has(p.id) || active.includes(p.id) && modifierPotionIds.has(p.id))
       && Number.isSafeInteger(p.rounds) && p.rounds > 0 && p.rounds <= potionRounds(p.id))
+    && value.every(p => p.id === polymorphPotion
+      ? (p.variant === undefined || p.variant === 1 && form === 'dog')
+        && (p.face === undefined ? !!form : !!randomPotionEntry(p.face) && (form ? acceptsProfile(p.face, form) : !rolledProfile(p.face)))
+      : p.face === undefined && p.variant === undefined)
     && new Set(value.map(p => p.id)).size === value.length
 }
 
 // A copy imported from the sheet has effects but no League clock yet.
-export const potionTimers = (hero: PartyHero): PotionTimer[] => hero.potions
-  ?? hero.choices.tracking?.activePotions?.map(id => ({ id, rounds: potionRounds(id) })) ?? []
+export function potionTimers(hero: PartyHero): PotionTimer[] {
+  const timers = hero.potions ?? hero.choices.tracking?.activePotions?.map(id => ({ id, rounds: potionRounds(id) })) ?? []
+  return hero.choices.tracking?.potionForm && !shapeDose(hero)
+    ? [...timers, { id: polymorphPotion, rounds: potionRounds(polymorphPotion) }] : timers
+}
 
 export function agePotions(hero: PartyHero, elapsed: number, dawn = false): PartyHero {
   const tracking = hero.choices.tracking
-  if (!hero.potions?.length && !tracking?.activePotions?.length && !(dawn && tracking?.invulnerabilityLocked)) return hero
+  if (!hero.potions?.length && !tracking?.potionForm && !tracking?.activePotions?.length && !(dawn && tracking?.invulnerabilityLocked)) return hero
   const potions = potionTimers(hero).filter(p => p.rounds > elapsed).map(p => ({ ...p, rounds: p.rounds - elapsed }))
   const active = potions.map(p => p.id).filter(id => modifierPotionIds.has(id))
   return { ...hero, potions: potions.length ? potions : undefined, choices: { ...hero.choices, tracking: {
-    ...tracking, activePotions: active.length ? active : undefined,
+    ...tracking, ...(tracking?.potionForm && !potions.some(p => p.id === polymorphPotion) && { potionForm: undefined }),
+    activePotions: active.length ? active : undefined,
     ...(dawn && { invulnerabilityLocked: undefined }),
   } } }
 }

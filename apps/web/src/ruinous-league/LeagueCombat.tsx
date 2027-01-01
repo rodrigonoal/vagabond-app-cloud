@@ -93,7 +93,7 @@ import { altitudePlan, potionFallRisks, canRecall, canUse, advanceLeagueBattle, 
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
-import { leagueAntimagicCoverage, leagueGround, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { leagueAntimagicCoverage, squeezing, leagueGround, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueBreath, type BreathAim } from './LeagueBreath'
@@ -1892,8 +1892,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}
     {!(second && actionWindow) && (heroTurn || actionWindow) && partyHero && <LeagueRecovery combat encounter={battle.encounter} doomed={doomActive(battle, hero.id)} inspiration={leagueVirtuoso(hero.effects, 'inspiration')} key={`recovery-${partyHero.id}`} hero={partyHero}
       enabled={canUse(battle, hero.id, 'action')}
-      move={useMove ? { label: swapCost, drink: key => submit({ kind: 'recovery', hero: hero.id, key, cost: 'move' }) } : undefined}
-      drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
+      move={useMove ? { label: swapCost, drink: (key, shape) => submit({ kind: 'recovery', hero: hero.id, key, shape, cost: 'move' }) } : undefined}
+      drink={(key, shape) => submit({ kind: 'recovery', hero: hero.id, key, shape })} />}
     {(heroTurn || held === 'move') && member && <LeagueAltitude key={'rise-' + hero.id} plan={altitudePlan(battle, hero.id)}
       hero={member} change={feet => submit({ kind: 'altitude', hero: hero.id, feet })} />}
     {heroTurn && marker && movement && !missed?.includes(hero.id) &&
@@ -2086,6 +2086,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {heroTurn && hero && marker?.movement?.adhesiveAction && moves.length > 0 &&
           leagueGround(leagueCombatTerrain(battle.encounter), marker, hero, false).stuck &&
           <strong role="status">{t('Movimento liberado · escolha um destino no mapa.', 'Move unlocked · choose a destination on the map.')}</strong>}
+        {heroTurn && marker && squeezing(battle.encounter, marker) && <p className="warning" role="status">{t(
+          'Sem espaço · Terreno difícil. Mova para uma área livre para ocupar o tamanho da Fera.',
+          'Squeezing · Difficult Terrain. Move into the open to take the Beast’s full size.')}</p>}
         {heroTurn && hero && marker && leagueGround(leagueCombatTerrain(battle.encounter), marker, hero).stuck &&
           <section className="league-combat-controls league-decision">
             <strong>{hero.name} · {t('Limo de Aderir', 'Adhere slime')}</strong>
@@ -2226,7 +2229,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             aim: destination && { x: destination.x, y: destination.y } })}>{t('Mirar sopro', 'Aim breath')} · 2d6! · {gmFormatMovement(15, english)}</Button>
           : <p role="status">{t('Sopro preparado. A partir do próximo turno, use 1 Ação ou abra mão do Movimento.',
             'Breath prepared. From your next turn, spend 1 Action or skip your Move.')}</p>)}
-        {heroTurn && hero && shape && <div className="league-party-actions">
+        {heroTurn && hero && shape && !member?.choices.tracking?.potionForm && <div className="league-party-actions">
           <strong>{displayName(language, shape.profile)} · {t('Armadura', 'Armor')} {hero.armor}
             {battle.formRounds?.[hero.id] && t(' · nesta rodada', ' · this Round')}</strong>
           {shapeFocus && <Button onClick={() => submit({ kind: 'drop-focus', hero: hero.id, spell: 'polymorph' })}>

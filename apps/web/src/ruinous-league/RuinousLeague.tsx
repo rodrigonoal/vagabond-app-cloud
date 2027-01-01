@@ -26,6 +26,8 @@ import { useLanguage, useT } from '../sheet/language'
 import { advanceLeagueHero, leagueAdvancement, leagueMaxLevel, withLeagueProgress } from './advancement'
 import { usePartyAntitoxin } from './antitoxin'
 import { leaguePoison } from './combat-conditions'
+import { needsProfile } from './potion-time'
+import { ResolvePotionBody } from './LeaguePotionShape'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { usePartyRecovery } from './recovery-potions'
 import { eligiblePartyHero, partySaveKey, readPartySave, readRecovery, rememberParty, saveParty } from './party-save'
@@ -87,6 +89,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
   const [restOpen, setRestOpen] = useState(false)
   const source = useMemo(() => draft && deriveCharacter(draft), [draft])
   const party = saved.party
+  const rolledBeast = party?.heroes.find(needsProfile)
   const inside = party?.exploration?.outside ? undefined : party?.exploration
   const pendingRoad = party?.road?.pending
   const stranded = party && strandedOutcome(party)
@@ -153,6 +156,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
   const heroEligibility = t('Use uma ficha completa de nível 1 a 4.', 'Use a completed Level 1–4 character sheet.')
   return <main className="library-page ruinous-league" id="liga-ruinosa" tabIndex={-1}>
     <h1 className={resume ? 'sr-only' : undefined}>{title}</h1>
+    {party && rolledBeast && !retry && <ResolvePotionBody key={rolledBeast.id} hero={rolledBeast} party={party} commit={commit} />}
     {!party?.battle && (!inside || inside.collapse) && resume}
     {changedElsewhere && <Toast severity="info" onDismiss={() => setChangedElsewhere(false)}>{t(
       'Outra aba atualizou a partida. Confira a situação antes de continuar.',
@@ -309,8 +313,8 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
                 const next = prepareAlchemy(party, command)
                 return !!next && commit(next)
               }} />}
-              {!pendingRoad && !hero.fallen && <LeagueRecovery hero={hero} drink={(key) => {
-                const next = usePartyRecovery(party, id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
+              {!pendingRoad && !hero.fallen && <LeagueRecovery hero={hero} drink={(key, shape) => {
+                const next = usePartyRecovery(party, id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0], shape)
                 return !!next && commit(next)
               }} />}
               {atTown && <>

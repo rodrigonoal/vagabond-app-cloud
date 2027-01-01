@@ -16,9 +16,9 @@ export function LeagueMovement({ rules, mode, choose, exploring, locked }: {
   if (rules.modes.length < 2) return null
   const labels = { walk: t('Caminhada', 'Walk'), fly: t('Voo', 'Fly'), climb: t('Escalada', 'Climb'),
     swim: t('Natação', 'Swim'), cling: t('Aderência', 'Cling'), glide: t('Planar', 'Glide'), phase: t('Fase', 'Phase') }
-  return <label className="field league-buyer">
+  return <label className="field league-buyer" data-exploring={exploring}>
     {t('Deslocamento', 'Movement mode')}
-    <select value={mode} disabled={locked || rules.unable || rules.prone}
+    <select aria-label={t('Deslocamento', 'Movement mode')} value={mode} disabled={locked || rules.unable || rules.prone}
       onChange={event => choose(event.target.value as GmMovementMode)}>
       {rules.modes.map(id => <option key={id} value={id}>{labels[id]} · {gmFormatMovement(rules.speeds[id]!, english)}</option>)}
     </select>

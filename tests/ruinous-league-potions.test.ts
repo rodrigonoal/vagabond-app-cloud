@@ -1,9 +1,16 @@
+import { potionBeastForms, randomPotionEntry, randomPotionForm } from '@vagabond/domain/item-use'
+import { gmHeroActions } from '@vagabond/domain/gm-action-range'
+import { beastArea } from '../apps/web/src/ruinous-league/beast-area'
+import { settlePotionProfile } from '../apps/web/src/ruinous-league/potion-profile'
+import { needsProfile, shapeDose } from '../apps/web/src/ruinous-league/potion-time'
+import { leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import { gmRecipientImmune, gmResolutionPreview, newGmResolution } from '@vagabond/domain/gm-resolution'
 import { expireLeagueCombatConditions, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
 import { leagueWeaponPreview } from '../apps/web/src/ruinous-league/hero-attack'
 import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
 import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
-import { trapCheckProfile } from '../apps/web/src/ruinous-league/exploration-traps'
+import { roadCheckData } from '../apps/web/src/ruinous-league/road-rules'
+import { explorationTrapProfile, trapProtection, trapCheckProfile } from '../apps/web/src/ruinous-league/exploration-traps'
 import { returnFromDungeonDefeat } from '../apps/web/src/ruinous-league/exploration'
 import { leagueEnemySave, leagueSaveRisk } from '../apps/web/src/ruinous-league/enemy-defense'
 import { pickpocketProfile } from '../apps/web/src/ruinous-league/exploration-merchants'
@@ -439,5 +446,127 @@ describe('Potion of Anger', () => {
     expect(leagueWithdrawal(restored)?.blocked).toBe('berserk')
     expect(advanceLeagueBattle(restored, { kind: 'prepare-breath', hero: 1 })).toBeUndefined()
     expect(advanceLeagueBattle(restored, { kind: 'end-turn' })!.heroes[0].anger?.die).toBe(8)
+  })
+})
+
+describe('Potion of Polymorph', () => {
+  const item = 'potion-polymorph'
+  function battleFor(party: PartySave, seed = 15260) {
+    const board = newEncounter(1)
+    board.columns = board.rows = 20
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 8, y: 8, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Wolf', x: 16, y: 8, kind: 'enemy', color: 'red', symbol: 'skull' },
+    ]
+    board.enemies = [{ id: 4, profileId: 'wolf', name: 'Wolf', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    const battle = beginLeagueBattle(board, party.heroes, seed)!
+    return { ...party, battle, distanceFromTown: 8 }
+  }
+
+  it.each(potionBeastForms)('selects $id, restores the shared form and expires without spending Focus', ({ id }) => {
+    const party = battleFor(stock(item))
+    const result = advanceLeagueBattle(party.battle, { kind: 'recovery', key: item, hero: 1, shape: { form: id } })!
+    const saved = reload({ ...party, battle: result, heroes: result.heroes })!.battle!
+    const hero = saved.heroes[0]
+    const form = saved.encounter.druidForms![0]
+    expect(form).toMatchObject({ profileId: id, heroId: 1 })
+    expect(saved.encounter.acted?.heroIds).toContain(1)
+    expect(deriveCharacter(hero.choices).gear.lines.find(l => l.key === item)?.carried).toBe(1)
+    expect(saved.focus).toBeUndefined()
+    expect(leagueBattleHeroes(saved)[0].hp).toBe(4)
+    const actions = gmHeroActions(leagueCombatHero(hero), 'touch', form).filter(a => a.id.startsWith('beast-'))
+    const strikes = formAttacks(saved.encounter, hero)
+    const area = beastArea(saved.encounter, hero)
+    expect([...strikes.map(a => a.id), ...(area ? [area.id] : [])].sort()).toEqual(actions.map(a => a.id).sort())
+    expect(strikes.length).toBeGreaterThan(0)
+    expect(agePotions(hero, 359).choices.tracking?.potionForm).toBe(id)
+    expect(agePotions(hero, 360).choices.tracking?.potionForm).toBeUndefined()
+  })
+
+  it('resolves all 36 d66 results, preserving unassigned names until a single profile decision', () => {
+    const seeds = new Map<number, number>()
+    for (let i = 1; i < 10000 && seeds.size < 36; i++) {
+      const seed = i * 65537
+      const [a, b] = leagueDice(seed).roll([{ sides: 6, count: 2 }]).groups[0].dice.flat()
+      seeds.set(a * 10 + b, seed)
+    }
+    expect(seeds.size).toBe(36)
+    const missing: number[] = []
+    for (const [face, seed] of seeds) {
+      expect(randomPotionEntry(face)).toBeDefined()
+      const party = battleFor(stock(item), seed)
+      const used = advanceLeagueBattle(party.battle, { kind: 'recovery', key: item, hero: 1, shape: { roll: true } })!
+      const saved = reload({ ...party, heroes: used.heroes, battle: used })!
+      expect(shapeDose(saved.heroes[0])?.face).toBe(face)
+      const profile = face === 44 ? 'snake-pit-viper' : [53, 54].includes(face) ? 'cat-great' : randomPotionForm(face)?.id
+      expect(needsProfile(saved.heroes[0])).toBe(!profile)
+      if (!profile) {
+        missing.push(face)
+        expect(advanceLeagueBattle(saved.battle!, { kind: 'end-turn' })).toBeUndefined()
+      }
+      const fallback = face === 32 ? 'horse-war' : face === 56 ? 'shark-great-white' : 'dog'
+      if (fallback !== 'dog') expect(settlePotionProfile(saved, 'leech-giant')).toBeUndefined()
+      const variant = !profile && fallback === 'dog' ? 1 : 0
+      const settled = profile ? saved : reload(settlePotionProfile(saved, fallback, variant)!)!
+      expect(settled.battle?.encounter.druidForms?.[0]).toMatchObject({ profileId: profile ?? fallback, variant })
+      expect(settlePotionProfile(settled, 'wolf')).toBeUndefined()
+      expect(settled.battle?.random).toBe(used.random)
+      expect(settled.battle?.encounter.acted?.heroIds).toEqual([1])
+      expect(deriveCharacter(settled.heroes[0].choices).gear.lines.find(l => l.key === item)?.carried).toBe(1)
+    }
+    expect(missing.sort()).toEqual([12, 14, 21, 24, 31, 32, 33, 41, 42, 51, 52, 56, 61, 64])
+  })
+
+  it('prices a cramped body as difficult terrain and restores its footprint after moving clear', () => {
+    const party = battleFor(stock(item))
+    party.battle.encounter.tokens[1].x = 9
+    const used = advanceLeagueBattle(party.battle, { kind: 'recovery', key: item, hero: 1, shape: { form: 'elephant' } })!
+    const point = { x: 8, y: 11 }
+    expect(leagueBattleMoves(used, 1, 'walk').find(p => p.x === 8 && p.y === 11)?.cost).toBe(30)
+    expect(used.encounter.tokens).toHaveLength(2)
+    const moved = advanceLeagueBattle(used, { kind: 'move', hero: 1, point, mode: 'walk' })!
+    const saved = reload({ ...party, battle: moved, heroes: moved.heroes })!.battle!
+    expect(saved.encounter.tokens[0].width).toBeGreaterThan(1)
+    expect(saved.encounter.tokens[0].movement?.spent).toBe(30)
+  })
+
+  it('flies in a hawk body and uses its defenses on a plate without changing room geometry', () => {
+    const entered = enterExploration(savedFloorTrapExploration())!
+    const changed = usePartyRecovery({ ...entered, heroes: stock(item).heroes }, 1, item, 1, { form: 'hawk' })!
+    const move = { kind: 'explore-move', hero: 1, mode: 'fly', point: { x: 1, y: 3 } } as const
+    const over = reload(advanceExploration(changed, move)!)!
+    expect(over.exploration?.trap).toBeUndefined()
+    expect(roadCheckData(over.heroes[0], 'reflex').armor).toBe(0)
+    const land = reload(advanceExploration(over, { ...move, point: { x: 1, y: 2 } })!)!
+    const check = explorationTrapProfile(land)!
+    expect(check.form?.profileId).toBe('hawk')
+    expect(trapProtection(check).armor).toBe(0)
+    expect(land.exploration?.rooms[0].druidForms).toBeUndefined()
+    expect(shapeDose(land.heroes[0])?.rounds).toBe(240)
+  })
+
+  it('rejects invalid bodies, keeps an imported dose through combat entry and restores its marker on expiry', () => {
+    const party = stock(item)
+    expect(usePartyRecovery(party, 1, item, 1)).toBeUndefined()
+    expect(usePartyRecovery(party, 1, item, 1, { form: 'archer' })).toBeUndefined()
+    const changed = usePartyRecovery(party, 1, item, 1, { form: 'wolf' })!
+    expect(usePartyRecovery(changed, 1, item, 1, { form: 'bear' })).toBeUndefined()
+    const hero = { ...changed.heroes[0], potions: undefined }
+    const last = agePotions(hero, 359)
+    const entered = battleFor({ ...changed, heroes: [last] })
+    expect(entered.battle.encounter.druidForms?.[0].profileId).toBe('wolf')
+    const lastRound = advanceLeagueBattle(entered.battle, { kind: 'end-turn' })!
+    if (lastRound.pending?.kind !== 'defense') throw new Error('Expected the wolf to close and bite')
+    expect(lastRound.encounter.druidForms?.[0].profileId).toBe('wolf')
+    const key = lastRound.pending.exchange.queue[0].key
+    const rolled = advanceLeagueBattle(lastRound, { key, kind: 'save-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { key, kind: 'save-accept' })!
+    const after = accepted.pending ? advanceLeagueBattle(accepted, { key, kind: 'save-apply' })! : accepted
+    expect(after.phase).toBe('heroes')
+    expect(after.encounter.time.round).toBe(2)
+    expect(after.encounter.druidForms).toBeUndefined()
+    expect(after.heroes[0].choices.tracking?.potionForm).toBeUndefined()
+    expect(reload({ ...entered, battle: after, heroes: after.heroes })).toBeDefined()
   })
 })

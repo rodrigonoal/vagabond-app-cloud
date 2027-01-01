@@ -244,6 +244,28 @@ exploration.ts dispatches room events. Tests exercise every d66 subtable face an
 | d66 65 | 2 | basic-ring · signet-ring |
 | d66 66 | 1 | coins |
 
+## Drinking and transformation
+
+Acquisition through inventory, trade or crafting. LeagueRecovery previews carried counts and costs. drinkLeagueRecovery spends one copy, useWindow checks the Action or Deft Hands Move in combat. party-save, combat-save, finishRound and advancePotionTime govern reload and expiry. See ruinous-league-potions.test.ts, equipment-integration.test.ts, ruinous-league-party.spec.ts and the targeted journal entries in progress.md. Open means no drinking handler confirmed.
+
+| Source | Count | IDs or outcomes |
+| --- | ---: | --- |
+| tickAnger · probe-anger9 | 3 | potion-anger-i · potion-anger-ii · potion-anger-iii |
+| Open | 7 | potion-clairaudience · potion-clairvoyance · potion-control-beast · potion-control-person · potion-control-monster · potion-esp · potion-gaseous-form |
+| potionAttackDamage · probe-size-ready9 | 3 | potion-diminution · potion-giant-strength · potion-growth |
+| leagueParticipantMovement · probe-fly-ready9 | 1 | potion-flying |
+| leagueCombatHero · eel browser cases | 4 | potion-freedom · potion-cold-resistance · potion-fire-resistance · potion-shock-resistance |
+| recoveryPotion · run-08 and recovery browser cases | 6 | potion-healing-i · potion-healing-ii · potion-healing-iii · potion-mana-i · potion-mana-ii · potion-mana-iii |
+| revealPotionUser · probe-hide-ready9 | 1 | potion-invisibility |
+| trackedStatistics · probe-tonic9 | 6 | potion-invulnerability-i · potion-invulnerability-ii · potion-invulnerability-iii · potion-speed-i · potion-speed-ii · potion-speed-iii |
+| altitudePlan · probe-lift-compact9 | 1 | potion-levitation |
+| projectPotionForms · probe-shape-horse-ready9 | 1 | potion-polymorph |
+| tickLeagueRegeneration · regeneration browser case | 3 | potion-regeneration-i · potion-regeneration-ii · potion-regeneration-iii |
+| Deliberate choice · test per Beast plus two Dog sizes | 81 | alligator-crocodile · alligator-crocodile-giant · ant-giant · ape · ape-giant · badger · bat · bat-giant · bear · bee-giant · beetle-bombardier · beetle-giant-fire · beetle-giant-tiger · boar · boar-giant · cat · cat-great · cattle · centipede-giant · chicken · crab-giant · crayfish-giant · deer · dog · electric-eel · elephant · frog-toad · frog-toad-giant · hawk · hippopotamus · hippopotamus-behemoth · horse-draft · horse-riding · horse-war · leech-giant · lizard-giant-draco · lizard-giant-gecko · mantis-giant · mastodon · octopus-giant · owl · phorusrhacos · pteranodon · quetzalcoatlus · rabbit · rat · rat-giant · rhinoceros · sabre-tooth-tiger · scorpion-giant · shark-great-white · shark-megalodon · slug-giant · snake-cobra · snake-pit-viper · snake-giant-poisonous · snake-giant-constrictor · spider-giant-black-widow · spider-giant-crab · spider-giant-tarantella · spider-giant · thunderfoot · triceratops · tyrannosaurus-rex · velociraptor · weasel-giant · whale-blue · whale-killer · wolf · wolf-dire · wolf-winter · agropelter · almiraj · flail-snail · owl-bear · peryton · questing-beast · rhagodessa · sea-lion · warp-beast · blink-dog |
+| Automatic profile | 22 | 11 Toad → frog-toad · 13 Chicken → chicken · 15 Boar → boar · 16 Hawk → hawk · 22 Rat → rat · 23 Badger → badger · 25 Rabbit → rabbit · 26 Owl → owl · 34 Cat → cat · 35 Crocodile → alligator-crocodile · 36 Cow → cattle · 43 Giant Spider → spider-giant · 44 Viper → snake-pit-viper · 45 Wolf → wolf · 46 Ape → ape · 53 Tiger → cat-great · 54 Lion → cat-great · 55 Bull → cattle · 62 Bear → bear · 63 Elephant → elephant · 65 Electric Eel → electric-eel · 66 Tyrannosaurus → tyrannosaurus-rex |
+| No unique profile · player selects a bestiary entry | 12 | 12 Sheep · 14 Fox · 21 Goat · 24 Octopus · 31 Camel · 33 Llama · 41 Moose · 42 Elk · 51 Dolphin · 52 Pigeon · 61 Eagle · 64 Crab |
+| Choose variant | 2 | 32 Horse · 56 Shark |
+
 ## Stock and outcomes
 
 itemById includes special adventure IDs and all permanent +1 weapon variants. Town preparation and dungeon trading have separate stock.

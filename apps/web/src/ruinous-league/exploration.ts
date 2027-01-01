@@ -1,3 +1,4 @@
+import { projectPotionForms } from './spell-form'
 import { revealPotionUser } from './potion-time'
 import { awayHexes, endHex } from './hero-hex'
 import { recordLeagueTravel } from './league-travel'
@@ -60,7 +61,7 @@ import type { RoomContainerTable } from './exploration-room-containers'
 import { combineLeagueTreasure, restoreLeagueTreasure } from './exploration-room-treasure'
 import { placeLeagueEnemy } from './enemy-placement'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
-import { leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { leagueGround, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { changeLeagueArmor } from './hero-armor'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
@@ -454,7 +455,7 @@ function updateExplorationEncounter(exploration: Exploration, encounter: GmEncou
 }
 
 export function leagueExploreMoves(exploration: Exploration, party: PartyHero[], hero: number, route?: GmRouteRequest, avoidKnownTraps = false, mode: GmMovementMode = 'walk') {
-  const { encounter } = explorationBoard(exploration, party)
+  const encounter = projectPotionForms(explorationBoard(exploration, party).encounter, party, true)
   const token = linkedToken(encounter, { type: 'hero', id: hero })
   const heroes = party.map((member) => leagueCombatHero(member))
   const actor = heroes.find(({ id, hp }) => id === hero && !!hp)
@@ -473,7 +474,8 @@ export function leagueExploreMoves(exploration: Exploration, party: PartyHero[],
     return { ...t, terrain: 'wall' }
   }) } : encounter
   const airborne = mode === 'fly' || mode === 'glide'
-  const moves = gmMovementCells(airborne ? encounter : board, stationary, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
+  const path = leagueGround(airborne ? encounter : board, { ...stationary, movementMode: mode }, actor).board
+  const moves = gmMovementCells(path, stationary, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
     .filter(p => !airborne || !known || !firstFloorTrap(encounter, token, [p], known))
   return revealed ? moves.filter((point) => gmFootprintCells({ ...token, ...point })
     .every((cell) => revealed.has(explorationCellIndex(encounter.columns, cell)))) : moves

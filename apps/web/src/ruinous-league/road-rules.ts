@@ -1,3 +1,5 @@
+import { potionBody } from './potion-time'
+import { gmDruidProfile } from '@vagabond/domain/gm-druid'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import { spendLeagueStudy } from './study'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -39,7 +41,8 @@ export function roadWeatherAfterShift(road: RoadState): RoadState {
 export function roadCheckData(hero: PartyHero, kind: RoadCheckKind) {
   const sheet = deriveCharacter(hero.choices)
   const tracking = hero.choices.tracking
-  const conditions = sheetConditionEffects(sheet, tracking).active
+  const form = gmDruidProfile(potionBody(hero))
+  const conditions = sheetConditionEffects(sheet, tracking, form?.profile).active
   const skill = kind === 'survival' || kind === 'forage'
   const { saves, armor } = trackedStatistics(sheet, tracking)
   const difficulty = skill ? sheet.skillList.find(({ id }) => id === 'survival')?.difficulty
@@ -47,7 +50,7 @@ export function roadCheckData(hero: PartyHero, kind: RoadCheckKind) {
   const favor = (kind === 'survival' || kind === 'endure') && sheet.features.some(({ id }) => id === 'survivalist')
   const hinder = skill && conditions.has('confused')
   const unable = kind === 'reflex' && conditions.has('incapacitated')
-  return { sheet, armor, difficulty, favor, hinder, unable }
+  return { sheet, armor: form?.profile.armor ?? armor, difficulty, favor, hinder, unable }
 }
 
 function roadCheck(hero: PartyHero, kind: RoadCheckKind, fog = false): RoadCheck {

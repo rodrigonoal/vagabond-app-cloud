@@ -74,7 +74,7 @@ function readHero(value: unknown, eureka?: { hero: unknown; shift: number }): Pa
   const anger = 'anger' in value ? value.anger : undefined
   if (anger !== undefined && !validAnger(anger)) return
   const potions = 'potions' in value ? value.potions : undefined
-  if (potions !== undefined && !validTimers(potions, choices.tracking?.activePotions)) return
+  if (potions !== undefined && !validTimers(potions, choices.tracking?.activePotions, choices.tracking?.potionForm)) return
   let studied: StudiedBatch[] | undefined
   if ('studied' in value && value.studied !== undefined) {
     if (!Array.isArray(value.studied) || !value.studied.every(studiedBatch)) return

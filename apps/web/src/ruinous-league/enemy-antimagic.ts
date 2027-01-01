@@ -8,7 +8,7 @@ import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { rangeLimits } from '@vagabond/domain/gear'
 import { gmDifficultFooting, gmImmobile, gmParticipantMovement, gmSquareVisibility } from '@vagabond/domain/gm-movement'
-import { gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmProfileSize, gmTokenSide } from '@vagabond/domain/gm-size'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmDruidForm, GmEncounter, GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
 
@@ -111,9 +111,23 @@ export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, h
   return { ...movement, effective, remaining: (movement.remaining ?? 0) - movement.effective + effective }
 }
 
+// Large may occupy one square. Larger bodies squeezed down to the
+// travel marker use the normal Difficult Terrain rule (Alpha p. 13).
+export function squeezing(board: GmEncounter, token: GmToken) {
+  if (!token.heroId || token.shrunk || !board.druidForms?.length || gmFootprintCells(token).length !== 1) return false
+  const size = gmProfileSize(board.druidForms.find(f => f.heroId === token.heroId))
+  return size === 'huge' || size === 'giant' || size === 'colossal'
+}
+
 // Resolve ground hazards for this actor before querying the shared path solver.
 // A route can end on fresh contact but cannot hide an Action inside a longer move.
 export function leagueGround(terrain: GmEncounter, token: GmToken, hero?: GmHero, paid: boolean = !!token.movement?.adhesiveAction) {
+  // Only the moving actor's route solver sees this cost. Do not write
+  // a room surface, show a hidden blocker, or change other actors' paths.
+  if (squeezing(terrain, token)) terrain = { ...terrain, tokens: [...terrain.tokens, {
+    id: -1, kind: 'object', symbol: 'box', color: 'ink', name: '', x: 0, y: 0,
+    width: terrain.columns, height: terrain.rows, terrain: 'difficult',
+  }] }
   const zones = terrain.spellZones
   if (!zones?.some(z => z.kind === 'adhere' || z.kind === 'sprout' || z.kind === 'goop' && z.critical))
     return { board: terrain, stuck: false }

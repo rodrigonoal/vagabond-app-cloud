@@ -2,13 +2,15 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ancestries, classes } from '@vagabond/rulebook/people'
 import { statusRules } from '@vagabond/rulebook/status'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
+import { shapeDose } from './potion-time'
+import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { heroSizeLabel } from './hero-size'
 import type { GmHero, GmEncounter } from '@vagabond/domain/gm-table'
 import { legacyIdentity } from '@vagabond/domain/appearance'
 import { Sprite } from '../art/Sprite'
 import { classIdentityMarker } from '../sheet/identity-icons'
 import { ancestryMarker } from '../sheet/RuleMarker'
-import { useLanguage, useT } from '../sheet/language'
+import { displayName, useLanguage, useT } from '../sheet/language'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { leagueDate } from './town-time'
 import type { PartyHero } from './party-save'
@@ -52,6 +54,14 @@ export function LeaguePartyRoster({ encounter, members, heroes, selected, locked
       const icons = [heroClass && classIdentityMarker(heroClass, language), ancestry && ancestryMarker(ancestry, language)]
       const status = turn?.(hero)
       const details: string[] = []
+      const body = member && encounter && gmCreatureById.get(member.choices.tracking?.potionForm ?? '')
+      if (body && member && hp) {
+        const rounds = shapeDose(member)?.rounds ?? 360
+        details.push(displayName(language, body),
+          !turn && rounds % 60 === 0 ? rounds / 60 + (rounds === 60 ? t(' Cena', ' Scene') : t(' Cenas', ' Scenes'))
+            : rounds === 1 ? t('1 rodada', '1 round') : t(rounds + ' rodadas', rounds + ' rounds'),
+          t('Armadura ', 'Armor ') + (hero.armor ?? 0))
+      }
       const height = encounter?.tokens.find(t => t.heroId === id)?.levitating
       if (height) details.push(t('Altura', 'Height') + ' ' + gmFormatMovement(height, language === 'en'))
       const spent = member?.choices.tracking?.castingHpSpent

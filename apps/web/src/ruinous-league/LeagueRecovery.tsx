@@ -4,7 +4,9 @@ import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { itemById } from '@vagabond/domain/gear'
 import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
-import { angerDie, potionTimers, protectionPotion, timedDrink } from './potion-time'
+import { PotionBody, PotionFormPicker, shapeChoice } from './LeaguePotionShape'
+import type { PotionShape } from './recovery-potions'
+import { polymorphPotion, angerDie, potionTimers, protectionPotion, timedDrink } from './potion-time'
 import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
@@ -37,6 +39,9 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
       ? t('1 hora · tamanho +1 e mais um dado de dano por ataque.', '1 hour · size +1 and one extra damage die per attack.')
       : t('1 hora · tamanho −1 e dados de dano de ataque um passo menores.', '1 hour · size −1 and attack damage dice one step smaller.')}
       {' '}{t('Dano fixo não muda.', 'Fixed damage stays the same.')}</small>
+    if (id === polymorphPotion) return <small className="league-offer">{t(
+      '1 hora · mantém os PV e assume a Armadura, o Movimento e os ataques da Fera. Sem Foco.',
+      '1 hour · keep HP and gain the Beast’s Armor, movement and attacks. No Focus.')}</small>
     if (id === 'potion-levitation') return <small className="league-offer">{t(
       '1 hora · em combate, gaste Movimento para subir e descer. Pouse antes de andar ou de a poção acabar.',
       '1 hour · spend Move to rise and descend in combat. Land before walking or before the potion expires.')}</small>
@@ -119,7 +124,7 @@ function DrinkPreview({ hero, id, count, combat, inspiration, encounter }: {
   </div>
 }
 
-export function LeagueRecovery({ encounter, move, hero, exploring, enabled = true, drink, combat, inspiration, doomed }: { encounter?: GmEncounter; hero: PartyHero; exploring?: boolean; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean; move?: { label: string; drink: (key: string) => boolean } }) {
+export function LeagueRecovery({ encounter, move, hero, exploring, enabled = true, drink, combat, inspiration, doomed }: { encounter?: GmEncounter; hero: PartyHero; exploring?: boolean; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string, shape?: PotionShape) => boolean; move?: { label: string; drink: (key: string, shape?: PotionShape) => boolean } }) {
   const t = useT()
   const language = useLanguage()
   const [open, setOpen] = useState(false)
@@ -128,7 +133,13 @@ export function LeagueRecovery({ encounter, move, hero, exploring, enabled = tru
   const options = availableLeagueRecovery(hero, doomed)
   const selected = options.find(({ line }) => line.key === picked) ?? options[0]
   const timers = potionTimers(hero)
-  const blocked = selected && angerDie(selected.line.item.id) && sheetConditionEffects(deriveCharacter(hero.choices), hero.choices.tracking).immune.has('berserk')
+  const [body, setBody] = useState('')
+  const changing = selected?.line.item.id === polymorphPotion
+  const shape = !changing ? undefined : body === 'd66' ? { roll: true as const } : shapeChoice(body)
+  const ready = !changing || !!shape
+  const blocked = changing && (hero.choices.tracking?.wildShape || encounter?.druidForms?.some(f => f.heroId === hero.id))
+    ? t('Já está em outra forma.', 'Already transformed.')
+    : selected && angerDie(selected.line.item.id) && sheetConditionEffects(deriveCharacter(hero.choices), hero.choices.tracking).immune.has('berserk')
     ? t('Imune a Fúria.', 'Immune to Berserk.')
     : selected && protectionPotion(selected.line.item.id) && hero.choices.tracking?.invulnerabilityLocked
     ? t('Invulnerabilidade já usada hoje. Aguarde o amanhecer.', 'Invulnerability already used today. Wait for dawn.')
@@ -138,24 +149,25 @@ export function LeagueRecovery({ encounter, move, hero, exploring, enabled = tru
     {anger && <small className="league-potion-time" role="status">{t('Fúria', 'Berserk')}
       {anger.roll && t(' · rolou ', ' · rolled ') + anger.roll}
       {anger.die ? ' · Cd' + anger.die + t(' · sem recuo', ' · no withdrawal') : t(' · terminou', ' · ended')}</small>}
-    {timers.map(({ id, rounds }) => <small className="league-potion-time" role="status" key={id}>{displayName(language, itemById.get(id)!)} · {
+    {timers.filter(p => !encounter || p.id !== polymorphPotion).map(({ id, rounds }) => <small className="league-potion-time" role="status" key={id}>{id === polymorphPotion
+      ? <PotionBody hero={hero} /> : displayName(language, itemById.get(id)!)} · {
     exploring && rounds % 60 === 0 ? rounds / 60 + (rounds === 60 ? t(' Cena', ' Scene') : t(' Cenas', ' Scenes'))
       : rounds + (rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds'))}</small>)}
   </>
   if (!selected) return <>{active}</>
   return <>
-    <Button disabled={!enabled && !move} aria-haspopup="dialog" onClick={() => { setOpen(true); setFailed(false) }}>
+    <Button disabled={!enabled && !move} aria-haspopup="dialog" onClick={() => { setBody(''); setOpen(true); setFailed(false) }}>
       {t('Beber poção', 'Drink potion')}
     </Button>
     {active}
     {open && <PlayDialog title={t('Beber poção', 'Drink potion')} open onClose={() => setOpen(false)}
       footer={<>
-        {move && <Button disabled={!!blocked} variant="outlined" onClick={() => {
-          if (move.drink(selected.line.key)) setOpen(false)
+        {move && <Button disabled={!ready || !!blocked} variant="outlined" onClick={() => {
+          if (move.drink(selected.line.key, shape)) setOpen(false)
           else setFailed(true)
         }}>{t('Beber', 'Drink')} · {move.label}</Button>}
-        <Button variant="contained" disabled={!enabled || !!blocked} onClick={() => {
-          if (drink(selected.line.key)) setOpen(false)
+        <Button variant="contained" disabled={!enabled || !ready || !!blocked} onClick={() => {
+          if (drink(selected.line.key, shape)) setOpen(false)
           else setFailed(true)
         }}>{move ? t('Beber · 1 Ação', 'Drink · 1 Action') : t('Beber', 'Drink')}</Button></>}>
       <label className="field league-buyer">{t('Poção', 'Potion')}
@@ -163,6 +175,7 @@ export function LeagueRecovery({ encounter, move, hero, exploring, enabled = tru
           {options.map(({ line }) => <option key={line.key} value={line.key}>{displayName(language, line.item)} · {line.carried}</option>)}
         </select>
       </label>
+      {changing && !blocked && <PotionFormPicker hero={hero} value={body} choose={setBody} />}
       {blocked ? <p className="warning">{hero.choices.name} · {blocked}</p> :
         <DrinkPreview encounter={encounter} hero={hero} id={selected.line.item.id} count={selected.line.carried} combat={combat && !move} inspiration={inspiration} />}
       {failed && <Toast severity="error" onDismiss={() => setFailed(false)}>{t('O uso da poção não foi salvo.', 'Potion use was not saved.')}</Toast>}

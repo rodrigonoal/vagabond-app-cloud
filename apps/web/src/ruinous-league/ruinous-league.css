@@ -551,6 +551,8 @@
 .league-funding .league-buyer { min-width: 0; }
 .league-drink-preview small { font-size: 1rem; }
 .league-buyer { grid-column: 1 / -1; }
+.league-buyer[data-exploring] { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr); gap: .25rem .5rem; }
+.league-buyer[data-exploring] small { grid-column: 1 / -1; }
 .league-buyer select { font: inherit; color: inherit; background: var(--paper); min-height: 44px; width: 100%; }
 .inventory-shop-item .league-offer { color: inherit; font-weight: 600; white-space: normal; }
 

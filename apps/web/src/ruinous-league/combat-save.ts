@@ -518,6 +518,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     !Object.values(focus ?? {}).some(entries => entries.some(e => e.spell === 'polymorph' && 'enemies' in e && e.enemies.includes(enemy.id))) &&
     (!record(enemyFormRounds) || !enemyFormRounds[String(enemy.id)])))) return
   if (encounter.druidForms?.some(form => !heroes.some(h => h.id === form.heroId && !h.fallen) ||
+    !heroes.some(h => h.id === form.heroId && h.choices.tracking?.potionForm === form.profileId
+      && (h.potions?.find(p => p.id === 'potion-polymorph')?.variant ?? 0) === form.variant) &&
     !Object.values(focus ?? {}).some(entries => entries.some(e => e.spell === 'polymorph' && e.targets.includes(form.heroId))) &&
     (!record(formRounds) || !formRounds[String(form.heroId)]))) return
   const focusedIce = Object.values(focus ?? {}).flatMap((spells) => spells.flatMap((entry) => entry.spell === 'freeze' ? entry.ice : []))

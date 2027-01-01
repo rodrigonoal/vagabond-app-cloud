@@ -1,3 +1,5 @@
+import { potionBeastForms, randomPotionEntry } from '@vagabond/domain/item-use'
+import { angerDie, rolledProfile, timedDrink } from '../apps/web/src/ruinous-league/potion-time'
 import { beastArea } from '../apps/web/src/ruinous-league/beast-area'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
@@ -379,6 +381,25 @@ function ledger() {
     row('Wares ' + total, [...wares(total).merchant!.stock.map(item => item.id), ...total >= 6 ? ['d4 × d66'] : []])
   }
   for (const id of d66) row('d66 ' + id, [...new Set(treasures(id).map(result => result.coins ? 'coins' : result.items.map(item => item.id).join(' + ')))])
+  section('Drinking and transformation', 'Acquisition through inventory, trade or crafting. LeagueRecovery previews carried counts and costs. drinkLeagueRecovery spends one copy, useWindow checks the Action or Deft Hands Move in combat. party-save, combat-save, finishRound and advancePotionTime govern reload and expiry. See ruinous-league-potions.test.ts, equipment-integration.test.ts, ruinous-league-party.spec.ts and the targeted journal entries in progress.md. Open means no drinking handler confirmed.')
+  const drinks = [...itemById.keys()].filter(id => id.startsWith('potion-'))
+  for (const [source, entries] of Map.groupBy(drinks, id =>
+    angerDie(id) ? 'tickAnger · probe-anger9'
+    : id.startsWith('potion-healing-') || id.startsWith('potion-mana-') ? 'recoveryPotion · run-08 and recovery browser cases'
+    : id.startsWith('potion-regeneration-') ? 'tickLeagueRegeneration · regeneration browser case'
+    : !timedDrink(id) ? 'Open'
+    : id === 'potion-polymorph' ? 'projectPotionForms · probe-shape-horse-ready9'
+    : id === 'potion-levitation' ? 'altitudePlan · probe-lift-compact9'
+    : id === 'potion-invisibility' ? 'revealPotionUser · probe-hide-ready9'
+    : id === 'potion-flying' ? 'leagueParticipantMovement · probe-fly-ready9'
+    : id.endsWith('-resistance') || id === 'potion-freedom' ? 'leagueCombatHero · eel browser cases'
+    : ['potion-giant-strength', 'potion-growth', 'potion-diminution'].includes(id) ? 'potionAttackDamage · probe-size-ready9'
+    : 'trackedStatistics · probe-tonic9')) row(source, entries)
+  row('Deliberate choice · test per Beast plus two Dog sizes', potionBeastForms.map(b => b.id))
+  for (const [source, faces] of Map.groupBy(d66, face => rolledProfile(face) ? 'Automatic profile' :
+    face === 32 || face === 56 ? 'Choose variant' : 'No unique profile · player selects a bestiary entry')) {
+    row(source, faces.map(face => face + ' ' + randomPotionEntry(face)!.result[1] + (rolledProfile(face) ? ' → ' + rolledProfile(face) : '')))
+  }
   section('Stock and outcomes', 'itemById includes special adventure IDs and all permanent +1 weapon variants. Town preparation and dungeon trading have separate stock.')
   for (const [category, entries] of Map.groupBy([...itemById.values()], item => item.id.startsWith('league-') ? 'League' : item.category))
     row(category, entries.map(item => item.id))

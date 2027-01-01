@@ -3542,6 +3542,95 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Poção de Metamorfose', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  test('paga o terreno difícil e recupera o espaço da Fera após sair do aperto', async ({ page }) => {
+    await page.setViewportSize({ width: 1060, height: 730 })
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    c.tracking = { ...c.tracking, inventory: [{ id: 'potion-polymorph', quantity: 1 }] }
+    party.battle.encounter.enemies[0].profileId = 'wolf'
+    party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Beber poção').tap()
+    await expect(button('Beber')).toBeDisabled()
+    const picker = page.getByRole('combobox', { name: 'Forma da Fera' })
+    await picker.selectOption('elephant')
+    await expect(page.getByText(/Enorme · Andar 16 m/)).toBeVisible()
+    await button('Beber').tap()
+    await expect(page.getByText(/Sem espaço · Terreno difícil/)).toBeVisible()
+    await clickLeagueCell(page.locator('.gm-grid'), 1.5, 4.5)
+    await expect(page.getByText(/Sem espaço · Terreno difícil/)).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Movimento 4 m')
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Movimento 4 m')
+    await expect(page.getByText(/Elefante · 360 rodadas · Armadura 2/)).toBeVisible()
+  })
+
+  for (const roll of [false, true]) test(roll ? 'conserva o d66 e exige uma variante de cavalo' : 'morde como lobo após recarregar', async ({ page }) => {
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    c.tracking = { ...c.tracking, inventory: [{ id: 'potion-polymorph', quantity: 1 }] }
+    party.battle.encounter.enemies[0].profileId = 'wolf'
+    party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, roll ? 10682531 : 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Beber poção').tap()
+    await expect(button('Beber')).toBeDisabled()
+    const picker = page.getByRole('combobox', { name: 'Forma da Fera' })
+    await picker.selectOption('wolf')
+    await expect(page.getByText('Mordida · d6')).toBeInViewport()
+    if (roll) await picker.selectOption('d66')
+    await button('Beber').tap()
+    if (roll) {
+      const dialog = page.getByRole('dialog', { name: /32 · Cavalo/ })
+      await expect(dialog).toContainText('A dose já foi gasta')
+      await page.reload()
+      await expect(dialog).toBeInViewport()
+      await expect(picker.locator('option')).toHaveCount(4)
+      await picker.selectOption('horse-war')
+      await expect(dialog).toContainText('Coice · d6')
+      await button('Usar esta ficha').tap()
+      await button('Ficha do herói').tap()
+      await expect(page.getByRole('dialog')).toContainText('d66 · 32 · Cavalo → Cavalo de Guerra')
+      await page.keyboard.press('Escape')
+    }
+    const timer = page.getByText(roll ? /Cavalo de Guerra · 360 rodadas/ : 'Lobo · 360 rodadas')
+    await expect(timer).toBeVisible()
+    await page.reload()
+    await expect(timer).toBeVisible()
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('Movimento 16 m')
+    await expect(button('Atacar')).toBeDisabled()
+    await button('Encerrar turno dos heróis').tap()
+    await button('Rolar Resistência').tap()
+    if (roll) {
+      await button('Rerrolar d20 · 1 Sorte').tap()
+      await button('Rerrolar d20 · 1 Sorte').tap()
+    }
+    await button('Confirmar Resistência').tap()
+    await expect(button('Atacar')).toBeInViewport({ ratio: 0.99 })
+    if (!roll) {
+      await expect(page.getByText('Lobo · 359 rodadas')).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Arma', exact: true }).locator('option:checked')).toHaveText('Mordida')
+      await button('Atacar').tap()
+      await button('Usar Sorte · 1 · Vantagem').tap()
+      await button('Confirmar ataque').tap()
+      await button('Aplicar resultado').tap()
+      await expect(page.getByText(/Lia → #4 · −3 PV/)).toBeVisible()
+    }
+  })
+})
+
 test.describe('Poção de Fúria', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
 
@@ -3769,6 +3858,34 @@ test.describe('Enguia · resposta no telefone', () => {
     await button('Rumo às ruínas').tap()
     await expect(button('Viajar por uma Jornada')).toBeEnabled()
   })
+})
+
+test('Poção de Metamorfose · voa como falcão e usa a Armadura da Fera ao pousar', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 730 })
+  const party = enterExploration(savedFloorTrapExploration())!
+  const choices = party.heroes[0].choices
+  choices.tracking = { ...choices.tracking, inventory: [{ id: 'potion-polymorph', quantity: 1 }] }
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(party))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const grid = page.locator('.gm-grid')
+  await button('Beber poção').click()
+  await page.getByRole('combobox', { name: 'Forma da Fera' }).selectOption('hawk')
+  await button('Beber').click()
+  const mode = page.getByRole('combobox', { name: 'Deslocamento' })
+  await expect(mode).toBeInViewport({ ratio: 1 })
+  await mode.selectOption('fly')
+  await expect(page.getByText(/Pode acionar armadilhas ao pousar/)).toBeInViewport()
+  await clickLeagueCell(grid, 1.5, 3.5)
+  await expect(page.getByText(/Falcão · 5 Cenas · Armadura 0/)).toBeInViewport()
+  await clickLeagueCell(grid, 1.5, 2.5)
+  await expect(page.getByText(/Contusão · 1d6 · Armadura 0/)).toBeInViewport()
+  await page.reload()
+  await expect(page.getByText(/Lia · 4 PV · Reflexo 8/)).toBeInViewport()
+  await expect(button('Rolar Resistência')).toBeInViewport()
 })
 
 test('Voo · atravessa o piso, pousa na armadilha e recupera o crítico sem gastar Sorte', async ({ page }) => {

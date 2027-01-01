@@ -1,3 +1,4 @@
+import { potionBody } from './potion-time'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmDruidDamageTypes, gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import type { GmDruidDamageType } from '@vagabond/domain/gm-druid'
@@ -103,7 +104,7 @@ export function explorationTrapProfile(party: Pick<PartySave, 'exploration' | 'h
   const check = trapCheckProfile(hero, hazard, actor)
   if (!check) return
   const room = exploration.rooms.find(({ id }) => id === exploration.current)
-  const form = room && gmHeroForm(room, hero.id)
+  const form = (room && gmHeroForm(room, hero.id)) ?? potionBody(hero)
   return { container, floor, hazard, hero, actor, form, ...check }
 }
 

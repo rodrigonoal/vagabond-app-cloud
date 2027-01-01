@@ -1,3 +1,4 @@
+import { shapeDose } from './potion-time'
 import { beastMove, heldByBeast, releaseBeastHolds, statusOnly, type BeastMove } from './beast-strike'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
@@ -67,10 +68,46 @@ export function formLevel(sheet: ReturnType<typeof deriveCharacter>, steps = 0) 
   return effectivePolymorphLevel(sheet.level, sheet.features.some(f => f.id === 'feral-shift'), steps)
 }
 
+export function expandPotionForm(board: GmEncounter, hero: PartyHero) {
+  const prior = gmHeroForm(board, hero.id)
+  if (!prior || prior.profileId !== hero.choices.tracking?.potionForm) return board
+  const changed = gmSetDruidForm(board, leagueCombatHero(hero), prior, Infinity)
+  const marker = changed.tokens.find(t => t.heroId === hero.id)
+  return !marker || occupied(changed, marker) ? board : changed
+}
+
+// The dose travels with the character. Derive a new marker in each room,
+// retaining the original anchor for restoration. Forced d66 bodies and
+// arrivals in cramped rooms squeeze at the anchor until there is space.
+export function projectPotionForms(board: GmEncounter, party: readonly PartyHero[], scouting = false) {
+  for (const hero of party) {
+    const profileId = hero.choices.tracking?.potionForm
+    if (!profileId || hero.fallen || gmHeroForm(board, hero.id)) continue
+    const variant = shapeDose(hero)?.variant ?? 0
+    const sized = !scouting && planForms(board, party, [hero.id], profileId, Infinity, variant)
+    if (sized) {
+      board = sized
+      continue
+    }
+    const form = gmSetDruidForm({ ...board, tokens: [] }, leagueCombatHero(hero), { profileId, variant }, Infinity)
+    const added = gmHeroForm(form, hero.id)
+    if (added) {
+      const t = board.tokens.find(t => t.heroId === hero.id)
+      if (t) {
+        const { width, height, footprint, size, shape, facing, movementMode } = t
+        added.originalMarker = { width, height, footprint, size, shape, facing, movementMode }
+      }
+      board = { ...board, druidForms: form.druidForms }
+    }
+  }
+  return board
+}
+
 // Hero HP, inventory and the original appearance stay on the League copy.
 // GM forms carry the body, footprint, marker to restore, speeds and defenses.
 export function syncForms(state: LeagueBattle): LeagueBattle {
-  let board = state.encounter
+  const active = state.phase === 'heroes' || state.phase === 'enemies' || state.phase === 'surprise'
+  let board = active ? projectPotionForms(state.encounter, state.heroes) : state.encounter
   if (!board.druidForms?.length && !board.enemies.some(e => e.morphed)) return state
   const battle = state.phase === 'heroes' || state.phase === 'enemies'
   const second = { ...state.secondWeapons }
@@ -90,6 +127,7 @@ export function syncForms(state: LeagueBattle): LeagueBattle {
     if (!hero) continue
     const focus = Object.values(state.focus ?? {}).some(entries =>
       entries.some(entry => entry.spell === 'polymorph' && entry.targets.includes(heroId)))
+    if (active && !hero.fallen && hero.choices.tracking?.potionForm === gmHeroForm(board, heroId)?.profileId) continue
     if (battle && !hero.fallen && (focus || timed[heroId] === board.time.round)) continue
     board = gmSetDruidForm(board, leagueCombatHero(hero))
     delete timed[heroId]
@@ -106,7 +144,7 @@ export function syncForms(state: LeagueBattle): LeagueBattle {
 export type BeastCombo = { source: string; index: number; victim?: number }
 type BeastAttack = GearAttack & { move?: BeastMove; steps?: string[]; naturalSource: 'pierce' | 'slash' | 'blunt' }
 
-export function formAttacks(board: GmEncounter, hero: PartyHero, sheet = deriveCharacter(hero.choices), english = false): BeastAttack[] {
+export function formAttacks(board: Pick<GmEncounter, 'druidForms'>, hero: PartyHero, sheet = deriveCharacter(hero.choices), english = false): BeastAttack[] {
   const form = gmHeroForm(board, hero.id)
   if (!form) return []
   const shape = gmDruidProfile(form)

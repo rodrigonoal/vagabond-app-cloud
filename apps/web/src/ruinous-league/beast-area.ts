@@ -12,13 +12,13 @@ export const shockAttack = 'beast-electric-eel-creature-0'
 export const frostAttack = 'beast-wolf-winter-creature-0'
 export const isBeastArea = (id: unknown) => id === gasAttack || id === shockAttack || id === frostAttack
 
-export function beastAction(board: GmEncounter, hero: PartyHero, id?: string) {
+export function beastAction(board: Pick<GmEncounter, 'druidForms'>, hero: PartyHero, id?: string) {
   const form = gmHeroForm(board, hero.id)
   if (!form) return
   return gmHeroActions(leagueCombatHero(hero), 'touch', form).find(a => id ? a.id === id : isBeastArea(a.id))
 }
 
-export function beastArea(board: GmEncounter, hero: PartyHero, sheet = deriveCharacter(hero.choices)) {
+export function beastArea(board: Pick<GmEncounter, 'druidForms'>, hero: PartyHero, sheet = deriveCharacter(hero.choices)) {
   const action = beastAction(board, hero)
   const delivery = action?.range?.area
   const sizeFeet = action?.range?.size

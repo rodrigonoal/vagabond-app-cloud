@@ -1,9 +1,9 @@
-import { tickAnger, canLevitate, agePotions, revealPotionUser } from './potion-time'
+import { needsProfile, tickAnger, canLevitate, agePotions, revealPotionUser } from './potion-time'
 import { resolveTar, tarContest, type TarContest, type TarCommand } from './tar'
 import { detonate } from './flask-area'
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
-import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
+import { expandPotionForm, comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
 import { counterOptions, stopEnemySpell } from './spell-counter'
 import { dispelPlan, endMagic } from './spell-dispel'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
@@ -57,7 +57,7 @@ import { useGoldenNeedle } from './petrification'
 import { drinkLeagueAntitoxin } from './antitoxin'
 import { changeSpellbook, type SpellbookCommand } from './spellbook'
 import { alchemyPlan, type Catalyze, type UseCost } from './alchemy'
-import { drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
+import { type PotionShape, drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
 import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
@@ -79,7 +79,7 @@ import { gmEnemyActionAvailable } from '@vagabond/domain/gm-opposition'
 import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
 import { diceTotal } from './enemy-defense'
 import { fixedStrikeDamage, leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch, leagueSupportsStrike } from './enemy-procedures'
-import { aimLeagueAntimagic, leagueGround, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { aimLeagueAntimagic, squeezing, leagueGround, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction, rollLeagueEnemySave, selectLeagueEnemySave } from './enemy-defense'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
 import { changeLeagueHand } from './hero-hands'
@@ -209,7 +209,7 @@ export type LeagueBattleCommand = SpellbookCommand | TarCommand | Inquiry | Bein
   | { kind: 'golden-needle'; hero: number; target: number }
   | (Catalyze & { cost: UseCost })
   | { kind: 'antitoxin'; hero: number; cost?: UseCost }
-  | { kind: 'recovery'; hero: number; key: string; cost?: UseCost }
+  | { kind: 'recovery'; hero: number; key: string; cost?: UseCost; shape?: PotionShape }
   | { kind: 'end-turn' }
   | { kind: 'withdraw' }
   | { kind: 'hold-defense'; hero: number }
@@ -627,7 +627,8 @@ function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { k
   const encounter = { ...board, tokens: board.tokens.map((entry) => entry.id === token.id
     ? recordLeagueTravel(token, { ...gmMoveTo(token, command.point), movementMode: command.mode, movement: { ...movement, dazedAction: rules.dazed || movement.dazedAction,
       spent: movement.spent + choice.cost } }, route) : entry) }
-  let moved = { ...state, encounter }
+  const member = state.heroes.find(h => h.id === hero.id)
+  let moved = { ...state, encounter: member && squeezing(encounter, token) ? expandPotionForm(encounter, member) : encounter }
   if (state.focus && hero.effects?.some(isLeagueRayEffect)) {
     const focus = retainLeagueFocus(state.focus, state.heroes.map((member) => leagueBattlePartyHero(moved, member)))
     if (focus !== state.focus) moved = syncLeagueSpells({ ...moved, focus })
@@ -1012,8 +1013,9 @@ function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
   const effects = state.effects[id] ?? []
   const antimagic = leagueHeroInAntimagic(state.encounter, id)
   const acting = leagueBattlePartyHero(state, member)
+  if (command.kind === 'recovery' && command.shape && gmHeroForm(state.encounter, id)) return
   const recovery = command.kind === 'recovery' ? drinkLeagueRecovery(acting, command.key, state.random,
-    leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id)) : undefined
+    leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id), command.shape) : undefined
   let treatment: ReturnType<typeof drinkLeagueAntitoxin>
   if (recovery) {
     const free = recovery.hero.potions?.some(p => p.id === 'potion-freedom')
@@ -1037,7 +1039,7 @@ function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
     heroes: state.heroes.map((entry) => entry.id === id ? treatment.hero : entry) }
   const synced = treatment.hero.anger?.die && state.focus?.[id]?.length
     ? finishIfDecided({ ...updated, focus: retainLeagueFocus(state.focus, updated.heroes.map(h => leagueBattlePartyHero(updated, h))) })
-    : updated
+    : command.kind === 'recovery' && command.shape ? syncForms(updated) : updated
   if (!resume || synced.phase === 'defeat' || synced.phase === 'victory') return synced
   return recordExchange(synced, { ...resume, random: synced.random, reaction: undefined, held: undefined,
     encounter: synced === updated ? resume.encounter : synced.encounter, heroes: leagueBattleHeroes(synced) })
@@ -1918,6 +1920,7 @@ function checkFieldEntry(state: LeagueBattle): LeagueBattle {
 }
 
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (state.heroes.some(needsProfile)) return
   if (state.lastOrder || state.packCheck) state = { ...state, lastOrder: undefined, packCheck: undefined }
   const resolved = resolveCommand(state.lastLanding ? { ...state, lastLanding: undefined } : state, command)
   const result = resolved && checkFieldEntry(syncForms(resolved))

@@ -1,5 +1,5 @@
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
-import { angerDie, potionRounds, potionTimers, timedDrink } from './potion-time'
+import { needsProfile, rolledProfile, polymorphPotion, angerDie, potionRounds, potionTimers, timedDrink } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { modifierPotionIds, isRegenerationPotion, planItemUse, progressRegeneration, recoveryPotion, regenerationDamageRoll } from '@vagabond/domain/item-use'
@@ -33,15 +33,30 @@ function recoveryStock(hero: PartyHero, doomed = false) {
 
 export const availableLeagueRecovery = (hero: PartyHero, doomed = false) => recoveryStock(hero, doomed).options
 
+export type PotionShape = { form: string; variant?: number } | { roll: true }
+
 type PotionUse = { hero: PartyHero; random: number; receipt?: RecoveryReceipt }
 
-export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, inspiration = false, doomed = false): PotionUse | undefined {
+export function drinkLeagueRecovery(hero: PartyHero, key: string, seed: number, inspiration = false, doomed = false, shape?: PotionShape): PotionUse | undefined {
   const { sheet, resources, conditions, options } = recoveryStock(hero, doomed)
   const option = options.find(({ line }) => line.key === key)
-  if (!option) return
+  if (!option || !!shape !== (option.line.item.id === polymorphPotion)) return
   const { line, potion } = option
   if (!potion) {
     const id = line.item.id
+    if (shape) {
+      if (hero.choices.tracking?.potionForm || hero.choices.tracking?.wildShape || hero.potions?.some(p => p.id === id)) return
+      const dice = leagueDice(seed)
+      const [a, b] = 'roll' in shape ? dice.roll([{ sides: 6, count: 2 }]).groups[0].dice.flat() : []
+      const face = a && a * 10 + b
+      const variant = 'form' in shape ? shape.variant : undefined
+      if (variant !== undefined && variant !== 0 && !(variant === 1 && 'form' in shape && shape.form === 'dog')) return
+      const form = face ? rolledProfile(face) : 'form' in shape ? shape.form : undefined
+      const used = planItemUse(hero.choices, sheet, { key, local: true, form, randomFace: form ? undefined : face })
+      if (!used.patch) return
+      const potions = [...potionTimers(hero), { id, rounds: potionRounds(id), face, variant: variant || undefined }]
+      return { hero: { ...hero, potions, choices: { ...hero.choices, ...used.patch } }, random: dice.state }
+    }
     const die = angerDie(id)
     const result = die || timedDrink(id) && !modifierPotionIds.has(id)
       ? planInventoryChange(hero.choices, sheet, { id, quantity: line.quantity - 1, carried: line.carried - 1 })
@@ -100,10 +115,10 @@ export function tickLeagueRegeneration(hero: PartyHero, dice: ReturnType<typeof 
     receipt: { hero: hero.id, item: potion.id, resource: 'hp', restored, penalty, roll } }
 }
 
-export function usePartyRecovery(party: PartySave, heroId: number, key: string, seed: number): PartySave | undefined {
-  if (party.battle || party.road?.pending) return
+export function usePartyRecovery(party: PartySave, heroId: number, key: string, seed: number, shape?: PotionShape): PartySave | undefined {
+  if (party.battle || party.road?.pending || party.heroes.some(needsProfile)) return
   const hero = party.heroes.find(({ id }) => id === heroId)
-  const recovered = hero && drinkLeagueRecovery(hero, key, party.recoveryRandom ?? seed)
+  const recovered = hero && drinkLeagueRecovery(hero, key, party.recoveryRandom ?? seed, false, false, shape)
   if (!recovered) return
   return { ...party, recoveryRandom: recovered.random || 1, lastRecovery: recovered.receipt && !party.distanceFromTown
       ? { ...recovered.receipt, inTown: true } : recovered.receipt,

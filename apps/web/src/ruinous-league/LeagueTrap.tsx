@@ -67,7 +67,7 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
     : detect ? t('Fosso · queda de 1d6 quadrados', 'Pit · fall 1d6 squares')
     : [
       type + ' · ' + ((hazard.count ?? 1) + Number(weak)) + 'd' + hazard.die,
-      !!armor && t('Armadura −', 'Armor −') + armor,
+      armor ? t('Armadura −', 'Armor −') + armor : t('Armadura 0', 'Armor 0'),
       !!resisted && t('Poção +2 já incluída', 'Potion +2 included'),
       !!reduction && t('Redução −', 'Reduction −') + reduction,
       protection.half && t('Resistência a dano ½', 'Damage resistance ½'),
@@ -81,7 +81,7 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
     <h3>{t('Armadilha acionada', 'Trap triggered')}</h3>
     {party.exploration?.trap?.fromDisarm && <p>{t('A tentativa de desarme falhou.', 'The disarm attempt failed.')}</p>}
     {source && <small>{profile.floor ? t('Piso', 'Floor') : t('Recipiente', 'Container')} · {source.x + 1}, {source.y + 1}</small>}
-    <p>{profile.actor.name} · {save} {profile.difficulty} · {t('Sorte', 'Luck')} {luck}</p>
+    <p>{profile.actor.name} · {profile.actor.hp} {t('PV', 'HP')} · {save} {profile.difficulty} · {t('Sorte', 'Luck')} {luck}</p>
     {approaching ? <Button onClick={() => setApproaching(false)}>{t('Mostrar teste', 'Show check')}</Button> : <>
       {(!passed || hazard.halfOnSave && !critical) && <p>{effect}</p>}
       {!check && <small>{profile.edge < 0 && t('Desvantagem · ', 'Hinder · ')}

@@ -1,3 +1,4 @@
+import { PotionBody } from './LeaguePotionShape'
 import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { SpellText } from '../sheet/SpellText'
 import { Toast } from '../sheet/Toast'
@@ -91,6 +92,7 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
     </div>}>
     <p>{[sheet.ancestry && displayName(language, sheet.ancestry), sheet.heroClass && displayName(language, sheet.heroClass),
       t(`Nível ${sheet.level}`, `Level ${sheet.level}`)].filter(Boolean).join(' · ')}</p>
+    {choices.tracking?.potionForm && <p><PotionBody hero={member} /></p>}
     <dl className="reference-facts">{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {!!member.studied?.length && <p className="quiet">{t('Expiração', 'Expiry')} · {member.studied.map(batch => {
       const { day, shift } = leagueDate(batch.expiresAt)

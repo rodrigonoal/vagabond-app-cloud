@@ -1,5 +1,7 @@
+import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
+import { projectPotionForms } from './spell-form'
 import type { GmMovementMode } from '@vagabond/domain/gm-table'
-import { leagueParticipantMovement } from './enemy-antimagic'
+import { leagueParticipantMovement, squeezing } from './enemy-antimagic'
 import { LeagueMovement } from './LeagueMovement'
 import { TravelSpellbook } from './LeagueSpellbook'
 import { LeagueAlchemy } from './LeagueAlchemy'
@@ -83,7 +85,8 @@ export default function LeagueExploration({ exploration, party, save }: {
     setSearch(undefined)
     setDoorWeapon(undefined)
   }
-  const board = explorationBoard(exploration, party.heroes)
+  const current = explorationBoard(exploration, party.heroes)
+  const board = { ...current, encounter: projectPotionForms(current.encounter, party.heroes, true) }
   const revealed = revealedExplorationCells(exploration, board.encounter, party.heroes)
   const isRevealed = (point: { x: number; y: number }) => !revealed || revealed.has(explorationCellIndex(board.encounter.columns, point))
   const encounter = leagueRoomLabels({ ...board.encounter, tokens: board.encounter.tokens.flatMap((token): GmToken[] => {
@@ -116,7 +119,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   }) }
   const concealedCells = revealed && Array.from({ length: encounter.rows * encounter.columns }, (_, cell) =>
     ({ x: cell % encounter.columns, y: Math.floor(cell / encounter.columns) })).filter((point) => !isRevealed(point))
-  const heroes = party.heroes.map((hero) => leagueCombatHero(hero))
+  const heroes = party.heroes.map(hero => gmFormHero(leagueCombatHero(hero), gmHeroForm(board.encounter, hero.id)))
   const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero ?? exploration.pickpocket?.hero ?? exploration.knock?.hero
   // A fresh decision begins at the top of the action pane, leaving the camera untouched.
   useLayoutEffect(() => {
@@ -138,7 +141,13 @@ export default function LeagueExploration({ exploration, party, save }: {
   const [routeMode, setRouteMode] = useState<{ hero: number; mode: GmMovementMode }>()
   const travel = marker && active && leagueParticipantMovement(board.encounter, { ...marker, movement: undefined }, active)
   const mode = routeMode && routeMode.hero === active?.id && travel?.modes.includes(routeMode.mode) && !travel.prone
-    ? routeMode.mode : 'walk'
+    ? routeMode.mode : travel?.movementMode ?? 'walk'
+  // The potion dialog can disappear along with the last bottle while
+  // the player is scrolled down to inventory. Surface new travel modes.
+  const modeKey = travel?.modes.join()
+  useLayoutEffect(() => {
+    if (actions.current) actions.current.scrollTop = 0
+  }, [modeKey])
   const moves = active ? leagueExploreMoves(exploration, party.heroes, active.id, undefined, false, mode) : []
   const lastSegment = !exploration.conclusion && exploration.progress === explorationClockLimit - 1
   const knownTrap = exploration.floorTraps?.some(trap => trap.room === exploration.current && !trap.spent
@@ -385,6 +394,11 @@ export default function LeagueExploration({ exploration, party, save }: {
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
           {(exploration.lastDoor?.noise || exploration.lastDoor?.quiet) && pendingHero === undefined && gate?.id === exploration.lastDoor.door &&
             <LeagueDoorImpact door={exploration.lastDoor} hp={gate.doorDurability?.hp} roll={exploration.lastEncounterRoll} />}
+          {marker && pendingHero === undefined && squeezing(board.encounter, marker) && <p className="warning">{t(
+            'Passagem estreita · A Fera se espreme em terreno difícil durante a exploração.',
+            'Tight passage · The Beast squeezes through Difficult Terrain during exploration.')}</p>}
+          {active && travel && pendingHero === undefined && <LeagueMovement rules={travel} mode={mode} exploring
+            choose={mode => setRouteMode({ hero: active.id, mode })} />}
           {!object && !exploration.trap && roomOptions}
           {!exploration.trap && !exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
             preview={gate && <>
@@ -450,12 +464,10 @@ export default function LeagueExploration({ exploration, party, save }: {
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
             {t('Ficha do herói', 'Hero sheet')}
           </Button>}
-          {member && pendingHero === undefined && <LeagueRecovery encounter={encounter} key={member.id} hero={member} exploring drink={(key) => {
-            const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
+          {member && pendingHero === undefined && <LeagueRecovery encounter={encounter} key={member.id} hero={member} exploring drink={(key, shape) => {
+            const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0], shape)
             return !!next && save(next)
           }} />}
-          {active && travel && pendingHero === undefined && <LeagueMovement rules={travel} mode={mode} exploring
-            choose={mode => setRouteMode({ hero: active.id, mode })} />}
           {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
             turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
         </div>
