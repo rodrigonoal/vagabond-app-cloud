@@ -97,7 +97,7 @@ import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { LeagueSpellbook } from './LeagueSpellbook'
-import { altitudePlan, potionFallRisks, canRecall, canLayHands, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { altitudePlan, potionFallRisks, canQuicken, canRecall, canLayHands, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -1721,9 +1721,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     victory: battle.contact?.passage || battle.controlPass ? t('Passagem pacífica', 'Peaceful passage') : t('Vitória', 'Victory'), defeat: t('Derrota', 'Defeat'), withdrawn: t('Retirada concluída', 'Withdrawal complete'),
   }[battle.phase]
   const spent = heroTurn && hero && battle.encounter.acted?.heroIds.includes(hero.id) && !carriedAction
+  const quicken = heroTurn && hero && canQuicken(battle, hero.id)
   const remainingActions = living.filter(entry => battle.secondWeapons?.[entry.id] ||
     (!missed?.includes(entry.id) && !gmImmobile(entry.conditions) &&
-      (!battle.encounter.acted?.heroIds.includes(entry.id) || leagueCarriedHold(battle, entry.id, 'action')))).length
+      (!battle.encounter.acted?.heroIds.includes(entry.id) || leagueCarriedHold(battle, entry.id, 'action')
+        || (entry.id === hero?.id ? quicken : heroTurn && canQuicken(battle, entry.id))))).length
   const outOfActions = heroTurn && !remainingActions
   const soloHeading = living.length === 1 && reaction === undefined && !outOfActions
   const weaponInfo = held !== 'move' && weapon && <small className="league-weapon-info">{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}
@@ -1772,7 +1774,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
   const useMove = !!hero && heroTurn && !!sheet?.countPerk('deft-hands') && canUse(battle, hero.id, 'move')
-  const canCast = partyHero && !hero?.gaseous && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction) || actionWindow)
+  const canCast = partyHero && !hero?.gaseous && !second && (heroTurn && (!battle.encounter.acted?.heroIds.includes(partyHero.id) || carriedAction || quicken) || actionWindow)
   const pickingSpell = !cast && !!hero && spellOpen && !!canCast
   const breathRound = hero && battle.breathRounds?.[hero.id]
   const breath = heroTurn && hero && !second && gmBreath(hero)
@@ -1875,7 +1877,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.disguises || battle.lastCast?.counter || battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.quickening || battle.lastCast?.disguises || battle.lastCast?.counter || battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <>
+    {battle.lastCast.quickening && <strong>{t('Conjuração rápida · Movimento usado', 'Quickening · Move spent')}</strong>}
+    <SpellResult result={battle.lastCast} heroes={heroes} map={map} />
+  </> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -2471,7 +2476,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}-${learned?.spell}`}
           initialSpell={learned?.hero === partyHero.id ? learned.spell : undefined} steps={spellOpen && heroTurn ? moves : []} movementMode={mode}
           battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
-          reaction={actionWindow || !!carriedAction} submit={submit}
+          reaction={actionWindow || !!carriedAction} quicken={!!quicken} submit={submit}
           geometry={chosenGeometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
         {reaction === undefined && actorTools}
         {member && hero && sheet && !shape && !second && !missed?.includes(hero.id) && (heroTurn || actionWindow)

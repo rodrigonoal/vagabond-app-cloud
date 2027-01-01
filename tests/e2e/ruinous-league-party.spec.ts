@@ -3542,6 +3542,46 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Conjuração rápida', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  test('preserva a Ação, permite cancelar e retoma o Movimento sem repetir a Sorte', async ({ page }) => {
+    const save = savedCombatFixture()
+    save.heroes[0].choices = { ...advancedPlayClass('sorcerer', 4), name: 'Iara', weapons: [] }
+    const map = save.battle.encounter
+    map.tokens[0].name = 'Iara'
+    map.enemies[0].profileId = 'wolf'
+    save.battle = beginLeagueBattle(map, save.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const open = page.getByText('Conjurar', { exact: true }).first()
+    const quick = button('Conjuração rápida · Movimento · Limite 0')
+    await open.tap()
+    await expect(button('Preparar Conjuração · Ação')).toBeInViewport({ ratio: 1 })
+    await expect(quick).toBeInViewport({ ratio: 1 })
+    await quick.tap()
+    await expect(page.getByText(/Iara · Movimento · Dificuldade 14/)).toBeInViewport()
+    await button('Cancelar Conjuração').tap()
+    await open.tap()
+    await quick.tap()
+    await button('Rolar Conjuração').tap()
+    await page.reload()
+    await expect(page.locator('.league-cast-roll')).toContainText('19')
+    await button('Ganhar 1 Sorte').tap()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('Conjuração rápida · Movimento usado')).toBeInViewport()
+    await expect(page.getByText('Sorte 5', { exact: true })).toBeVisible()
+    await expect(page.getByText('Movimento 0 m', { exact: true })).toBeVisible()
+    await open.tap()
+    await expect(quick).toHaveCount(0)
+    await expect(button('Preparar Conjuração')).toBeEnabled()
+  })
+})
+
 test('Conjurador · crítico de Feiticeira com 19 persiste até a escolha', async ({ page }) => {
   const save = savedCombatFixture()
   save.heroes[0].choices = { ...advancedPlayClass('sorcerer', 4), name: 'Iara', weapons: [] }
@@ -3557,7 +3597,7 @@ test('Conjurador · crítico de Feiticeira com 19 persiste até a escolha', asyn
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await page.getByText('Conjurar', { exact: true }).first().click()
   await expect(page.getByText(/Dificuldade 14 · Crítico 19/).first()).toBeInViewport()
-  await button('Preparar Conjuração').click()
+  await button('Preparar Conjuração · Ação').click()
   await button('Rolar Conjuração').click()
   const check = page.locator('.league-cast-roll')
   await expect(check).toContainText('19')
@@ -3568,6 +3608,25 @@ test('Conjurador · crítico de Feiticeira com 19 persiste até a escolha', asyn
   await button('Ganhar 1 Sorte').click()
   await button('Aplicar Conjuração').click()
   await expect(page.getByText('Sorte 5', { exact: true })).toBeVisible()
+  await page.getByText('Conjuração rápida · Movimento', { exact: true }).click()
+  const extra = page.getByRole('combobox', { name: 'Dados adicionais' })
+  await extra.selectOption({ label: '1' })
+  const quick = button('Preparar com Movimento')
+  await expect(quick).toBeDisabled()
+  await expect(page.getByText(/Limite por Conjuração · 0/)).toBeVisible()
+  await extra.selectOption({ label: '0' })
+  await quick.click()
+  await button('Usar Sorte · 1 · Vantagem').click()
+  await expect(check).toContainText('Falha')
+  await page.reload()
+  await expect(check).toContainText('Falha')
+  await expect(page.getByText('Sorte 4', { exact: true })).toBeVisible()
+  await button('Rerrolar d20 · 1 Sorte').click()
+  await expect(check).toContainText('Sucesso')
+  await button('Confirmar teste').click()
+  await button('Aplicar Conjuração').click()
+  await expect(page.getByText('Conjuração rápida · Movimento usado')).toBeVisible()
+  await expect(page.getByText('Sorte 3', { exact: true })).toBeVisible()
 })
 
 test.describe('Knack e benefícios de crítico', () => {

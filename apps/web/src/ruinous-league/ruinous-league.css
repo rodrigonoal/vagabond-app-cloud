@@ -909,11 +909,18 @@
 }
 .league-cast-review .warning { color: #ffaba1; }
 .league-cast-review .quiet { color: #c1d9e3; }
+.league-cast-review .MuiButton-outlined:not(:disabled) {
+  color: var(--league-sea);
+  border-color: var(--league-sea);
+  min-height: 44px;
+}
 .league-cast-review .MuiButton-root:disabled { color: #c1d9e3; background: var(--league-deep); }
 .league-room .league-cast-setup .league-combat-fields:empty { display: none; }
 
 .league-party-summary { display: none; }
 @media (max-width: 42rem) and (orientation: portrait) {
+  .league-room .league-cast-setup:has(.league-cast-review .MuiButton-outlined) > :not(summary) { margin-block-start: .2rem; }
+  .league-room .league-cast-review .MuiButton-outlined { padding-inline: .25rem; line-height: 1.2; }
   .league-room .league-cast-setup:has(.league-hold-focus, .league-blink-fields) > :not(summary) { margin-block-start: .25rem; }
   .league-expedition-bar .league-party-roster:not([data-many]) li {
     grid-template-columns: 2.45rem minmax(5rem, 1fr) auto;

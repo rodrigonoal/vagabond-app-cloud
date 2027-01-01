@@ -182,6 +182,7 @@ export function recordLeagueInk(
       else if (request.mode) event.mode = request.mode
       if (action.outcome === 'critical') event.critical = true
     }
+    if (request.quickening) events[0].cues = [...events[0].cues ?? [], 'sorcerer-quickening']
     events[0].gesture = request.spell === 'missile' ? 'missile' : 'cast'
     playback.set(receipt, events)
   }

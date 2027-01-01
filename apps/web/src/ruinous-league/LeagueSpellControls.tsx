@@ -116,11 +116,12 @@ function fearLabel(battle: LeagueBattle, id: number, t: ReturnType<typeof useT>)
   return (token.door ? t('Porta', 'Door') : t('Gelo', 'Ice')) + ' #' + token.id
 }
 
-export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry: chosenGeometry, setGeometry, onOpen, onPreview }: {
+export function LeagueSpellSetup({ picker, quicken, initialSpell, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry: chosenGeometry, setGeometry, onOpen, onPreview }: {
   steps: readonly { x: number; y: number; cost: number }[]; movementMode: GmMovementMode
   battle: LeagueBattle; hero: PartyHero; targets: GmEnemy[]; selected?: number; selectedIce?: number; reaction: boolean; submit: Submit
   geometry?: CastGeometry; setGeometry: (next: CastGeometry) => void; onOpen: (open: boolean) => void
   onPreview: (value: SpellPreview) => void
+  quicken: boolean
   initialSpell?: string
   picker: RefObject<SpellPicker | null>
 }) {
@@ -317,7 +318,8 @@ export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, ba
     if (value === 'immune') return hold ? t('Imune a Paralisia', 'Immune to Paralysis') : t('Imune a Sono', 'Immune to Sleep')
     return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
   }
-  const draft = { ...geometry, ...(mirage && { mirage: illusion }), ...(disguise && { guise }), ...(partyMagic && { partyMagic: true as const }), ...(dispel && { effectSteps: damageSteps }), ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: mirage || summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || dispel || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const quickOnly = quicken && !reaction && battle.encounter.acted?.heroIds.includes(hero.id)
+  const draft = { ...geometry, ...(quickOnly && { quickening: true as const }), ...(mirage && { mirage: illusion }), ...(disguise && { guise }), ...(partyMagic && { partyMagic: true as const }), ...(dispel && { effectSteps: damageSteps }), ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: mirage || summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || dispel || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
     ...(form && { beast: form.id, variant: chosenForm.variant }), ...((hostile || disarmOnly) && { hostile: true as const }), ...(disarm && { effectSteps: weaponSteps }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: forge ? forge.steps : enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
@@ -342,6 +344,8 @@ export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, ba
   const magicName = (id: string) => id === 'petrification' ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(id)!)
   const hitsCharmer = plan?.kind === 'damage' && charmerInArea(battle, hero.id, plan.targets)
   const profile = hitsCharmer || dispel && !validMagic.length ? undefined : plan
+  const fast = quicken && profile && !quickOnly ? leagueSpellProfile(battle.encounter, hero,
+    { ...request, quickening: true }, undefined, battle.heroes, deaths, wardedAllies, petrified, perceptionFor(battle, hero.id)) : undefined
   const metals = profile && 'rust' in profile && profile.rust
   const atRisk = shade && profile && profile.kind !== 'water' ? shadeRisk(battle, profile.targets) : []
   const clearsGas = gust && profile && battle.encounter.spellZones?.some(zone => zone.kind === 'gas')
@@ -780,13 +784,19 @@ export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, ba
           panel.querySelector('summary')?.focus()
         }
       }}>{t('Voltar ao movimento', 'Back to movement')}</Button>}
+    {quickOnly && profile && !profile.cost.exceedsLimit && <small>{t('Conjuração rápida · Limite ', 'Quickening · Cast Max ')}{profile.cost.limit}</small>}
     <Button className="league-cast-label" variant="contained" disabled={onFloor && !landing || !profile?.available || !!focusPlan && !focusPlan.next}
-      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{itemSpell || mirage && profile?.kind === 'damage' && !profile.targets.length
+      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{quickOnly
+        ? t('Preparar com Movimento', 'Prepare with Move') : itemSpell || mirage && profile?.kind === 'damage' && !profile.targets.length
         ? displayName(language, spell.entry) + t(' · 1 Ação', ' · 1 Action') : shaping && profile?.kind === 'damage' && !profile.targets.length
         ? t('Remodelar · 1 Ação', 'Reshape · 1 Action') : form && !hostile
         ? t('Transformar', 'Transform') + ' · ' + displayName(language, form) : allyCast
         ? t('Conjurar', 'Cast') + ' · ' + (candidates.filter(entry => targetIds.includes(entry.id)).map(entry => entry.name).join(', ') || '—')
-        : t('Preparar Conjuração', 'Prepare Cast')}</Button>
+        : t('Preparar Conjuração', 'Prepare Cast')}{fast?.available && t(' · Ação', ' · Action')}</Button>
+    {fast?.available ? <Button className="league-cast-label" variant="outlined" disabled={!!focusPlan && !focusPlan.next}
+      onClick={() => submit({ kind: 'cast', hero: hero.id, request: { ...request, quickening: true } })}>
+      {t('Conjuração rápida · Movimento', 'Quickening · Move')}{t(' · Limite ', ' · Max ')}{fast.cost.limit}
+    </Button> : fast?.cost.exceedsLimit && <small>{t('Conjuração rápida · Limite ', 'Quickening · Cast Max ')}{fast.cost.limit}</small>}
   </div>
   return <details ref={panel} className="league-combat-controls league-cast-setup" onToggle={(event) => {
     onOpen(event.currentTarget.open)
@@ -798,7 +808,7 @@ export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, ba
       if (dispel || tempo || limited || influence || affliction || sustained || quickTouch) revealReview(event.currentTarget)
     }
   }}>
-    <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
+    <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{quickOnly ? t('Conjuração rápida · Movimento', 'Quickening · Move') : t('Conjurar', 'Cast')}</summary>
     <SpellSelection preview={{ openings: summonOnly || summoning && area ? profile && 'summons' in profile ? profile.summons?.cells : aim?.cells ?? [] : launch ? [launch.landing] : openings, iceSurface: fire, waterAndDamage, markers, position }} onPreview={onPreview} picker={picker} pick={(token, point) => {
       if (mirage && point) { setGeometry({ ...geometry, aim: point }); return true }
       if ((placing || aimingLaunch) && point) { setLanding(point); return true }
@@ -1381,7 +1391,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   return <section className="league-combat-controls league-decision" aria-label={move ? t('Ataque da fera pendente', 'Pending Beast attack') : breath ? t('Sopro pendente', 'Pending breath') : t('Conjuração pendente', 'Pending Cast')}>
     <div className="league-decision-heading">
       <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{profile.known ? displayName(language, profile.known.entry) : move?.names[Number(language === 'en')] ?? t('Sopro do Dragão', 'Breath Attack')}</h3>
-      <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {move ? t('Ação da fera', 'Beast Action') : breath ? (breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')) : <>
+      <p>{cast.hero.choices.name}{cast.request.quickening && t(' · Movimento', ' · Move')} · {castCheckLabel(profile, t)} · {move ? t('Ação da fera', 'Beast Action') : breath ? (breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')) : <>
         {cast.maintenance ? 1 + cast.request.damageSteps : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana</>}
         {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{!cast.check && !cast.outcome && edge !== 0 && (edge > 0 ? t(' · Vantagem', ' · Favor') : t(' · Desvantagem', ' · Hinder'))}
         {(!cast.check || cast.displacement) && displacedCast(cast.encounter, cast.request) && t(' · Deslocamento −d4', ' · Displacement −d4')}

@@ -61,6 +61,42 @@ function fixture(klass: 'wizard' | 'sorcerer' = 'wizard') {
 const request: CastRequest = { spell: 'burn', delivery: 'remote', targets: [4, 5], source: 0, damageSteps: 1, tap: 0 }
 
 describe('conjuração direta da Liga Ruinosa', () => {
+  it.each([1, 2, 3, 4])('reserves an untouched Move for Quickening at Sorcerer level %i', level => {
+    const { hero, encounter } = fixture('sorcerer')
+    hero.choices = { ...advancedPlayClass('sorcerer', level), name: 'Lia' }
+    const battle = beginLeagueBattle(encounter, [hero], 14800)!
+    const touch = { ...request, delivery: 'touch' as const, targets: [4], damageSteps: 0 }
+    const quick = { kind: 'cast', hero: hero.id, request: { ...touch, quickening: true } } as const
+    const action = { kind: 'cast', hero: hero.id, request: touch } as const
+    const start = advanceLeagueBattle(battle, quick)
+    if (level === 1) {
+      expect(start).toBeUndefined()
+      return
+    }
+    expect(start?.pending?.kind).toBe('cast')
+    expect(advanceLeagueBattle(start!, { kind: 'cast-cancel' })).toEqual(battle)
+    expect(advanceLeagueBattle(battle, { ...quick, request: { ...quick.request, damageSteps: 1 } })).toBeUndefined()
+    expect(advanceLeagueBattle({ ...battle, skippedMoves: [1] }, quick)).toBeUndefined()
+    const old = { ...battle, encounter: { ...battle.encounter, acted: { heroIds: [1], enemyIds: [] } } }
+    expect(advanceLeagueBattle(old, action)).toBeUndefined()
+    for (const before of [battle, old]) {
+      const prepared = advanceLeagueBattle(before, quick)!
+      const rolled = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+      expect(advanceLeagueBattle(rolled, { kind: 'cast-cancel' })).toBeUndefined()
+      const restored = readLeagueBattle(JSON.parse(JSON.stringify(rolled)), rolled.heroes, () => hero)!
+      expect(restored?.pending).toEqual(rolled.pending)
+      expect(readLeagueBattle({ ...rolled, skippedMoves: [1] }, rolled.heroes, () => hero)).toBeUndefined()
+      const accepted = advanceLeagueBattle(restored, { kind: 'cast-accept' })!
+      const finished = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+      expect(finished.skippedMoves).toEqual([1])
+      expect(finished.lastCast).toMatchObject({ quickening: true, mana: 0, hp: 0 })
+      expect(takeLeagueInk(finished.lastCast)?.[0].cues).toContain('sorcerer-quickening')
+      expect(advanceLeagueBattle(finished, quick)).toBeUndefined()
+      expect(!!advanceLeagueBattle(finished, action)).toBe(before === battle)
+      expect(readLeagueBattle(JSON.parse(JSON.stringify(finished)), finished.heroes, () => hero)?.skippedMoves).toEqual([1])
+    }
+  })
+
   it.each([1, 2, 3, 4])('checks the natural 19 Cast boundary at Sorcerer level %i', level => {
     const { hero, encounter } = fixture('sorcerer')
     hero.choices = { ...advancedPlayClass('sorcerer', level), name: 'Lia' }

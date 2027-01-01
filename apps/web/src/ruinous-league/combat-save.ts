@@ -13,7 +13,7 @@ import { comboBonus, feralAction, formAttacks, type BeastCombo } from './spell-f
 import { hexLimit } from '@vagabond/domain/hex'
 import { activeHexSpells, canHex, validHexSpell, type HexSpell } from './hero-hex'
 import { leagueBlessed } from './spell-bless'
-import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
+import { leagueSpellResolutionProfile, leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
 import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { isGlow } from './spell-radiance'
 import { launching } from './spell-kinesis'
@@ -38,7 +38,7 @@ import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { quickDiceCountLimit, quickDiceExplosionLimit, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
 import { travelDetails, type PortalCheck } from './spell-portal'
-import { leagueBattleHeroes, canResumeLeagueEnemyTurn, parleyProfile, controlPayment, type LeagueBattle } from './combat-round'
+import { canQuicken, leagueBattleHeroes, canResumeLeagueEnemyTurn, parleyProfile, controlPayment, type LeagueBattle } from './combat-round'
 import { validRecoveredCopies } from './recovered-gear'
 import type { Purchase } from '@vagabond/domain/choices'
 import { validExpeditionStock } from './expedition-stock'
@@ -220,6 +220,7 @@ const validDisguises = (entries: unknown) => Array.isArray(entries) && entries.l
 
 function castLog(value: unknown, board: GmEncounter) {
   return record(value) && integer(value.mana, 0) && integer(value.hp, 0) && integer(value.refund, 0, value.mana)
+    && optional(value.quickening, flag => flag === true && !value.breath && !value.beastArea && !value.counter)
     && optional(value.hex, id => integer(id, 1))
     && optional(value.beastArea, id => isBeastArea(id) && !value.mana && !value.hp && !value.antimagic && !value.breath)
     && optional(value.breath, breath => record(breath) && (breath.cost === 'action' || breath.cost === 'move')
@@ -968,6 +969,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (pending.hex !== undefined && (pending.kind !== 'cast' || !pending.warding || typeof request.spell !== 'string'
         || !canHex(request.spell) || !encounter.enemies.some(enemy => enemy.id === pending.hex))) return
       const second = record(secondWeapons) && secondWeapons[String(attacker)]
+      if (request.quickening !== undefined && (request.quickening !== true || pending.kind !== 'cast' || breathing
+        || maintained || request.counter || attack.reaction || isBeastArea(request.spell)
+        || !canQuicken({ ...value, heroes, pending: undefined } as LeagueBattle, Number(attacker))
+        || !leagueSpellResolutionProfile(attack as LeagueSpellCast)?.available)) return
       const natural = pending.kind === 'cast' ? request.spell : request.weapon
       if (typeof natural === 'string' && natural.startsWith('beast-') &&
         beastRecharge((value.effects as LeagueBattle['effects'])[Number(attacker)], natural)) return

@@ -993,6 +993,12 @@ export function canUse(state: LeagueBattle, id: number, cost: UseCost) {
   return !!useWindow(state, id, cost)
 }
 
+export function canQuicken(state: LeagueBattle, id: number) {
+  const member = state.heroes.find(hero => hero.id === id)
+  return member?.choices.heroClass === 'sorcerer' && !state.secondWeapons?.[id] && !member.choices.tracking?.wildShape
+    && !gaseous(member) && leagueFeature(member, 'sorcerer-quickening') && !!useWindow(state, id, 'move', null)
+}
+
 export function canLayHands(state: LeagueBattle, id: number, cost: UseCost) {
   return !state.secondWeapons?.[id] && !!useWindow(state, id, cost, null)
 }
@@ -1331,8 +1337,18 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   }
   const raw = applied.receipt
   const id = applied.hero.id
+  const quickened = 'quickening' in applied.request && applied.request.quickening
+  if (quickened) {
+    // Movement remains available until the cast is committed, including through Ward.
+    const payment = useWindow({ ...state, pending: undefined }, id, 'move', null)
+    if (!payment) return
+    state = { ...state, skippedMoves: payment.spent.skippedMoves }
+    if (payment.hero.conditions.includes('dazed')) {
+      applied = { ...applied, encounter: markActed(applied.encounter, 'heroIds', id) }
+    }
+  }
   const receipt = raw && ('mana' in raw ? {
-    ...raw,
+    ...raw, ...(quickened && { quickening: true as const }),
     damage: raw.damage.map(hit => hit.hpLost && charmsTarget(state, id, hit.target, hit.kind === 'hero')
       ? { ...hit, brokeCharm: true as const } : hit),
     conditions: raw.conditions?.filter(({ kind, target, condition }) =>
@@ -2372,13 +2388,14 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     if (!member) return
     const hero = leagueBattlePartyHero(state, member)
     if (command.kind === 'cast') {
+      if (command.request.quickening && !canQuicken(state, hero.id)) return
       if (command.request.willing && command.request.spell === 'apoplex' && command.request.targets.some(target => protectedFromAffliction(state, target, 'berserk'))) return
       if (command.request.focus && !planLeagueFocus(state.focus, hero, command.request.spell)?.next) return
       const deaths = command.request.spell === 'life' ? leagueRecentDeaths(state, state.heroes) : undefined
       const petrified = isLeagueEnfleshEffect(command.request.spell, command.request.mode) ? leaguePetrifiedHeroes(state.effects, state.heroes) : undefined
       const wards = leagueBattleWards(state)
       const wardedAllies = state.heroes.filter(({ id }) => leagueWarded(wards, id, state.encounter)).map(({ id }) => id)
-      const cast = beginLeagueSpellCast(state.encounter, hero, command.request, state.random, resume || carried ? true : undefined,
+      const cast = beginLeagueSpellCast(state.encounter, hero, command.request, state.random, resume || carried && !command.request.quickening ? true : undefined,
         state.heroes, deaths, wardedAllies, petrified, {
           sight: perceptionFor(state, hero.id),
           valor: leagueVirtuoso(state.effects[hero.id], 'valor'), inspiration: leagueVirtuoso(state.effects[hero.id], 'inspiration'),
