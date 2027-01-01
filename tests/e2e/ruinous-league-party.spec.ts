@@ -12,7 +12,7 @@ import { readyParty } from '../../apps/web/src/ruinous-league/ready-party'
 import { enterExploration, readDungeonLayouts } from '../../apps/web/src/ruinous-league/exploration'
 import layouts from '../../apps/web/src/ruinous-league/dungeon-layouts.json' with { type: 'json' }
 import { stoneParty } from '../fixtures/league-stone'
-import { reinforcementBattle } from '../fixtures/league-reinforcements'
+import { reinforcementBattle, stickyBattle } from '../fixtures/league-reinforcements'
 import { leagueReferenceParty } from '../fixtures/league-reference-party'
 import { savedAcidTrapExploration, savedArrivalTrapExploration, savedContainerExploration, savedDailyExploration, savedExploration, savedFinaleExploration, savedFloorTrapExploration, savedFogExploration, savedFrontierExploration, savedGasTrapExploration, savedMerchantExploration, savedPatrolExploration, savedPitfallExploration, savedProceduralEncounterExploration, savedProceduralEventExploration, savedProceduralFinaleExploration, savedProceduralTrapExploration, savedSearchExploration, savedTrappedContainerExploration } from '../fixtures/league-exploration'
 import { selectChoice } from './selection'
@@ -255,6 +255,57 @@ test('mantém o d4 de Deslocamento ao retomar e rerrola só o dado escolhido', a
   await pending.getByRole('button', { name: 'Rerrolar d4 · 1 Sorte' }).click()
   await expect(chips).toHaveText(['16d20', '2+d6', '4−d4', '14Teste'])
   await expect(page.getByText(/d4 · 1 → 4 · −1 Sorte/)).toBeVisible()
+})
+
+test('contato com o cubo mantém Bento visível e retoma a Fortitude sem repetir o golpe', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  await page.addInitScript(initial => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+  }, JSON.stringify(stickyBattle()))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const marker = page.locator('.gm-grid .gm-marker[data-token="1"]')
+  // An actor id and hit box survived even when the GPU lost the figure.
+  // Check Bento's red hair above the marker in the actual rendered viewport.
+  async function hairPixels() {
+    const box = await marker.boundingBox()
+    if (!box) return 0
+    const png = await page.screenshot({ scale: 'css' })
+    return page.evaluate(async ({ box, data }) => {
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + data
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      const g = canvas.getContext('2d')!
+      g.drawImage(image, -Math.round(box.x), -Math.round(box.y - box.height * 1.25))
+      const pixels = g.getImageData(0, 0, box.width, box.height).data
+      let red = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 120 && pixels[i] > pixels[i + 1] + 60 && pixels[i] > pixels[i + 2] + 60) red++
+      }
+      return red
+    }, { box, data: png.toString('base64') })
+  }
+  await expect(page.getByText('Contato · passe em Fortitude 8 ou fique Contido.')).toBeVisible()
+  await expect.poll(hairPixels).toBeGreaterThan(8)
+  await button('Atacar').click()
+  await button('Rolar ataque').click()
+  await button('Confirmar ataque').click()
+  const save = page.getByRole('region', { name: 'Contato com o cubo' })
+  await expect(save).toContainText('Fortitude 8')
+  await expect.poll(hairPixels).toBeGreaterThan(8)
+  await button('Rolar Resistência').click()
+  await expect(save).toContainText('Falha · fica Contido')
+  await page.reload()
+  await expect(save.locator('.quick-dice-result-die').first()).toHaveText('4')
+  await button('Confirmar Resistência').click()
+  await expect(page.getByText('Bento · Contido pelo cubo')).toBeVisible()
+  await expect(marker).toHaveAttribute('data-reach', 'true')
+  await expect.poll(hairPixels).toBeGreaterThan(8)
+  await page.reload()
+  await expect(save).toHaveCount(0)
+  await expect(page.locator('.league-party-roster')).toContainText('Movimento 0 m')
 })
 
 for (const profile of ['gelatinous-cube', 'basilisk']) {

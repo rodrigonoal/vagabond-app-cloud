@@ -1,3 +1,4 @@
+import { StickyWarning } from './LeagueEscape'
 import { statusRules } from '@vagabond/rulebook/status'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import { targetTotal } from './displacement'
@@ -190,6 +191,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const position = moveToCast ?? undefined
   const review = <div className="league-cast-review">
     <ConditionRelief spell={spell.entry.id} />
+    {profile?.available && !selectAlly && delivery === 'touch' && targetIds.length > 0 &&
+      <StickyWarning battle={battle} hero={hero.id} target={targetIds[0]} />}
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}</strong>}
     {profile && <p>{profile.kind === 'damage' ? profile.damage && `${profile.damage.count}d${profile.damage.sides} · `
       : profile.kind === 'restoration' && profile.healing > 0 && `${profile.healing}d6 · `}
@@ -415,6 +418,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}
       </small>}
       <ConditionRelief spell={cast.request.spell} />
+      {profile.kind === 'damage' && cast.request.delivery === 'touch' && profile.targets.map(target => target.kind === 'enemy' &&
+        <StickyWarning key={target.id} battle={battle} hero={cast.hero.id} target={target.id} />)}
       {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
       {profile.kind === 'damage' && <p>{t('Alvos', 'Targets')} · {profile.targets.flatMap(target => {
         if (target.kind === 'hero') return battle.heroes.find(hero => hero.id === target.id)?.choices.name ?? []

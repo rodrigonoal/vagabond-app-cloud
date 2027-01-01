@@ -14,3 +14,10 @@ export function reinforcementBattle(profile: string, seed = 21) {
   const battle = beginLeagueBattle(encounter, heroes, seed)!
   return { version: 1 as const, heroes, elapsedShifts: 2, distanceFromTown: 8, battle }
 }
+
+export function stickyBattle(seed = 11000) {
+  const save = reinforcementBattle('gelatinous-cube', seed)
+  save.heroes[0].choices.weapons = []
+  save.battle.heroes[0].choices.weapons = []
+  return save
+}

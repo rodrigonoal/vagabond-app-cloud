@@ -15,7 +15,7 @@ import type { QuickDiceFace } from '@vagabond/domain/quick-roll'
 import { canResumeLeagueEnemyTurn, parleyProfile } from './combat-round'
 import { validExpeditionStock } from './expedition-stock'
 import type { LeagueBattle } from './combat-round'
-import { leagueEscapeProfile } from './combat-restraints'
+import { leagueEscapeProfile, stickyProfile } from './combat-restraints'
 import { displacedTarget } from './displacement'
 import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
@@ -432,6 +432,11 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     if (pending.kind === 'parley') {
       if (!heroId(pending.hero) || !checkRoll(pending.check)
         || !parleyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero))?.heard) return
+    } else if (pending.kind === 'sticky') {
+      if (!heroId(pending.hero) || !enemyId(pending.enemy) || !optional(pending.check, checkRoll)
+        || !stickyProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero), Number(pending.enemy))
+        || (value.phase === 'enemies' ? !record(pending.resume) || pending.resume.reaction !== pending.hero
+          || pending.resume.held === 'move' || !exchange(pending.resume, encounter) : pending.resume !== undefined)) return
     } else if (pending.kind === 'escape') {
       if (value.phase !== 'heroes' || !heroId(pending.hero) || pending.save !== 'fortitude' && pending.save !== 'reflex'
         || !checkRoll(pending.check) || !leagueEscapeProfile({ ...value, heroes } as LeagueBattle, Number(pending.hero), pending.save)) return

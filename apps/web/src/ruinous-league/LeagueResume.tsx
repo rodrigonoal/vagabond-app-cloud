@@ -16,7 +16,7 @@ export function LeagueResume({ party, close }: { party: PartySave; close: () => 
   const name = heroes.find(hero => hero.id === actor)?.choices.name
   const next = pending ? {
     defense: t('Defesa', 'Defense'), weapon: t('Ataque', 'Attack'), cast: t('Conjuração', 'Cast'),
-    surprise: t('Surpresa', 'Surprise'), escape: t('Escapar', 'Escape'), parley: t('Negociação', 'Parley'),
+    surprise: t('Surpresa', 'Surprise'), escape: t('Escapar', 'Escape'), sticky: t('Fortitude', 'Endure'), parley: t('Negociação', 'Parley'),
     context: t('Turno inimigo', 'Enemy turn'), 'door-check': t('Porta', 'Door'),
     'ward-focus': t('Concentração', 'Focus'), 'freeze-focus': t('Concentração', 'Focus'),
   }[pending.kind] : battle ? {

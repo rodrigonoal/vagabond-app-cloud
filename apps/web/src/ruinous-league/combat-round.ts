@@ -35,12 +35,12 @@ import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { douseLeagueBurns, expireLeagueCombatConditions, finishLeagueSicknessRound, igniteLeagueSpell, leagueBurns, recordLeagueFreeze, recordLeagueRoundCondition, startLeagueBurnTurn } from './combat-conditions'
 import { endPetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
   recordLeagueCombatHero, restoreLeagueMagicConditions, standLeagueHero } from './combat-hero'
-import { advanceLeagueEscape, syncLeagueRestraints } from './combat-restraints'
+import { advanceLeagueEscape, advanceSticky, stickyProfile, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
 import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
 import { recordLeagueInk, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
-import type { EscapeCommand, EscapeSave } from './combat-restraints'
+import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
 import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
 import { leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch } from './enemy-procedures'
@@ -73,6 +73,7 @@ import { advanceLeagueDoor } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 
 type Pending =
+  | { kind: 'sticky'; hero: number; enemy: number; check?: QuickDiceResult; resume?: EnemyExchange }
   | { kind: 'parley'; hero: number; check: QuickDiceResult }
   | { kind: 'surprise'; heroes: number[]; check?: QuickDiceResult }
   | { kind: 'escape'; hero: number; save: EscapeSave; check: QuickDiceResult }
@@ -123,7 +124,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = EscapeCommand
+export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -962,18 +963,30 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   })
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
+  const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.pushed?.length || receipt.water || slowed?.length
+    || receipt.iceDamage?.some(({ broken }) => broken) : receipt.split || (receipt.ice || receipt.door) && receipt.defeated)
+  if (resume?.offeredHolds?.length && (geometryChanged || resume.rustContact || board.tokens.length !== updated.encounter.tokens.length)) {
+    resume = { ...resume, movedDuringHold: true }
+  }
+  // Body contact on a landed punch or a successful Touch, never a weapon,
+  // projectile, area, terrain or ally with the same numeric id.
+  const enemy = receipt && 'strike' in receipt && receipt.strike?.hit && 'weapon' in applied.request && applied.request.weapon === 'unarmed'
+    ? receipt.strike.target : receipt && 'mana' in receipt && 'delivery' in applied.request && applied.request.delivery === 'touch'
+      && applied.outcome !== 'fail' ? receipt.damage.find(hit => hit.kind !== 'hero')?.target : undefined
+  if (enemy !== undefined && (updated.phase === 'heroes' || updated.phase === 'enemies') && stickyProfile(updated, id, enemy)) {
+    return { ...updated, pending: { kind: 'sticky' as const, hero: id, enemy, resume } }
+  }
+  return resumeHeroAction(updated, resume, second ? id : undefined)
+}
+
+function resumeHeroAction(updated: LeagueBattle, resume?: EnemyExchange, reaction?: number) {
   if (!resume || updated.phase !== 'enemies') return updated
   const interrupted = !updated.encounter.enemies.some((enemy) => enemy.id === resume.enemyId && enemy.hp > 0
     && hostile(updated.encounter, enemy) && !gmImmobile(enemy.conditions))
   const heroes = leagueBattleHeroes(updated)
   const queue = interrupted ? [] : resume.queue.filter(({ target }) => heroes.some(({ id, hp }) => target?.id === id && !!hp))
   const encounter = queue.length ? updated.encounter : markActed(updated.encounter, 'enemyIds', resume.enemyId)
-  const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.pushed?.length || receipt.water || slowed?.length
-    || receipt.iceDamage?.some(({ broken }) => broken) : receipt.split || (receipt.ice || receipt.door) && receipt.defeated)
-  return recordExchange(updated, { ...resume, encounter, random: updated.random,
-    heroes, queue, reaction: second ? id : undefined, held: undefined,
-    ...((geometryChanged || resume.rustContact || board.tokens.length !== updated.encounter.tokens.length)
-      && resume.offeredHolds?.length && { movedDuringHold: true as const }) })
+  return recordExchange(updated, { ...resume, encounter, random: updated.random, heroes, queue, reaction, held: undefined })
 }
 
 function decideLeagueWardUpkeep(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'ward-upkeep' }>): LeagueBattle | undefined {
@@ -1137,6 +1150,12 @@ export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'en
 }
 
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (command.kind === 'sticky-roll' || command.kind === 'sticky-accept') {
+    if (state.pending?.kind !== 'sticky') return
+    const updated = advanceSticky(state, command)
+    return updated && command.kind === 'sticky-accept' ? resumeHeroAction(updated, state.pending.resume) : updated
+  }
+  if (state.pending?.kind === 'sticky') return
   if (command.kind === 'parley-roll' || command.kind === 'parley-accept') return resolveParley(state, command)
   if (command.kind === 'passage') {
     if (!state.contact || !canPassPeacefully(state)) return

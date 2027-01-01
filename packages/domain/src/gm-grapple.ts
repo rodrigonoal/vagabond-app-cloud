@@ -1,5 +1,5 @@
 import { gmHeroForm } from './gm-druid'
-import { gmFootprintDistance } from './gm-grid'
+import { gmFootprintDistance, gmFootprintsOverlap } from './gm-grid'
 import { boardLevels } from './gm-relief'
 import { resolveEnemyDeath } from './gm-remains'
 import { gmTokenSize } from './gm-size'
@@ -73,7 +73,10 @@ export function actorAttachments(board: GmEncounterState, heroes: readonly GmHer
     const parent = board.tokens.find(t => t.enemyId === source.enemy)
     if (!parent || parent.grapple) continue
     const feet = distance(board, parent, token)
-    if (feet <= source.reach) result.set(token.id, { parent: parent.id, pose: feet <= 5 ? 'grapple' : 'reach' })
+    // Sticky binds an adjacent hero without moving them into the Cube's damaging footprint.
+    const outsideCube = board.enemies.some(e => e.id === source.enemy && e.profileId === 'gelatinous-cube')
+      && !gmFootprintsOverlap(token, parent)
+    if (feet <= source.reach) result.set(token.id, { parent: parent.id, pose: feet <= 5 && !outsideCube ? 'grapple' : 'reach' })
   }
   return result
 }

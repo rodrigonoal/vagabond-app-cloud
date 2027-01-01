@@ -45,7 +45,7 @@ import { LeagueMap } from './LeagueMap'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import { leagueBurns, leagueFreezeSpeedPenalty, leaguePoison } from './combat-conditions'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
-import { LeagueEscape } from './LeagueEscape'
+import { LeagueEscape, StickyWarning } from './LeagueEscape'
 import { LeagueFacing } from './LeagueFacing'
 import { LeagueImbue } from './LeagueImbue'
 import { leagueRecentDeaths } from './life-window'
@@ -613,6 +613,7 @@ function AttackControls({ battle, submit, clock }: { battle: LeagueBattle; submi
           : t('Erro', 'Miss')}</strong></>}
       </p>}
     </div>
+    {attack.request.weapon === 'unarmed' && !object && <StickyWarning battle={battle} hero={attack.hero.id} target={attack.request.target} />}
     {preview && !preview.immune && !attack.damage && <StrikePreview pending preview={preview} request={attack.request} />}
     {door && clock !== undefined && <strong>{lethal
       ? t('35 → 36/36 · O golpe mata todo o grupo, mesmo sem causar dano.', '35 → 36/36 · The blow kills the party even if it deals no damage.')
@@ -767,7 +768,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const missed = battle.encounter.time.round === 1 ? battle.missedFirstTurn : undefined
   const maintaining = battle.pending?.kind === 'freeze-focus' ? hostileUpkeep(battle.focus, battle.encounter.time.round)
     : battle.pending?.kind === 'ward-focus' ? leagueWardUpkeep(battle.focus, battle.encounter.time.round) : undefined
-  const acting = maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
+  const acting = battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape' ? battle.pending.hero : maintaining?.caster ?? pendingCast?.hero.id ?? pendingAttack?.hero.id ?? reaction ?? exchange?.queue[0]?.target?.id ?? selectedHero
   const hero = living.find(({ id }) => id === acting) ?? living.find(({ id }) => !missed?.includes(id)) ?? living[0]
   const member = battle.heroes.find(({ id }) => id === hero?.id)
   const partyHero = member && leagueBattlePartyHero(battle, member)
@@ -966,7 +967,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     }
     if (!next || !save(next)) return false
     setReroll(rerollReceipt(command, battle.pending, next.pending))
-    if (command.kind === 'golden-needle') {
+    if (command.kind === 'sticky-accept' && battle.pending?.kind === 'sticky') {
+      const source = battle.pending.enemy
+      const bound = next.effects[command.hero]?.some(effect => effect.restraintSource?.enemy === source)
+      setFocusResult(hero?.name + ' · ' + (bound ? t('Contido pelo cubo', 'Restrained by the Cube') : t('Resistiu ao contato', 'Resisted contact')))
+    } else if (command.kind === 'golden-needle') {
       const name = heroes.find(entry => entry.id === command.target)?.name
       setFocusResult(t(`Petrificação desfeita · ${name} · −1 Agulha dourada`, `${name} restored to flesh · −1 Golden Needle`))
     } else if (maintaining?.spell === 'guide' && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
@@ -1171,6 +1176,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {patient.name} · {t('−1 Agulha dourada · 1 Ação', '−1 Golden Needle · 1 Action')}
             </Button>
           })}
+        {(battle.pending?.kind === 'sticky' || battle.pending?.kind === 'escape') && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
         <DefenseControls battle={battle} submit={submit} />
         <WardUpkeep battle={battle} submit={submit} />
         <HostileUpkeep battle={battle} submit={submit} />
@@ -1223,7 +1229,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         })[battle.lastDoor.result]}</p>}
         <ContactControls battle={battle} actor={hero?.id} submit={submit} />
         <SurpriseControls battle={battle} submit={submit} />
-        <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />
+        {heroTurn && <LeagueEscape battle={battle} hero={hero?.id} submit={submit} />}
         {battle.lastEscape && <p role="status">{heroes.find(({ id }) => id === battle.lastEscape?.hero)?.name}
           {battle.lastEscape.passed ? t(' se soltou.', ' escaped.') : t(' continua contido.', ' remains restrained.')}</p>}
         {battle.lastBurn && <p className="quiet" role="status">{battle.lastBurn.hits.some(hit => hit.cube)
@@ -1336,6 +1342,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             {attackDoor && room && !room.conclusion && <strong>{room.progress === explorationClockLimit - 1
               ? t('Arrombar · 36/36 · Desabamento fatal', 'Break door · 36/36 · Lethal collapse')
               : t('Arrombar · 1 Ação e +1 segmento', 'Break door · 1 Action and +1 segment')}</strong>}
+            {canAttack && request?.weapon === 'unarmed' && !attackDoor && !attackSurface &&
+              <StickyWarning battle={battle} hero={hero.id} target={request.target} />}
             <div className="league-attack-choice">
               {hunter && !attackSurface && !attackDoor && target && target.id !== marked?.id && <label className="check-field"><input type="checkbox" checked={markOnAttack} onChange={(event) => setMarkOnAttack(event.target.checked)} />
                   {t('Marcar ao atacar', 'Mark with attack')}</label>}

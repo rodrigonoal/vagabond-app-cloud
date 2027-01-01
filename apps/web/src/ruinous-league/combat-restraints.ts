@@ -1,3 +1,8 @@
+import { rangeLimits } from '@vagabond/domain/gear'
+import { gmRecipientImmune, gmResistanceHints } from '@vagabond/domain/gm-resolution'
+import { leagueVirtuoso } from './hero-features'
+import { leagueFocusImmunities } from './spell-focus'
+import { guided } from './spell-guide'
 import { gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmSave } from '@vagabond/domain/gm-action-range'
 import { gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -15,6 +20,8 @@ import { leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antima
 import type { LeagueBattle } from './combat-round'
 
 export type EscapeSave = Extract<GmSave, 'fortitude' | 'reflex'>
+export type StickyCommand = { kind: 'sticky-roll'; hero: number; choice: CombatRollChoice }
+  | { kind: 'sticky-accept'; hero: number; takeLuck?: true }
 export type EscapeCommand = { kind: 'escape-roll'; hero: number; save: EscapeSave; choice: CombatRollChoice }
   | { kind: 'escape-accept'; hero: number; takeLuck?: true }
 
@@ -125,4 +132,48 @@ export function advanceLeagueEscape(state: LeagueBattle, command: EscapeCommand)
   return { ...state, pending: undefined, lastEscape: { hero: id, passed }, heroes: replaceHero(updatedHero),
     checkMarks: mark ? [...new Set([...state.checkMarks ?? [], mark])] : state.checkMarks,
     effects: { ...state.effects, [id]: free.effects ?? [] }, encounter: { ...encounter, tokens } }
+}
+
+export function stickyProfile(state: LeagueBattle, id: number, source: number) {
+  const { encounter } = state
+  const enemy = encounter.enemies.find(entry => entry.id === source)
+  if (enemy?.profileId !== 'gelatinous-cube' || !enemy.hp || gmImmobile(enemy.conditions)) return
+  const marker = linkedToken(encounter, { type: 'creature', id: source })
+  const token = linkedToken(encounter, { type: 'hero', id })
+  const hero = state.heroes.find(entry => entry.id === id)
+  const effects = state.effects[id] ?? []
+  if (!hero || !token || !marker || gmTokenSide(marker) !== 'opposition' || gmActionDistance(marker, token) > rangeLimits.close
+    || effects.some(effect => effect.restraintSource?.enemy === source) || effects.length >= gmLimits.counters) return
+  const actor = leagueCombatHero(hero, effects, leagueFocusImmunities(state.focus, id), false, leagueHeroInAntimagic(encounter, id))
+  const target = { type: 'hero' as const, id, participant: actor, name: actor.name, form: gmHeroForm(encounter, id) }
+  const difficulty = actor.saves.fortitude
+  if (!actor.hp || difficulty == null || gmRecipientImmune(target, 'restrained')) return
+  const hints = gmResistanceHints(enemy, target, undefined, 'fortitude')
+  const edgeBalance = Number(hints.enemyExposed) + Number(leagueVirtuoso(effects, 'resolve'))
+    - Number(hints.ward && !guided(encounter, source, id))
+  return { hero, actor, enemy, difficulty, edgeBalance, luck: actor.combat?.luck ?? 0 }
+}
+
+export function advanceSticky(state: LeagueBattle, command: StickyCommand): LeagueBattle | undefined {
+  const { pending } = state
+  if (pending?.kind !== 'sticky' || command.hero !== pending.hero) return
+  const { hero: id, enemy, check } = pending
+  const profile = stickyProfile(state, id, enemy)
+  if (!profile) return
+  const { hero, actor, difficulty, edgeBalance } = profile
+  const replaceHero = (updated: typeof hero) => state.heroes.map(entry => entry === hero ? updated : entry)
+  if (command.kind === 'sticky-roll') {
+    const rolled = rollCombatCheck(hero, state.random, check, edgeBalance, command.choice)
+    return rolled && { ...state, random: rolled.random, heroes: replaceHero(rolled.hero), pending: { ...pending, check: rolled.check } }
+  }
+  const group = check?.groups[0]
+  if (!group || command.takeLuck && group.dice[0][0] !== 20) return
+  const passed = edgedTotal(group.dice[0], group.edge, 0) >= difficulty
+  const result = passed ? actor : recordLeagueRestraint(actor, { enemy, reach: rangeLimits.close })
+  const member = passed ? hero : recordLeagueCombatHero(hero, result)
+  const updated = command.takeLuck ? changeCombatLuck(member, 1) : member
+  if (!updated) return
+  const mark = checkAccomplishment(check, passed)
+  return { ...state, pending: undefined, heroes: replaceHero(updated), effects: { ...state.effects, [id]: result.effects ?? [] },
+    checkMarks: mark ? [...new Set([...state.checkMarks ?? [], mark])] : state.checkMarks }
 }

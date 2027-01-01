@@ -2,8 +2,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { classFeaturesAt } from '@vagabond/domain/character'
 import { skills } from '@vagabond/domain/choices'
-import { reinforcementBattle } from './fixtures/league-reinforcements'
-import { advanceLeagueBattle, beginLeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
+import { actorAttachments } from '@vagabond/domain/gm-grapple'
+import { reinforcementBattle, stickyBattle } from './fixtures/league-reinforcements'
+import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
 import { leaveEncounter } from '../apps/web/src/ruinous-league/expedition-xp'
 import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
@@ -154,6 +155,69 @@ it('engulfs once, debits two d4 on overlap and allows a hindered escape', () => 
   const escape = advanceLeagueBattle(result, { kind: 'escape-roll', hero: 1, save: 'fortitude', choice: 'roll' })!
   expect(escape.pending).toMatchObject({ kind: 'escape', check: { groups: [{ edge: { kind: 'hinder' } }] } })
   expect(resume(escape).random).toBe(escape.random)
+})
+
+function punch(state: LeagueBattle) {
+  const request = { weapon: 'unarmed', skill: 'brawl', source: 'blunt', target: 1 } as const
+  const prepared = advanceLeagueBattle(state, { kind: 'weapon', hero: 1, request })!
+  const rolled = advanceLeagueBattle(prepared, { kind: 'weapon-roll', choice: 'roll' })!
+  const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+  return resume(advanceLeagueBattle(accepted, { kind: 'weapon-apply' })!)
+}
+
+it('checks Sticky once after a punch and keeps the bound hero outside the burning footprint', () => {
+  const pending = punch(stickyBattle().battle)
+  expect(pending.pending).toMatchObject({ kind: 'sticky', hero: 1, enemy: 1 })
+  expect(advanceLeagueBattle(pending, { kind: 'end-turn' })).toBeUndefined()
+  expect(advanceLeagueBattle(pending, { kind: 'sticky-roll', hero: 2, choice: 'roll' })).toBeUndefined()
+  expect(advanceLeagueBattle(pending, { kind: 'sticky-accept', hero: 1 })).toBeUndefined()
+  const check = resume(advanceLeagueBattle(pending, { kind: 'sticky-roll', hero: 1, choice: 'roll' })!)
+  expect(advanceLeagueBattle(check, { kind: 'sticky-roll', hero: 1, choice: 'roll' })).toBeUndefined()
+  const result = resume(advanceLeagueBattle(check, { kind: 'sticky-accept', hero: 1 })!)
+  expect(result.effects[1]).toMatchObject([{ restraintSource: { enemy: 1 }, endsCondition: true }])
+  expect(result.checkMarks).toContain('failed')
+  expect(result.encounter.enemies[0].hp).toBe(15)
+  expect(result.encounter.acted?.heroIds).toEqual([1])
+  expect(actorAttachments(result.encounter, leagueBattleHeroes(result)).get(1)?.pose).toBe('reach')
+  expect(advanceLeagueBattle(result, { kind: 'sticky-accept', hero: 1 })).toBeUndefined()
+  const reroll = resume(advanceLeagueBattle(check, { kind: 'sticky-roll', hero: 1, choice: 'reroll-d20' })!)
+  expect(reroll.heroes[0].choices.tracking?.luck).toBe(3)
+  expect(reroll.encounter.enemies[0].hp).toBe(15)
+})
+
+it('resumes the interrupted Engulf defense after a held punch and Sticky', () => {
+  const held = advanceLeagueBattle(stickyBattle().battle, { kind: 'hold', hero: 1, choice: 'action' })!
+  const start = advanceLeagueBattle(held, { kind: 'end-turn' })!
+  expect(start.pending).toMatchObject({ kind: 'defense', exchange: { reaction: 1 } })
+  const pending = punch(start)
+  expect(pending.pending).toMatchObject({ kind: 'sticky', resume: { reaction: 1 } })
+  const rolled = resume(advanceLeagueBattle(pending, { kind: 'sticky-roll', hero: 1, choice: 'favor' })!)
+  const result = resume(advanceLeagueBattle(rolled, { kind: 'sticky-accept', hero: 1 })!)
+  expect(result.pending).toMatchObject({ kind: 'defense', exchange: { random: result.random } })
+  expect(result.heroes[0].choices.tracking?.luck).toBe(3)
+  expect(result.holds).toEqual([])
+})
+
+it('does not stick on a miss or on a killing blow', () => {
+  const missed = punch(stickyBattle(21).battle)
+  expect(missed.lastAttack?.strike?.hit).toBe(false)
+  expect(missed.pending).toBeUndefined()
+  const fatal = stickyBattle().battle
+  fatal.encounter.enemies[0].hp = 1
+  expect(punch(fatal).phase).toBe('victory')
+})
+
+it.each(['touch', 'remote'] as const)('checks only physical contact on %s Guide', delivery => {
+  const { battle } = reinforcementBattle('gelatinous-cube', 11000)
+  const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 2, request: {
+    spell: 'guide', source: 0, delivery, targets: [1], damageSteps: 0, tap: 0,
+  } })!
+  const rolled = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+  const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+  const result = resume(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+  expect(result.lastCast?.guided).toEqual([1])
+  if (delivery === 'touch') expect(result.pending).toMatchObject({ kind: 'sticky', hero: 2 })
+  else expect(result.pending).toBeUndefined()
 })
 
 function castGuide(seed = 11000, focus = true, critical = false) {
