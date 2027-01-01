@@ -7,10 +7,11 @@ import type { LeagueBattle } from './combat-round'
 export const afflictions = { color: 'blinded', confuse: 'confused' } as const
 export type Affliction = keyof typeof afflictions
 export const isAffliction = (spell: unknown): spell is Affliction => typeof spell === 'string' && Object.hasOwn(afflictions, spell)
-export const conditionFocus = (spell: unknown): spell is Affliction | 'hold' => isAffliction(spell) || spell === 'hold'
-export const focusCondition = (spell: Affliction | 'hold') => spell === 'hold' ? 'paralyzed' : afflictions[spell]
+export const conditionFocus = (spell: unknown): spell is Affliction | 'hold' | 'zap' =>
+  isAffliction(spell) || spell === 'hold' || spell === 'zap'
+export const focusedConditions = { ...afflictions, hold: 'paralyzed', zap: 'dazed', 'zap-critical': 'paralyzed' } as const
 export const isFocusedCondition = (effect: GmTimedEffect) =>
-  effect.name.endsWith('-focus') && conditionFocus(effect.name.slice(0, -6))
+  effect.name.endsWith('-focus') && Object.hasOwn(focusedConditions, effect.name.slice(0, -6))
 
 export function applyContinual<T extends GmHero | GmEnemy>(actor: T, spell: Affliction, caster: number): T {
   const name = `continual:${spell}:${caster}`

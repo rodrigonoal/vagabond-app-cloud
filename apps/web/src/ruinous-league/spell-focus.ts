@@ -1,10 +1,11 @@
-import { conditionFocus, focusCondition, isFocusedCondition, type Affliction } from './spell-affliction'
+import { conditionFocus, focusedConditions, isFocusedCondition, type Affliction } from './spell-affliction'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import type { GmHero, GmEnemy } from '@vagabond/domain/gm-table'
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { planConcentration } from '@vagabond/domain/concentration'
-import type { GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
+import { gmHeroForm } from '@vagabond/domain/gm-druid'
+import { gmRecipientImmune, type GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import type { PartyHero } from './party-save'
@@ -23,7 +24,8 @@ export type WardFocus = { spell: 'ward'; aura?: boolean; source: number; targets
 export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; enemies: number[]; ice: number[]; paidThrough: number; damage?: true }
 type EnemyFocus = { spell: 'guide' | 'hold' | Affliction; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: never }
 type BlinkFocus = { spell: 'blink'; targets: number[] }
-type ActiveFocus = BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type ShockFocus = { spell: 'zap'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true; paralysis?: true }
+type ActiveFocus = ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
   spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'guide' || conditionFocus(spell)
@@ -103,8 +105,9 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
         const targets = effect.targets.filter(id => liveHeroes.has(id))
         if (effect.spell !== 'guide' && effect.paidThrough === round) {
-          enemies.forEach(id => afflictions.add(`enemy:${id}:${effect.spell}`))
-          targets.forEach(id => afflictions.add(`hero:${id}:${effect.spell}`))
+          const kind = effect.spell === 'zap' && effect.paralysis ? 'zap-critical' : effect.spell
+          enemies.forEach(id => afflictions.add(`enemy:${id}:${kind}`))
+          targets.forEach(id => afflictions.add(`hero:${id}:${kind}`))
         }
         return enemies.length || targets.length ? [{ ...effect, enemies, targets }] : []
       }
@@ -128,10 +131,14 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const effects = Object.fromEntries(heroes.map(({ id }) => [id, effectsFor(state.effects[id], slowedHeroes.has(id))]))
   // Each caster pays separately. Release a condition only when no source maintains it.
   function reconcile<T extends GmHero | GmEnemy>(actor: T, side: 'hero' | 'enemy') {
-    for (const spell of ['hold', 'color', 'confuse'] as const) {
+    for (const [spell, condition] of Object.entries(focusedConditions)) {
       const name = spell + '-focus'
       const effect = actor.effects?.find(entry => entry.name === name)
-      if (afflictions.has(`${side}:${actor.id}:${spell}`)) actor = recordLeagueRoundCondition(actor, focusCondition(spell), name)
+      const maintained = afflictions.has(`${side}:${actor.id}:${spell}`)
+      if (maintained && !gmRecipientImmune({ id: actor.id, type: side === 'hero' ? 'hero' : 'creature', participant: actor,
+        name: actor.name, form: side === 'hero' ? gmHeroForm(encounter, actor.id) : undefined }, condition)) {
+        actor = recordLeagueRoundCondition(actor, condition, name)
+      }
       else if (effect) actor = gmFinishEffect(actor, effect, undefined, true)
     }
     return actor

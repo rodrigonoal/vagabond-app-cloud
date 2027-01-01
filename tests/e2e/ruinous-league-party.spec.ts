@@ -3815,9 +3815,10 @@ test('preserva o crítico de Relâmpago offline e encerra a paralisia no fim da 
   await setup.getByRole('button', { name: 'Preparar Conjuração' }).click()
   const cast = page.getByRole('region', { name: 'Conjuração pendente' })
   await cast.getByRole('button', { name: 'Rolar Conjuração' }).click()
-  await cast.getByRole('button', { name: 'Paralisar em vez de atordoar' }).click()
+  await expect(cast.getByRole('button', { name: 'Paralisar', exact: true })).toBeVisible()
   await page.reload()
-  await cast.getByRole('button', { name: 'Aplicar Conjuração' }).click()
+  await cast.getByRole('button', { name: 'Paralisar', exact: true }).click()
+  await expect(page.getByText('Sentinela · Paralisado')).toBeVisible()
   await page.reload()
   await expect(page.getByText('Sentinela · Paralisado')).toBeVisible()
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('vagabond-ruinous-league')!).battle)
@@ -4032,6 +4033,40 @@ test.describe('opções por toque', () => {
     await expect(page.getByText('Lia · Reflexo 8', { exact: true })).toBeInViewport()
     await button('Rolar Resistência').tap()
     await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
+  })
+
+  test('Relâmpago conserva paralisia e dano na manutenção sem consumir a próxima ação', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'zap' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('both')
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await expect(button('Paralisar')).toBeInViewport()
+    await button('Paralisar').tap()
+    const result = page.getByText('1d6 + Paralisado')
+    await expect(result).toBeInViewport()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('Sentinela · Paralisado · Concentração')).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(button('Manter · 1 Mana')).toBeInViewport()
+    await button('Manter · 1 Mana').tap()
+    await button('Confirmar teste').tap()
+    await page.reload()
+    await expect(result).toBeInViewport()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('#4 · 5 de dano')).toBeInViewport()
+    await expect(setup.getByText('Conjurar', { exact: true })).toBeVisible()
   })
 
   test('Confusão contínua concede Vantagem e exibe a defesa junto ao mapa', async ({ page }) => {

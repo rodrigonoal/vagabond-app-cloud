@@ -300,18 +300,21 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
       return token && token.publication?.visible !== false ? [`#${id}`] : []
     }),
   ]
-  const spellName = isAffliction(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
+  const spellName = isAffliction(upkeep.spell) || upkeep.spell === 'zap' ? displayName(language, spellById.get(upkeep.spell)!) : undefined
   const guide = upkeep.spell === 'guide'
   const hold = upkeep.spell === 'hold'
   return <section className="league-combat-controls league-decision" aria-label={spellName ? t('Manutenção de ' + spellName, spellName + ' upkeep') : hold ? t('Manutenção de Imobilizar', 'Hold upkeep') : guide
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
     <h3>{spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
-    {!check && limit > 0 && <label className="field">{t('Dados adicionais', 'Extra damage dice')}
-      <select value={damageSteps} onChange={(event) => setPickedSteps(Number(event.target.value))}>
-        {Array.from({ length: limit + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
-      </select>
-    </label>}
+    {upkeep.damage && <div className="league-upkeep-dice">
+      <small>{upkeep.spell === 'zap' ? upkeep.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
+        : t('Velocidade −4 m', 'Speed −10 ft')}</small>
+      {!check && limit > 0 ? <select aria-label={t('Dados adicionais', 'Extra damage dice')} value={damageSteps}
+        onChange={event => setPickedSteps(Number(event.target.value))}>
+        {Array.from({ length: limit + 1 }, (_, step) => <option key={step} value={step}>{step + 1}d6 · {step + 1} Mana</option>)}
+      </select> : <strong>{1 + (battle.pending.damageSteps ?? 0)}d6</strong>}
+    </div>}
     {check && <>
       <DiceResults result={check} penaltyDie={displacement && !ordinary
         ? { label: t('Deslocamento', 'Displacement'), face: displacement, sides: 4 } : undefined} />
@@ -329,10 +332,12 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
           ...(critical && { takeLuck: true as const }) })}>
           {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck') : t('Confirmar teste', 'Confirm Check')}
         </Button>
-        {critical && spellName && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, continual: true })}>
+        {critical && isAffliction(upkeep.spell) && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, continual: true })}>
           {t('Duração contínua sem Concentração', 'Continual without Focus')}</Button>}
         {critical && guide && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, guideCrit: true })}>
           {t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')}</Button>}
+        {critical && upkeep.spell === 'zap' && !upkeep.paralysis && pass &&
+          <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, paralyze: true })}>{t('Paralisar', 'Paralyze')}</Button>}
         {critical && upkeep.damage && pass
           && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, damageCrit: true })}>
             {t('Somar atributo ao dano', 'Add Stat to damage')}</Button>}
@@ -1036,7 +1041,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
-      && (isAffliction(next.pending.cast.request.spell) || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
+      && (isAffliction(next.pending.cast.request.spell) || next.pending.cast.request.spell === 'zap' && next.pending.cast.request.mode === 'effect'
+        || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail'
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
@@ -1061,7 +1067,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
     } else if (command.kind === 'dismiss-continual') {
       setFocusResult(t('Efeito contínuo encerrado', 'Continual effect ended'))
-    } else if (maintaining && isAffliction(maintaining.spell) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+    } else if (maintaining && (isAffliction(maintaining.spell) || maintaining.spell === 'zap') && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
       setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')
         : command.kind === 'freeze-upkeep-accept' && command.continual ? t('Contínuo', 'Continual') : t('Efeito encerrado', 'Effect ended')))

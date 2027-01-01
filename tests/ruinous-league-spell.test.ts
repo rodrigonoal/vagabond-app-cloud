@@ -909,7 +909,8 @@ describe('conjuração direta da Liga Ruinosa', () => {
     const check = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
     const accepted = advanceLeagueBattle(check, { kind: 'cast-accept', benefit })!
     expect(accepted.pending?.kind === 'cast' && !!accepted.pending.cast.damage).toBe(rolledDamage)
-    const applied = advanceLeagueBattle(JSON.parse(JSON.stringify(accepted)), { kind: 'cast-apply' })!
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(accepted)), accepted.heroes, () => accepted.heroes[0])!
+    const applied = advanceLeagueBattle(restored, { kind: 'cast-apply' })!
     expect(applied.lastCast?.mana).toBe(cost)
     expect(applied.lastCast?.conditions).toEqual(condition ? [{ target: 4, kind: 'enemy', condition }] : undefined)
     expect(applied.encounter.enemies[0].conditions).toEqual(condition ? [condition] : [])
@@ -919,6 +920,46 @@ describe('conjuração direta da Liga Ruinosa', () => {
       expect(next.encounter.time.round).toBe(2)
       expect(next.encounter.enemies[0].conditions).toEqual([])
     }
+  })
+
+  it.each(['effect', 'both'] as const)('maintains the %s mode of a critical Zap through a saved round', mode => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'zap' }
+    encounter.enemies = [{ ...encounter.enemies[0], morale: null }]
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    const opening = beginLeagueBattle(encounter, [hero], 15500)!
+    const request = { spell: 'zap', mode, delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    expect(leagueSpellProfile(encounter, hero, { ...request, mode: 'damage' })).toBeUndefined()
+    const prepared = advanceLeagueBattle(opening, { kind: 'cast', hero: 1, request })!
+    const check = advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(check, { kind: 'cast-accept', benefit: 'effect' })!
+    const applied = advanceLeagueBattle(accepted, { kind: 'cast-apply' })!
+    expect(applied.focus?.[1]).toMatchObject([{ spell: 'zap', paralysis: true }])
+    const next = advanceLeagueBattle(applied, { kind: 'end-turn' })!
+    expect(next.pending?.kind).toBe('freeze-focus')
+    const paid = advanceLeagueBattle({ ...next, random: 10492 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+    const resume = (state: typeof paid) => readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, () => state.heroes[0])!
+    // A later critical can upgrade a daze, even across the dice checkpoint.
+    const dazed = { ...next, random: 15500, focus: { 1: [{ spell: 'zap' as const, source: 0, targets: [], enemies: [4],
+      paidThrough: 1, ...(mode === 'both' && { damage: true as const }) }] } }
+    const crit = advanceLeagueBattle(dazed, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+    const upgrade = { kind: 'freeze-upkeep-accept', caster: 1, paralyze: true } as const
+    expect(advanceLeagueBattle(paid, upgrade)).toBeUndefined()
+    expect(advanceLeagueBattle(crit, { ...upgrade, takeLuck: true })).toBeUndefined()
+    expect(advanceLeagueBattle(crit, { ...upgrade, damageCrit: true })).toBeUndefined()
+    let upgraded = advanceLeagueBattle(resume(crit), upgrade)!
+    if (mode === 'both') upgraded = advanceLeagueBattle(resume(upgraded), { kind: 'cast-apply' })!
+    expect(upgraded.encounter.enemies[0].conditions).toEqual(['paralyzed'])
+    let maintained = advanceLeagueBattle(resume(paid), { kind: 'freeze-upkeep-accept', caster: 1 })!
+    if (mode === 'both') {
+      expect(maintained.pending).toMatchObject({ kind: 'cast', cast: { request: { spell: 'zap' }, maintenance: { enemies: [4] } } })
+      maintained = advanceLeagueBattle(resume(maintained), { kind: 'cast-apply' })!
+      expect(maintained.lastCast?.mana).toBe(1)
+      expect(maintained.heroes[0].choices.tracking?.mana).toBe(2)
+    } else expect(maintained.heroes[0].choices.tracking?.mana).toBe(3)
+    expect(maintained.encounter.enemies[0].conditions).toEqual(['paralyzed'])
+    const drop = advanceLeagueBattle(resume(maintained), { kind: 'drop-focus', hero: 1, spell: 'zap' })!
+    expect(drop.encounter.enemies[0].conditions).toEqual([])
   })
 
   it.each([{ profileId: 'rimehorn', seed: 10492 }, { profileId: 'golem-flesh', seed: 15500 }, { profileId: 'golem-bone', seed: 10492 }])(
@@ -1458,6 +1499,7 @@ describe('Bless on willing heroes', () => {
       ...(focus && { focus: true }),
     } })!
     const cast = advanceLeagueBattle(pending, { kind: 'cast-apply' })!
+    expect(takeLeagueInk(cast.lastCast).map(event => event.targets)).toEqual(pair ? [[1], [7]] : [[1]])
     return readLeagueBattle(JSON.parse(JSON.stringify(cast)), cast.heroes, () => cast.heroes[0])!
   }
 

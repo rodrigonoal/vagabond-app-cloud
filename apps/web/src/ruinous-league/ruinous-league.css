@@ -799,6 +799,9 @@
 .league-cast-roll { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
 .league-cast-roll > strong { color: var(--league-brass); }
 .league-cast-roll .quick-dice-chips { width: auto; max-width: 100%; }
+.league-upkeep-dice { display: flex; align-items: center; gap: .45rem; }
+.league-upkeep-dice small { flex: 1; }
+.league-combat-controls .league-upkeep-dice select { width: auto; max-width: 62%; }
 .league-save-rerolls { display: flex; flex: 1 0 100%; gap: .35rem; align-items: center; }
 .league-save-rerolls small { margin-inline-end: auto; line-height: 1.15; }
 .league-save-rerolls .MuiButton-root { min-width: 44px; min-height: 44px; padding-inline: .35rem; }

@@ -172,7 +172,7 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'drop-focus'; hero: number; spell: string }
   | { kind: 'ward-upkeep'; caster: number; maintain: boolean }
   | { kind: 'freeze-upkeep-roll'; caster: number; choice: TargetRoll; damageSteps?: number }
-  | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true; guideCrit?: true; continual?: true }
+  | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true; guideCrit?: true; continual?: true; paralyze?: true }
   | { kind: 'freeze-upkeep-decline'; caster: number }
   | { kind: 'save-select'; key: string; save: GmSave }
   | { kind: 'save-roll'; key: string; choice: Parameters<typeof rollLeagueEnemySave>[2]; weapon?: string }
@@ -974,9 +974,12 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const continual = receipt && 'mana' in receipt && receipt.continual
   const focusStatus = conditionFocus(spell) && focused && !continual && !!appliedConditions?.length
   if (focusStatus && 'spell' in applied.request) {
-    focus = startLeagueFocus(focus, applied.hero, { spell, source: applied.request.source, paidThrough: board.time.round,
+    const recipients = { source: applied.request.source, paidThrough: board.time.round,
       targets: appliedConditions.filter(effect => effect.kind === 'hero').map(effect => effect.target),
-      enemies: appliedConditions.filter(effect => effect.kind === 'enemy').map(effect => effect.target) })
+      enemies: appliedConditions.filter(effect => effect.kind === 'enemy').map(effect => effect.target) }
+    focus = startLeagueFocus(focus, applied.hero, spell === 'zap' ? { ...recipients, spell,
+      ...(applied.request.mode === 'both' && { damage: true }), ...(appliedConditions[0].condition === 'paralyzed' && { paralysis: true }) }
+      : { ...recipients, spell })
   }
   if (appliedConditions && spell) {
     for (const effect of appliedConditions) {
@@ -985,7 +988,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       const inflict = <T extends GmHero | GmEnemy>(actor: T) => effect.condition === 'burning'
         ? igniteLeagueSpell(actor, applied.hero.id, effect.die)
         : continual && isAffliction(spell) ? applyContinual(actor, spell, applied.hero.id)
-        : recordLeagueRoundCondition(actor, condition, focusStatus ? spell + '-focus' : spell)
+        : recordLeagueRoundCondition(actor, condition, focusStatus ? spell === 'zap' && condition === 'paralyzed' ? 'zap-critical-focus' : spell + '-focus' : spell)
       if (kind === 'enemy') board = patchGmEnemy(board, target, inflict)
       else resolvedHeroes = resolvedHeroes.map((hero) => {
         if (hero.id !== target) return hero
@@ -1024,7 +1027,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     else board = patchGmEnemy(board, target, (enemy) => ({ ...enemy, effects: recordLeagueFreeze(enemy.effects) }))
   }
   const maintenance = 'maintenance' in applied && applied.maintenance
-  if (maintenance && focus) focus = updateLeaguePaidFocus(focus, applied.hero.id, 'freeze', board.time.round)
+  if (maintenance && focus && (spell === 'freeze' || spell === 'zap')) focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, board.time.round)
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
   const concentrating = (focusFreeze || focusGuide || focusStatus) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
@@ -1141,22 +1144,25 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
       ...('displacement' in rolled && { displacement: rolled.displacement }), ...(steps > 0 && { damageSteps: steps }) } }
   }
   const roll = pending.check?.groups[0]
-  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.continual) && (antimagic || roll.dice[0][0] !== 20)
+  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.continual || command.paralyze) && (antimagic || roll.dice[0][0] !== 20)
+    || command.paralyze && (upkeep.spell !== 'zap' || upkeep.paralysis || command.damageCrit || command.takeLuck)
     || command.damageCrit && (!upkeep.damage || command.takeLuck)
     || command.continual && (!isAffliction(upkeep.spell) || command.takeLuck)
     || command.guideCrit && (upkeep.spell !== 'guide' || command.takeLuck))
     || command.kind === 'freeze-upkeep-decline' && roll) return
   const { enemies, targets } = upkeep
   const { pass, retained } = upkeepTargets(state.encounter, upkeep, pending, source.difficulty)
-  const remaining = retained.length === enemies.length ? focus : { ...focus,
-    [caster.id]: focus[caster.id].map(effect => effect.spell === upkeep.spell ? { ...effect, enemies: retained } : effect) }
+  const paralyze = pass && command.kind === 'freeze-upkeep-accept' && command.paralyze
+  const remaining: LeagueFocus = retained.length === enemies.length && !paralyze ? focus : { ...focus,
+    [caster.id]: focus[caster.id].map(effect => effect.spell === upkeep.spell ? { ...effect, enemies: retained,
+      ...(paralyze && effect.spell === 'zap' && { paralysis: true as const }) } : effect) }
   if (pass && upkeep.damage && command.kind === 'freeze-upkeep-accept') {
     const wards = leagueBattleWards(state)
     const wardedAllies = state.heroes.filter(({ id }) => leagueWarded(wards, id, state.encounter)).map(({ id }) => id)
     const cast: LeagueSpellCast = { encounter: state.encounter, hero: caster, allies: state.heroes, random: state.random,
       check: pending.check, maintenance: { targets, enemies: retained }, ...(wardedAllies.length && { wardedAllies }),
-      request: { spell: 'freeze', source: upkeep.source, delivery: 'remote', mode: 'damage', targets: [], damageSteps: pending.damageSteps ?? 0, tap: 0 } }
-    const accepted = acceptLeagueSpellCheck(cast, command.damageCrit ? 'damage' : command.takeLuck ? 'luck' : undefined)
+      request: { spell: upkeep.spell, source: upkeep.source, delivery: 'remote', mode: 'damage', targets: [], damageSteps: pending.damageSteps ?? 0, tap: 0 } }
+    const accepted = acceptLeagueSpellCheck(cast, paralyze ? 'effect' : command.damageCrit ? 'damage' : command.takeLuck ? 'luck' : undefined)
     return accepted && { ...state, focus: remaining, pending: { kind: 'cast', cast: accepted } }
   }
   const mark = checkAccomplishment(pending.check, pass)

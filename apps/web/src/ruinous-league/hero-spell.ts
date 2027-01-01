@@ -193,7 +193,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (request.bolts !== undefined && !isLeagueMissile(request.spell, request.mode)) return
   if (!known || source?.difficulty == null || !resources.hp || request.mode !== undefined && !supportsLeagueSpellMode(request.spell, request.mode)
     || request.focus && (!supportsLeagueFocus(request.spell) || active.has('dazed'))) return
-  if (request.focus && request.spell === 'freeze' && !request.water && (!request.mode || request.mode === 'damage')) return
+  if (request.focus && (request.spell === 'freeze' || request.spell === 'zap') && !request.water && (!request.mode || request.mode === 'damage')) return
   if (request.iceTargets && (request.water || !leagueCastDamagesIce(request.spell, request.mode))) return
   if (request.temporaryWater && request.water !== 'fill' || request.water && !isLeagueWaterOperation(request.spell, request.water)) return
   const combined = combinesLeagueFreezeDamage(request.spell, request.water, request.mode)
@@ -353,13 +353,14 @@ export function leagueSpellResolutionProfile(state: LeagueSpellCast): ReturnType
   const sheet = deriveCharacter(hero.choices)
   const resources = currentResources(sheet, hero.choices.tracking)
   const { active } = sheetConditionEffects(sheet, hero.choices.tracking)
-  const known = spellForCalculator(sheet, 'freeze')
+  if (request.spell !== 'freeze' && request.spell !== 'zap') return
+  const known = spellForCalculator(sheet, request.spell)
   const source = known?.casts[request.source]
-  const estimate = estimateSpell(sheet, { spellId: 'freeze', delivery: 'touch', mode: 'damage', damageSteps: request.damageSteps })
+  const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: 'touch', mode: 'damage', damageSteps: request.damageSteps })
   if (!known || source?.difficulty == null || !estimate?.damageDice || !resources.hp) return
   const tokens = encounter.tokens.filter(({ heroId, enemyId }) => heroId !== undefined ? maintenance.targets.includes(heroId)
     : enemyId !== undefined && maintenance.enemies.includes(enemyId))
-  const targets = spellTokenTargets(encounter, hero, tokens, 'cold', allies, wardedAllies)
+  const targets = spellTokenTargets(encounter, hero, tokens, gmSpellDamageType(request.spell), allies, wardedAllies)
   return { kind: 'damage', sheet, targets, known, source, resources, cost: { ...estimate.cast, mana: 0, hp: 0 }, icePlan: undefined,
     damage: estimate.damageDice, mode: 'damage', edgeBalance: 0, frightened: active.has('frightened'), available: true,
     handsReady: estimate.handsReady, prohibitingConditions: estimate.prohibitingConditions,
@@ -381,7 +382,7 @@ export function acceptLeagueSpellCheck(state: LeagueSpellCast, benefit?: CastBen
   const profile = leagueSpellResolutionProfile(state)
   if (!profile || profile.kind === 'restoration' || !profile.available || !state.check || state.outcome || state.receipt
     || leagueSpellCritical(state) !== !!benefit) return
-  if (benefit === 'effect' && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
+  if (benefit === 'effect' && !(state.maintenance && state.request.spell === 'zap') && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
     || benefit === 'damage' && (profile.kind !== 'damage' || !profile.damage)) return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
   if (!hero) return
