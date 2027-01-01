@@ -799,6 +799,13 @@
 .league-passages .league-party-actions button[aria-pressed=true] { border-color: var(--league-brass); }
 .league-passages > small { font-size: .8rem; color: var(--muted); }
 
+.league-combat-layout .gm-grid button.gm-marker[data-fallen] .gm-footprint-cell::before { border: none; }
+.league-combat-layout .gm-grid button.gm-marker[data-kind=hero][data-zero-hp=true] :is(.gm-zero-hp, .gm-marker-caption) {
+  color: #fff3e7;
+  background: #882e31;
+  border-color: #ffb8a2;
+}
+
 /* Scree is a DOM overlay above the shared WebGL canvas. Let the actor
    read through occupied ground while retaining the difficult-terrain cue. */
 .league-combat-layout .gm-grid[data-diorama] .gm-marker[data-under-actor]:not([data-map-inspected], :focus-visible) {

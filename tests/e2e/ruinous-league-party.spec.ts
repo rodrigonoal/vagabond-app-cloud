@@ -95,6 +95,32 @@ test('seleciona a face sobre a célula livre sem gastar movimento na Liga', asyn
   expect(await page.evaluate(() => localStorage.getItem('vagabond-ruinous-league'))).toBe(before)
 })
 
+test('atravessa os restos de uma criatura grande em ambas as projeções', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 })
+  const save = savedCombatFixture()
+  const { encounter } = save.battle
+  encounter.enemies.push({ ...encounter.enemies[0], id: 5, name: 'Cubo gelatinoso', profileId: 'gelatinous-cube', hp: 0, remains: 'natural' })
+  encounter.tokens.push({ id: 5, enemyId: 5, name: 'Cubo gelatinoso', kind: 'enemy', color: 'green', symbol: 'skull',
+    x: 1, y: 2, width: 2, height: 2 })
+  encounter.tokens.push({ id: 6, name: '', kind: 'object', symbol: 'mountain', color: 'amber', terrain: 'difficult', x: 1, y: 0 })
+  save.battle = beginLeagueBattle(encounter, save.heroes, 21)!
+  await page.addInitScript(raw => localStorage.setItem('vagabond-ruinous-league', raw), JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  const grid = page.locator('.gm-grid')
+  const actor = grid.locator('.gm-marker[data-token="1"]')
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible({ timeout: 30000 })
+  await expect(grid.locator('.gm-marker[data-token="6"]')).toHaveCSS('opacity', '0.18')
+  await expect(grid.locator('.gm-marker[data-fallen="slime"]')).toBeVisible()
+  await clickLeagueCell(grid, 1.5, 2.5)
+  await expect(actor).toHaveAttribute('data-y', '2')
+  await expect(actor.locator('.gm-stack')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Tática', exact: true }).click()
+  await clickLeagueCell(grid, 2.5, 3.5)
+  await expect(actor).toHaveAttribute('data-x', '2')
+  await expect(actor).toHaveAttribute('data-y', '3')
+  await expect(page.getByRole('combobox', { name: 'Alvo', exact: true })).toContainText('Sentinela')
+})
+
 test('resolve a Resistência em uma confirmação e recupera a batalha antiga sem mapa salvo', async ({ page }) => {
   const save = savedCombatFixture()
   save.heroes[0].choices.tracking = { ...save.heroes[0].choices.tracking, luck: 0, hp: 1 }

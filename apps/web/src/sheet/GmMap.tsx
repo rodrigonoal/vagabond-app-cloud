@@ -414,6 +414,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     id => tokenName(markerById.get(id)!))
   const liveReveal = previewProjection?.live
   const hunterMarks = previewProjection?.hunterMarks
+  const projected = !!previewProjection
   const appearances = useMemo(() => {
     const map = new Map<number, Appearance>()
 
@@ -440,6 +441,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         (!previewOnly || token.publication?.visible!==false && !concealedCells?.some(cell=>cell.x===token.x && cell.y===token.y))
       if (sprite || remains) map.set(token.id, { sprite, remains, form: formOf(sprite), health: hero?.hp ?? enemy?.hp,
         turn:publicTurn === token.id,
+        previewLayer: projected ? remains ? 'remains' : hero?.hp === 0 ? 'down' : hero && token.id === selected ? 'actor' : undefined : undefined,
         entering: liveReveal && visibleState && sprite && enemy && enemy.hp > 0 ? 'arrival' : undefined,
         burning:visibleState && states.includes('burning'),
         marked:visibleState && !!enemy && encounter.tokens.some(owner => !!owner.heroId &&
@@ -459,7 +461,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         facing: held || gripFacing.has(token.id) ? mirrored ? 'east' : 'west' : hex ? undefined : gmTokenFacing(token) })
     }
     return map
-  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters,liveReveal,hunterMarks])
+  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters,liveReveal,hunterMarks,projected,selected])
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   function linked({ heroId, enemyId }: MarkerDraft) {
     return heroId === undefined ? enemyId === undefined ? undefined : enemiesById.get(enemyId) : heroesById.get(heroId)
@@ -1452,7 +1454,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const nativeGuides = useMemo(() => ({
     cast:castPreview,
     coverage: coverage ? { columns: encounter.columns, conditions: light.field.cells.map(c => c.condition) } : undefined,
-    threats: flank.threats, concealed: concealedCells, movement: movementCells, range: rangeCells, blocked: blockedCells, cover: coverCells,
+    threats: flank.threats, concealed: concealedCells, movement: movementCells, underFigures: projected, range: rangeCells, blocked: blockedCells, cover: coverCells,
     highlights, path: nativeRoute,
     inspect: inspection ? (inspected ?? inspection.point) : lightTool ? destination : undefined,
     cursor: anchoredTool && tool !== 'pan' ? cursor : undefined,
@@ -1470,7 +1472,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const state: 'aim' | 'selected' | 'range' | undefined = targetMarker === token.id || targetMarkers?.has(token.id) ? 'aim' : selectedIds.has(token.id) ? 'selected' : rangeTargets?.has(token.id) ? 'range' : undefined
       return state ? [{ id: token.id, state, cells: gmFootprintCells(token, hex) }] : []
     }),
-  }), [castPreview, coverage, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
+  }), [castPreview, projected, coverage, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
     highlights, nativeRoute, inspection, inspected, lightTool, destination, anchoredTool, tool, cursor, pendingObject, placementPreview,
     placingAt, rectangle, populationStart, startPoint, completeArea, endPoint, areas, threatAreas, castingArea, layout.positioned,
     targetMarker, targetMarkers, selectedIds, rangeTargets, hex])
@@ -1524,7 +1526,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       : semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
     const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
     const stack = token.id === active?.id ? activeStack : stacks.get(`${token.x},${token.y}`) ?? []
-    const stackCount = paving ? 0 : stack.filter(item => !item.surface && !item.scenery && item.mapRole !== 'opening' && item.door !== 'open').length
+    const stackCount = paving || projected && remains ? 0 : stack.filter(item =>
+      (!projected || !item.leyline && (item.enemyId === undefined || enemiesById.get(item.enemyId)?.hp !== 0)) &&
+      !item.surface && !item.scenery && item.mapRole !== 'opening' && item.door !== 'open').length
     const zero = !remains && entry?.hp === 0
     const publicMarker = isPublic(token)
     const facing = !remains && !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
@@ -1562,7 +1566,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       data-leyline={token.leyline}
       data-under-actor={previewOnly && semantic === 'difficult' && !token.scenery && encounter.tokens.some(actor =>
         (actor.heroId !== undefined || actor.enemyId !== undefined) && actor.publication?.visible !== false &&
-        gmFootprintsOverlap(token, actor, hex)) || undefined}
+        (gmFootprintsOverlap(token, actor, hex) || diorama && gmFootprintsOverlap(token, { ...actor, y: actor.y - 1 }, hex))) || undefined}
       data-terrain={token.terrain} data-semantic={semantic} data-spell-ice={!!token.spellIce || undefined}
       data-map-inspected={inspected?.id === token.id || undefined}
       data-zero-hp={zero} data-primary={!previewOnly && active?.id === token.id}
@@ -1926,6 +1930,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         }
         if (!token || token.publication?.visible === false) return
         const cell = gmCellAt(point, hex)
+        // A fallen foe's illustration may overhang its former footprint.
+        // Leave the actual floor pick intact for movement.
+        if (hit?.dataset.fallen && token.enemyId !== undefined && enemiesById.get(token.enemyId)?.hp === 0) return
         const target = gmFootprintHasCell(token, cell, hex) ? cell : gmFootprintCells(token, hex)[0]
         if (concealedCells?.some(p => p.x === target.x && p.y === target.y)) return
         event.stopPropagation()

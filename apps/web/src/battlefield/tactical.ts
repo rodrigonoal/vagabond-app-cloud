@@ -18,6 +18,7 @@ export type Guides = {
   cast?: { area?: GmArea; marks: readonly Footprint[]; cubes?:GmArea['origin'][]; player?: boolean }
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
+  underFigures?: boolean
   range?: readonly GmPoint[]
   blocked?: readonly GmPoint[]
   cover?: readonly GmPoint[]
@@ -161,7 +162,7 @@ export class Tactical {
     const player = plan.cast?.player
     // Composition draws the actor batch at 1. Keep the public footprint
     // under the figures and the GM's targeting tools above them.
-    spell.mesh.renderOrder = player ? .5 : 1.5
+    spell.mesh.renderOrder = player || plan.underFigures ? .5 : 1.5
     const shape = plan.cast?.cubes ? {cells:plan.cast.cubes.map(cell=>({x:cell.x,y:cell.y-ground.shift(cell)}))}
       : area && projectedArea(area, ground, area.origin, player ? 'straight' : 'arc')
     const edge = { color:0xffe6a3, alpha:.94, width:unit }
@@ -239,9 +240,12 @@ export class Tactical {
     for (const kind of ['movement', 'range', 'blocked', 'cover', 'concealed'] as const) {
       const cells = plan[kind]
       if (!cells?.length) continue
-      for (const p of cells) box(floor, p)
-      floor.fill({ color: tones[kind], alpha: kind === 'concealed' ? 0.66 : kind === 'movement' ? 0.14 : 0.24 })
-      if (kind === 'movement') floor.stroke({ color: 0x97eac6, alpha: 0.32, width: unit * 0.65 })
+      // A projected movement grid lies on the floor, leaving tall heads
+      // visible even when the square directly north is reachable.
+      const layer = kind === 'movement' && plan.underFigures ? spell : floor
+      for (const p of cells) box(layer, p)
+      layer.fill({ color: tones[kind], alpha: kind === 'concealed' ? 0.66 : kind === 'movement' ? 0.14 : 0.24 })
+      if (kind === 'movement') layer.stroke({ color: 0x97eac6, alpha: 0.32, width: unit * 0.65 })
     }
     for (const p of plan.highlights ?? []) {
       const color = tones[p.tone] ?? 0xffd582

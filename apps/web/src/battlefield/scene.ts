@@ -4,6 +4,7 @@ import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
 
 export type Appearance = {
   turn?: boolean
+  previewLayer?: 'actor' | 'down' | 'remains'
   form?: string
   noTransition?: true
   // 'arrival' also permits a reveal on a committed room change.

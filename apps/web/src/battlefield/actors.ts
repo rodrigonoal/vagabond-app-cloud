@@ -359,7 +359,7 @@ export class Actors {
         const anchor = scene.hex ? undefined : figureAnchor(t, pose, shoulder)
         const body = light.bodies?.get(id)
         const row = center.y - (scene.hex ? hexRowStep : 1) / 2 - light.ground.base(t, body?.flight ? { ...t, movementMode: 'fly' } : t)
-        const z = sceneDepth(row, pose?.y ?? (anchor ? anchor.y + 0.5 : height), 'hero')
+        const z = remains && look.previewLayer === 'remains' ? 2 : sceneDepth(row, pose?.y ?? (anchor ? anchor.y + 0.5 : height), 'hero')
         const { left, top, right, bottom } = bounds
         const aspect = canvas.width / Math.max(1, bottom - top)
         const factor = (pitch === 1 ? 1 : 1.1) * (fit?.scale ?? 1)
@@ -408,7 +408,7 @@ export class Actors {
           source: () => canvas,
           bottom: bottom / canvas.height,
           cut: (body?.depth ?? 0) + (body?.lip ?? 0),
-          alpha: remains ? (remains === 'wisp' ? 0.68 : 0.9) : 1,
+          alpha: remains ? (remains === 'wisp' ? 0.68 : 0.9) : look.previewLayer === 'down' ? .42 : 1,
           tint: grade(light.shades.get(id)),
         }
         const base = anchor && !pose ? y + (h * (bottom - top)) / (2 * canvas.height) : y
@@ -519,6 +519,24 @@ export class Actors {
       const painted = ink(id)
       box.ink = { x: painted.x - painted.width / 2, y: painted.feet - painted.height,
         width: painted.width, height: painted.height }
+    }
+    // In a playable preview a foreground figure can cover the entire
+    // selected hero. Keep the same depth and pick geometry, but let the
+    // hero show through figures covering the middle of their silhouette.
+    for (const [id, look] of appearances) {
+      if (look.previewLayer !== 'actor') continue
+      const selected = boxes.get(id)
+      if (!selected?.ink || !selected.hit) continue
+      const { x, y, width, height } = selected.ink
+      for (const [other, box] of boxes) {
+        if (!box.hit || box.hit.z <= selected.hit.z || box.grip) continue
+        const front = ink(other)
+        if (Math.abs(front.x - x - width / 2) > front.width * .42 ||
+            front.feet < y + height * .35 || front.feet - front.height > y + height * .55) continue
+        for (const layer of layers.get(other) ?? []) {
+          if (layer.key === 'actor' + other || layer.key.startsWith('actor' + other + '/')) layer.alpha = (layer.alpha ?? 1) * .42
+        }
+      }
     }
     this.art = art
     this.tips = tips

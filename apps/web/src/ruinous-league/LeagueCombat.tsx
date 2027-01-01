@@ -1079,7 +1079,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             return true
           }
           if (item?.heroId !== undefined && reaction === undefined) { chooseHero(item.heroId); return true }
-          if (item?.enemyId !== undefined) {
+          if (item?.enemyId !== undefined && targets.some(enemy => enemy.id === item.enemyId)) {
             setRecent(undefined)
             setTarget(item.enemyId)
             setSurface(undefined)

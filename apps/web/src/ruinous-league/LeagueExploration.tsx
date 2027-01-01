@@ -217,7 +217,7 @@ export default function LeagueExploration({ exploration, party, save }: {
       <LeaguePartyRoster members={party.heroes} heroes={heroes} selected={active?.id} locked={pendingHero !== undefined}
         select={chooseNavigator} />
     </header>
-      <LeagueMap merchants={exploration.merchants} encounter={map} heroes={heroes} outdoors={!!exploration.outside}
+      <LeagueMap aimAtCell={!!search} merchants={exploration.merchants} encounter={map} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
         movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
@@ -256,6 +256,7 @@ export default function LeagueExploration({ exploration, party, save }: {
                 {anchors.map(({ x, y }) => <option key={`${x},${y}`} value={`${x},${y}`}>{x + 1}, {y + 1}</option>)}
               </select>
             </label>
+            <small>{t('Toque no canto superior esquerdo da região no mapa ou escolha a coordenada.', 'Tap the upper-left corner on the map or choose its coordinates.')}</small>
             {marked && <p>{t(`Piso marcado na busca: ${coverage?.count ?? 0}/${marked.length} quadrados.`,
               `Marked floor in search: ${coverage?.count ?? 0}/${marked.length} squares.`)}</p>}
             {!exploration.conclusion && <small>{t('Busca · +1 segmento', 'Search · +1 segment')}</small>}
