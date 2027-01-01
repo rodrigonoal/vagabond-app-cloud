@@ -291,9 +291,10 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     if (submit({ kind: 'freeze-upkeep-roll', caster: caster.id, choice, ...(!check && damageSteps > 0 && { damageSteps }) })) setPickedSteps(0)
   }
   const guide = upkeep.spell === 'guide'
-  return <section className="league-combat-controls league-decision" aria-label={guide
+  const hold = upkeep.spell === 'hold'
+  return <section className="league-combat-controls league-decision" aria-label={hold ? t('Manutenção de Imobilizar', 'Hold upkeep') : guide
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
-    <h3>{guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
+    <h3>{hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
     {!check && limit > 0 && <label className="field">{t('Dados adicionais', 'Extra damage dice')}
       <select value={damageSteps} onChange={(event) => setPickedSteps(Number(event.target.value))}>
@@ -331,7 +332,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
         </Button>
         <Button onClick={() => {
           if (submit({ kind: 'freeze-upkeep-decline', caster: caster.id })) setPickedSteps(0)
-        }}>{guide ? t('Encerrar Marca mística', 'End Guide') : t('Encerrar Congelar', 'End Freeze')}</Button>
+        }}>{hold ? t('Encerrar Imobilizar', 'End Hold') : guide ? t('Encerrar Marca mística', 'End Guide') : t('Encerrar Congelar', 'End Freeze')}</Button>
       </>}
     </div>
   </section>
@@ -564,6 +565,10 @@ function SpellResult({ result, heroes, map }: {
     {conditions?.map(effect => <p key={`${effect.kind}-${effect.target}-${effect.condition}`}>
       {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
       {effect.condition === 'burning' && ` · Cd${effect.die}`}
+      {effect.condition === 'paralyzed' && effect.kind === 'enemy' && (
+        !map.enemies.find(enemy => enemy.id === effect.target)?.conditions.includes('paralyzed')
+          ? t(' · efeito encerrado', ' · effect ended')
+          : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
     </p>)}
   </div>
 }
@@ -1008,7 +1013,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
-      && (next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'guide'
+      && (next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail'
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
@@ -1025,6 +1030,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     } else if (command.kind === 'golden-needle') {
       const name = heroes.find(entry => entry.id === command.target)?.name
       setFocusResult(t(`Petrificação desfeita · ${name} · −1 Agulha dourada`, `${name} restored to flesh · −1 Golden Needle`))
+    } else if (command.kind === 'drop-focus') {
+      setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
+    } else if (maintaining?.spell === 'hold' && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+      setFocusResult(next.focus?.[command.caster]?.some(entry => entry.spell === 'hold')
+        ? t('Imobilizar mantido', 'Hold maintained') : t('Imobilizar encerrado', 'Hold ended'))
     } else if (maintaining?.spell === 'guide' && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const maintained = next.focus?.[command.caster]?.some(entry => entry.spell === 'guide')
       const extended = command.kind === 'freeze-upkeep-accept' && command.guideCrit && maintaining.enemies.some(id => guided(next.encounter, id))
@@ -1070,7 +1080,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
-  }, [battle.phase, battle.encounter.time.round, battle.lastAttack, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
+  }, [battle.phase, battle.encounter.time.round, battle.lastAttack, focusResult, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
@@ -1539,7 +1549,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             const { spell, targets } = effect
             const name = displayName(language, spellById.get(spell)!)
             const recipients = targets.map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
-            if (effect.spell === 'freeze' || effect.spell === 'guide') {
+            if (effect.spell === 'freeze' || effect.spell === 'guide' || effect.spell === 'hold') {
               recipients.push(...map.enemies.filter(({ id }) => effect.enemies.includes(id) && linkedToken(map, { type: 'creature', id }))
                 .map(({ name }) => name))
               if (effect.spell === 'freeze' && effect.ice.length) recipients.push(t('Água congelada', 'Frozen water'))

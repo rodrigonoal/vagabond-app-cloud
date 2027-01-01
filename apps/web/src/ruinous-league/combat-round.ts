@@ -915,7 +915,14 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     })
   }
   let board = applied.encounter
-  if (receipt && 'conditions' in receipt && receipt.conditions && spell) {
+  const held = spell === 'hold' && focused && receipt && 'conditions' in receipt
+    ? receipt.conditions?.filter(effect => effect.kind === 'enemy' && effect.condition === 'paralyzed').map(effect => effect.target) : undefined
+  if (held?.length && 'spell' in applied.request) {
+    // Morale checks count standing foes before the final Focus reconciliation.
+    for (const id of held) board = patchGmEnemy(board, id, enemy => recordLeagueRoundCondition(enemy, 'paralyzed', 'hold-focus'))
+    focus = startLeagueFocus(focus, applied.hero, { spell: 'hold', source: applied.request.source,
+      paidThrough: board.time.round, targets: [], enemies: held })
+  } else if (receipt && 'conditions' in receipt && receipt.conditions && spell) {
     for (const effect of receipt.conditions) {
       const { target, kind, condition } = effect
       if (kind === 'enemy') board = patchGmEnemy(board, target, (enemy) => effect.condition === 'burning'
@@ -960,7 +967,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const maintenance = 'maintenance' in applied && applied.maintenance
   if (maintenance && focus) focus = updateLeaguePaidFocus(focus, applied.hero.id, 'freeze', board.time.round)
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = (focusFreeze || focusGuide) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = (focusFreeze || focusGuide || held?.length) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined

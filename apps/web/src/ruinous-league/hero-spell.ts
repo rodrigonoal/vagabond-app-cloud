@@ -1,5 +1,6 @@
 import { recordLeagueTravel } from './league-travel'
-import { planSleep, sleepRounds, wakeSleeper } from './spell-sleep'
+import { planHitDice, usesHitDice } from './spell-hd'
+import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { guided } from './spell-guide'
 import { damageSummary, type DamageSummary } from './damage-summary'
 import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
@@ -75,7 +76,7 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (supportsLeagueSpellModes(spell.id)) return 'Mode selector'
   if (isLeagueSupportSpell(spell.id)) return 'Support'
   if (isLeaguePushSpell(spell.id)) return spell.id === 'gust' ? 'Push' : 'Push and water'
-  if (spell.id === 'sleep') return 'Sleep'
+  if (usesHitDice(spell.id)) return spell.id === 'sleep' ? 'Sleep' : 'Hold (creatures)'
   if (spell.id === 'guide') return 'Guide'
   if (spell.damageBase) return 'Damage only'
 }
@@ -115,7 +116,7 @@ export function leagueSpellReach(terrain: GmEncounter, actor: GmToken, touch: bo
 function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequest, allies: readonly PartyHero[], wardedAllies: readonly number[]) {
   const { targets, delivery, iceTargets = [] } = request
   const area = isAreaDelivery(delivery)
-  const selective = !area || delivery === 'aura' || request.spell === 'sleep' || isLeagueMissile(request.spell, request.mode)
+  const selective = !area || delivery === 'aura' || usesHitDice(request.spell) || isLeagueMissile(request.spell, request.mode)
   const count = targets.length + iceTargets.length
   if (count > 20 || new Set(targets).size !== targets.length || new Set(iceTargets).size !== iceTargets.length
     || delivery === 'touch' && count !== 1 || delivery !== 'touch' && delivery !== 'remote' && !area
@@ -127,7 +128,7 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
   const pushing = isLeaguePushSpell(request.spell)
   const includeIce = leagueCastDamagesIce(request.spell, request.mode)
   if (iceTargets.length && !includeIce) return
-  if (!damageType && !pushing && request.spell !== 'guide' && request.spell !== 'sleep') return
+  if (!damageType && !pushing && request.spell !== 'guide' && !usesHitDice(request.spell)) return
   const shape = area ? leagueSpellArea(encounter, hero.id, request, includeIce) : undefined
   if (area && !shape || !area && (request.aim || request.areaSteps || request.lineWidthSteps || request.lineHeightSteps)) return
   const reach = leagueSpellReach(terrain, actor, delivery === 'touch', includeIce && !!iceTargets.length)
@@ -185,7 +186,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   const source = known?.casts[request.source]
   const pushing = isLeaguePushSpell(request.spell)
   const { pushSizeSteps, pushDistanceSteps, pushLength, pushAllies } = request
-  if (request.effectSteps !== undefined && (request.spell !== 'sleep' || !Number.isSafeInteger(request.effectSteps)
+  if (request.effectSteps !== undefined && (!usesHitDice(request.spell) || !Number.isSafeInteger(request.effectSteps)
     || request.effectSteps < 0 || request.effectSteps > 18)) return
   if (request.bolts !== undefined && !isLeagueMissile(request.spell, request.mode)) return
   if (!known || source?.difficulty == null || !resources.hp || request.mode !== undefined && !supportsLeagueSpellMode(request.spell, request.mode)
@@ -255,9 +256,9 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
       handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp
         && cost.mana + focusMana <= (resources.mana ?? 0) }
   }
-  const effectOnly = request.spell === 'guide' || request.spell === 'sleep'
+  const effectOnly = request.spell === 'guide' || usesHitDice(request.spell)
   if (request.healingSteps || effectOnly && request.damageSteps) return
-  if (request.spell === 'sleep' && !planSleep(encounter, request.targets, sheet.level + (request.effectSteps ?? 0)).valid) return
+  if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0)).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
   const targets = spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
   if (!targets || active.has('charmed') && (!pushing || targets.some(({ kind }) => kind === 'enemy'))) return
@@ -500,10 +501,11 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const slowed: SpellRecipient[] = []
   const impacts = spellImpacts(state, profile)
   const guide = state.request.spell === 'guide'
-  const asleep = state.request.spell === 'sleep'
-    ? planSleep(state.encounter, state.request.targets, sheet.level + (state.request.effectSteps ?? 0))
+  const limited = usesHitDice(state.request.spell)
+    ? planHitDice(state.request.spell, state.encounter, state.request.targets, sheet.level + (state.request.effectSteps ?? 0))
       .affected(state.benefit === 'effect', impacts.filter(hit => hit.affected).map(hit => hit.target))
     : undefined
+  const asleep = state.request.spell === 'sleep' ? limited : undefined
   const guidedTargets = guide ? impacts.filter(hit => hit.affected && hit.kind === 'enemy').map(hit => hit.target) : []
   const moved = profile.push ? pushSpellTargets(state, impacts, profile.push) : undefined
   for (const { target, kind, to } of moved?.pushed ?? []) {
@@ -522,7 +524,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     const hpLost = Math.min(hp, dealt)
     if (state.damage) summaries.push(damageSummary(rolled, armor, dealt, !reached))
     if (affected && !immune && hp > hpLost && profile.mode !== 'damage' && state.request.spell === 'freeze' && !icePlan) slowed.push({ target, kind })
-    if (kind === 'enemy' && asleep?.includes(target)) conditions.push({ target, kind, condition: 'unconscious' })
+    if (kind === 'enemy' && limited?.includes(target)) conditions.push({ target, kind, condition: asleep ? 'unconscious' : 'paralyzed' })
     if (!asleep && !guide && affected && !immune && hp > hpLost && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(state.request.spell)) {
       const criticalEffect = state.benefit === 'effect'
       const condition = state.request.spell === 'burn' ? 'burning' : criticalEffect ? 'paralyzed' : 'dazed'

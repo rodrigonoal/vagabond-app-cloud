@@ -1439,10 +1439,11 @@ describe('conjuração direta da Liga Ruinosa', () => {
   })
 })
 
-describe('Sleep', () => {
+describe('Hit Dice limits for Sleep and Hold', () => {
   const sleep: CastRequest = { ...request, spell: 'sleep', damageSteps: 0 }
   function cast(seed = 10492, spell = sleep, profileId = 'archer', armor = 0, benefit?: 'effect' | 'luck') {
     const { encounter, hero } = fixture()
+    if (spell.spell === 'hold') hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hold' }
     // Keep the encounter active even when one member is disabled.
     encounter.enemies = encounter.enemies.map(enemy => ({ ...enemy, morale: 12 }))
     encounter.enemies[0] = { ...encounter.enemies[0], profileId, armor }
@@ -1458,6 +1459,45 @@ describe('Sleep', () => {
     expect(result?.lastCast).toEqual(applied.lastCast)
     return result
   }
+
+  const hold = { ...sleep, spell: 'hold' }
+
+  it('uses the ordinary HD limit for Hold and charges one Mana per additional HD', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hold' }
+    encounter.enemies[0].profileId = 'wolf'
+    expect(leagueSpellProfile(encounter, hero, hold)).toBeUndefined()
+    const area = { ...hold, delivery: 'cube' as const, aim: { x: 2, y: 1 } }
+    expect(leagueSpellProfile(encounter, hero, { ...area, targets: [4] })?.available).toBe(true)
+    expect(leagueSpellProfile(encounter, hero, { ...area, targets: [] })).toBeUndefined()
+    const result = cast(10492, { ...hold, effectSteps: 1 }, 'wolf')
+    expect(result.lastCast).toMatchObject({ mana: 2, conditions: [
+      { target: 4, condition: 'paralyzed' }, { target: 5, condition: 'paralyzed' },
+    ] })
+    const next = advanceLeagueBattle(result, { kind: 'end-turn' })!
+    expect(next.pending).toBeUndefined()
+    expect(next.encounter.enemies.every(enemy => !enemy.conditions.includes('paralyzed'))).toBe(true)
+    expect(advanceLeagueBattle(next, { kind: 'end-turn' })?.pending?.kind).toBe('defense')
+  })
+
+  it('resumes Hold upkeep, pays once and drops paralysis without spending the next Action', () => {
+    const result = cast(10492, { ...hold, focus: true })
+    expect(result.lastCast?.concentrated).toBe(true)
+    const next = advanceLeagueBattle(result, { kind: 'end-turn' })!
+    expect(next.pending?.kind).toBe('freeze-focus')
+    const paid = advanceLeagueBattle(next, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'favor' })!
+    const resumed = readLeagueBattle(JSON.parse(JSON.stringify(paid)), paid.heroes, () => paid.heroes[0])!
+    expect(resumed?.pending).toEqual(paid.pending)
+    const active = advanceLeagueBattle(resumed, { kind: 'freeze-upkeep-accept', caster: 1 })!
+    expect(active.encounter.acted?.heroIds ?? []).toEqual([])
+    expect(active.heroes[0].choices.tracking?.mana).toBe(2)
+    expect(active.encounter.enemies.every(enemy => enemy.conditions.includes('paralyzed'))).toBe(true)
+    const ended = advanceLeagueBattle(active, { kind: 'drop-focus', spell: 'hold', hero: 1 })!
+    expect(ended.encounter.enemies.every(enemy => !enemy.conditions.includes('paralyzed'))).toBe(true)
+    const declined = advanceLeagueBattle(next, { kind: 'freeze-upkeep-decline', caster: 1 })!
+    expect(declined.focus).toBeUndefined()
+    expect(declined.heroes[0].choices.tracking?.mana).toBe(3)
+  })
 
   it.each(['skeleton', 'gelatinous-cube'])('excludes %s even with enough HD', profile => {
     const { encounter, hero } = fixture()

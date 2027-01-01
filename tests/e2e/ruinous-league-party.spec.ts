@@ -3905,6 +3905,41 @@ test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offlin
 test.describe('opções por toque', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 
+  test('imobiliza a sentinela, retoma a manutenção e encerra a Concentração', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hold' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('hold')
+    await expect(setup.getByText(/1\/2 DV/)).toBeInViewport()
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await expect(button('Preparar Conjuração')).toBeInViewport({ ratio: 1 })
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Confirmar teste').tap()
+    await expect(page.getByText(/Sentinela · Paralisado · Concentração/)).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByRole('heading', { name: 'Manter Imobilizar' })).toBeInViewport()
+    await button('Manter com Vantagem · 1 Mana e 1 Sorte').tap()
+    await page.reload()
+    await expect(page.getByText('Sucesso · efeito mantido')).toBeInViewport()
+    await button('Confirmar teste').tap()
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('3 / 4 Mana')
+    await expect(page.getByText('Vantagem +d6', { exact: true })).toBeVisible()
+    await button('Encerrar Concentração · Imobilizar').tap()
+    await expect(page.getByText('Concentração encerrada · Imobilizar')).toBeInViewport()
+    await expect(page.getByText('Vantagem +d6', { exact: true })).toHaveCount(0)
+    await expect(page.getByText(/Sentinela · Paralisado · efeito encerrado/)).toBeVisible()
+  })
+
   test('adormece a sentinela, recarrega e acorda com um crítico por toque', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const battle = beginLeagueBattle(save.battle.encounter, save.heroes, 10492)!
