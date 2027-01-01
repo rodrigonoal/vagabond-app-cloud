@@ -480,7 +480,26 @@
   border-inline-start: 3px solid var(--muted);
   overflow-wrap: anywhere;
 }
-.league-funding button { min-height: 44px; font-weight: 700; }
+.league-funding button {
+  min-height: 44px;
+  font-weight: 700;
+  background: #f5c670;
+  color: #152732;
+  border: 1px solid #79501b;
+  border-radius: .35rem;
+}
+.league-funding button:hover { background: #ffda92; }
+@media (min-width: 640px) {
+  .inventory-shop-toolbar:has(.league-buyer) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+  .inventory-shop-toolbar:has(.league-buyer) label { grid-column: auto; min-width: 0; }
+  .inventory-shop-toolbar:has(.league-buyer) .inventory-shop-balance { align-self: center; justify-self: end; }
+  .league-funding { grid-template-columns: 1fr 1fr; align-items: end; }
+  .league-funding .league-buyer { grid-column: 1; grid-row: 1 / 3; }
+  .league-funding small { text-align: center; }
+}
 .league-funding .league-buyer { min-width: 0; }
 .league-drink-preview small { font-size: 1rem; }
 .league-buyer { grid-column: 1 / -1; }
