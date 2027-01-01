@@ -4072,6 +4072,45 @@ test.describe('opções por toque', () => {
       await expect(page.getByText(text, { exact: true })).toBeInViewport()
   })
 
+  test('Combo do texugo mantém o segundo golpe durante cancelamento e recarga', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices = { ...advancedPlayClass('druid', 1), name: 'Lia' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Fera', exact: true }).selectOption('badger')
+    await expect(setup).toContainText('Combo · 2× Garras')
+    await button('Transformar · Texugo').tap()
+    await expect(button('Atacar')).toBeInViewport({ ratio: 0.99 })
+    await button('Atacar').tap()
+    const pending = page.getByRole('region', { name: 'Ataque pendente' })
+    await expect(pending).toContainText('Combo · 1/2')
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText('#4 · −2 PV → Combo · 2/2')).toBeInViewport()
+    await page.reload()
+    await button('Atacar').tap()
+    await button('Cancelar ataque').tap()
+    await expect(button('Atacar')).toBeInViewport({ ratio: 0.99 })
+    await button('Atacar').tap()
+    await expect(pending).toContainText('Combo · 2/2')
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    await expect(pending.locator('.quick-dice-chip')).toHaveText(['17d20', '1d3', '1Dano'])
+    await expect(page.locator('.league-strike-dice .quick-dice-chip')).toHaveText(['14d20', '3d3', '3Dano'])
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText('Lia → #4 · Acertou sem causar dano')).toBeInViewport()
+    await expect(button('Atacar')).toBeDisabled()
+  })
+
   test('Maldição persiste sem Concentração e transfere os dois efeitos no nível 4', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

@@ -46,6 +46,7 @@ export type ThrownWeapon = { item: Purchase; x: number; y: number }
 
 export type LeagueWeaponAttack = {
   encounter: GmEncounter; hero: PartyHero; request: AttackRequest; random: number
+  comboBonus?: 'bite' | 'rend'
   reaction?: true
   sneakUnavailable?: true
   marked?: true
@@ -208,10 +209,10 @@ function weaponDefense(profileId: string | undefined, source: DamageSource, meta
 }
 
 export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, random: number, reaction?: true,
-  sneakUnavailable?: true, bonuses?: { marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
+  sneakUnavailable?: true, bonuses?: { comboBonus?: LeagueWeaponAttack['comboBonus']; marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
   if (!attackProfile(encounter, hero, request, reaction)) return
   return { encounter, hero, request, random: random || 1, reaction, sneakUnavailable,
-    ...(bonuses?.ungarmax && { ungarmax: true }), ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
+    ...(bonuses?.comboBonus && { comboBonus: bonuses.comboBonus }), ...(bonuses?.ungarmax && { ungarmax: true }), ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
 }
 
 function criticalStat({ sheet, skill }: NonNullable<ReturnType<typeof attackProfile>>) {
@@ -224,7 +225,7 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const difficulty = profile?.skill.difficulty
   if (!profile || difficulty == null) return
   const roll = state.check?.groups[0]
-  const passed = roll && (profile.autoCritical || targetTotal(state) >= difficulty)
+  const passed = state.comboBonus === 'bite' ? state.outcome === 'pass' || undefined : roll && (profile.autoCritical || targetTotal(state) >= difficulty)
   // Only a connecting blow reveals this defense, even when choosing a critical benefit.
   const immune = !!passed && profile.defense.immune && !profile.defense.weak
   const damage = damageRollText({ ...profile.damage, bonus: (profile.damage.bonus ?? 0) + (state.flanked ? 2 : 0),
@@ -232,7 +233,7 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const weapon = profile.thrown?.line.item ?? profile.sheet.gear.equipped.find(({ line, copy }) =>
     line.key + '-' + copy === profile.attack.id)?.line.item
   const edge = profile.edgeBalance + Number(!!state.valor)
-  return { difficulty, damage, weapon, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
+  return { difficulty, damage, weapon, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.attack.criticalDamage && leagueWeaponCheckCritical(state) && profile.attack.criticalDamage) || profile.damage),
     stat: passed && !immune ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
@@ -245,7 +246,7 @@ export function rollLeagueWeaponCheck(state: LeagueWeaponAttack, choice: TargetR
   if (state.outcome || state.receipt) return
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
   if (!profile) return
-  if (state.request.ice || state.request.door || state.request.web) return choice === 'roll' ? rollWeaponDamage({ ...state, outcome: 'pass' }, profile) : undefined
+  if (state.comboBonus === 'bite' || state.request.ice || state.request.door || state.request.web) return choice === 'roll' ? rollWeaponDamage({ ...state, outcome: 'pass' }, profile) : undefined
   const rolled = rollTargetCheck(state, profile.edgeBalance + Number(!!state.valor), choice, displacedTarget(state.encounter, state.request.target))
   return rolled && { ...state, ...rolled }
 }
@@ -318,7 +319,9 @@ function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<Return
     ...(willRoll && { count: (base.count ?? 1) + extra, bonusPerDie: (base.bonusPerDie ?? 0) - (active.has('frightened') ? 2 : 0) }),
   }, { check: false, extra: !state.sneakUnavailable && profile.sneak && state.check?.groups[0].edge?.kind === 'favor'
     ? [{ base: 4, die: true, count: profile.sneak, exploding: sheet.features.some(({ id }) => id === 'rogue-lethal-weapon') }] : [] })
-  const dicePool = [...weaponPool, ...triggeredImbue(state, profile)?.dice ?? []]
+  const rend = state.comboBonus === 'rend' && weaponPool.length
+    ? structuredAttackPool({ die: true, base: 8, count: 2, bonusPerDie: active.has('frightened') ? -2 : 0 }, { check: false }) : []
+  const dicePool = [...weaponPool, ...rend, ...triggeredImbue(state, profile)?.dice ?? []]
   const pool = !state.ungarmax ? dicePool : dicePool.map(die => die.count && die.damage
     ? { ...die, damage: { ...die.damage, perDie: die.damage.perDie + 1 } } : die)
   if (!pool.length) return state
@@ -352,7 +355,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const hp = Math.max(0, foe.hp - damage)
   const check = state.check?.groups[0]
   const margin = check && targetTotal(state) - profile.skill.difficulty!
-  const passed = margin !== undefined && (profile.autoCritical || margin >= 0)
+  const passed = state.comboBonus === 'bite' || margin !== undefined && (profile.autoCritical || margin >= 0)
   const mark = check && checkAccomplishment(state.check, !!passed)
   const haymaker = sheet.features.find(({ id }) => id === 'pugilist-haymaker')
   const dazed = haymaker && profile.skill.id === 'brawl' && hp > 0 && margin !== undefined

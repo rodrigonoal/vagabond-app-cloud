@@ -1,5 +1,5 @@
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
-import { feralAction, syncForms } from './spell-form'
+import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { recordTempo } from './spell-tempo'
@@ -112,6 +112,7 @@ export type LeagueBattle = {
   heldDefense?: Record<number, string[]>
   missedFirstTurn?: number[]
   secondWeapons?: Record<number, string>
+  beastCombos?: Record<number, BeastCombo>
   sneakUsed?: number[]
   thrownWeapons?: ThrownWeapon[]
   contact?: { faces: number[]; speaker?: number; bonus?: number; passage?: true }
@@ -236,7 +237,7 @@ function finishIfDecided(state: LeagueBattle): LeagueBattle {
   const fighting = state.encounter.enemies.some((enemy) => enemy.hp > 0 && hostile(state.encounter, enemy))
   if (standing && fighting) return state
   return expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells({ ...state, encounter: expireLeagueWater(state.encounter, true),
-    phase: standing ? 'victory' : 'defeat', breathRounds: undefined, secondWeapons: undefined, pending: undefined, focus: undefined, wards: undefined })))
+    phase: standing ? 'victory' : 'defeat', breathRounds: undefined, secondWeapons: undefined, beastCombos: undefined, pending: undefined, focus: undefined, wards: undefined })))
 }
 
 function resolveMorale(state: LeagueBattle, endOfRound = false): LeagueBattle {
@@ -711,7 +712,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const priorActions = state.actedBeforeRound ?? (encounter.time.round > 1 ? encounter.heroIds : [])
   const currentActions = encounter.acted?.heroIds.filter((id) =>
     encounter.time.round > 1 || !state.missedFirstTurn?.includes(id)) ?? []
-  const next: LeagueBattle = { ...state, ...(withdrawn && { breathRounds: undefined }), phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [...damagedGroups], sneakUsed: undefined, secondWeapons: undefined,
+  const next: LeagueBattle = { ...state, ...(withdrawn && { breathRounds: undefined }), phase: withdrawn ? 'withdrawn' : 'heroes', random: dice.state, skippedMoves: [], damagedGroups: [...damagedGroups], sneakUsed: undefined, secondWeapons: undefined, beastCombos: undefined,
     pending: undefined,
     ...(!withdrawn && { actedBeforeRound: [...new Set([...priorActions, ...currentActions])] }),
     lastBurn: hits.length ? { round, hits } : undefined,
@@ -808,7 +809,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
     }
   }
   const heroes = state.heroes.map((hero) => state.rageAttacks?.includes(hero.id) || state.rageDamage?.includes(hero.id) ? hero : endLeagueRage(hero))
-  const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined,
+  const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined, beastCombos: undefined,
     rageAttacks: undefined, rageDamage: undefined,
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
     passedEnemies: undefined, shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
@@ -920,12 +921,16 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
   return advanceEnemies(endFearTurn({ ...updated, encounter, pending: undefined }, exchange.enemyId))
 }
 
-function withSecondWeapon(state: LeagueBattle, id: number, weapon?: string) {
+function withSecondWeapon(state: LeagueBattle, id: number, weapon?: string, combo?: BeastCombo) {
   if (!weapon && !state.secondWeapons?.[id]) return state
   const secondWeapons = { ...state.secondWeapons }
   if (weapon) secondWeapons[id] = weapon
   else delete secondWeapons[id]
-  return { ...state, secondWeapons: Object.keys(secondWeapons).length ? secondWeapons : undefined }
+  const beastCombos = { ...state.beastCombos }
+  if (combo) beastCombos[id] = combo
+  else delete beastCombos[id]
+  return { ...state, beastCombos: Object.keys(beastCombos).length ? beastCombos : undefined,
+    secondWeapons: Object.keys(secondWeapons).length ? secondWeapons : undefined }
 }
 
 function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | LeagueSpellCast, resume?: EnemyExchange) {
@@ -949,9 +954,12 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const consumed = !following && (resume?.held === 'action' || !resume && applied.reaction)
   const forms = receipt && 'mana' in receipt && receipt.forms
   const feral = forms && forms.includes(id) && !applied.hero.fallen && deriveCharacter(applied.hero.choices).features.some(f => f.id === 'feral-shift')
-  const second = feral ? feralAction : !following && 'weapon' in applied.request && !applied.hero.fallen
+  const hit = receipt && 'strike' in receipt && receipt.strike?.hit ? receipt.strike.target : undefined
+  const combo = 'weapon' in applied.request && !applied.hero.fallen
+    ? followBeastCombo(state, applied.hero, applied.request.weapon, hit) : undefined
+  const second = feral || combo ? feralAction : !following && 'weapon' in applied.request && !applied.hero.fallen
     ? leagueSecondWeapon(state.heroes.find((hero) => hero.id === id)!, applied.hero, applied.request) : undefined
-  if (feral || 'weapon' in applied.request) state = withSecondWeapon(state, id, second)
+  if (feral || 'weapon' in applied.request) state = withSecondWeapon(state, id, second, combo)
   const spell = 'spell' in applied.request ? applied.request.spell : undefined
   const protections = spell && leagueRestoration(spell)
   const focused = 'focus' in applied.request && applied.request.focus
@@ -1590,6 +1598,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     const second = state.secondWeapons?.[hero.id]
     if (second && (second === feralAction ? !command.request.weapon.startsWith('beast-')
       : second !== command.request.weapon || !leagueEquippedWeapons(hero).includes(second))) return
+    const combo = state.beastCombos?.[hero.id]
+    if (combo && formAttacks(state.encounter, hero).find(a => a.id === combo.source)?.steps?.[combo.index] !== command.request.weapon) return
     const object = command.request.ice || command.request.door || command.request.web
     if (command.request.mark && (object || !leagueFeature(hero, 'hunters-mark'))) return
     const raging = command.request.rage && !object ? startLeagueRage(hero) : undefined
@@ -1602,6 +1612,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),
         ungarmax: activeUngarmax(state, hero.id),
+        comboBonus: object ? undefined : comboBonus(state.encounter, hero.id, combo, command.request.target),
       })
     return attack && { ...state, pending: { kind: 'weapon', attack, resume } }
   }

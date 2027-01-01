@@ -2312,6 +2312,66 @@ describe('Polymorph and Feral Shift', () => {
     }
     expect(advanceLeagueBattle(prepare(), { kind: 'cast', hero: 1, request: { ...bee, variant: 1 } })).toBeUndefined()
   })
+  function aim(state: Battle, weapon: string, target = 4) {
+    return advanceLeagueBattle(state, { kind: 'weapon', hero: 1, request: {
+      weapon, target, skill: 'survival', source: 'slash' } })
+  }
+  function finishStrike(aimed: Battle, check?: number) {
+    const rolled = restore(advanceLeagueBattle(restore(aimed), { kind: 'weapon-roll', choice: 'roll' })!)
+    if (check && rolled.pending?.kind === 'weapon') rolled.pending.attack.check = { capped: false, groups: [{ sides: 20, dice: [[check]] }] }
+    const hit = rolled.pending?.kind === 'weapon' && rolled.pending.attack.outcome ? rolled
+      : restore(advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!)
+    return restore(advanceLeagueBattle(hit, { kind: 'weapon-apply' })!)
+  }
+  it('can choose a single attack or both Claws, cancel, reload, and resume only the remaining strike', () => {
+    const start = transform(prepare(), { ...bee, beast: 'badger' })
+    const [combo, claw, bite] = formAttacks(start.encounter, start.heroes[0])
+    expect(combo.steps).toEqual([claw.id, claw.id])
+    const plain = finishStrike(aim(start, claw.id)!)
+    expect(plain.beastCombos).toBeUndefined()
+    expect(aim(plain, claw.id)).toBeUndefined()
+    const first = finishStrike(aim(start, combo.id)!)
+    expect(first.lastAttack?.hpLost).toBe(2)
+    expect(first.beastCombos?.[1]).toEqual({ source: combo.id, index: 1, victim: 4 })
+    expect(restore({ ...first, beastCombos: { 1: { source: combo.id, index: 2 } } })).toBeUndefined()
+    expect(aim(first, combo.id)).toBeUndefined()
+    expect(aim(first, bite.id)).toBeUndefined()
+    const second = restore(aim(first, claw.id)!)
+    expect(advanceLeagueBattle(second, { kind: 'weapon-cancel' })).toEqual(first)
+    const done = finishStrike(second)
+    expect(done.lastAttack).toMatchObject({ hpLost: 0, strike: { hit: true } })
+    expect(done.beastCombos).toBeUndefined()
+    expect(aim(done, claw.id)).toBeUndefined()
+    const back = restore(advanceLeagueBattle(first, { kind: 'drop-focus', hero: 1, spell: 'polymorph' })!)
+    expect(back.beastCombos).toBeUndefined()
+    expect(back.secondWeapons).toBeUndefined()
+  })
+  it.each(['owl-bear', 'bear'])('resolves %s combo effects only against a common victim', beast => {
+    const state = prepare(4)
+    state.encounter.enemies[0].hp = state.encounter.enemies[0].maxHp = 100
+    state.encounter.tokens[2].x = 1
+    const shifted = transform(state, { ...bee, beast })
+    const [combo] = formAttacks(shifted.encounter, shifted.heroes[0])
+    const [, claw, last] = combo.steps!
+    const first = finishStrike(aim(shifted, combo.id)!)
+    const other = aim(first, claw, 5)!
+    expect(other.pending?.kind === 'weapon' && other.pending.attack.comboBonus).toBeUndefined()
+    const follow = aim(first, claw)!
+    expect(follow.pending?.kind === 'weapon' && follow.pending.attack.comboBonus).toBe(beast === 'owl-bear' ? 'rend' : undefined)
+    const missed = finishStrike(follow, 1)
+    expect(missed.lastAttack?.strike?.hit).toBe(false)
+    expect(missed.beastCombos?.[1].victim).toBeUndefined()
+    const second = finishStrike(follow, 15)
+    if (beast === 'owl-bear') expect(second.lastAttack?.dice?.damage?.groups.flatMap(g => g.dice)).toHaveLength(3)
+    const lastAim = restore(aim(second, last)!)
+    expect(lastAim.pending?.kind === 'weapon' && lastAim.pending.attack.comboBonus).toBe(beast === 'bear' ? 'bite' : undefined)
+    const done = finishStrike(lastAim)
+    expect(done.beastCombos).toBeUndefined()
+    if (beast === 'bear') {
+      expect(done.lastAttack?.strike?.hit).toBe(true)
+      expect(done.lastAttack?.dice).toBeUndefined()
+    }
+  })
   it('charges other casters for Focus without granting the bonus action', () => {
     const wizard = restore(transform(prepare(1, false)))
     expect(wizard.lastCast).toMatchObject({ mana: 1, focusMana: 1 })
@@ -2334,6 +2394,6 @@ describe('Polymorph and Feral Shift', () => {
     state.encounter.tokens[2].x = 7
     const bear = restore(transform(state, request))
     expect(bear.encounter.druidForms?.[0].profileId).toBe('owl-bear')
-    expect(formAttacks(bear.encounter, bear.heroes[0]).map(attack => attack.damage)).toEqual(['d8 + 1', 'd8 + 1'])
+    expect(formAttacks(bear.encounter, bear.heroes[0]).map(attack => attack.damage)).toEqual(['d8 + 1', 'd8 + 1', 'd8 + 1'])
   })
 })

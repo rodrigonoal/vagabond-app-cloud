@@ -1,4 +1,4 @@
-import { feralAction } from './spell-form'
+import { comboBonus, feralAction, formAttacks, type BeastCombo } from './spell-form'
 import { hexLimit } from '@vagabond/domain/hex'
 import { activeHexSpells, canHex, validHexSpell, type HexSpell } from './hero-hex'
 import { leagueBlessed } from './spell-bless'
@@ -430,11 +430,23 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       return weapons.every(weapon => equipped.includes(weapon))
     }))) return
   const secondWeapons = value.secondWeapons
+  const combos = new Map<number, { combo: BeastCombo; weapon: string }>()
+  if (value.beastCombos !== undefined) {
+    if (!record(value.beastCombos)) return
+    for (const [key, c] of Object.entries(value.beastCombos)) {
+      const member = heroes.find(h => String(h.id) === key)
+      if (!member || !record(c) || !record(secondWeapons) || secondWeapons[key] !== feralAction ||
+        !integer(c.index, 1, 31) || (c.victim !== undefined && !encounter.enemies.some(e => e.id === c.victim))) return
+      const weapon = formAttacks(encounter, member).find(a => a.id === c.source)?.steps?.[c.index]
+      if (!weapon) return
+      combos.set(member.id, { combo: c as BeastCombo, weapon })
+    }
+  }
   if (secondWeapons !== undefined) {
     if (!record(secondWeapons) || !Object.entries(secondWeapons).every(([key, weapon]) => {
       const member = heroes.find(({ id }) => String(id) === key)
       if (!member || typeof weapon !== 'string' || (weapon === feralAction
-        ? !encounter.druidForms?.some(f => f.heroId === member.id) || member.choices.heroClass !== 'druid'
+        ? !encounter.druidForms?.some(f => f.heroId === member.id) || !combos.has(member.id) && member.choices.heroClass !== 'druid'
         : !leagueEquippedWeapons(member).includes(weapon))) return false
       if (value.phase === 'heroes') return encounter.acted?.heroIds.includes(member.id)
       if (value.phase !== 'enemies' || !record(pending)) return false
@@ -579,6 +591,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       const attackDoor = pending.kind === 'weapon' && request.door === true
       const attackWeb = pending.kind === 'weapon' && request.web === true
       if (pending.kind === 'weapon') {
+        const combo = combos.get(Number(attacker))
+        const bonus = !attackIce && !attackDoor && !attackWeb && combo
+          ? comboBonus(encounter, Number(attacker), combo.combo, Number(request.target)) : undefined
+        if (combo && request.weapon !== combo.weapon || attack.comboBonus !== bonus || bonus === 'bite' && attack.check !== undefined) return
         if (typeof request.weapon !== 'string' || !skillIds.some((skill) => skill === request.skill)
           || !['blunt', 'pierce', 'slash'].some((source) => source === request.source)
           || !optional(request.ice, (ice) => ice === true && request.door === undefined)
@@ -680,7 +696,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || choice === 'effect' && pending.kind === 'cast' && (maintained && (upkeep?.spell === 'zap' && upkeep.paralysis === true
             || upkeep?.spell === 'frostburn' && upkeep.intense === true) || request.mode === 'both' || request.mode === 'effect' || request.spell === 'guide' || request.spell === 'sleep' || isAffliction(request.spell)))
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
-          : !missile && attack.outcome && !attack.check && (!(pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
+          : !missile && attack.outcome && !attack.check && (!(pending.kind === 'weapon' && attack.comboBonus === 'bite' || pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || fireWithoutCheck) || attack.outcome !== 'pass'))
         || (attackIce || attackDoor || attackWeb) && (attack.check !== undefined || attack.benefit !== undefined || !!attack.outcome !== !!attack.damage)) return
       if (breathing) {
         const blessed = !!leagueBlessed({ ...value, heroes } as LeagueBattle, Number(attacker))

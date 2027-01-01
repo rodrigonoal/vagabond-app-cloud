@@ -652,7 +652,8 @@ function StrikePreview({ preview, request, pending }: { pending?: boolean; previ
     : request.source === 'slash' ? t('Corte', 'Slash') : t('Contusão', 'Blunt')
   const language = useLanguage()
   return <small>{pending && preview.weapon && displayName(language, preview.weapon) + ' · '}{request.thrown && t('Arremesso · ', 'Throw · ')}{source} {preview.damage}
-    {' · '}{preview.automatic ? t('Crítico automático', 'Automatic crit') : <>
+    {preview.comboBonus === 'rend' && t(' + 2d8 pelas duas garras', ' + 2d8 for both claws')}
+    {' · '}{preview.comboBonus === 'bite' ? t('Acerto automático', 'Automatic hit') : preview.automatic ? t('Crítico automático', 'Automatic crit') : <>
       {t('Crítico', 'Crit')} {preview.critical}+
       {preview.favorCounts ? t(' com Vantagem ou no d20', ' with Favor or on d20') : t(' no d20', ' on d20')}
     </>}
@@ -702,13 +703,17 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
   const crit = leagueWeaponCheckCritical(attack)
   const object = attack.request.ice || attack.request.door || attack.request.web
   const preview = leagueWeaponPreview(attack)
+  const combo = battle.beastCombos?.[attack.hero.id]
+  const steps = attack.request.weapon.startsWith('beast-')
+    ? formAttacks(battle.encounter, attack.hero).find(a => a.id === (combo?.source ?? attack.request.weapon))?.steps : undefined
   const enemy = !object && battle.encounter.enemies.find(({ id }) => id === attack.request.target)
   return <section className="league-combat-controls league-decision" aria-label={t('Ataque pendente', 'Pending attack')}>
     <div className="league-decision-heading">
       <h3>{t('Ataque de', 'Attack by')} {attack.hero.choices.name}</h3>
       {door && <p>{door.name || t('Porta', 'Door')} · {door.doorDurability?.hp} {t('PV', 'HP')}</p>}
       {enemy && <p>#{enemy.id} · {leagueEnemyName(enemy, english, true)}</p>}
-      {!attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] === feralAction ? t('Ação da fera', 'Beast Action')
+      {steps && <strong>Combo · {(combo?.index ?? 0) + 1}/{steps.length}</strong>}
+      {!steps && !attack.check && !attack.outcome && <small>{battle.secondWeapons?.[attack.hero.id] === feralAction ? t('Ação da fera', 'Beast Action')
         : battle.secondWeapons?.[attack.hero.id] ? t('Segunda arma', 'Second weapon')
         : battle.pending.resume?.held || leagueCarriedHold(battle, attack.hero.id, 'action') ? t('Ação preparada', 'Held Action')
         : attack.reaction ? t('Ação imediata', 'Immediate Action') : t('1 Ação', '1 Action')}
@@ -744,9 +749,9 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
           reroll={face => submit({ kind: 'weapon-reroll-damage', ...face })} />}
       </> : !attack.check ? <>
         <Button variant="contained" color={lethal ? 'error' : 'primary'} onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
-          {lethal ? t('Rolar dano e desabar', 'Roll damage and collapse') : object ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
-        {!object && preview && <StudyRoll hero={attack.hero} edge={preview.edge} roll={() => submit({ kind: 'weapon-roll', choice: 'study' })} />}
-        {!object && preview && preview.edge >= -1 && preview.edge <= 0 && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
+          {lethal ? t('Rolar dano e desabar', 'Roll damage and collapse') : object || preview?.comboBonus === 'bite' ? t('Rolar dano', 'Roll damage') : t('Rolar ataque', 'Roll attack')}</Button>
+        {!object && preview && preview.comboBonus !== 'bite' && <StudyRoll hero={attack.hero} edge={preview.edge} roll={() => submit({ kind: 'weapon-roll', choice: 'study' })} />}
+        {!object && preview && preview.comboBonus !== 'bite' && preview.edge >= -1 && preview.edge <= 0 && <Button disabled={!luck || !advanceLeagueBattle(battle, { kind: 'weapon-roll', choice: 'favor' })}
           onClick={() => submit({ kind: 'weapon-roll', choice: 'favor' })}>
           {preview.edge < 0 ? t('Usar Sorte · 1 · Cancelar Desvantagem', 'Spend Luck · 1 · Cancel Hinder')
             : t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}</Button>}
@@ -931,7 +936,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     id: `${attack.id}:throw`, attack, label: english ? line.item.original ?? attack.name : attack.name, thrown: true,
   })) : []
   const second = hero && battle.secondWeapons?.[hero.id]
-  const attacks = (shape && !shape.profile.id.startsWith('ape') && natural.length ? natural : [...natural, ...weapons, ...throws]).filter(({ attack }) => !second || (second === feralAction ? attack.id.startsWith('beast-') : attack.id === second))
+  const combo = hero && battle.beastCombos?.[hero.id]
+  const sequence = combo && natural.find(a => a.id === combo.source)?.attack.steps
+  const attacks = (shape && !shape.profile.id.startsWith('ape') && natural.length ? natural : [...natural, ...weapons, ...throws]).filter(({ attack }) => !second || (sequence && combo ? attack.id === sequence[combo.index] : second === feralAction ? attack.id.startsWith('beast-') : attack.id === second))
     .map((option) => {
       const match = sheet?.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === option.attack.id)
       return match && sheet?.gear.equipped.some((other) => other !== match && other.line === match.line)
@@ -1326,6 +1333,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             movement: shownBattle.phase === 'heroes' && entry.hp && !missed?.includes(entry.id)
               ? `${t('Movimento', 'Move')} ${gmFormatMovement(remaining, english)}` : undefined,
             hold: shownBattle.holds?.find(({ hero }) => hero === entry.id)?.kind,
+            combo: shownBattle.beastCombos?.[entry.id]?.index,
             second: !!shownBattle.secondWeapons?.[entry.id], feral: shownBattle.secondWeapons?.[entry.id] === feralAction, reaction: entry.id === reaction && !shownBattle.secondWeapons?.[entry.id],
             missed: !!missed?.includes(entry.id),
             warded: !antimagic && activeWards.some(ward => ward.targets.includes(entry.id)),
@@ -1597,14 +1605,19 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             </label>}
             {!outOfActions && endTurn}
           </div>
-          {heroTurn && second && <p className="quiet" role="status">{second === feralAction
+          {combo && sequence ? <p role="status">
+            {battle.lastAttack?.strike?.hero === hero.id && <>#{battle.lastAttack.strike.target} · {battle.lastAttack.strike.hit
+              ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP') : t('Erro', 'Miss')} → </>}
+            Combo · {combo.index + 1}/{sequence.length}
+          </p> : heroTurn && second && <p className="quiet" role="status">{second === feralAction
             ? (shape ? displayName(language, shape.profile) : t('Forma selvagem', 'Feral Shift')) + t(' · Ação da fera', ' · Beast Action')
             : t('Segunda arma · ataque até o fim do turno', 'Second weapon · attack before the turn ends')}</p>}
           {heroTurn && reserved && <p className="quiet">{reserved.kind === 'action' ? t('Ação preparada', 'Held Action') : t('Movimento preparado', 'Held Move')}</p>}
           {actingEnemy && <p className="quiet">{t(`Turno de ${actingEnemy.name}`, `${leagueEnemyName(actingEnemy, true)}’s turn`)}
             {actingAction && ` · ${actingAction.names[english ? 1 : 0]}`}</p>}
           {reaction !== undefined && <Button variant="outlined" onClick={() => submit({ kind: 'decline-reaction', hero: reaction })}>
-              {second ? t('Dispensar segundo ataque', 'Skip second attack') : held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button>}
+              {combo ? t('Encerrar combo', 'End combo') : second === feralAction ? t('Dispensar Ação da fera', 'Skip Beast Action')
+                : second ? t('Dispensar segundo ataque', 'Skip second attack') : held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button>}
           {held === 'move' && <p>{t('Escolha para onde mover no mapa.', 'Choose where to move on the map.')}</p>}
           {held !== 'move' && weapon && <>
             <div className="league-aim">

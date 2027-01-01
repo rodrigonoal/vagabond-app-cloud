@@ -1,5 +1,6 @@
 import { deriveCharacter } from '@vagabond/domain/character'
 import { damageRollText, printedDamageRoll } from '@vagabond/domain/attack-dice'
+import { gmComboOptions } from '@vagabond/domain/gm-combo'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
 import { gmDruidProfile, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
@@ -43,6 +44,7 @@ export function syncForms(state: LeagueBattle): LeagueBattle {
   if (!board.druidForms?.length) return state
   const battle = state.phase === 'heroes' || state.phase === 'enemies'
   const second = { ...state.secondWeapons }
+  const combos = { ...state.beastCombos }
   const timed = { ...state.formRounds }
   for (const { heroId } of board.druidForms) {
     const hero = state.heroes.find(h => h.id === heroId)
@@ -52,13 +54,16 @@ export function syncForms(state: LeagueBattle): LeagueBattle {
     if (battle && !hero.fallen && (focus || timed[heroId] === board.time.round)) continue
     board = gmSetDruidForm(board, leagueCombatHero(hero))
     delete timed[heroId]
+    delete combos[heroId]
     if (second[heroId] === feralAction) delete second[heroId]
   }
   return board === state.encounter ? state : { ...state, encounter: board,
+    beastCombos: Object.keys(combos).length ? combos : undefined,
     secondWeapons: Object.keys(second).length ? second : undefined, formRounds: Object.keys(timed).length ? timed : undefined }
 }
 
-type BeastAttack = GearAttack & { naturalSource: 'pierce' | 'slash' | 'blunt' }
+export type BeastCombo = { source: string; index: number; victim?: number }
+type BeastAttack = GearAttack & { steps?: string[]; naturalSource: 'pierce' | 'slash' | 'blunt' }
 
 export function formAttacks(board: GmEncounter, hero: PartyHero, sheet = deriveCharacter(hero.choices), english = false): BeastAttack[] {
   const form = gmHeroForm(board, hero.id)
@@ -67,8 +72,10 @@ export function formAttacks(board: GmEncounter, hero: PartyHero, sheet = deriveC
   if (!shape) return []
   const shapechanger = sheet.countPerk('shapechanger') > 0
   const casting = sheet.spells.find(({ entry }) => entry.id === 'polymorph')?.casts[0]?.id
-  return gmHeroActions(leagueCombatHero(hero), 'touch', form).flatMap(action => {
-    if (!action.id.startsWith('beast-') || action.kind === 'combo' || action.range?.area) return []
+  const actor = leagueCombatHero(hero)
+  const actions = gmHeroActions(actor, 'touch', form).filter(a => a.id.startsWith('beast-'))
+  const attacks = actions.flatMap<BeastAttack>(action => {
+    if (action.kind === 'combo' || action.range?.area) return []
     const ranged = action.kind === 'ranged'
     const skill = sheet.skillList.find(s => s.id === (shapechanger && casting ? casting : ranged ? 'ranged' : 'brawl'))
     if (!skill || skill.difficulty == null) return []
@@ -88,4 +95,38 @@ export function formAttacks(board: GmEncounter, hero: PartyHero, sheet = deriveC
       mechanics: { damage, alternative: undefined, ammunition: undefined, explosionFrom: undefined },
       skills: [{ id: skill.id, name: skill.name, trained: skill.trained, difficulty: skill.difficulty }] }]
   })
+  // The Combo is a distinct choice, in addition to its individual attacks.
+  const combos = actions.filter(action => action.kind === 'combo').flatMap<BeastAttack>(combo => {
+    const [option] = gmComboOptions({ id: hero.id, name: actor.name, profileId: form.profileId, hp: actor.hp ?? 0,
+      maxHp: actor.maxHp ?? 0, armor: shape.profile.armor, morale: null, attacks: '', conditions: actor.conditions }, combo, actions)
+    if (!option || option.steps.length < 2) return []
+    const steps = option.steps.map(action => action.id)
+    const parts = steps.map(id => attacks.find(a => a.id === id))
+    const first = parts[0]
+    if (!first || parts.some(a => !a)) return []
+    const labels = [...new Set(parts)].map(part => {
+      const count = parts.filter(a => a === part).length
+      return (count > 1 ? count + '× ' : '') + part!.name
+    })
+    return [{ ...first, id: combo.id, steps, name: 'Combo · ' + labels.join(' + ') }]
+  })
+  return [...combos, ...attacks]
+}
+
+export function followBeastCombo(state: LeagueBattle, member: PartyHero, weapon: string, hit?: number) {
+  const prior = state.beastCombos?.[member.id]
+  if (!prior && !weapon.startsWith('beast-')) return
+  const source = prior?.source ?? weapon
+  const steps = formAttacks(state.encounter, member).find(a => a.id === source)?.steps
+  const index = (prior?.index ?? 0) + 1
+  if (!steps?.[index]) return
+  const victim = !prior || prior.victim === hit ? hit : undefined
+  return { source, index, victim }
+}
+
+export function comboBonus(board: GmEncounter, hero: number, combo: BeastCombo | undefined, target: number) {
+  if (!combo || combo.victim !== target) return
+  const form = gmHeroForm(board, hero)
+  if (form?.profileId === 'bear' && combo.index === 2) return 'bite' as const
+  if (form?.profileId === 'owl-bear' && combo.index === 1) return 'rend' as const
 }

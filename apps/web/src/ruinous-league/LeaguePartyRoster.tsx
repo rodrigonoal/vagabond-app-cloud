@@ -19,7 +19,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
   selected?: number
   locked: boolean
   select: (id: number) => void
-  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; feral?: boolean; movement?: string; reaction: boolean; hold?: 'action' | 'move'; warded: boolean; missed: boolean; suspendedBurn: boolean; petrified: boolean }
+  turn?: (hero: GmHero) => { ready: boolean; second?: boolean; feral?: boolean; combo?: number; movement?: string; reaction: boolean; hold?: 'action' | 'move'; warded: boolean; missed: boolean; suspendedBurn: boolean; petrified: boolean }
 }) {
   const t = useT()
   const language = useLanguage()
@@ -86,7 +86,7 @@ export function LeaguePartyRoster({ members, heroes, selected, locked, select, t
         </span>
         <span className="league-hp-track" aria-hidden="true"><i style={{ width: `${maxHp ? Math.min(100, (hp ?? 0) * 100 / maxHp) : 0}%` }} /></span>
         {status && !!hp && !status.missed && <span className="league-turn-resources">
-          <b data-ready={status.ready || status.feral}>{status.feral ? t('1 Ação da fera', '1 Beast Action') : status.ready ? t('1 Ação', '1 Action') : t('0 Ações', '0 Actions')}</b>
+          <b data-ready={status.ready || status.feral}>{status.combo ? 'Combo · ' + (status.combo + 1) : status.feral ? t('1 Ação da fera', '1 Beast Action') : status.ready ? t('1 Ação', '1 Action') : t('0 Ações', '0 Actions')}</b>
           {status.movement && <span>{status.movement}</span>}
         </span>}
         {(conditions.length > 0 || details.length > 0) && <span className="league-party-detail">

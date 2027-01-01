@@ -319,3 +319,10 @@ Alpha 6 pp. 37, 72, 97. Targeted encounters, excluded from expedition totals. In
 - probe-druid-resume9/0001–0009 at 360 × 800. Reload, aim, cancel, aim, 14 retained after reload, damage 3 + 4 less one Armor, then dismiss from the receipt, zero scrolls, zero extra actions. probe-dog9/0004–0007 checks both dog choices and a reloaded Medium dog with d4 and 16 m.
 - gm-druid9/0010–0015 covers the shared public transformation. Compare GM Desk 0017 against 0018 at 74% zoom and public 0019. Adjacent captions now fit and retain the full accessible name. The original automated reproduction used a tactical marker. Switching it to the actual diorama with an archer exercised the repair.
 - Typecheck, 532 Vitest checks in 11 files, 11 League browser cases including the new mobile test (also replayed separately), seven GM indicator cases and corrected GM Druid case passed. Further work includes hostile transformations, combos (probe-badger9/0003–0008), special attacks and riders.
+
+### Beast combos · after 73c705a9
+
+Alpha 6 p. 14. The GM combo resolver now supplies selectable sequences. The League stores the step and common victim, validates the permitted follow-up and clears it on completion, release or turn change. Single strikes remain choices. Bear can connect the third bite after both claws hit the same target. Owl-bear adds the printed 2d8 on its second connecting claw.
+
+- Compare probe-badger9/0008 (disabled after one claw) with probe-badger-after9/0005 (−2 HP and second claw). 0006–0013 reload, cancel, improve the missing counter on the roll panel, hit again for zero after Armor. A separate touch replay in probe-combo-touch9/0001–0008 shows both steps, deliberately ends early, defends and returns to a normal round.
+- Typecheck and 535 Vitest checks passed. Three League browser cases, including the new touch test that initially counted history in the pending roll. The corrected test independently checks both sets of dice and passed on replay. Special riders and status-only attacks still require separate coverage.
