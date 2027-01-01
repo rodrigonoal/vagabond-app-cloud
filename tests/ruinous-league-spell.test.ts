@@ -1055,6 +1055,59 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
   })
 
+  it('Terraform · one free reshape on a later round, elevation and movement survive reload', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'terraform' }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    encounter.tokens.push({ id: 8, name: 'Cascalho', x: 1, y: 2, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'difficult' },
+      { id: 9, name: 'Parede', x: 4, y: 1, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell: 'terraform', delivery: 'touch', aim: { x: 1, y: 2 }, targets: [], source: 0, mode: 'effect',
+      earth: { operation: 'clear' }, damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(active.encounter.tokens.some(t => t.id === 8)).toBe(false)
+    expect(active.encounter.acted?.heroIds).toContain(1)
+    expect(active.random).toBe(state.random)
+    const excavate = (x: number, y: number) => ({ kind: 'earth-focus', hero: 1, change: { operation: 'dig', to: { x, y } } } as const)
+    expect(advanceLeagueBattle(active, excavate(3, 3))).toBeUndefined()
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    for (const [x, y] of [[4, 1], [1, 2], [1, 1], [2, 1], [11, 8], [-1, 0]]) expect(advanceLeagueBattle(next, excavate(x, y))).toBeUndefined()
+    const moved = restore(advanceLeagueBattle(next, excavate(3, 3))!)
+    expect(moved.encounter.relief).toMatchObject([{ x: 1, y: 2, level: -1 }, { x: 3, y: 3, level: 1 }])
+    expect(moved.random).toBe(next.random)
+    expect(moved.encounter.acted?.heroIds ?? []).not.toContain(1)
+    expect(advanceLeagueBattle(moved, excavate(2, 3))).toBeUndefined()
+    const lifted = restore(advanceLeagueBattle(moved, { kind: 'move', hero: 1, mode: 'walk', point: { x: 3, y: 3 } })!)
+    expect(lifted.encounter.tokens[0]).toMatchObject({ x: 3, y: 3 })
+    const released = restore(advanceLeagueBattle(lifted, { kind: 'drop-focus', hero: 1, spell: 'terraform' })!)
+    expect(released.encounter.relief).toEqual(moved.encounter.relief)
+    expect(released.focus).toBeUndefined()
+  })
+
+  it('Terraform · Both applies blunt damage and creates actual difficult ground under the target', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'terraform' }
+    encounter.enemies[0].armor = 0
+    const request = { spell: 'terraform', delivery: 'touch', targets: [4], source: 0, mode: 'both',
+      earth: { operation: 'rough' }, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+    const loaded = readLeagueBattle(JSON.parse(JSON.stringify(accepted)), accepted.heroes, () => hero)!
+    const active = advanceLeagueBattle(loaded, { kind: 'cast-apply' })!
+    expect(active.encounter.enemies[0].hp).toBeLessThan(18)
+    expect(active.lastCast?.mana).toBe(1)
+    expect(leagueDifficultFooting(active.encounter, active.encounter.tokens[1])).toBe(true)
+    expect(active.encounter.enemies[0].conditions).toEqual([])
+  })
+
   it.each(['focus', 'round', 'critical', 'upkeep'])('Shrink · full area required, %s and exact footprint recovery', mode => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'shrink' }

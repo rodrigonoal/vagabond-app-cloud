@@ -63,7 +63,7 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Condition (creatures) | 5 | apoplex · charm · color · confuse · fear |
 | Push and water | 1 | aqua |
 | Support | 7 | bless · blink · cure · fade · hymn · life · ward |
-| Damage only | 5 | disintegrate · kinesis · rust · terraform · hand |
+| Damage only | 4 | disintegrate · kinesis · rust · hand |
 | Guide | 1 | guide |
 | Push | 1 | gust |
 | Hold (creatures) | 1 | hold |
@@ -75,6 +75,7 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Shrink (beings) | 1 | shrink |
 | Sleep | 1 | sleep |
 | Speed (willing or unwilling) | 1 | tempo |
+| Damage and terrain | 1 | terraform |
 | Prevent healing (creatures) | 1 | doom |
 
 ## Polymorph

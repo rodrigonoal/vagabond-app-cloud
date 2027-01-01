@@ -74,6 +74,51 @@ function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
   return { version: 1, heroes: [hero], elapsedShifts: 2, distanceFromTown: 8, battle }
 }
 
+test('Geocinese · limpar, manter e mover um cubo pela cena sem gastar outra Ação', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'terraform' }
+  const board = save.battle.encounter
+  board.tokens.push({ id: 8, name: 'Cascalho', x: 1, y: 2, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'difficult' })
+  save.battle = beginLeagueBattle(board, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const grid = page.locator('.gm-grid')
+  const cell = async (x: number, y: number) => {
+    const box = (await grid.boundingBox())!
+    await page.mouse.click(box.x + box.width * (x - .5) / 12, box.y + box.height * (y - .5) / 9)
+  }
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('terraform')
+  await page.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+  await page.getByRole('combobox', { name: 'Terreno', exact: true }).selectOption('clear')
+  await cell(2, 3)
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await button('Remodelar · 1 Ação').click()
+  await expect(page.getByText('Terreno limpo · 1 quadrado · 0 Mana')).toBeInViewport()
+  await page.reload()
+  await button('Encerrar turno dos heróis').click()
+  await button('Obter Vantagem · 1 Sorte').click()
+  await button('Confirmar Resistência').click()
+  await expect(button('Escavar e mover')).toBeInViewport()
+  await button('Escavar e mover').click()
+  await cell(5, 3)
+  await expect(button('Mover terra · grátis')).toBeDisabled()
+  await cell(4, 4)
+  await expect(page.getByText('2, 3 → 4, 4')).toBeVisible()
+  await button('Mover terra · grátis').click()
+  await expect(page.getByText('Terra deslocada · 1 quadrado · 0 Mana')).toBeInViewport()
+  await expect(button('Escavar e mover')).toHaveCount(0)
+  await page.reload()
+  await expect(button('Aproximar de #4 · 10,49 m')).toBeVisible()
+})
+
 test('Reduzir · a garra diminui e volta ao normal na mesma defesa', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 })
   const save = savedCombatFixture('wizard')

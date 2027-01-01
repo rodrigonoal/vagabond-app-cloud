@@ -50,6 +50,7 @@ import { resolveEnemyDeath } from '@vagabond/domain/gm-remains'
 import { douseLeagueBurns, expireLeagueCombatConditions, finishLeagueSicknessRound, frostburn, igniteLeagueSpell, leagueBurns, recordLeagueFreeze, recordLeagueRoundCondition, startLeagueBurnTurn } from './combat-conditions'
 import { endPetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
   recordLeagueCombatHero, restoreLeagueMagicConditions, standLeagueHero } from './combat-hero'
+import { planEarth, type EarthCommand } from './spell-earth'
 import { syncShrink, recordShrink } from './spell-shrink'
 import { advanceLeagueEscape, advanceSticky, stickyProfile, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
@@ -168,6 +169,7 @@ export type LeagueBattleCommand = PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'surprise-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
   | { kind: 'surprise-accept'; hero: number; takeLuck?: true }
   | { kind: 'move'; hero: number; point: GmPoint; mode: GmMovementMode }
+  | { kind: 'earth-focus'; hero: number; change: EarthCommand }
   | { kind: 'unstick'; hero: number }
   | { kind: 'rush'; hero: number }
   | { kind: 'stand'; hero: number }
@@ -1196,6 +1198,9 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       else board = patchGmEnemy(board, target, enemy => ({ ...enemy, effects: recordGlow(enemy.effects, glow.spell, id) }))
     }
   }
+  const focusEarth = focused && receipt && 'mana' in receipt && receipt.earth
+  if (focusEarth) focus = startLeagueFocus(focus, applied.hero, { spell: 'terraform', targets: [id],
+    ground: focusEarth.cells, paidThrough: board.time.round })
   const shrunk = receipt && 'mana' in receipt && receipt.shrunk?.filter(ordinary)
   const focusShrink = shrunk && shrunk.length && focused && !receipt.shrinkCountdown
   if (shrunk && 'spell' in applied.request) {
@@ -1315,7 +1320,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, upgrade && spell === 'gas' ? undefined : board.time.round)
   }
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = ((forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = ((forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1821,6 +1826,18 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
   if (pending?.kind === 'freeze-focus') return command.kind === 'freeze-upkeep-roll' || command.kind === 'freeze-upkeep-accept'
     || command.kind === 'freeze-upkeep-decline' ? decideHostileUpkeep(state, command) : undefined
   if (command.kind === 'dismiss-continual') return dismissContinual(state, command.name)
+  if (command.kind === 'earth-focus') {
+    const active = state.focus?.[command.hero]?.find(effect => effect.spell === 'terraform')
+    const caster = leagueBattleHeroes(state).find(h => h.id === command.hero)
+    const round = state.encounter.time.round
+    if (!active || !caster?.hp || pending || state.phase !== 'heroes' || active.paidThrough >= round
+      || caster.conditions.includes('incapacitated') || caster.conditions.includes('dazed')) return
+    const plan = planEarth(state.encounter, command.hero, active.ground, command.change)
+    if (!plan) return
+    return { ...state, encounter: { ...state.encounter, tokens: plan.tokens, relief: plan.relief },
+      focus: updateLeaguePaidFocus(state.focus!, command.hero, 'terraform', round),
+      lastCast: { earth: plan.change, mana: 0, hp: 0, refund: 0, damage: [], concentrated: true } }
+  }
   if (command.kind === 'drop-focus') {
     const defense = pending?.kind === 'defense' ? pending : undefined
     if (!defense && (state.phase !== 'heroes' || pending)) return

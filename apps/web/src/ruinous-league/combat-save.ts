@@ -7,6 +7,7 @@ import { leagueBlessed } from './spell-bless'
 import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
 import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { isGlow } from './spell-radiance'
+import { earthPoint, validEarth } from './spell-earth'
 import { validTempo, validLift } from './spell-tempo'
 import { usesHitDice } from './spell-hd'
 import { leagueEquippedWeapons } from './hero-attack'
@@ -181,7 +182,7 @@ function attackLog(value: unknown) {
     && optional(value.corrosion, corrosionLog)
 }
 
-function castLog(value: unknown) {
+function castLog(value: unknown, board: GmEncounter) {
   return record(value) && integer(value.mana, 0) && integer(value.hp, 0) && integer(value.refund, 0, value.mana)
     && optional(value.hex, id => integer(id, 1))
     && optional(value.beastArea, id => isBeastArea(id) && !value.mana && !value.hp && !value.antimagic && !value.breath)
@@ -195,6 +196,7 @@ function castLog(value: unknown) {
       && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
     && optional(value.concentrated, (flag) => flag === true && (Array.isArray(value.enemyForms) || Array.isArray(value.forms) || record(value.water) && value.water.operation === 'freeze'
       || record(value.glow) || record(value.cloud) && !value.cloud.hour
+      || record(value.earth)
       || Array.isArray(value.shrunk) && value.shrunk.length > 0 && !value.shrinkCountdown
       || Array.isArray(value.doomed) && value.doomed.length > 0
       || record(value.tempo) && Array.isArray(value.tempo.recipients) && value.tempo.recipients.length > 0
@@ -252,6 +254,8 @@ function castLog(value: unknown) {
     && optional(value.cloud, cloud => record(cloud) && isSpellField(cloud.spell) && integer(cloud.zone, 1)
       && optional(cloud.critical, flag => flag === true && isHazardousGround(cloud.spell))
       && integer(cloud.cells, 1, gmLimits.maxGrid ** 2) && optional(cloud.hour, flag => cloud.spell === 'gas' && flag === true))
+    && optional(value.earth, e => record(e) && validEarth(e, board) && Array.isArray(e.cells)
+      && e.cells.length > 0 && e.cells.length <= board.rows * board.columns && e.cells.every(p => earthPoint(p, board)))
     && optional(value.shrinkCountdown, flag => flag === true && Array.isArray(value.shrunk))
     && optional(value.shrunk, entries => Array.isArray(entries) && entries.length <= gmLimits.tokens
       && entries.every(item => record(item) && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')))
@@ -394,6 +398,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             && entry.targets.every((target) => heroes.some(({ id, fallen }) => id === target && !fallen))
             : entry.source === undefined && (entry.paidThrough === undefined || entry.spell !== 'life'
               && integer(entry.paidThrough, entry.targets.length === 1 ? 1 : Math.max(1, encounter.time.round - Number(wardDecision)), encounter.time.round)))
+          && (entry.spell !== 'terraform' ? entry.ground === undefined : Array.isArray(entry.ground)
+            && entry.targets.length === 1 && entry.targets[0] === caster.id && integer(entry.paidThrough, 1, encounter.time.round)
+            && entry.ground.length > 0 && entry.ground.length <= encounter.columns * encounter.rows
+            && entry.ground.every(p => earthPoint(p, encounter)))
           && (entry.spell !== 'blink' || entry.paidThrough === undefined && entry.aura === undefined
             && entry.targets.every(target => heroes.some(hero => hero.id === target && !hero.fallen)))
           && (isSpellField(entry.spell) ? encounter.spellZones?.some(zone => zone.id === entry.zone && zone.kind === entry.spell &&
@@ -557,7 +565,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || !optional(value.lastRevival, (entries) => Array.isArray(entries) && entries.length > 0 && entries.length <= ids.length
       && new Set(entries.map((entry) => record(entry) && entry.target)).size === entries.length
       && entries.every((entry) => record(entry) && heroId(entry.target) && integer(entry.hp, 1)))
-    || !optional(value.lastAttack, attackLog) || !optional(value.lastDefense, exchangeLog) || !optional(value.lastCast, castLog)
+    || !optional(value.lastAttack, attackLog) || !optional(value.lastDefense, exchangeLog) || !optional(value.lastCast, cast => castLog(cast, encounter))
     || !optional(value.doorDamageAttempts, (attempts) => integer(attempts, 1))
     || !optional(value.lastDoor, (door) => record(door) && encounter.tokens.some(({ id, door: status }) => id === door.door && status)
       && (door.result === 'opened' ? door.noise === false && door.brokenPick === false
@@ -683,7 +691,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.ammunition, (item) => typeof item === 'string')) return
       } else if (typeof request.spell !== 'string' || request.delivery !== 'touch' && request.delivery !== 'remote' && !isAreaDelivery(request.delivery)
         || !Array.isArray(request.targets) || (water && !combinedFreeze ? request.targets.length > 0
-          : request.spell !== 'portal' && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
+          : request.spell !== 'portal' && !(request.spell === 'terraform' && request.mode === 'effect') && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
         || request.targets.length + iceTargets.length > (request.delivery === 'touch' ? 1 : combinedFreeze && request.delivery === 'remote' ? 19 : 20)
         || !optional(request.iceTargets, (targets) => Array.isArray(targets) && targets.length > 0
           && leagueCastDamagesIce(request.spell, request.mode) && !water
@@ -702,6 +710,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !integer(request.source, 0) || !integer(request.damageSteps, 0, 18) || !integer(request.tap, 0)
         || !optional(request.mode, (mode) => typeof request.spell === 'string' && supportsLeagueSpellMode(request.spell, mode)
           && (mode !== 'effect' || request.damageSteps === 0))
+        || (request.spell === 'terraform' && (request.mode === 'effect' || request.mode === 'both')
+          ? !validEarth(request.earth, encounter) : request.earth !== undefined)
         || !optional(request.water, () => water && (request.mode === undefined || request.mode === 'effect'
           || combinedFreeze && request.delivery !== 'touch'))
         || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
@@ -756,7 +766,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       } else if (request.bolts !== undefined) return
       if (pending.kind === 'cast' && (request.spell === 'portal'
         ? attack.check || attack.outcome !== 'pass' : request.portal !== undefined)) return
-      const emptyField = pending.kind === 'cast' && isSpellField(request.spell) && !attack.check && attack.outcome === 'pass'
+      const emptyField = pending.kind === 'cast' && (isSpellField(request.spell) || request.spell === 'terraform' && request.mode === 'effect') && !attack.check && attack.outcome === 'pass'
       if (emptyField) {
         const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
           attack.reaction === true ? true : undefined, attack.allies as PartyHero[] | undefined)
