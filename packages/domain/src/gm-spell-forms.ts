@@ -16,7 +16,7 @@ function replace(board:GmEncounter, enemy:GmEnemy, marker?:GmDruidMarker):GmEnco
   const next = shape(marker ?? {...footprint, movementMode:gmInitialMovement(enemy),size:gmProfileSize(enemy)})
   const width = next.width ?? 1, height = next.height ?? 1
   if (token && (width>board.columns || height>board.rows)) return
-  const moved:GmToken|undefined = token && { ...token,...next,kind:enemy.kind ?? 'enemy',
+  const moved:GmToken|undefined = token && { ...token,...next,...(token.shrunk && { shrunk: undefined }),kind:enemy.kind ?? 'enemy',
     ...gmCenterAnchor({x:token.x+((token.width??1)-1)/2,y:token.y+((token.height??1)-1)/2},{width,height},board),
     ...(enemy.raisedBy && { side:'party' as const, color:'green' as const, symbol:'person' as const,
       publication:{...token.publication, visible:gmMarkerIsPublic(token)} }) }
@@ -31,7 +31,7 @@ export function feralShift(board:GmEncounter,id:number,profileId:string) {
   if (enemy?.profileId!=='druid' || enemy.pendingResolution || !enemy.hp || !beast || beast.hd>2) return
   const marker = board.tokens.find(t=>t.enemyId===id)
   const {variant,armor,goblinRole,split,attacks}=enemy
-  const morphed = {profileId:enemy.profileId,variant,armor,goblinRole,split,attacks,marker:marker&&shape(marker)}
+  const morphed = {profileId:enemy.profileId,variant,armor,goblinRole,split,attacks,marker:marker&&shape(marker.shrunk ?? marker)}
   return replace(board,{...enemy,morphed,profileId,variant:0,armor:beast.armor,
     goblinRole:undefined,split:undefined,attacks:''})
 }
@@ -43,7 +43,7 @@ export function gmPolymorphEnemy(board: GmEncounter, enemy: GmEnemy, beast: stri
   if (!shapeProfile) return
   const marker = board.tokens.find(t => t.enemyId === enemy.id)
   const { profileId, variant, armor, goblinRole, split, attacks } = enemy
-  const morphed = enemy.morphed ?? { profileId, variant, armor, goblinRole, split, attacks, marker: marker && shape(marker) }
+  const morphed = enemy.morphed ?? { profileId, variant, armor, goblinRole, split, attacks, marker: marker && shape(marker.shrunk ?? marker) }
   return replace(board, { ...enemy, morphed, profileId: beast, variant: choice, armor: shapeProfile.profile.armor,
     goblinRole: undefined, split: undefined, attacks: '' })
 }

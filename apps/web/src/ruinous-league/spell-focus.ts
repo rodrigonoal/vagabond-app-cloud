@@ -35,10 +35,11 @@ type EnemyFormFocus = { spell: 'polymorph'; source: number; enemies: number[]; t
 type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: number[]; paidThrough: number; feet: number; aura?: boolean; damage?: never }
 type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
 type LiftFocus = Omit<TempoFocus, 'spell'> & { spell: 'levitate' }
-type ActiveFocus = LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type ShrinkFocus = Omit<TempoFocus, 'spell' | 'feet'> & { spell: 'shrink' }
+type ActiveFocus = ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -164,9 +165,9 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           }
           return enemies.length || targets.length ? [{ ...effect, enemies, targets }] : []
         }
-        if (effect.spell === 'tempo' || effect.spell === 'levitate') {
+        if (effect.spell === 'shrink' || effect.spell === 'tempo' || effect.spell === 'levitate') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
-          const paidThrough = !enemies.length && (effect.spell === 'levitate' || targets.length === 1) ? round : effect.paidThrough
+          const paidThrough = !enemies.length && (effect.spell !== 'tempo' || targets.length === 1) ? round : effect.paidThrough
           return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough }] : []
         }
         if (effect.spell === 'light' || effect.spell === 'moon' || effect.spell === 'shade') {

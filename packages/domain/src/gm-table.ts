@@ -179,6 +179,7 @@ export type GmToken = {
   spellFocus?: {spell:string; mode:'damage'|'effect'|'both'; glyph?:number; holder?:number; weapon?:string
     aura?:{deliverySteps:number; damageSteps:number; effectSteps:number; paidRound?:number; wardTargets?:number[]; contested?:boolean}}[]
   levitating?: number
+  shrunk?: GmDruidMarker & { dx: number; dy: number; compressed?: true }
   movementMode?: GmMovementMode
   movement?: GmMovementLog
   x: number
@@ -626,6 +627,8 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
   optional(value.lastActivation, item => record(item) && text(item.id) && integer(item.round) &&
     Array.isArray(item.targets) && item.targets.length>0 && item.targets.length<=gmLimits.tokens && item.targets.every(id)) &&
   optional(value.surgeRound, integer) && optional(value.quickeningRound, integer) &&
+  optional(value.shrunk, m => record(m) && m.shrunk === undefined && optional(m.compressed, flag => flag === true) && integer(m.dx, -6, 6) && integer(m.dy, -6, 6)
+    && token({ ...m, id: 1, name: '', kind: 'enemy', color: 'red', symbol: 'skull', x: 0, y: 0 })) &&
   optional(value.biteSpent, flag => flag === true) && optional(value.levitating, feet => feet === 1 || integer(feet, 5, 90) && Number(feet) % 5 === 0) && optional(value.movementMode, (mode) => contains(gmMovementModes, mode)) && optional(value.movement, movement)
 
 const assetId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)

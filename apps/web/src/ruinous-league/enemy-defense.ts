@@ -273,8 +273,15 @@ function incomingPool(state: EnemyExchange, strike: NonNullable<ReturnType<typeo
     && (round > 1 || !missedFirstTurn?.includes(target.id))
   const ambusher = enemy.profileId === 'bugbear' && action.names[1] === 'Morningstar'
     && target.type === 'hero' && !priorActions.includes(target.id) && !actedThisRound
-  return base ? leagueStrikeDice(action, { ...draft, outcome: preview.outcome },
+  const pool = base ? leagueStrikeDice(action, { ...draft, outcome: preview.outcome },
     ambusher ? [{ ...base[0], count: base[0].count + 1 }, ...base.slice(1)] : base, state.combo) : undefined
+  const actor = state.encounter.tokens.find(t => t.enemyId === enemy.id)
+  if (!actor?.shrunk || actor.shrunk.compressed || action.kind !== 'melee' && action.kind !== 'ranged') return pool
+  return pool?.map(die => {
+    if (die.sides <= 4) return { sides: 4 as const, count: 0, damage: { fixed: die.count + (die.damage?.fixed ?? 0), perDie: 0 } }
+    const sides = die.sides === 12 ? 10 : die.sides === 10 ? 8 : die.sides === 8 ? 6 : 4
+    return { ...die, sides: sides as 4 | 6 | 8 | 10, ...(die.explosion && { explosion: { from: sides, to: sides } }) }
+  })
 }
 
 // Show the base dice before spending Luck. Never sample a roll or expose a
@@ -314,7 +321,7 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   const activeArea = leaguePendingEnemyArea(state)
   const damage = pool && (activeArea?.damage ?? dice.roll(pool))
   const weakness = pool && preview.damageDefense?.weak
-    ? activeArea?.weakness ?? dice.roll([{ ...pool[0], count: 1, damage: undefined }]) : undefined
+    ? activeArea?.weakness ?? dice.roll([pool[0].count ? { ...pool[0], count: 1, damage: undefined } : { sides: 4, count: 0, damage: { fixed: 1, perDie: 0 } }]) : undefined
   const area = activeArea ? { ...activeArea, damage: activeArea.damage ?? damage, weakness: activeArea.weakness ?? weakness } : state.area
   const rawDamage = damage ? diceTotal(damage) + (action.attackBonus ?? 0) : draft.rawDamage
   const venom = strike.spiderBite && draft.secondary === 'fail' && !state.incoming?.venom && rawDamage !== undefined

@@ -74,6 +74,37 @@ function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
   return { version: 1, heroes: [hero], elapsedShifts: 2, distanceFromTown: 8, battle }
 }
 
+test('Reduzir · a garra diminui e volta ao normal na mesma defesa', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'shrink' }
+  const board = save.battle.encounter
+  Object.assign(board.enemies[0], { profileId: 'owl-bear', name: 'Urso-coruja' })
+  Object.assign(board.tokens[1], { name: 'Urso-coruja', size: 'large', width: 2, height: 2 })
+  save.battle = beginLeagueBattle(board, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('shrink')
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await button('Confirmar teste').click()
+  await expect(page.getByText('Lia · Reduzir · Urso-coruja')).toBeVisible()
+  await page.reload()
+  await button('Encerrar turno dos heróis').click()
+  await expect(page.getByText(/Reduzir · −1 passo.*Dano base d6/)).toBeInViewport()
+  await button('Encerrar Concentração · Reduzir').click()
+  await expect(page.getByText('Dano base d8')).toBeInViewport()
+  await expect(button('Rolar Resistência')).toBeInViewport()
+})
+
 test('seleciona a face sobre a célula livre sem gastar movimento na Liga', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 720 })
   const save = savedCombatFixture()

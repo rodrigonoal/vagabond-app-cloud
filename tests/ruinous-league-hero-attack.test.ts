@@ -26,6 +26,19 @@ const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash
 const bow = { weapon: 'longbow-1', skill: 'ranged', target: 8, source: 'pierce' } as const
 
 describe('ataques de herói da Liga Ruinosa', () => {
+  it('Shrink · the weapon preview and actual attack both lose one damage die step', () => {
+    const { encounter, marker, actor } = fixture('archer')
+    marker.x = 6
+    const hero = { id: 1, choices: leagueReferenceParty()[2] }
+    const shoot = () => beginLeagueWeaponAttack(encounter, hero, { ...bow, weapon: 'shortbow-1' }, 10492)!
+    expect(leagueWeaponPreview(shoot())?.damage).toBe('d6')
+    actor.shrunk = { dx: 0, dy: 0, size: 'medium' }
+    actor.size = 'small'
+    expect(leagueWeaponPreview(shoot())?.damage).toBe('d4')
+    const hit = acceptLeagueWeaponCheck(rollLeagueWeaponCheck(shoot(), 'roll')!)
+    expect(hit?.damage?.groups[0].sides).toBe(4)
+  })
+
   it('quotes and rolls the same Difficult Terrain exposure on either side without stacking Vulnerable', () => {
     const { encounter, hero, actor, marker, foe } = fixture()
     const cells = [{ x: actor.x, y: actor.y }]

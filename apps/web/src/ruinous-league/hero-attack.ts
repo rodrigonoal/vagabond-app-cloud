@@ -148,8 +148,8 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (!attack || skill?.difficulty == null || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
     || hero.fallen || !currentResources(sheet, choices.tracking).hp || active.has('incapacitated') || active.has('charmed')
     || choices.tracking?.wildShape || attack.mechanics.damage.countdown || encounter.grid?.mode === 'hex') return
-  const damage = request.dustedKnuckle ? attack.mechanics.alternative : attack.mechanics.damage
-  if (!damage || request.dustedKnuckle && skill.id !== 'brawl') return
+  const printed = request.dustedKnuckle ? attack.mechanics.alternative : attack.mechanics.damage
+  if (!printed || request.dustedKnuckle && skill.id !== 'brawl') return
   const actor = linkedToken(encounter, { type: 'hero', id: hero.id })
   if ([request.ice, request.door, request.web].filter(Boolean).length > 1) return
   const terrain = leagueCombatTerrain(encounter)
@@ -164,6 +164,10 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const target = object ?? linkedToken(encounter, { type: 'creature', id: request.target })
   if (!actor || !foe || !target || foe.hp <= 0 || !object && !gmOpposingTokens(actor, target)) return
 
+  const reduce = (roll: typeof printed) => actor.shrunk && !actor.shrunk.compressed && (roll.die || roll.steps)
+    ? { ...roll, steps: (roll.steps ?? 0) - 1 } : roll
+  const damage = reduce(printed)
+  const criticalDamage = attack.criticalDamage && reduce(attack.criticalDamage)
   const sight = request.door ? { ...terrain, tokens: terrain.tokens.filter((token) => token !== object) } : terrain
   if (leagueShotBlock(sight, actor, target, thrown ? null : attack.rangeFeet, !!request.ice)) return
   const close = gmActionDistance(actor, target) <= rangeLimits.close
@@ -202,7 +206,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
     || attack.properties.some(({ id, active }) => id === 'keen' && active)) ? sheet.sneakAttackDice : undefined
-  return { sheet, attack, move, noDamage, damage, foe, skill, active, spent, thrown, target, sneak, defense, actorTerrain, targetTerrain, edgeBalance: favor - hinder, meleeContact: close && !ranged,
+  return { sheet, attack, move, noDamage, damage, criticalDamage, foe, skill, active, spent, thrown, target, sneak, defense, actorTerrain, targetTerrain, edgeBalance: favor - hinder, meleeContact: close && !ranged,
     autoCritical: !thrown && close && conditions.includes('unconscious') }
 }
 
@@ -250,7 +254,7 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const edge = profile.edgeBalance + Number(!!state.valor)
   return { difficulty, damage, weapon, actorTerrain: profile.actorTerrain, targetTerrain: profile.targetTerrain,
     move: profile.move, noDamage: profile.noDamage, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
-    fixed: !rollsWeaponDie((passed && profile.attack.criticalDamage && leagueWeaponCheckCritical(state) && profile.attack.criticalDamage) || profile.damage),
+    fixed: !rollsWeaponDie((passed && profile.criticalDamage && leagueWeaponCheckCritical(state) && profile.criticalDamage) || profile.damage),
     stat: passed && !immune && !profile.noDamage ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
 }
@@ -325,7 +329,7 @@ function rollsWeaponDie(base: NonNullable<ReturnType<typeof attackProfile>>['dam
 function rollWeaponDamage(state: LeagueWeaponAttack, profile: NonNullable<ReturnType<typeof attackProfile>>): LeagueWeaponAttack {
   const { attack, sheet, active, defense } = profile
   const critical = state.outcome === 'critical'
-  const base = (critical && attack.criticalDamage) || profile.damage
+  const base = (critical && profile.criticalDamage) || profile.damage
   const willRoll = rollsWeaponDie(base)
   const vicious = critical && !attack.criticalDamage && attack.properties.some(({ id, active }) => active && (id === 'vicious' || state.marked && id === 'keen'))
   const extra = Number(vicious) + Number(defense.weak)

@@ -12,7 +12,7 @@ import { validTempo, validLift } from './spell-tempo'
 
 // The GM records the Witch, target and spell IDs. Each manual effect on the
 // recipient additionally keeps the original parameter (e.g. Fear's source).
-const spells = ['levitate', 'shade', 'light', 'moon', 'sleep', 'hold', 'guide', 'freeze', 'tempo', 'doom', 'zap', 'burn', 'frostburn', 'leech']
+const spells = ['shrink', 'levitate', 'shade', 'light', 'moon', 'sleep', 'hold', 'guide', 'freeze', 'tempo', 'doom', 'zap', 'burn', 'frostburn', 'leech']
 export const canHex = (spell: string) => isAffliction(spell) || spells.includes(spell)
 export type HexSpell = { spell: string; value: number }
 export type AwayHex = { hero: number; spells: HexSpell[] }
@@ -101,6 +101,7 @@ function effectValue(cast: LeagueSpellCast, target: number) {
   const { request: { spell }, receipt } = cast
   if (!receipt) return
   const condition = receipt.conditions?.find(c => c.kind === 'enemy' && c.target === target)
+  if (receipt.shrunk?.some(r => r.kind === 'enemy' && r.target === target)) return 0
   if (receipt.glow?.recipients.some(r => r.kind === 'enemy' && r.target === target)) return 0
   if (receipt.doomed?.some(r => r.kind === 'enemy' && r.target === target)) return Number(condition?.condition === 'vulnerable')
   if (condition?.condition === 'burning') return condition.die

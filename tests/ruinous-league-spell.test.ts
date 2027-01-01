@@ -1055,6 +1055,43 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
   })
 
+  it.each(['focus', 'round', 'critical', 'upkeep'])('Shrink · full area required, %s and exact footprint recovery', mode => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'shrink' }
+    encounter.tokens.length = 2
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'owl-bear', conditions: ['paralyzed'], morale: null }]
+    Object.assign(encounter.tokens[1], { width: 2, height: 2, size: 'large' })
+    const state = beginLeagueBattle(encounter, [hero], mode === 'critical' ? 15500 : 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell: 'shrink', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0,
+      ...(mode !== 'round' && { focus: true as const }) } satisfies CastRequest
+    const cube = { ...request, delivery: 'cube' as const, targets: [], aim: { x: 2, y: 1 } }
+    expect(leagueSpellProfile(encounter, hero, cube)).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...cube, areaSteps: 3 })?.targets).toMatchObject([{ id: 4 }])
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const rolled = restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: mode === 'critical' ? 'effect' : undefined })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(active.lastCast?.conditions).toBeUndefined()
+    expect(active.encounter.tokens[1]).toMatchObject({ width: 1, height: 1, size: 'medium' })
+    const next = restore(advanceLeagueBattle(active, mode === 'focus' ? { kind: 'drop-focus', hero: 1, spell: 'shrink' } : { kind: 'end-turn' })!)
+    if (mode === 'focus' || mode === 'round') {
+      expect(next.encounter.tokens[1]).toMatchObject({ x: 2, y: 1, width: 2, height: 2, size: 'large' })
+      expect(next.encounter.tokens[1].shrunk).toBeUndefined()
+      return
+    }
+    const paid = mode === 'upkeep' ? restore(advanceLeagueBattle({ ...next, random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!) : next
+    const timed = mode === 'upkeep' ? restore(advanceLeagueBattle(paid, { kind: 'freeze-upkeep-accept', caster: 1, shrinkCrit: true })!) : next
+    expect(timed.focus).toBeUndefined()
+    expect(timed.encounter.enemies[0].effects).toContainEqual(expect.objectContaining({ name: 'shrink:1', die: expect.any(Number) }))
+    expect(timed.encounter.tokens[1].size).toBe('medium')
+    expect(leagueBattleHeroes(timed)[0].mana).toBe(leagueBattleHeroes(state)[0].mana! - Number(mode === 'upkeep'))
+  })
+
   it('Levitate · walking above slime keeps its ordinary speed, dropping on it sticks without a fall', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'levitate' }

@@ -135,6 +135,7 @@ export function recordLeagueInk(
     })
   }
   const recipients = new Set(receipt.restored?.map(entry => entry.target))
+  if (request.willing) for (const entry of receipt.shrunk ?? []) recipients.add(entry.target)
   if (request.willing) for (const entry of receipt.tempo?.recipients ?? []) recipients.add(entry.target)
   if (request.willing) for (const entry of receipt.conditions ?? []) {
     if (entry.kind === 'hero') recipients.add(entry.target)
