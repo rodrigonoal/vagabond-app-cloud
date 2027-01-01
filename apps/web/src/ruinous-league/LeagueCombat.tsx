@@ -325,20 +325,23 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
   const marker = pending ? battle.encounter.tokens.find(({ id }) => id === pending.door) : selected
   if (!marker?.door) return null
   const owner = pending?.hero ?? hero
-  const profile = owner && leagueDoorProfile(battle, owner, marker.id)
+  const profile = owner && leagueDoorProfile(battle, owner, marker.id, container === 'disarm')
   const check = pending?.check
   const luck = profile ? currentResources(profile.sheet, profile.hero.choices.tracking).luck ?? 0 : 0
   const crit = check?.groups[0].dice[0][0] === 20
   const label = container === 'disarm' ? t('Desarme de armadilha', 'Disarm trap')
     : container === 'lock' ? t('Fechadura do recipiente', 'Container lock') : t('Porta selecionada', 'Selected door')
   return <section className={exploring ? 'league-combat-controls league-decision league-door' : 'league-combat-controls'} aria-label={label}>
-    <h3>{container === 'disarm' ? t('Armadilha', 'Trap') : marker.name || t('Porta', 'Door')}</h3>
+    <div className="league-decision-heading">
+      <h3>{container === 'disarm' ? t('Armadilha', 'Trap') : marker.name || t('Porta', 'Door')}</h3>
+      {pending && profile && <p>{t('Acuidade', 'Finesse')} · {profile.difficulty} · {t('Sorte', 'Luck')} {luck}
+        {!check && (profile.edge > 0 ? t(' · Vantagem +d6', ' · Favor +d6') : profile.edge < 0 && t(' · Desvantagem −d6', ' · Hinder −d6'))}</p>}
+    </div>
     {approach}
     {openWithSwap}
     {preview}
     {marker.doorDurability && <p>{marker.doorDurability.hp} {t('PV', 'HP')} · {t('Armadura', 'Armor')} {marker.doorDurability.armor}</p>}
     {pending && profile ? <>
-      <p>{t('Acuidade', 'Finesse')} · {profile.difficulty} · {t('Sorte', 'Luck')} {luck}</p>
       {check && <>
         <DiceResults result={check} />
         <strong role="status">{edgedTotal(check.groups[0].dice[0], check.groups[0].edge, 0) >= (profile.difficulty ?? Infinity)
@@ -349,7 +352,9 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
         {!check ? <>
           <Button variant="contained" onClick={() => submit({ kind: 'door-roll', choice: 'roll' })}>{t('Rolar Acuidade', 'Roll Finesse')}</Button>
           <StudyRoll hero={profile.hero} edge={profile.edge} roll={() => submit({ kind: 'door-roll', choice: 'study' })} />
-          <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'favor' })}>{t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}</Button>
+          {profile.edge <= 0 && <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'favor' })}>
+            {profile.edge < 0 ? t('Reduzir Desvantagem · 1 Sorte', 'Reduce Hinder · 1 Luck') : t('Obter Vantagem · 1 Sorte', 'Gain Favor · 1 Luck')}
+          </Button>}
           <Button onClick={() => submit({ kind: 'door-cancel' })}>{t('Cancelar', 'Cancel')}</Button>
         </> : <>
           <Button disabled={!luck} onClick={() => submit({ kind: 'door-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>

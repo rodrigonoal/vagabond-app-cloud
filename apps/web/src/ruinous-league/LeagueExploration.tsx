@@ -232,6 +232,10 @@ export default function LeagueExploration({ exploration, party, save }: {
     {knownTrap && (includesPoint(detours, approach) ? t(' · Evita armadilhas visíveis', ' · Avoids visible traps')
       : t(' · Cruza armadilha', ' · Crosses trap'))}
   </Button>
+  const containerCost = (disarm: boolean) => <small>
+    {t('1 Cena', '1 Scene')}{!exploration.conclusion && t(' · +1 segmento', ' · +1 segment')}
+    {disarm && t(' · Falha ativa armadilha', ' · Failure triggers trap')}
+  </small>
   const submitContainerCheck = (command: LeagueBattleCommand, disarm?: true) => {
     if (command.kind === 'door-pick') return submit({ kind: 'container-pick', hero: command.hero, token: command.door, disarm })
     if (command.kind === 'door-roll' || command.kind === 'door-accept' || command.kind === 'door-cancel') return submit(command)
@@ -371,14 +375,14 @@ export default function LeagueExploration({ exploration, party, save }: {
           </section>}
           {merchant && object && active && (pendingHero === undefined || exploration.pickpocket) && <LeagueMerchant key={exploration.current + '-' + object.id} merchant={merchant} name={object.name}
             party={party} active={active.id} submit={submit} inspect={openHeroSheet} />}
-          {container && !exploration.trap && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
+          {container && !exploration.trap && !exploration.check && active && <ContainerSearch party={party} container={container} hero={active.id} submit={submit} />}
           {container && object && !exploration.trap && disarmAvailable && (!exploration.check || disarming) &&
             <DoorControls battle={containerLockBoard(board, container)} hero={active?.id} openHeroSheet={openHeroSheet}
-              selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="disarm"
+              selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="disarm" preview={containerCost(true)}
               submit={(command) => submitContainerCheck(command, true)} />}
           {container?.locked && object && !exploration.trap && !disarming &&
             <DoorControls battle={containerLockBoard(board, container)} hero={active?.id} openHeroSheet={openHeroSheet}
-              selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="lock" submit={submitContainerCheck} />}
+              selected={{ ...object, door: 'locked' }} mode="walk" canStep={false} exploring container="lock" preview={containerCost(false)} submit={submitContainerCheck} />}
           {container?.lastLock && !pendingContainer && <p className="quiet" role="status">{container.lastLock === 'broken-pick'
             ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}

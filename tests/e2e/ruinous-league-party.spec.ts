@@ -4721,6 +4721,48 @@ test('encontra uma armadilha sem abrir o baú e preserva a descoberta offline', 
   await expect(found).toBeVisible()
 })
 
+test.describe('Infiltrador', () => {
+  test.use({ hasTouch: true })
+  for (const width of [360, 390]) test(`desarme e Resistência com Vantagem sem gastar Sorte · ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 360 ? 800 : 844 })
+    const save = savedTrappedContainerExploration(true)
+    save.heroes[0].choices.heroClass = 'rogue'
+    save.heroes[0].choices.trainings = { 0: 'brawl', 1: 'survival' }
+    save.exploration!.containers![0].searched = true
+    save.exploration!.random = 21
+    const party = advanceExploration(enterExploration(save)!, { kind: 'container-pick', hero: 1, token: 11, disarm: true })!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const panel = page.getByRole('region', { name: 'Desarme de armadilha' })
+    await expect(panel).toContainText('Vantagem +d6')
+    await expect(panel).toContainText('+1 segmento')
+    await expect(button('Obter Vantagem · 1 Sorte')).toHaveCount(0)
+    await button('Rolar Acuidade').tap()
+    await expect(button('Confirmar teste')).toBeInViewport({ ratio: 1 })
+    await expect(panel).toContainText('Falha · perde a gazua')
+    await button('Confirmar teste').tap()
+    const trap = page.getByRole('region', { name: 'Armadilha acionada' })
+    await expect(trap).toContainText('Vantagem +d6')
+    await button('Rolar Resistência').tap()
+    await page.reload()
+    await expect(trap).toContainText('Sorte 4')
+    await expect(trap).toContainText('Falha')
+    for (const label of ['Rerrolar d20 · 1 Sorte', 'Rerrolar d6 · 1 Sorte', 'Confirmar Resistência'])
+      await expect(button(label)).toBeInViewport({ ratio: 1 })
+    if (width === 390) {
+      await button('Rerrolar d20 · 1 Sorte').tap()
+      await expect(trap).toContainText('Sorte 3')
+      await expect(trap).toContainText('Sucesso')
+    }
+    await button('Confirmar Resistência').tap()
+    await expect(button(width === 390 ? 'Abrir recipiente' : 'Avançar até o amanhecer')).toBeInViewport()
+  })
+})
+
 test('desarma um baú trancado após recarregar e mantém a fechadura offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const saved = savedTrappedContainerExploration(true)

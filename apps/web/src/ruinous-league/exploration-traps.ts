@@ -9,7 +9,7 @@ import { contextualDamageTotal, edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { gmPotionResistance, gmDamageAfterProtection, gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmAddTimedCondition } from '@vagabond/domain/gm-tactical-events'
-import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { trapFavor, awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import { leagueSickness, recordLeagueSickness } from './combat-conditions'
@@ -30,7 +30,7 @@ export type ContainerTrap = { save: GmSave; disarm?: 'lockpick'; pitfall?: never
 export type ExplorationHazard = ContainerTrap | { pitfall: true; save?: never; disarm?: never; gas?: never; die?: never;
   damageType?: never; count?: never; halfOnSave?: never; gearLoss?: never }
 export type FloorTrap = { room: number; token: number; hazard: ExplorationHazard; spent?: true }
-export type TrapCheck = { token: number; hero: number; check?: QuickDiceResult; fromDisarm?: true; floor?: true }
+export type TrapCheck = { token: number; hero: number; check?: QuickDiceResult; fromDisarm?: true; floor?: true; knownFloor?: true }
 export type TrapReceipt = { token: number; hero: number; passed: boolean; lost: number; floor?: true;
   damageType?: GmDruidDamageType; half?: true; immune?: true; sickened?: true; depth?: number;
   gearLost?: { id: string; name: string; metal?: string } }
@@ -78,17 +78,22 @@ export function firstFloorTrap(encounter: GmEncounter, actor: GmToken, points: r
   }
 }
 
-export function trapCheckProfile(hero: PartyHero, hazard: ExplorationHazard, actor = leagueCombatHero(hero)) {
+export function trapCheckProfile(hero: PartyHero, hazard: ExplorationHazard, actor = leagueCombatHero(hero), known = false, fromDisarm = false) {
   if (!actor.hp) return
+  const favor = trapFavor(hero, known, !!actor.combat?.perks.includes('archaeologist'))
   if (hazard.pitfall) {
     const detection = surpriseProfile(hero)
-    if (detection) return { criticalAt: 20, difficulty: detection.difficulty, edge: detection.edgeBalance }
+    if (detection) return { criticalAt: 20, difficulty: detection.difficulty, edge: detection.edgeBalance + favor }
     return
   }
   const difficulty = actor.saves?.[hazard.save]
   const bonus = gmPotionResistance(actor, hazard.damageType) ? 2 : 0
   const criticalAt = hazard.save === 'reflex' ? actor.combat?.reflexCrit ?? 20 : 20
-  if (difficulty != null) return { criticalAt, difficulty: difficulty - bonus, edge: -Number(actor.conditions.includes('confused')) }
+  const perks = actor.combat?.perks
+  const breaker = fromDisarm && perks?.includes('master-breaker')
+  const gas = hazard.gas ? Number(!!perks?.includes('mithridatism')) + Number(hero.choices.ancestry === 'goblin') : 0
+  if (difficulty != null) return { criticalAt, difficulty: difficulty - bonus,
+    edge: favor + Number(!!breaker) + gas - Number(actor.conditions.includes('confused')) }
 }
 
 export function explorationTrapProfile(party: Pick<PartySave, 'exploration' | 'heroes'>) {
@@ -102,7 +107,8 @@ export function explorationTrapProfile(party: Pick<PartySave, 'exploration' | 'h
   const hero = party.heroes.find(({ id, fallen }) => pending.hero === id && !fallen)
   if (!hazard || !hero) return
   const actor = leagueCombatHero(hero, hero.sickness)
-  const check = trapCheckProfile(hero, hazard, actor)
+  // Publishing the trap as it triggers must not retroactively grant Infiltrator.
+  const check = trapCheckProfile(hero, hazard, actor, !!(container?.searched || pending.knownFloor), !!pending.fromDisarm)
   if (!check) return
   const room = exploration.rooms.find(({ id }) => id === exploration.current)
   const form = (room && gmHeroForm(room, hero.id)) ?? potionBody(hero)

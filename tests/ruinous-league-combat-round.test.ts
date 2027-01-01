@@ -718,6 +718,58 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(readExploration(JSON.parse(JSON.stringify(sold.exploration)), sold.heroes)).toBeDefined()
   })
 
+  it.each([false, true])('remembers whether the Rogue knew the floor trap before stepping on it (%s)', known => {
+    const party = savedFloorTrapExploration()
+    party.heroes[0].choices.heroClass = 'rogue'
+    const entered = enterExploration(party)!
+    const before = known ? advanceExploration(entered, { kind: 'search-area', hero: 1, point: { x: 1, y: 1 } })! : entered
+    const triggered = advanceExploration(before, { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } })!
+    const resumed = { ...triggered, exploration: readExploration(JSON.parse(JSON.stringify(triggered.exploration)), triggered.heroes)! }
+    const check = advanceExploration(resumed, { kind: 'trap-roll', choice: 'roll' })!
+    expect(check.exploration?.trap?.check?.groups[0].edge?.kind).toBe(known ? 'favor' : undefined)
+    expect(!!advanceExploration(resumed, { kind: 'trap-roll', choice: 'favor' })).toBe(!known)
+    expect(check.heroes[0].choices.tracking?.luck).toBe(4)
+    expect(check.exploration?.scenes).toBe(before.exploration!.scenes + 1)
+  })
+
+  function grantTrapFeature(hero: ReturnType<typeof savedTrappedContainerExploration>['heroes'][number], rule: string) {
+    if (rule === 'rogue') hero.choices.heroClass = 'rogue'
+    else if (rule === 'goblin') hero.choices.ancestry = 'goblin'
+    else {
+      if (rule === 'archaeologist') hero.choices.base = { ...hero.choices.base, reason: 4, might: 3 }
+      hero.choices.trainings = { 0: rule === 'archaeologist' ? 'craft' : rule === 'master-breaker' ? 'finesse' : 'medicine', 1: 'survival' }
+      hero.choices.perks = { initial: { id: rule } }
+    }
+  }
+
+  it.each(['rogue', 'archaeologist', 'master-breaker'])('carries trap-specific Favor through disarm and the triggered Save for %s', rule => {
+    const party = savedTrappedContainerExploration(true)
+    const hero = party.heroes[0]
+    grantTrapFeature(hero, rule)
+    party.exploration!.containers![0].searched = true
+    party.exploration!.random = 21
+    const pending = advanceExploration(enterExploration(party)!, { kind: 'container-pick', token: 11, hero: 1, disarm: true })!
+    const rolled = advanceExploration(pending, { kind: 'door-roll', choice: 'roll' })!
+    expect(rolled.exploration?.check?.check?.groups[0].edge?.kind).toBe(rule === 'master-breaker' ? undefined : 'favor')
+    const failed = advanceExploration(rolled, { kind: 'door-accept' })!
+    expect(failed.exploration?.trap?.fromDisarm).toBe(true)
+    expect(advanceExploration(failed, { kind: 'trap-roll', choice: 'favor' })).toBeUndefined()
+    const saved = advanceExploration(failed, { kind: 'trap-roll', choice: 'roll' })!
+    expect(saved.exploration?.trap?.check?.groups[0].edge?.kind).toBe('favor')
+    expect(saved.heroes[0].choices.tracking?.luck).toBe(4)
+    expect(saved.exploration?.scenes).toBe(2)
+    expect(readExploration(JSON.parse(JSON.stringify(saved.exploration)), saved.heroes)?.trap).toEqual(saved.exploration?.trap)
+  })
+
+  it.each(['goblin', 'mithridatism', 'archaeologist'])('grants %s Favor against a concealed gas trap', rule => {
+    const party = savedGasTrapExploration()
+    const hero = party.heroes[0]
+    grantTrapFeature(hero, rule)
+    const triggered = advanceExploration(enterExploration(party)!, { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } })!
+    const roll = advanceExploration(triggered, { kind: 'trap-roll', choice: 'roll' })!
+    expect(roll.exploration?.trap?.check?.groups[0].edge?.kind).toBe('favor')
+  })
+
   it('interrupts a longer movement on the floor trap and spends it after resolution', () => {
     const entered = enterExploration(savedFloorTrapExploration())!
     const move = { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } } as const

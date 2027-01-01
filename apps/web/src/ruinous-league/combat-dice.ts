@@ -17,6 +17,10 @@ export function checkAccomplishment(check: QuickDiceResult | undefined, passed: 
   return check.groups[0].edge?.kind === 'hinder' ? 'hindered' : undefined
 }
 
+export function trapFavor(hero: PartyHero, known: boolean, archaeologist: boolean) {
+  return Number(known && hero.choices.heroClass === 'rogue') + Number(archaeologist)
+}
+
 export function criticalCast(hero: PartyHero, face?: number) {
   if (!face || face === 20 || hero.choices.heroClass !== 'sorcerer') return face === 20
   return face >= spellSlingerThreshold(hero.choices.heroClass, deriveCharacter(hero.choices).level)

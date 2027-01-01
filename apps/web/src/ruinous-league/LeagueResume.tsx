@@ -30,7 +30,8 @@ export function LeagueResume({ party, close }: { party: PartySave; close: () => 
     defeat: t('Derrota', 'Defeat'), surprise: t('Surpresa', 'Surprise'),
     enemies: t('Turno inimigo', 'Enemy turn'), heroes: t('Turno dos heróis', 'Heroes’ turn'),
   }[battle.phase] : room ? room.collapse ? t('Desabamento', 'Collapse')
-    : room.trap ? t('Armadilha', 'Trap') : room.check ? t('Porta', 'Door')
+    : room.trap ? t('Armadilha', 'Trap') : room.check?.disarm ? t('Desarme', 'Disarm')
+    : room.check?.container ? t('Fechadura', 'Lock') : room.check ? t('Porta', 'Door')
     : room.tracking ? t('Rastrear', 'Track') : room.knock ? t('Conjuração', 'Cast')
     : room.pickpocket ? t('Furto', 'Pickpocket') : t('Exploração', 'Exploration')
     : road?.pending?.find ? t('Achado', 'Supplies') : check ? check.kind === 'forage' ? t('Coleta', 'Forage') : t('Teste', 'Check')

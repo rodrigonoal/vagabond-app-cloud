@@ -333,6 +333,7 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
     const trap = value.trap
     if (!record(trap) || value.outside || value.collapse || value.check !== undefined || !integer(trap.hero, 1)
       || !integer(trap.token, 1) || trap.fromDisarm !== undefined && trap.fromDisarm !== true
+      || trap.knownFloor !== undefined && (trap.knownFloor !== true || !trap.floor)
       || trap.floor !== undefined && (trap.floor !== true || trap.fromDisarm !== undefined)
       || trap.check !== undefined && !checkRoll(trap.check)) return
     const profile = explorationTrapProfile({ exploration: saved, heroes })
@@ -377,7 +378,7 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
     const container = check.container && saved.containers?.find(({ room, token, locked, searched, trap }) =>
       room === saved.current && token === check.door && (check.disarm ? searched && trap?.disarm === 'lockpick' : locked))
     if (check.container && !container) return
-    const profile = leagueDoorProfile(container ? containerLockBoard(board, container) : board, check.hero, check.door)
+    const profile = leagueDoorProfile(container ? containerLockBoard(board, container) : board, check.hero, check.door, check.disarm)
     if (profile?.door.door !== 'locked' || !profile.pick || !profile.handFree || profile.difficulty == null) return
     if (check.disarm && container?.trap && !trapCheckProfile(profile.hero, container.trap)) return
   }
@@ -554,7 +555,8 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
     const room = { ...arrived, tokens: arrived.tokens.map((token) => token.id === hit.marker.id
       ? { ...token, publication: { ...token.publication, visible: true } } : token) }
     return { ...party, exploration: { ...updateExplorationEncounter(revealed.exploration, room, party.heroes),
-      arrivalDoor: door, trap: { token: hit.marker.id, hero: actor.id, floor: true } } }
+      arrivalDoor: door, trap: { token: hit.marker.id, hero: actor.id, floor: true,
+        ...(hit.marker.publication?.visible !== false && { knownFloor: true as const }) } } }
   }
   const patrol = active.patrols?.find((entry) => entry.room === arrived.id)
   const returningToEntrance = arrived.id === active.entry?.room && door !== active.entry.door
@@ -820,7 +822,8 @@ function advanceExplorationCommand(party: PartySave, command: ExplorationCommand
     }) }
     return advanceExplorationScene({ ...party, exploration: {
       ...updateExplorationEncounter(revealed ? revealed.exploration : exploration, arrived, party.heroes),
-      ...(trigger && { trap: { token: trigger.marker.id, hero: command.hero, floor: true as const } }),
+      ...(trigger && { trap: { token: trigger.marker.id, hero: command.hero, floor: true as const,
+        ...(trigger.marker.publication?.visible !== false && { knownFloor: true as const }) } }),
       scenes: exploration.scenes + 1,
     } }, 1, 'move')
   }
@@ -857,7 +860,7 @@ function advanceExplorationCommand(party: PartySave, command: ExplorationCommand
     }
     const lockCommand = command.kind === 'container-pick' ? { kind: 'door-pick' as const, hero: command.hero, door: command.token } : command
     if (command.kind !== 'container-pick' && (command.kind === 'door-open' || command.kind === 'door-pick')) return
-    const updated = advanceLeagueDoor(containerLockBoard(board, container), lockCommand)
+    const updated = advanceLeagueDoor(containerLockBoard(board, container), lockCommand, disarm)
     if (!updated) return
     const receipt = updated.lastDoor
     const cost = Number(command.kind === 'door-accept')

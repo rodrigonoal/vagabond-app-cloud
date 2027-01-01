@@ -870,7 +870,13 @@
 .league-strike-rolls .quick-dice-chips { width: auto; max-width: 100%; }
 .league-strike-rolls > small { flex-basis: 100%; }
 @media (max-width: 42rem) {
-  .league-room .league-decision:has(.league-strike-rolls, .league-cast-roll) { padding: .35rem .45rem; gap: .2rem; line-height: 1.22; }
+  .league-room :is(.league-trap, .league-door):has([role=status]) .league-party-actions { gap: .22rem; }
+  .league-room :is(.league-trap, .league-door):has([role=status]) .league-party-actions > button {
+    flex: 1 1 45%;
+    padding-inline: .2rem;
+    line-height: 1.15;
+  }
+  .league-room .league-door:has([role=status]), .league-room .league-trap, .league-room .league-decision:has(.league-strike-rolls, .league-cast-roll) { padding: .35rem .45rem; gap: .2rem; line-height: 1.22; }
   .league-decision:has(.league-strike-rolls, .league-cast-roll) .league-decision-heading { line-height: 1.18; }
   .league-decision:has(.league-strike-rolls, .league-cast-roll) .league-decision-heading h3 { line-height: 1.2; }
   :is(.league-strike-rolls, .league-cast-roll), :is(.league-strike-rolls, .league-cast-roll) + .league-party-actions { row-gap: .2rem; }
