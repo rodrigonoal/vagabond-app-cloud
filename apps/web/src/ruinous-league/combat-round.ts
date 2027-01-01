@@ -54,6 +54,7 @@ import { rollLeagueReinforcement } from './enemy-reinforcements'
 import type { ReinforcementRoll } from './enemy-reinforcements'
 import { useGoldenNeedle } from './petrification'
 import { drinkLeagueAntitoxin } from './antitoxin'
+import { changeSpellbook, type SpellbookCommand } from './spellbook'
 import { alchemyPlan, type Catalyze, type UseCost } from './alchemy'
 import { drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
@@ -175,7 +176,7 @@ export type LeagueBattle = {
   doorDamageAttempts?: number
 }
 
-export type LeagueBattleCommand = TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
+export type LeagueBattleCommand = SpellbookCommand | TarCommand | Inquiry | BeingOrder | PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'hunters-mark'; hero: number; target: number }
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
@@ -858,7 +859,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
 }
 
-function useWindow(state: LeagueBattle, id: number, cost: UseCost) {
+function useWindow(state: LeagueBattle, id: number, cost: UseCost, movePerk = 'deft-hands') {
   const exchange = state.pending?.kind === 'defense' ? state.pending.exchange : undefined
   const resume = exchange?.reaction === id && exchange.held !== 'move' ? exchange : undefined
   if (!resume && (state.phase !== 'heroes' || state.pending)) return
@@ -874,7 +875,7 @@ function useWindow(state: LeagueBattle, id: number, cost: UseCost) {
       ...((carried || resume?.held === 'action') && { holds: state.holds?.filter(hold => hold.hero !== id || hold.kind !== 'action') }) } }
   }
   if (cost !== 'move' || resume || hero.conditions.includes('dazed') && acted ||
-    !deriveCharacter(member.choices).countPerk('deft-hands')) return
+    !deriveCharacter(member.choices).countPerk(movePerk)) return
   const spent = heroMove(state, { kind: 'skip-move', hero: id })
   if (!spent) return
   return { member, hero, resume: undefined, spent: hero.conditions.includes('dazed')
@@ -883,6 +884,32 @@ function useWindow(state: LeagueBattle, id: number, cost: UseCost) {
 
 export function canUse(state: LeagueBattle, id: number, cost: UseCost) {
   return !!useWindow(state, id, cost)
+}
+
+export function canRecall(state: LeagueBattle, id: number, cost: UseCost) {
+  return !!useWindow(state, id, cost, 'esoteric-recall')
+}
+
+function useSpellbook(state: LeagueBattle, command: SpellbookCommand): LeagueBattle | undefined {
+  const id = command.hero
+  if (state.secondWeapons?.[id] || gmHeroForm(state.encounter, id)
+    || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)) return
+  const member = state.heroes.find(h => h.id === id)
+  if (!member) return
+  if (command.kind === 'page-master') {
+    if (state.phase !== 'heroes' || state.pending) return
+    const learned = changeSpellbook(member, command)
+    return learned && { ...state, heroes: state.heroes.map(h => h === member ? learned : h) }
+  }
+  if (state.focus?.[id]?.some(effect => effect.spell === command.replacement.before)) return
+  const window = useWindow(state, id, command.cost, 'esoteric-recall')
+  const changed = window && changeSpellbook(member, command)
+  if (!changed || !window) return
+  const { spent, resume } = window
+  const heroes = spent.heroes.map(h => h.id === id ? changed : h)
+  const updated = finishIfDecided({ ...spent, heroes, focus: retainLeagueFocus(spent.focus, heroes) })
+  return resume && updated.phase === 'enemies' ? recordExchange(updated, { ...resume,
+    reaction: undefined, held: undefined, heroes: leagueBattleHeroes(updated) }) : updated
 }
 
 function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
@@ -2076,6 +2103,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return defense ? { ...updated, pending: { ...defense, exchange: { ...defense.exchange,
       encounter: updated.encounter, heroes: leagueBattleHeroes(updated) } } } : updated
   }
+  if (command.kind === 'recall' || command.kind === 'page-master') return useSpellbook(state, command)
   if (command.kind === 'douse' || command.kind === 'antitoxin' || command.kind === 'recovery' || command.kind === 'catalyze')
     return useInCombat(state, command)
   if (command.kind === 'hold-defense') return sacrificeHold(state, command.hero)

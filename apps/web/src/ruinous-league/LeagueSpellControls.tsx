@@ -81,6 +81,7 @@ export type SpellPicker = (token: number, point?: GmPoint) => boolean
 // caster, change the acting hero or fall through to a weapon target.
 function SpellSelection({ preview, onPreview, picker, pick }: {
   preview: SpellPreview; onPreview: (value: SpellPreview) => void
+  initialSpell?: string
   picker: RefObject<SpellPicker | null>; pick: SpellPicker
 }) {
   useLayoutEffect(() => {
@@ -111,11 +112,12 @@ function fearLabel(battle: LeagueBattle, id: number, t: ReturnType<typeof useT>)
   return (token.door ? t('Porta', 'Door') : t('Gelo', 'Ice')) + ' #' + token.id
 }
 
-export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry: chosenGeometry, setGeometry, onOpen, onPreview }: {
+export function LeagueSpellSetup({ picker, initialSpell, steps, movementMode, battle, hero, targets, selected, selectedIce, reaction, submit, geometry: chosenGeometry, setGeometry, onOpen, onPreview }: {
   steps: readonly { x: number; y: number; cost: number }[]; movementMode: GmMovementMode
   battle: LeagueBattle; hero: PartyHero; targets: GmEnemy[]; selected?: number; selectedIce?: number; reaction: boolean; submit: Submit
   geometry?: CastGeometry; setGeometry: (next: CastGeometry) => void; onOpen: (open: boolean) => void
   onPreview: (value: SpellPreview) => void
+  initialSpell?: string
   picker: RefObject<SpellPicker | null>
 }) {
   const t = useT()
@@ -145,7 +147,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const [illusion, setIllusion] = useState<GmMirage>({ image: 'chest', sound: 'coins' })
   const [masks, setMasks] = useState<Record<number, string>>({})
   const [beast, setBeast] = useState('')
-  const [id, setSpell] = useState('')
+  const [id, setSpell] = useState(initialSpell ?? '')
   const [chosen, setChosen] = useState<number[]>()
   const [chosenIce, setChosenIce] = useState<number[]>([])
   const [source, setSource] = useState(0)

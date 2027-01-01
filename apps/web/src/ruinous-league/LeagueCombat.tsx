@@ -83,7 +83,8 @@ import { leagueReadyImbue } from './hero-imbue'
 import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
-import { canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { LeagueSpellbook } from './LeagueSpellbook'
+import { canRecall, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -1459,6 +1460,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     return route ? leagueAreaCells(battle.encounter, route.accepts) : []
   }, [battle, heroes, passage])
   const [focusResult, setFocusResult] = useState<string>()
+  const spellReceipt = useRef<HTMLDivElement>(null)
+  const [learned, setLearned] = useState<{ hero: number; spell: string }>()
   const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
   const [hazard, setHazard] = useState<{ command: Extract<LeagueBattleCommand, { kind: 'move' | 'blink' | 'portal-cross' }>; traveler: number; cost?: number; gas: boolean; vulnerable: boolean; burns: number[]; sustained: number[]; check: boolean; restrained: boolean }>()
   const submit = (command: LeagueBattleCommand, confirmed = false): boolean => {
@@ -1534,7 +1537,24 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (next.lastCast !== battle.lastCast && (next.lastCast?.disguises || next.lastCast?.counter || next.lastCast?.dispelled || next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
-    if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
+    if (command.kind === 'page-master' || command.kind === 'recall') {
+      const spell = command.kind === 'page-master' ? command.spell : String(command.replacement.after)
+      const title = (id: string) => displayName(language, spellById.get(id)!)
+      setLearned({ hero: command.hero, spell })
+      // After the modal restores its trigger, keep the cost and next action together.
+      requestAnimationFrame(() => {
+        if (!spellReceipt.current || !actionPane.current) return
+        spellReceipt.current.focus({ preventScroll: true })
+        actionPane.current.scrollTop = 0
+      })
+      setSpellOpen(false)
+      setGeometry(undefined)
+      setFocusResult(hero?.name + ' · ' + (command.kind === 'page-master'
+        ? title(spell) + t(' · Esta Jornada · −1 Dado de Estudo', ' · This Shift · −1 Studied Die')
+        : title(String(command.replacement.before)) + ' → ' + title(spell)
+        + (command.cost === 'move' ? t(' · Movimento gasto', ' · Move spent') : t(' · Ação gasta', ' · Action spent'))
+        + (member?.choices.tracking?.counters?.['esoteric-recall'] ? t(' · +1 Fadiga', ' · +1 Fatigue') : '')))
+    } else if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
       setJourney(undefined)
       const route = command.kind === 'portal-cross' ? command : crossing
       const moved = next.encounter.tokens.find(t => t.id === route?.token)
@@ -2035,7 +2055,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {reroll && reroll.pending === battle.pending && battle.pending.kind !== 'defense' && <div className="league-receipt" role="status">
           {t('Nova rolagem', 'Reroll')} · {reroll.text} · {t('−1 Sorte', '−1 Luck')}
         </div>}
-        {focusResult && <div className="league-receipt" role="status">{focusResult}</div>}
+        {focusResult && <div ref={spellReceipt} tabIndex={-1} className="league-receipt" role="status">{focusResult}</div>}
         {feedback && <div className="league-receipt league-impact-result">{feedback}</div>}
         {battle.investigations?.map(({ enemy, point }) => map.tokens.some(token => token.enemyId === enemy && token.publication?.visible !== false) &&
           <small key={'lure' + enemy} role="status">#{enemy}{t(' foi investigar a miragem em ', ' went to investigate the mirage at ')}{portalLabel(point)}</small>)}
@@ -2247,14 +2267,21 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             ? weapon => submit({ kind: 'read-scroll', hero: hero.id, weapon }) : undefined}
           change={!member.choices.tracking?.wildShape && !hero.conditions.includes('berserk') && !gmImmobile(hero.conditions) ? (hand, item, cost) =>
             submit({ kind: 'hand-change', hero: hero.id, hand, item, cost }) : undefined} />}
+        {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}-${learned?.spell}`}
+          initialSpell={learned?.hero === partyHero.id ? learned.spell : undefined} steps={spellOpen && heroTurn ? moves : []} movementMode={mode}
+          battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
+          reaction={actionWindow || !!carriedAction} submit={submit}
+          geometry={chosenGeometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
         {reaction === undefined && actorTools}
         {member && hero && sheet?.heroClass?.id === 'alchemist' && !shape && (heroTurn || actionWindow && !second) &&
           <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={submit} dazed={hero.conditions.includes('dazed')}
             costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}
-        {partyHero && canCast && <LeagueSpellSetup key={`spell-${partyHero.id}`} steps={spellOpen && heroTurn ? moves : []} movementMode={mode}
-          battle={battle} hero={partyHero} targets={targets} selected={target?.id} selectedIce={attackSurface?.spellIce ? attackSurface.id : undefined}
-          reaction={actionWindow || !!carriedAction} submit={submit}
-          geometry={chosenGeometry} setGeometry={setGeometry} onOpen={setSpellOpen} picker={spellPicker} onPreview={previewSpell} />}
+        {member && hero && sheet && !shape && !second && !missed?.includes(hero.id) && (heroTurn || actionWindow)
+          && (!!sheet.countPerk('esoteric-recall') || sheet.heroClass?.id === 'wizard' && !!member.choices.tracking?.counters?.study) &&
+          <div className="league-party-actions"><LeagueSpellbook key={'book-' + member.id} hero={member} sheet={sheet} submit={submit} combat={{
+            action: canRecall(battle, member.id, 'action'), move: canRecall(battle, member.id, 'move'), reacting: !heroTurn,
+            dazed: hero.conditions.includes('dazed'), focus: battle.focus?.[member.id],
+          }} /></div>}
         {(heroTurn || reaction !== undefined) && hero && <section className="league-combat-controls league-turn" aria-label={t('Ações do herói', 'Hero actions')}>
           {exposed && <FlankNote names={exposed.map(p => {
             const foe = map.enemies.find(e => e.id === p.enemyId)

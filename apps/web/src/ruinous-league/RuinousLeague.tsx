@@ -1,3 +1,4 @@
+import { TravelSpellbook } from './LeagueSpellbook'
 import { LeagueAlchemy } from './LeagueAlchemy'
 import { prepareAlchemy } from './alchemy'
 import { LeagueResume } from './LeagueResume'
@@ -319,6 +320,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
                 {crafts.length > 0 && <GeneralCraft state={choices} sheet={sheet} items={crafts}
                   change={(patch) => reviseHero(id, patch)} schedule={(patch, shifts) => reviseHero(id, patch, shifts)} />}
               </>}
+              {!pendingRoad && <TravelSpellbook hero={hero} party={party} save={commit} />}
               {!pendingRoad && <PartyTransfer party={party} sender={id} save={commit} />}
               {!pendingRoad && <Button aria-haspopup="dialog" aria-label={t(`Equipamento de ${name}`, `${name}’s equipment`)} onClick={() => {
                 setEquipmentId(id)

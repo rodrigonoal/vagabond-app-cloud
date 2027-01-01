@@ -272,6 +272,55 @@ for (const spell of ['babble', 'mute', 'amplify']) test('Voz · ' + spell, async
   }
 })
 
+test.describe('Grimório no celular', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  test('troca pelo Movimento, aprende Congelar e retoma a Conjuração usando o dado restante', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.perks = { initial: { id: 'esoteric-recall' } }
+    hero.choices.tracking!.counters = { study: 2 }
+    Object.assign(hero, { studied: [{ count: 2, expiresAt: 4 }] })
+    save.battle = beginLeagueBattle(save.battle.encounter, save.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const cast = page.locator('.league-cast-setup').getByText('Conjurar', { exact: true })
+    await expect(cast).toBeInViewport()
+    await expect(button('Repertório flexível')).toBeInViewport()
+    await button('Repertório flexível').tap()
+    await selectChoice(page.locator('#study-source'), 'spell/class-4')
+    await chooseCatalog(page, 'study-spell', 'tempo')
+    await button('Trocar · abrir mão do Movimento').tap()
+    await expect(page.getByText('Lia · Luz → (Des)Acelerar · Movimento gasto')).toBeInViewport()
+    await button('Repertório flexível').tap()
+    await selectChoice(page.locator('#study-source'), 'spell/class-3')
+    await chooseCatalog(page, 'study-spell', 'bless')
+    await expect(button('Trocar · 1 Ação')).toBeDisabled()
+    await page.getByRole('dialog').getByRole('checkbox', { name: /Fadiga 0 → 1/ }).check()
+    await expect(button('Trocar · 1 Ação')).toBeEnabled()
+    await page.keyboard.press('Escape')
+    await button('Estudar feitiço').tap()
+    await chooseCatalog(page, 'league-study-1', 'freeze')
+    await button('Gastar 1 Dado de Estudo').tap()
+    await expect(page.getByText('Lia · Congelar · Esta Jornada · −1 Dado de Estudo')).toBeInViewport()
+    await cast.tap()
+    await expect(page.getByRole('combobox', { name: 'Feitiço' })).toHaveValue('freeze')
+    await expect(button('Preparar Conjuração')).toBeInViewport()
+    await button('Preparar Conjuração').tap()
+    await page.reload()
+    await button('Obter Vantagem · 1 Dado de Estudo (de 1)').tap()
+    await button('Confirmar teste').tap()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('#4 · 1 de dano').first()).toBeInViewport()
+    await expect(button('Repertório flexível · requer Ação ou Movimento')).toBeDisabled()
+    await expect(button('Encerrar turno dos heróis')).toBeInViewport()
+  })
+})
+
 test('Estudo · troca um feitiço em Llerirell e mantém os dois dados de Rato de biblioteca', async ({ page }) => {
   const hero = { id: 1, choices: { ...advancedPlayClass('wizard', 1), name: 'Ana' } }
   await page.addInitScript(raw => {

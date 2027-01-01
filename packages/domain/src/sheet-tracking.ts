@@ -515,12 +515,12 @@ export function planSheetRecovery(sheet: Character, tracking: SheetTracking | un
     const restored = currentResources(sheet, { ...tracking, castingHpSpent: undefined })
     // Tap reduces the cap until this Rest. Reaching that reduced cap alone does not remove Fatigue.
     const full = hp !== null && hp === restored.maxHp
+    const counters = { ...tracking?.counters }
+    delete counters['esoteric-recall']
     if (manual) {
       if (hp === 0 && !(sheet.heroClass?.id === 'barbarian' && sheet.level >= 10 &&
         sheetConditionEffects(sheet, tracking).active.has('berserk'))) return
       const awake = manual.awake && sheet.countPerk('vigilance')
-      const counters = { ...tracking?.counters }
-      delete counters['esoteric-recall']
       return { ...tracking, counters, castingHpSpent: undefined,
         ...(mana !== null && maxMana !== null && mana < maxMana && { manaPotionLocked: undefined }),
         hp: restored.maxHp ?? undefined, mana: restored.maxMana ?? undefined, luck: luckAfterRest(sheet) ?? undefined,
@@ -528,7 +528,7 @@ export function planSheetRecovery(sheet: Character, tracking: SheetTracking | un
     }
     const afterShift = tracking?.temporarySpells?.length ? endTemporarySpells(tracking) : { ...tracking }
     const rested = localSpellIds.reduce((next, id) => next.localSpellEffects?.[id] ? endLocalSpell(next, id) : next, afterShift)
-    return { ...rested, castingHpSpent: undefined, virtuoso: undefined, weaponOils: rested.weaponOils?.filter(({ oil }) => oil.startsWith('poison-')),
+    return { ...rested, ...(tracking?.counters?.['esoteric-recall'] && { counters }), castingHpSpent: undefined, virtuoso: undefined, weaponOils: rested.weaponOils?.filter(({ oil }) => oil.startsWith('poison-')),
       ...(mana !== null && maxMana !== null && mana < maxMana && { manaPotionLocked: undefined }),
       ...(rested.polymorphEffect?.duration === 'round' && { wildShape: undefined, polymorphEffect: undefined }),
       ...(rested.oilRitual && { oilRitual: { ...rested.oilRitual, coated: undefined } }),

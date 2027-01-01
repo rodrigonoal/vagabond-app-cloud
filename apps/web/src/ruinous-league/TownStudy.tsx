@@ -2,74 +2,35 @@ import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { BookOpen } from 'lucide-react'
-import { spellById } from '@vagabond/domain/abilities'
 import type { Character } from '@vagabond/domain/character'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { PlayDialog } from '../sheet/PlayDialog'
 import { useStudyChoice } from '../sheet/useStudyChoice'
-import { SpellPicker } from '../sheet/SpellPicker'
-import { displayName, useLanguage, useT } from '../sheet/language'
+import { useT } from '../sheet/language'
 import type { PartyHero, PartySave } from './party-save'
-import { spendLeagueStudy } from './study'
 import { gainStudiedDie, heldStudy, leagueDate } from './town-time'
 
 export function TownStudy({ party, hero, sheet, save }: {
   party: PartySave; hero: PartyHero; sheet: Character; save: (party: PartySave) => boolean
 }) {
   const t = useT()
-  const language = useLanguage()
   const [receipt, setReceipt] = useState<{ shift: number; summary: string }>()
-  const [dialog, setDialog] = useState<'study' | 'spell'>()
-  const [spell, setSpell] = useState('')
-  const [error, setError] = useState(false)
+  const [studying, setStudying] = useState(false)
   const name = hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero')
   const tracking = hero.choices.tracking
   const count = tracking?.counters?.study ?? 0
   const available = !!currentResources(sheet, tracking).hp && !sheetConditionEffects(sheet, tracking).active.has('incapacitated')
-  const pageMaster = count > 0 && sheet.features.some(({ id }) => id === 'page-master')
-  const canLearn = ({ id }: { id: string }) => !sheet.spells.some(({ entry }) => entry.id === id)
-  const open = (next: 'study' | 'spell') => {
-    setError(false)
-    setSpell('')
-    setDialog(next)
-  }
-  const commit = (next?: PartySave) => {
-    if (next && save(next)) setDialog(undefined)
-    else setError(true)
-  }
-  const learn = () => {
-    if (!available || !pageMaster || !spellById.has(spell) || !canLearn({ id: spell })) return
-    const paid = spendLeagueStudy(hero)
-    if (!paid) return
-    const choices = { ...paid.choices, tracking: { ...paid.choices.tracking, temporarySpells: [...tracking?.temporarySpells ?? [], spell] } }
-    commit({ ...party, heroes: party.heroes.map((entry) => entry.id === hero.id ? { ...paid, choices } : entry) })
-  }
-
   return <>
     <Button disabled={!available} aria-haspopup="dialog" aria-label={t(`Estudar com ${name}`, `Study with ${name}`)}
-      startIcon={<BookOpen size={16} aria-hidden="true" />} onClick={() => open('study')}>{t('Estudar', 'Study')}</Button>
-    {pageMaster && <Button disabled={!available} aria-haspopup="dialog" onClick={() => open('spell')}>
-      {t('Estudar feitiço', 'Study a spell')}
-    </Button>}
-    {dialog === 'study' && <StudyDialog party={party} hero={hero} sheet={sheet} name={name} count={count} available={available}
-      close={() => setDialog(undefined)} save={(next, summary) => {
+      startIcon={<BookOpen size={16} aria-hidden="true" />} onClick={() => setStudying(true)}>{t('Estudar', 'Study')}</Button>
+    {studying && <StudyDialog party={party} hero={hero} sheet={sheet} name={name} count={count} available={available}
+      close={() => setStudying(false)} save={(next, summary) => {
         if (!save(next)) return false
         setReceipt(summary ? { shift: next.elapsedShifts, summary } : undefined)
-        setDialog(undefined)
+        setStudying(false)
         return true
       }} />}
     {receipt?.shift === party.elapsedShifts && <span role="status" className="league-receipt">{receipt.summary}</span>}
-    {dialog === 'spell' && <PlayDialog title={t('Mestre dos Grimórios', 'Page Master')} open onClose={() => setDialog(undefined)}
-      footer={<Button variant="contained" disabled={!available || !pageMaster || !spell} onClick={learn}>
-        {t('Gastar 1 Dado de Estudo', 'Spend 1 Studied Die')}</Button>}>
-      <SpellPicker id={`league-study-${hero.id}`} label={t('Feitiço para esta Jornada', 'Spell for this Shift')}
-        value={spell} available={canLearn} canRoll={() => false} onChange={setSpell} />
-      {error && <Toast severity="error" onDismiss={() => setError(false)}>{t('O feitiço não foi salvo.', 'The spell was not saved.')}</Toast>}
-    </PlayDialog>}
-    {tracking?.temporarySpells?.flatMap((id) => {
-      const entry = spellById.get(id)
-      return entry ? [<span key={id} className="league-studied-spell">{displayName(language, entry)} · {t('Esta Jornada', 'This Shift')}</span>] : []
-    })}
   </>
 }
 

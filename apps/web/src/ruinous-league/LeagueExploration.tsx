@@ -1,3 +1,4 @@
+import { TravelSpellbook } from './LeagueSpellbook'
 import { LeagueAlchemy } from './LeagueAlchemy'
 import { prepareAlchemy } from './alchemy'
 import { leagueScenery } from './league-diorama'
@@ -424,6 +425,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
             turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
         </div>
+        {member && pendingHero === undefined && <TravelSpellbook hero={member} party={party} save={save} />}
         {member && pendingHero === undefined && <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={command => {
           const next = prepareAlchemy(party, command)
           return !!next && save(next)
