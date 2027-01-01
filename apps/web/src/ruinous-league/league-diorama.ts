@@ -83,6 +83,9 @@ export function leagueDiorama(
     }
     if (t.kind !== 'object' || t.scenery || t.surface || t.spellIce || t.spiderWeb) return t
     if (t.door) return { ...t, doorway: t.doorway ?? 'arch' }
+    // DOM labels fade behind nearby miniatures. The GM floor material
+    // stays visible across the entire patch, including under the actor.
+    if (t.terrain === 'difficult') return { ...t, surface: 'dirt' }
     if (t.terrain === 'water') return { ...t, surface: 'water' }
     if (t.terrain === 'wall' && t.mapRole === 'obstacle' && (t.width ?? 1) === 1 && (t.height ?? 1) === 1)
       return { ...t, scenery: outdoors ? 'boulder' : cave ? 'stalagmite' : 'pillar' }

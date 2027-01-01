@@ -1,3 +1,4 @@
+import { potionModifiers } from '@vagabond/domain/item-use'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
@@ -52,11 +53,12 @@ export const leaguePetrifiedHeroes = (effects: Record<number, GmTimedEffect[]>, 
   heroes.filter(({ id }) => effects[id]?.some(isLeaguePetrification)).map(({ id }) => id)
 
 export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [], focus: readonly GmCondition[] = [], warded = false,
-  suppressMagic = false): GmHero {
+  suppressMagic = false): GmHero & { potionFlight?: number } {
   const { choices } = suppressMagic ? projectLeagueMagicConditions(hero, effects) : hero
   const sheet = deriveCharacter(choices)
   const tracking = choices.tracking
   const { hp, maxHp, mana, maxMana } = currentResources(sheet, tracking)
+  const { fly } = potionModifiers(tracking)
   const { armor, speed, saves } = trackedStatistics(sheet, tracking)
   const { combat } = gmSharedSheetContext(sheet, tracking, choices)
   if(suppressMagic)delete combat.weaponMagic
@@ -73,6 +75,7 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
       reflex: saves.find(({ id }) => id === 'reflex')?.difficulty ?? null,
       will: saves.find(({ id }) => id === 'will')?.difficulty ?? null,
     },
+    ...(fly && { potionFlight: fly }),
     conditions: [...conditions], combat: { ...combat, immunities }, effects,
     ...gmHeroAppearance(sheet.heroClass?.id, sheet.ancestry?.id),
     ...(!suppressMagic && (hero.stoneCurse || effects.some(isLeaguePetrification)) && { color: 'steel' as const, symbol: 'mountain' as const }),

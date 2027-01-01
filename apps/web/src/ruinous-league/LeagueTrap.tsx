@@ -40,8 +40,11 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
     return () => { cancelled = true; cancelAnimationFrame(frame) }
   }, [approaching])
   useEffect(() => {
-    if (!approaching) panel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
-  }, [approaching])
+    if (approaching) return
+    const target = panel.current?.querySelector<HTMLElement>('[data-league-response]')
+      ?? panel.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+    target?.focus({ preventScroll: true })
+  }, [approaching, party.exploration?.trap?.check])
   const profile = explorationTrapProfile(party)
   const type = useTrapDamageType(profile?.hazard.damageType ?? 'blunt')
   if (!profile) return null
@@ -85,7 +88,7 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
           : t('Sucesso evita o efeito.', 'Success avoids the effect.')}</small>}
       {check && <>
         <DiceResults result={check} />
-        <strong role="status">{critical ? t('Crítico · evita a armadilha', 'Critical · avoids the trap')
+        <strong role="status" tabIndex={-1} data-league-response={!passed || hazard.halfOnSave && !critical || undefined}>{critical ? t('Crítico · evita a armadilha', 'Critical · avoids the trap')
           : passed ? hazard.halfOnSave ? t('Sucesso · metade do dano', 'Success · half damage') : t('Sucesso · evita a armadilha', 'Success · avoids the trap')
           : !luck ? t('Falha · sem Sorte', 'Failure · no Luck') : t('Falha · confirme ou use Sorte para rerrolar', 'Failure · confirm or spend Luck to reroll')}</strong>
       </>}
@@ -95,7 +98,8 @@ export function LeagueTrap({ party, submit }: { party: PartySave; submit: (comma
             {t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
           {check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'trap-roll', choice: 'reroll-d6' })}>
             {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}</Button>}
-          <Button variant="contained" onClick={() => submit({ kind: 'trap-resolve', ...(critical && { takeLuck: true as const }) })}>
+          <Button variant="contained" data-league-response={passed && (!hazard.halfOnSave || critical) || undefined}
+            onClick={() => submit({ kind: 'trap-resolve', ...(critical && { takeLuck: true as const }) })}>
             {critical ? t('Confirmar e ganhar 1 Sorte', 'Confirm and gain 1 Luck')
               : equipment.length ? t('Sofrer dano de ácido', 'Take acid damage')
                 : detect ? t('Confirmar Detecção', 'Confirm Detect') : t('Confirmar Resistência', 'Confirm Save')}</Button>

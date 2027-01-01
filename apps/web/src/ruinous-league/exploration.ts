@@ -10,7 +10,7 @@ import { gmTraceMovement } from '@vagabond/domain/gm-path'
 import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
 import { canPlaceToken, gmHeroAppearance, gmLimits, isGmEncounter, linkedToken, nextGmId } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import type { LeagueBattle } from './combat-round'
 import { beginLeagueBattle, beginLeagueContact } from './combat-round'
 import { checkRoll } from './combat-save'
@@ -58,7 +58,7 @@ import type { RoomContainerTable } from './exploration-room-containers'
 import { combineLeagueTreasure, restoreLeagueTreasure } from './exploration-room-treasure'
 import { placeLeagueEnemy } from './enemy-placement'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
-import { leagueHeroInAntimagic } from './enemy-antimagic'
+import { leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { changeLeagueArmor } from './hero-armor'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
@@ -101,7 +101,7 @@ export type ExplorationCommand = StoneRemedy | DoorCommand | ContainerCommand | 
   | { kind: 'container-pick'; hero: number; token: number; disarm?: true }
   | { kind: 'travel-room'; hero: number; door: number }
   | { kind: 'door-break'; hero: number; door: number; weapon: string }
-  | { kind: 'explore-move'; hero: number; point: GmPoint; avoidKnownTraps?: boolean }
+  | { kind: 'explore-move'; hero: number; point: GmPoint; mode?: GmMovementMode; avoidKnownTraps?: boolean }
   | { kind: 'explore-stand'; hero: number }
   | { kind: 'breather'; heroes: number[] }
 
@@ -217,7 +217,8 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
   }
   if (value.lastSearch !== undefined) {
     const { lastSearch } = value
-    if (!record(lastSearch) || !record(lastSearch.point) || !integer(lastSearch.point.x, 0, current.columns - 2)
+    if (!record(lastSearch) || lastSearch.scene !== undefined && !integer(lastSearch.scene, 1, value.scenes)
+      || !record(lastSearch.point) || !integer(lastSearch.point.x, 0, current.columns - 2)
       || !integer(lastSearch.point.y, 0, current.rows - 2) || !integer(lastSearch.traps, 0, current.tokens.length)
       || !integer(lastSearch.discoveries, 0, current.tokens.length)) return
   }
@@ -450,13 +451,16 @@ function updateExplorationEncounter(exploration: Exploration, encounter: GmEncou
   }
 }
 
-export function leagueExploreMoves(exploration: Exploration, party: PartyHero[], hero: number, route?: GmRouteRequest, avoidKnownTraps = false) {
+export function leagueExploreMoves(exploration: Exploration, party: PartyHero[], hero: number, route?: GmRouteRequest, avoidKnownTraps = false, mode: GmMovementMode = 'walk') {
   const { encounter } = explorationBoard(exploration, party)
   const token = linkedToken(encounter, { type: 'hero', id: hero })
   const heroes = party.map((member) => leagueCombatHero(member))
   const actor = heroes.find(({ id, hp }) => id === hero && !!hp)
   if (!token || !actor || exploration.check || exploration.trap) return []
-  const rules = gmParticipantMovement({ ...token, movement: undefined, movementMode: 'walk' }, actor)
+  const stationary = { ...token, movement: undefined }
+  if (!leagueParticipantMovement(encounter, stationary, actor).modes.includes(mode)) return []
+  const rules = leagueParticipantMovement(encounter, { ...stationary, movementMode: mode }, actor)
+  if (rules.movementMode !== mode) return []
   const revealed = revealedExplorationCells(exploration, encounter, party)
   // Block only discovered, live pressure plates during the alternate route
   // search. Real terrain and hidden trap resolution always use the source board.
@@ -466,7 +470,9 @@ export function leagueExploreMoves(exploration: Exploration, party: PartyHero[],
       || revealed && !gmFootprintCells(t).some(point => revealed.has(explorationCellIndex(encounter.columns, point)))) return t
     return { ...t, terrain: 'wall' }
   }) } : encounter
-  const moves = gmMovementCells(board, token, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
+  const airborne = mode === 'fly' || mode === 'glide'
+  const moves = gmMovementCells(airborne ? encounter : board, stationary, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
+    .filter(p => !airborne || !known || !firstFloorTrap(encounter, token, [p], known))
   return revealed ? moves.filter((point) => gmFootprintCells({ ...token, ...point })
     .every((cell) => revealed.has(explorationCellIndex(encounter.columns, cell)))) : moves
 }
@@ -788,18 +794,21 @@ function advanceExplorationCommand(party: PartySave, command: ExplorationCommand
     const floorTraps = exploration.floorTraps?.filter(({ room, spent }) => room === encounter.id && !spent) ?? []
     let route: GmPoint[] = []
     const routeRequest = { destination: command.point, report: (anchors: GmPoint[]) => { route = anchors } }
-    if (!leagueExploreMoves(exploration, party.heroes, command.hero, routeRequest, command.avoidKnownTraps).some(({ x, y }) => x === command.point.x && y === command.point.y)) return
+    if (!leagueExploreMoves(exploration, party.heroes, command.hero, routeRequest, command.avoidKnownTraps, command.mode).some(({ x, y }) => x === command.point.x && y === command.point.y)) return
     const actor = linkedToken(encounter, { type: 'hero', id: command.hero })!
     const step: GmPoint[] = []
     if (floorTraps.length && route.length) gmTraceMovement(actor, route.slice(0, -1), command.point, undefined, (point) => step.push(point))
-    const hit = firstFloorTrap(encounter, actor, step, floorTraps)
+    // An airborne scouting trip still lands at its destination. Do not
+    // reveal any pressure plates passed over on the way.
+    const airborne = command.mode === 'fly' || command.mode === 'glide'
+    const hit = firstFloorTrap(encounter, actor, airborne ? [command.point] : step, floorTraps)
     const hero = party.heroes.find(({ id }) => id === command.hero)!
     const trigger = hit && trapCheckProfile(hero, hit.trap.hazard) ? hit : undefined
     const revealed = trigger && revealSearchable(exploration, trigger.marker, encounter.id)
     const arrived = { ...encounter, tokens: encounter.tokens.map((token) => {
       if (token.id === actor.id) {
-        const moved = { ...gmMoveTo(token, trigger?.point ?? command.point), movement: undefined }
-        return recordLeagueTravel(token, moved, trigger ? step.slice(0, step.indexOf(trigger.point) + 1) : route)
+        const moved = { ...gmMoveTo(token, trigger?.point ?? command.point), movement: undefined, movementMode: undefined }
+        return recordLeagueTravel(token, moved, trigger && !airborne ? step.slice(0, step.indexOf(trigger.point) + 1) : route)
       }
       if (trigger && token.id === trigger.marker.id) return { ...token, publication: { ...token.publication, visible: true } }
       return token

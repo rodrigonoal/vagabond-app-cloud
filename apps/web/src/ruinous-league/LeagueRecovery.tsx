@@ -23,9 +23,10 @@ export function PotionEffect({ id, sheet, inspiration }: { id: string; sheet: Ch
   const t = useT()
   const language = useLanguage()
   if (timedDrink(id)) {
-    const { speed, armor } = potionModifiers({ activePotions: [id] })
+    const { speed, armor, fly } = potionModifiers({ activePotions: [id] })
     return <small className="league-offer">{armor
       ? t('Armadura e Resistências', 'Armor and Saves') + ' +' + armor + t(' · 6 rodadas · uma vez por dia', ' · 6 rounds · once per day')
+      : fly ? t('Voo', 'Fly') + ' · ' + gmFormatMovement(fly, language === 'en') + t(' · 1 hora · escolha antes de se mover', ' · 1 hour · choose before moving')
       : speed ? t('Velocidade', 'Speed') + ' +' + gmFormatMovement(speed, language === 'en') + t(' · 1 hora · vale o maior bônus', ' · 1 hour · highest bonus applies')
       : t('Ataques sem a propriedade À Distância · aumente o dado de dano em um passo por 1 hora. Dano fixo não muda.', 'Non-Ranged damage dice increase by one step for 1 hour. Fixed damage stays the same.')}</small>
   }
@@ -61,7 +62,7 @@ function DrinkPreview({ hero, id, count, combat, inspiration }: {
   </div>
 }
 
-export function LeagueRecovery({ move, hero, enabled = true, drink, combat, inspiration, doomed }: { hero: PartyHero; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean; move?: { label: string; drink: (key: string) => boolean } }) {
+export function LeagueRecovery({ move, hero, exploring, enabled = true, drink, combat, inspiration, doomed }: { hero: PartyHero; exploring?: boolean; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean; move?: { label: string; drink: (key: string) => boolean } }) {
   const t = useT()
   const language = useLanguage()
   const [open, setOpen] = useState(false)
@@ -73,8 +74,9 @@ export function LeagueRecovery({ move, hero, enabled = true, drink, combat, insp
   const blocked = selected && protectionPotion(selected.line.item.id) && hero.choices.tracking?.invulnerabilityLocked
     ? t('Invulnerabilidade já usada hoje. Aguarde o amanhecer.', 'Invulnerability already used today. Wait for dawn.')
     : timers.some(p => p.id === selected?.line.item.id) ? t('Esta poção já está ativa.', 'This potion is already active.') : undefined
-  const active = timers.map(({ id, rounds }) => <small role="status" key={id}>{displayName(language, itemById.get(id)!)} · {rounds}
-    {rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds')}</small>)
+  const active = timers.map(({ id, rounds }) => <small role="status" key={id}>{displayName(language, itemById.get(id)!)} · {
+    exploring && rounds % 60 === 0 ? rounds / 60 + (rounds === 60 ? t(' Cena', ' Scene') : t(' Cenas', ' Scenes'))
+      : rounds + (rounds === 1 ? t(' rodada', ' round') : t(' rodadas', ' rounds'))}</small>)
   if (!selected) return <>{active}</>
   return <>
     {active}

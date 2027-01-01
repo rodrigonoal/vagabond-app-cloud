@@ -93,7 +93,7 @@ export function leagueEnemyInAntimagic(board: GmEncounter, enemyId: number) {
   return !!token && tokenInAntimagic(board, token)
 }
 
-export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
+export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, hero?: GmHero & { potionFlight?: number }, enemy?: GmEnemy, form?: GmDruidForm) {
   if (!form && hero && !leagueHeroInAntimagic(board, hero.id)) form = board.druidForms?.find(f => f.heroId === hero.id)
   const actor = hero ?? enemy
   const cold = actor?.effects?.some(e => e.name.startsWith('hex-freeze:') || e.name.startsWith('hex-frostburn:') && e.name.endsWith(':4'))
@@ -101,7 +101,11 @@ export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, h
   const suppressed = token && (tempo || actor?.effects?.some(({ name }) => name === 'freeze' || name === 'freeze-focus' || name === 'frostburn-slow'))
     && tokenInAntimagic(board, token)
   const effects = suppressed ? actor?.effects?.filter(({ name }) => name !== 'freeze' && name !== 'freeze-focus' && name !== 'frostburn-slow') : actor?.effects
-  const movement = gmParticipantMovement(token, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form, suppressed ? 0 : tempo)
+  // The potion provides a separate speed. Keep token overrides and the
+  // original walk budget intact, including after the last round expires.
+  const projected = hero?.potionFlight && token
+    ? { ...token, speeds: { ...token.speeds, fly: Math.max(token.speeds?.fly ?? 0, hero.potionFlight) } } : token
+  const movement = gmParticipantMovement(projected, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form, suppressed ? 0 : tempo)
   if (!effects?.some(e => e.name === 'frigid-azote') || !movement.effective) return movement
   const effective = Math.floor(movement.effective / 2)
   return { ...movement, effective, remaining: (movement.remaining ?? 0) - movement.effective + effective }

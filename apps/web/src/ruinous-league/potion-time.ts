@@ -5,7 +5,7 @@ export type PotionTimer = { id: string; rounds: number }
 
 export const protectionPotion = (id: string) => id.startsWith('potion-invulnerability-')
 export const timedDrink = (id: string) => modifierPotionIds.has(id) && (protectionPotion(id)
-  || id.startsWith('potion-speed-') || id === 'potion-giant-strength')
+  || id === 'potion-flying' || id.startsWith('potion-speed-') || id === 'potion-giant-strength')
 
 // Six 10-second rounds per minute. Giant Strength has no printed duration,
 // so use the one-hour duration of the other physical enhancements.

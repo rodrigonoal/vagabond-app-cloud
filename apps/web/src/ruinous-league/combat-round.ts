@@ -182,6 +182,7 @@ export type LeagueBattleCommand = SpellbookCommand | TarCommand | Inquiry | Bein
   | { kind: 'rage'; hero: number }
   | { kind: 'perform'; hero: number; benefit: VirtuosoBenefit; cost: 'action' | 'move' }
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
+  | { kind: 'movement-mode'; hero: number; mode: GmMovementMode }
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | ReadScroll
   | { kind: 'ride-being'; being: number; hero: number; cost: 'action' | 'move' }
@@ -826,6 +827,9 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const recovery = withdrawn ? undefined : resolveLeagueLifeFocus(retainLeagueFocus(state.focus,
     afterDamage.map((hero) => leagueBattlePartyHero(afterTicks, hero))), afterDamage)
   const resolvedHeroes = (recovery?.heroes ?? afterDamage).map(hero => agePotions(hero, 1))
+  const landing = new Set(resolvedHeroes.filter((hero, index) =>
+    state.heroes[index].choices.tracking?.activePotions?.includes('potion-flying')
+    && !hero.choices.tracking?.activePotions?.includes('potion-flying')).map(h => h.id))
   const priorActions = state.actedBeforeRound ?? (encounter.time.round > 1 ? encounter.heroIds : [])
   const currentActions = encounter.acted?.heroIds.filter((id) =>
     encounter.time.round > 1 || !state.missedFirstTurn?.includes(id)) ?? []
@@ -844,7 +848,11 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     heroes: resolvedHeroes, fallAfterTurn: recordLeagueFalls(state, state.heroes, resolvedHeroes),
     effects: afterTicks.effects,
     encounter: { ...expireRoundFields(encounter), enemies,
-      tokens: expireLeagueWater(encounter, withdrawn).tokens.map((token) => withdrawn ? token : { ...token, movement: undefined }),
+      tokens: expireLeagueWater(encounter, withdrawn).tokens.map(token => {
+        const landed = token.heroId && landing.has(token.heroId) && token.movementMode === 'fly'
+          ? { ...token, movementMode: undefined } : token
+        return withdrawn ? landed : { ...landed, movement: undefined }
+      }),
       ...(!withdrawn && { acted: { heroIds: [], enemyIds: [] },
       time: { ...encounter.time, round },
     }) },
@@ -1985,6 +1993,20 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     })) : state.effects
     return { ...spent, effects, random: rolled.random,
       lastPerformance: { hero: hero.id, benefit: command.benefit, difficulty, passed, roll: rolled.check } }
+  }
+  if (command.kind === 'movement-mode') {
+    const { hero: id, mode } = command
+    if (state.phase !== 'heroes' || state.pending || state.skippedMoves.includes(id) || currentHeldMove(state, id)
+      || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)) return
+    const hero = leagueBattleHeroes(state).find(h => h.id === id)
+    const token = linkedToken(state.encounter, { type: 'hero', id })
+    if (!hero?.hp || !token || token.movement?.spent || token.movement?.extra || token.movement?.forfeited) return
+    const movement = leagueParticipantMovement(state.encounter, token, hero)
+    if (movement.unable || movement.prone || movement.movementMode === mode || !movement.modes.includes(mode)
+      || movement.dazed && state.encounter.acted?.heroIds.includes(id)
+      || leagueGround(leagueCombatTerrain(state.encounter), token, hero).stuck) return
+    return { ...state, encounter: { ...state.encounter, tokens: state.encounter.tokens.map(t =>
+      t === token ? { ...t, movementMode: mode } : t) } }
   }
   if (command.kind === 'turn') {
     if (state.phase !== 'heroes' || state.pending || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(command.hero)) return

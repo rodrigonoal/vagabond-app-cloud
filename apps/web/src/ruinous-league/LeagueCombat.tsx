@@ -1,3 +1,4 @@
+import { LeagueMovement } from './LeagueMovement'
 import { tarContest, underwater } from './tar'
 import { blastTargets } from './flask-area'
 import { flaskSource, weaponFlask, type Flask } from './alchemy-flask'
@@ -1851,6 +1852,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       enabled={canUse(battle, hero.id, 'action')}
       move={useMove ? { label: swapCost, drink: key => submit({ kind: 'recovery', hero: hero.id, key, cost: 'move' }) } : undefined}
       drink={(key) => submit({ kind: 'recovery', hero: hero.id, key })} />}
+    {heroTurn && marker && movement && !missed?.includes(hero.id) &&
+      <LeagueMovement rules={movement} mode={mode}
+        locked={!!(marker.movement?.spent || marker.movement?.extra || marker.movement?.forfeited || battle.skippedMoves.includes(hero.id))}
+        choose={mode => submit({ kind: 'movement-mode', hero: hero.id, mode })} />}
     {marker && <LeagueFacing marker={marker} enabled={heroTurn && !gmImmobile(hero.conditions)}
       turn={(direction) => submit({ kind: 'turn', hero: hero.id, direction })} />}
   </div>

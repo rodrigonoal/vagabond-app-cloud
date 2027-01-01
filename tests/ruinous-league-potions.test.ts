@@ -1,3 +1,8 @@
+import { savedFloorTrapExploration } from './fixtures/league-exploration'
+import { advanceExploration, enterExploration } from '../apps/web/src/ruinous-league/exploration'
+import { advanceLeagueBattle, beginLeagueBattle, leagueBattleMoves } from '../apps/web/src/ruinous-league/combat-round'
+import { leagueDiorama } from '../apps/web/src/ruinous-league/league-diorama'
+import { newEncounter } from '@vagabond/domain/gm-table'
 import { describe, expect, it, vi } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { advancedPlayClass } from './fixtures/class-play'
@@ -85,5 +90,57 @@ describe('League potion durations', () => {
     expect(steps(after, 'longbow')).toBe(steps(original, 'longbow'))
     expect(steps(agePotions(after, 360), 'longsword')).toBe(steps(original, 'longsword'))
     expect(original.choices.tracking?.inventory?.[0].quantity).toBe(2)
+  })
+})
+
+describe('Flight from the pack', () => {
+  const potion = 'potion-flying'
+  it('uses the GM path cost and locks the mode after a move, with a durable floor under the figure', () => {
+    const party = drink(stock(potion), potion)!
+    const board = newEncounter(1)
+    board.heroIds = [1]
+    board.tokens = [
+      { id: 1, heroId: 1, x: 1, y: 1, name: 'Lia', kind: 'hero', color: 'green', symbol: 'initials' },
+      { id: 2, enemyId: 4, name: 'Archer', x: 2, y: 1, kind: 'enemy', color: 'red', symbol: 'skull' },
+      { id: 8, name: 'Mud', kind: 'object', color: 'ink', symbol: 'wall', terrain: 'difficult', x: 1, y: 2, width: 3, height: 2 },
+    ]
+    board.enemies = [{ id: 4, profileId: 'archer', name: 'Archer', hp: 12, maxHp: 12, armor: 1, morale: null, attacks: '', conditions: [] }]
+    const battle = beginLeagueBattle(board, party.heroes, 15260)!
+    const change = { kind: 'movement-mode', hero: 1, mode: 'fly' } as const
+    expect(advanceLeagueBattle(battle, { ...change, mode: 'phase' })).toBeUndefined()
+    const flying = advanceLeagueBattle(battle, change)!
+    const point = { x: 1, y: 4 }
+    expect(leagueBattleMoves(battle, 1, 'walk').find(p => p.x === 1 && p.y === 4)?.cost).toBeGreaterThan(15)
+    const moved = advanceLeagueBattle(flying, { kind: 'move', hero: 1, point, mode: 'fly' })!
+    expect(moved.encounter.tokens[0].movement?.spent).toBe(15)
+    expect(advanceLeagueBattle(moved, { ...change, mode: 'walk' })).toBeUndefined()
+    expect(leagueDiorama(moved.encounter, [], true, 'lit', {}).tokens[2].surface).toBe('dirt')
+    expect(board.tokens[2].surface).toBeUndefined()
+    const last = advanceLeagueBattle({ ...flying, heroes: [agePotions(party.heroes[0], 359)] }, { kind: 'end-turn' })!
+    if (last.pending?.kind !== 'defense') throw new Error('Expected the shot')
+    const key = last.pending.exchange.queue[0].key
+    const rolled = advanceLeagueBattle(last, { key, kind: 'save-roll', choice: 'roll' })!
+    const saved = advanceLeagueBattle(rolled, { key, kind: 'save-accept' })!
+    const next = saved.pending ? advanceLeagueBattle(saved, { key, kind: 'save-apply' })! : saved
+    expect(next.encounter.time.round).toBe(2)
+    expect(next.heroes[0].potions).toBeUndefined()
+    expect(next.encounter.tokens[0].movementMode).toBeUndefined()
+    expect(advanceLeagueBattle(next, change)).toBeUndefined()
+  })
+
+  it('flies over a concealed trap without discovering or spending it, then triggers on landing', () => {
+    const entered = enterExploration(savedFloorTrapExploration())!
+    const move = { kind: 'explore-move', hero: 1, mode: 'fly', point: { x: 1, y: 3 } } as const
+    expect(advanceExploration(entered, move)).toBeUndefined()
+    const equipped = drink(stock(potion), potion)!
+    const over = advanceExploration({ ...entered, heroes: equipped.heroes }, move)!
+    expect(over.exploration?.trap).toBeUndefined()
+    expect(over.heroes[0].potions?.[0].rounds).toBe(300)
+    expect(over.exploration?.rooms[0].tokens.find(t => t.id === 11)?.publication?.visible).toBe(false)
+    const land = { ...move, point: { x: 1, y: 2 } }
+    const triggered = advanceExploration(over, land)!
+    expect(triggered.exploration?.trap?.token).toBe(11)
+    expect(triggered.heroes[0].potions?.[0].rounds).toBe(240)
+    expect(advanceExploration(triggered, move)).toBeUndefined()
   })
 })

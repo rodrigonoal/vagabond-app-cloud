@@ -1,3 +1,6 @@
+import type { GmMovementMode } from '@vagabond/domain/gm-table'
+import { leagueParticipantMovement } from './enemy-antimagic'
+import { LeagueMovement } from './LeagueMovement'
 import { TravelSpellbook } from './LeagueSpellbook'
 import { LeagueAlchemy } from './LeagueAlchemy'
 import { prepareAlchemy } from './alchemy'
@@ -69,6 +72,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const [breatherHeroes, setBreatherHeroes] = useState<number[]>()
   const [water, setWater] = useState(false)
   const [search, setSearch] = useState<GmPoint>()
+  const [missedSearch, setMissedSearch] = useState(false)
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const [doorWeapon, setDoorWeapon] = useState<string>()
   const chooseNavigator = (id: number) => {
@@ -115,6 +119,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const pendingHero = exploration.check?.hero ?? exploration.trap?.hero ?? exploration.tracking?.hero ?? exploration.pickpocket?.hero ?? exploration.knock?.hero
   // A fresh decision begins at the top of the action pane, leaving the camera untouched.
   useLayoutEffect(() => {
+    setMissedSearch(false)
     if (actions.current) actions.current.scrollTop = 0
     if (pendingHero !== undefined) {
       const button = actions.current?.querySelector<HTMLElement>('[data-league-response]:not(:disabled)')
@@ -128,12 +133,16 @@ export default function LeagueExploration({ exploration, party, save }: {
   const member = party.heroes.find(({ id }) => id === active?.id)
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
   const treated = active && pendingHero === undefined ? usePartyAntitoxin(party, active.id) : undefined
-  const moves = active ? leagueExploreMoves(exploration, party.heroes, active.id) : []
+  const marker = active && encounter.tokens.find(({ heroId }) => heroId === active.id)
+  const [routeMode, setRouteMode] = useState<{ hero: number; mode: GmMovementMode }>()
+  const travel = marker && active && leagueParticipantMovement(board.encounter, { ...marker, movement: undefined }, active)
+  const mode = routeMode && routeMode.hero === active?.id && travel?.modes.includes(routeMode.mode) && !travel.prone
+    ? routeMode.mode : 'walk'
+  const moves = active ? leagueExploreMoves(exploration, party.heroes, active.id, undefined, false, mode) : []
   const knownTrap = exploration.floorTraps?.some(trap => trap.room === exploration.current && !trap.spent
     && encounter.tokens.some(token => token.id === trap.token && token.publication?.visible !== false))
-  const detours = active && knownTrap ? leagueExploreMoves(exploration, party.heroes, active.id, undefined, true) : moves
+  const detours = active && knownTrap ? leagueExploreMoves(exploration, party.heroes, active.id, undefined, true, mode) : moves
   const includesPoint = (options: typeof moves, point: GmPoint) => options.some(({ x, y }) => x === point.x && y === point.y)
-  const marker = active && encounter.tokens.find(({ heroId }) => heroId === active.id)
   const anchors = active ? searchAreaAnchors(party, active.id) : []
   const searchAnchor = search && anchors.find(({ x, y }) => x === search.x && y === search.y)
   const suspicious = exploration.floorTraps?.filter(({ room, spent }) => room === exploration.current && !spent)
@@ -171,6 +180,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const doorAttack = doorAttacks.find(({ id }) => id === doorWeapon)
     ?? doorAttacks.find(({ id }) => id !== 'unarmed') ?? doorAttacks[0]
   const submit = (command: ExplorationCommand, confirmed = false) => {
+    if (command.kind === 'explore-move' && !command.mode) command = { ...command, mode }
     if (command.kind === 'explore-move' && knownTrap && command.avoidKnownTraps === undefined) {
       if (!includesPoint(moves, command.point)) return false
       if (!includesPoint(detours, command.point)) {
@@ -221,6 +231,17 @@ export default function LeagueExploration({ exploration, party, save }: {
   const atGate = gate && marker && leagueDoorCanReach(board.encounter, marker, gate)
   const breather = breatherHeroes && explorationBreatherOptions(party)
   const takingBreather = breather?.participants.filter(({ id }) => breatherHeroes?.includes(id)).map(({ id }) => id) ?? []
+  const landingOnTrap = crossTrap?.mode === 'fly' || crossTrap?.mode === 'glide'
+  const freshSearch = exploration.lastSearch?.scene === exploration.scenes && pendingHero === undefined && !search && !object
+  const searchReceipt = exploration.lastSearch && <p className={freshSearch ? 'league-receipt' : 'quiet'} role="status">
+    {!freshSearch && t('Última busca · ', 'Last search · ')}{exploration.lastSearch.discoveries || exploration.lastSearch.traps
+    ? [
+      !!exploration.lastSearch.discoveries && t(`Elementos descobertos · ${exploration.lastSearch.discoveries}`,
+        `Features discovered · ${exploration.lastSearch.discoveries}`),
+      !!exploration.lastSearch.traps && t(`Armadilhas encontradas · ${exploration.lastSearch.traps}`,
+        `Traps found · ${exploration.lastSearch.traps}`),
+    ].filter(Boolean).join(' · ')
+    : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>
   const roomOptions = <>
     {clue && !search && !exploration.trap && <section className="league-combat-controls league-decision" aria-label={t('Pista no piso', 'Clue on the floor')}>
       <p>{t('Algo parece fora do lugar no piso marcado.', 'Something looks out of place on the marked floor.')}</p>
@@ -282,6 +303,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           if (pendingHero !== undefined || !isRevealed(point)) return true
           if (search) {
             const anchor = anchors.find(({ x, y }) => point.x === x && point.y === y)
+            setMissedSearch(!anchor)
             if (anchor) setSearch(anchor)
             return true
           }
@@ -299,18 +321,23 @@ export default function LeagueExploration({ exploration, party, save }: {
         }} />
       <div className="league-combat-side" ref={actions}>
         {strandedOutcome(party) ? <LeagueStranded party={party} save={save} /> : <>
+        {freshSearch && searchReceipt}
         {pendingHero === undefined && !search && <LeaguePetrification party={party} submit={command => submit(command)} />}
         {exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
           {search && <section className="league-combat-controls" aria-label={t('Área de busca', 'Search area')}>
             <label className="field">{t('Canto superior esquerdo', 'Upper-left corner')}
               <select value={searchAnchor ? `${searchAnchor.x},${searchAnchor.y}` : ''} onChange={(event) => {
                 const anchor = anchors.find(({ x, y }) => `${x},${y}` === event.target.value)
+                setMissedSearch(!anchor)
                 if (anchor) setSearch(anchor)
               }}>
                 {anchors.map(({ x, y }) => <option key={`${x},${y}`} value={`${x},${y}`}>{x + 1}, {y + 1}</option>)}
               </select>
             </label>
-            <small>{t('Toque no canto superior esquerdo da região no mapa ou escolha a coordenada.', 'Tap the upper-left corner on the map or choose its coordinates.')}</small>
+            <small role="status">{missedSearch
+              ? t('Fora de alcance ou de vista. A área marcada continua selecionada.',
+                'Out of reach or sight. The highlighted area is still selected.')
+              : t('Toque no canto superior esquerdo da região no mapa ou escolha a coordenada.', 'Tap the upper-left corner on the map or choose its coordinates.')}</small>
             {marked && <p>{t(`Piso marcado na busca: ${coverage?.count ?? 0}/${marked.length} quadrados.`,
               `Marked floor in search: ${coverage?.count ?? 0}/${marked.length} squares.`)}</p>}
             {!exploration.conclusion && <small>{t('Busca · +1 segmento', 'Search · +1 segment')}</small>}
@@ -407,14 +434,7 @@ export default function LeagueExploration({ exploration, party, save }: {
           {!search && <Button variant="outlined" disabled={!anchors.length || pendingHero !== undefined} onClick={() =>
             setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
             {t('Procurar na área', 'Search area')}</Button>}
-          {exploration.lastSearch && <p role="status">{exploration.lastSearch.discoveries || exploration.lastSearch.traps
-            ? [
-              !!exploration.lastSearch.discoveries && t(`Elementos descobertos · ${exploration.lastSearch.discoveries}`,
-                `Features discovered · ${exploration.lastSearch.discoveries}`),
-              !!exploration.lastSearch.traps && t(`Armadilhas encontradas · ${exploration.lastSearch.traps}`,
-                `Traps found · ${exploration.lastSearch.traps}`),
-            ].filter(Boolean).join(' · ')
-            : t('A busca não encontrou nada novo.', 'The search found nothing new.')}</p>}
+          {!freshSearch && searchReceipt}
         </>}
           {object && !exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
             name={heroes.find(hero => hero.id === exploration.lastTrap?.hero)?.name} />}
@@ -422,6 +442,12 @@ export default function LeagueExploration({ exploration, party, save }: {
           {openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
             {t('Ficha do herói', 'Hero sheet')}
           </Button>}
+          {member && pendingHero === undefined && <LeagueRecovery key={member.id} hero={member} exploring drink={(key) => {
+            const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
+            return !!next && save(next)
+          }} />}
+          {active && travel && pendingHero === undefined && <LeagueMovement rules={travel} mode={mode} exploring
+            choose={mode => setRouteMode({ hero: active.id, mode })} />}
           {active && marker && <LeagueFacing marker={marker} enabled={pendingHero === undefined}
             turn={(direction) => submit({ kind: 'turn', hero: active.id, direction })} />}
         </div>
@@ -461,10 +487,6 @@ export default function LeagueExploration({ exploration, party, save }: {
           || !advanceExploration(party, { kind: 'explore-stand', hero: active.id })}
           onClick={() => submit({ kind: 'explore-stand', hero: active.id })}>{t('Levantar-se', 'Stand up')}</Button>}
         {treated && <Button variant="outlined" onClick={() => save(treated)}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
-        {member && pendingHero === undefined && <LeagueRecovery hero={member} drink={(key) => {
-          const next = usePartyRecovery(party, member.id, key, party.recoveryRandom ?? crypto.getRandomValues(new Uint32Array(1))[0])
-          return !!next && save(next)
-        }} />}
         {party.lastRecovery && <LeagueRecoveryResult receipt={party.lastRecovery}
           name={heroes.find(({ id }) => id === party.lastRecovery?.hero)?.name ?? ''} />}
         {!!party.lastSickness?.hits.length && <p className="quiet" role="status">{t('Dano por enjoo', 'Sickness damage')} · {
@@ -510,10 +532,13 @@ export default function LeagueExploration({ exploration, party, save }: {
           <Button color="warning" variant="contained" onClick={() => {
             setCrossTrap(undefined)
             submit(crossTrap)
-          }}>{t('Cruzar a armadilha', 'Cross the trap')}</Button>
+          }}>{landingOnTrap ? t('Pousar na armadilha', 'Land on the trap') : t('Cruzar a armadilha', 'Cross the trap')}</Button>
         </>}>
         <p>{active?.name} · {t('1 Cena', '1 Scene')}{!exploration.conclusion && t(' · +1 segmento', ' · +1 segment')}</p>
-        <p>{t('Não há desvio em uma Cena. O movimento para na armadilha e exige um teste.',
+        <p>{landingOnTrap
+          ? t('Pousar aqui exige um teste. Escolha outro quadrado para evitar a armadilha.',
+            'Landing here requires a check. Choose another square to avoid the trap.')
+          : t('Não há desvio em uma Cena. O movimento para na armadilha e exige um teste.',
           'No detour fits in one Scene. Movement stops at the trap for a check.')}</p>
       </PlayDialog>}
       {risk && <PlayDialog title={t('Último segmento', 'Last segment')} open onClose={() => setRisk(undefined)} footer={<>

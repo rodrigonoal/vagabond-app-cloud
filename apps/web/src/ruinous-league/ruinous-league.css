@@ -998,6 +998,17 @@
   display: none;
 }
 
+/* Keep the pressure plate clickable while the figure overlaps its label. */
+.league-combat-layout .gm-grid[data-diorama] .gm-marker[data-under-actor][data-semantic='marker']:not([data-map-inspected], :focus-visible) {
+  opacity: .7;
+  background: transparent;
+  outline: 1px dashed #ffbd51;
+  outline-offset: -1px;
+}
+.league-combat-layout .gm-grid[data-diorama] .gm-marker[data-under-actor][data-semantic='marker']:not([data-map-inspected], :focus-visible) svg {
+  opacity: .2;
+}
+
 /* Keep the exact GM footprint and hit area, including shared cells. */
 .league-combat-layout .gm-grid button.gm-marker[data-leyline] {
   background: linear-gradient(180deg, #39d6ee38, #36dff410 50%, #43d5f446);

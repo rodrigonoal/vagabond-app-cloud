@@ -3542,6 +3542,45 @@ for (const passed of [true, false]) {
   })
 }
 
+test('Voo · atravessa o piso, pousa na armadilha e recupera o crítico sem gastar Sorte', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const party = enterExploration(savedFloorTrapExploration())!
+  const choices = party.heroes[0].choices
+  choices.tracking = { ...choices.tracking, inventory: [{ id: 'potion-flying', quantity: 1 }] }
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(party))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const grid = page.locator('.gm-grid')
+  await button('Investigar pista').click()
+  await clickLeagueCell(grid, .5, 2.5)
+  await expect(page.getByText(/Fora de alcance ou de vista/)).toBeInViewport()
+  await button('Confirmar busca · 1 Cena').click()
+  await expect(page.getByText('Armadilhas encontradas · 1')).toBeInViewport()
+  await button('Beber poção').click()
+  await button('Beber').click()
+  await expect(page.getByText('Poção de Voo · 6 Cenas')).toBeVisible()
+  await page.getByRole('combobox', { name: /Deslocamento/ }).selectOption('fly')
+  await clickLeagueCell(grid, 1.5, 3.5)
+  await expect(page.getByText('Poção de Voo · 5 Cenas')).toBeVisible()
+  const tile = grid.getByRole('button', { name: /Armadilha no piso/ })
+  await expect(tile).toHaveAttribute('data-under-actor', 'true')
+  await tile.focus()
+  await page.keyboard.press('Enter')
+  await button('Pousar na armadilha').click()
+  await button('Rolar Resistência').click()
+  const confirm = button('Confirmar e ganhar 1 Sorte')
+  await expect(confirm).toBeInViewport()
+  await page.reload()
+  await expect(confirm).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('4/36', { exact: true })).toBeVisible()
+  await expect(page.getByText('Sorte 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Poção de Voo · 4 Cenas')).toBeVisible()
+})
+
 test('desvia do piso revelado e só pisa na armadilha por escolha explícita', async ({ page }) => {
   const saved = savedFloorTrapExploration()
   saved.exploration!.rooms[0].tokens.find(t => t.id === 11)!.publication = { visible: true }
