@@ -62,6 +62,7 @@ export type LeagueWeaponAttack = {
   marked?: true
   displacement?: number
   flanked?: true
+  steady?: true
   valor?: true
   ungarmax?: true
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
@@ -138,8 +139,14 @@ export function leagueThrowBand(terrain: GmEncounter, actor: GmToken, target: Gm
   return attack.notes.some(({ id }) => id === 'knife-juggler') ? 'far' : 'hindered'
 }
 
-function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true, flanked?: true) {
-  const { choices } = hero
+function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, reaction?: true, flanked?: true, steady?: boolean) {
+  // Derive the bonus through the sheet's weapon pipeline. Imported sheet
+  // Focus is independent of paying to aim in this encounter.
+  const source = hero.choices
+  const id = 'ability-sharpshooter'
+  const concentration = source.tracking?.concentration ?? []
+  const choices = !!steady === concentration.includes(id) ? source : { ...source, tracking: { ...source.tracking,
+    concentration: steady ? [...concentration, id] : concentration.filter(c => c !== id) } }
   const sheet = deriveCharacter(choices)
   const thrown = request.thrown ? leagueThrowableWeapons(hero, sheet).find(({ attack }) => attack.id === request.weapon) : undefined
   const beast = request.weapon.startsWith('beast-')
@@ -240,10 +247,10 @@ function weaponDefense(profileId: string | undefined, source: DamageSource, meta
 }
 
 export function beginLeagueWeaponAttack(encounter: GmEncounter, hero: PartyHero, request: AttackRequest, random: number, reaction?: true,
-  sneakUnavailable?: true, bonuses?: { comboBonus?: LeagueWeaponAttack['comboBonus']; marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
+  sneakUnavailable?: true, bonuses?: { steady?: boolean; comboBonus?: LeagueWeaponAttack['comboBonus']; marked?: boolean; valor?: boolean; flanked?: boolean; ungarmax?: boolean }): LeagueWeaponAttack | undefined {
   if (!attackProfile(encounter, hero, request, reaction)) return
   return { encounter, hero, request, random: random || 1, reaction, sneakUnavailable,
-    ...(bonuses?.comboBonus && { comboBonus: bonuses.comboBonus }), ...(bonuses?.ungarmax && { ungarmax: true }), ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
+    ...(bonuses?.steady && { steady: true }), ...(bonuses?.comboBonus && { comboBonus: bonuses.comboBonus }), ...(bonuses?.ungarmax && { ungarmax: true }), ...(bonuses?.flanked && { flanked: true }), ...(bonuses?.marked && { marked: true }), ...(bonuses?.valor && { valor: true }) }
 }
 
 function criticalStat({ sheet, skill }: NonNullable<ReturnType<typeof attackProfile>>) {
@@ -252,7 +259,7 @@ function criticalStat({ sheet, skill }: NonNullable<ReturnType<typeof attackProf
 
 export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   if (state.request.ice || state.request.door || state.request.web) return
-  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
+  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked, state.steady)
   const difficulty = profile?.skill.difficulty
   if (!profile || difficulty == null) return
   const roll = state.check?.groups[0]
@@ -266,7 +273,8 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const edge = profile.edgeBalance + Number(!!state.valor)
   const enchantment = profile.sheet.gear.enchantments.has(profile.attack.id)
     ? state.hero.choices.tracking?.localSpellEffects?.enchant : undefined
-  return { difficulty, damage, weapon, enchantment, actorTerrain: profile.actorTerrain, targetTerrain: profile.targetTerrain,
+  return { difficulty, damage, weapon, enchantment,
+    ammunition: !profile.flask && !profile.thrown ? profile.spent : undefined, actorTerrain: profile.actorTerrain, targetTerrain: profile.targetTerrain,
     move: profile.move, noDamage: profile.noDamage, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.criticalDamage && leagueWeaponCheckCritical(state) && profile.criticalDamage) || profile.damage),
     stat: passed && !immune && !profile.noDamage ? criticalStat(profile) : 0,
@@ -278,7 +286,7 @@ const sneakAttack = (state: LeagueWeaponAttack, profile: NonNullable<ReturnType<
 
 export function rollLeagueWeaponCheck(state: LeagueWeaponAttack, choice: TargetRoll): LeagueWeaponAttack | undefined {
   if (state.outcome || state.receipt) return
-  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
+  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked, state.steady)
   if (!profile) return
   if (state.comboBonus === 'bite' || state.request.ice || state.request.door || state.request.web) return choice === 'roll' ? rollWeaponDamage({ ...state, outcome: 'pass' }, profile) : undefined
   const rolled = rollTargetCheck(state, profile.edgeBalance + Number(!!state.valor), choice, displacedTarget(state.encounter, state.request.target))
@@ -293,7 +301,7 @@ function criticalRule(profile: NonNullable<ReturnType<typeof attackProfile>>, ma
 }
 
 export function leagueWeaponCheckCritical(state: LeagueWeaponAttack) {
-  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
+  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked, state.steady)
   const group = state.check?.groups[0]
   if (!profile || !group) return false
   const { critical, favorCounts, automatic } = criticalRule(profile, state.marked)
@@ -302,7 +310,7 @@ export function leagueWeaponCheckCritical(state: LeagueWeaponAttack) {
 }
 
 export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: AttackBenefit): LeagueWeaponAttack | undefined {
-  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
+  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked, state.steady)
   const rolled = state.check?.groups[0]
   if (!profile || !rolled || state.outcome || state.receipt) return
   const { skill, defense, autoCritical } = profile
@@ -370,7 +378,7 @@ export function rerollLeagueWeaponDamage(state: LeagueWeaponAttack, groupIndex: 
 }
 
 export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = false): LeagueWeaponAttack | undefined {
-  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
+  const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked, state.steady)
   if (!profile || !state.outcome || state.receipt) return
   const { sheet, defense, foe, spent, thrown, target, flask } = profile
   const { hero } = state

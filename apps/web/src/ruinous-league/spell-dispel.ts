@@ -53,7 +53,7 @@ export function dispelOptions(state: Magic, caster: number, request: CastRequest
     }
     for (const [source, entries] of Object.entries(state.focus ?? {})) {
       for (const entry of entries) {
-        if ('zone' in entry || !(hero ? entry.targets.includes(id) : 'enemies' in entry && entry.enemies.includes(id))) continue
+        if (!spellById.has(entry.spell) || 'zone' in entry || !(hero ? entry.targets.includes(id) : 'enemies' in entry && entry.enemies.includes(id))) continue
         const key = 'focus:' + source + ':' + entry.spell
         if (!options.some(o => o.key === key)) options.push({ key, spell: entry.spell, hd: 0, host, caster: Number(source) })
       }

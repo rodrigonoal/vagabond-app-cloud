@@ -37,7 +37,7 @@ import { DamageAccount, LeagueDamageDice, DamageRerolls, CheckRerolls, rerollRec
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
-import { protectionUpkeepCost } from './spell-focus'
+import { steadyAim, protectionUpkeepCost } from './spell-focus'
 import { gmRuleTables } from '@vagabond/rulebook/gm-rule-tables'
 import { showImpact } from '../sheet/GmCombatEffects'
 import { takeLeagueInk } from './combat-ink'
@@ -51,7 +51,7 @@ import type { Exploration } from './exploration'
 import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import { Swords } from 'lucide-react'
-import { spellById } from '@vagabond/domain/abilities'
+import { perkById, spellById } from '@vagabond/domain/abilities'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { currentResources, virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
@@ -1065,6 +1065,8 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
           : t('Erro', 'Miss')}</strong></>}
       </p>}
     </div>
+    {preview?.ammunition && <small>{displayName(english ? 'en' : 'pt', preview.ammunition.item)} · {preview.ammunition.carried} → {preview.ammunition.carried - 1}
+      {t(' · mesmo se errar', ' · even on a miss')}</small>}
     {potionInvisible(attack.hero) && !attack.check && <small>{t('Atacar encerra a poção de invisibilidade, mesmo se errar.', 'Attacking ends the invisibility potion, even on a miss.')}</small>}
     {attack.request.weapon === 'unarmed' && !object && <StickyWarning battle={battle} hero={attack.hero.id} target={attack.request.target} />}
     {preview && !preview.immune && !attack.damage && <StrikePreview pending preview={preview} request={attack.request} />}
@@ -1423,6 +1425,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     ...(attackDoor ? { door: true as const } : attackSurface?.spiderWeb ? { web: true as const } : attackSurface && { ice: true as const }) } : undefined
   const canAttack = (heroTurn || actionWindow) && request && hero
     && advanceLeagueBattle(battle, { kind: 'weapon', hero: hero.id, request })
+  const aimName = displayName(language, perkById.get('sharpshooter')!)
+  const aimOffer = heroTurn && hero && sheet?.countPerk('sharpshooter') && skill?.id === 'ranged' && !second
+  const steadyActive = hero && battle.focus?.[hero.id]?.some(f => f.spell === steadyAim)
+  const steady = aimOffer && !steadyActive && hero ? advanceLeagueBattle(battle, { kind: 'sharpshooter', hero: hero.id }) : undefined
+  const aimed = steady && hero && request && advanceLeagueBattle(steady, { kind: 'weapon', hero: hero.id, request })
+  const aimedCritical = aimed?.pending?.kind === 'weapon' ? leagueWeaponPreview(aimed.pending.attack)?.critical : undefined
+  const lostFocus = hero && steady && battle.focus?.[hero.id]?.filter(f => !steady.focus?.[hero.id]?.includes(f))
   const strikePreview = canAttack && canAttack.pending?.kind === 'weapon' ? leagueWeaponPreview(canAttack.pending.attack) : undefined
   const directRoll = strikePreview && heroTurn && !second && !carriedAction && !request?.imbue
     && sheet && partyHero && currentResources(sheet, partyHero.choices.tracking).luck === 0
@@ -1615,7 +1624,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(hero?.name + ' · ' + item?.name + t(' na carga · ', ' in pack · ')
         + (command.cost === 'move' ? t('Movimento gasto', 'Move spent') : t('Ação gasta', 'Action spent')))
     } else if (command.kind === 'drop-focus') {
-      setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
+      setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + (command.spell === steadyAim ? aimName : displayName(language, spellById.get(command.spell)!)))
     } else if (command.kind === 'dismiss-continual') {
       setFocusResult(t('Efeito contínuo encerrado', 'Continual effect ended'))
     } else if (battle.pending?.kind === 'freeze-focus' && battle.pending.struggle &&
@@ -1836,7 +1845,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {
       if (heroTurn && effect === shapeFocus) return null
       const { spell, targets } = effect
-      const name = displayName(language, spellById.get(spell)!)
+      const name = spell === steadyAim ? aimName : displayName(language, spellById.get(spell)!)
       const carrier = spell === 'enchant' ? battle.heroes.find(h => h.id === targets[0]) : undefined
       const enchant = carrier?.choices.tracking?.localSpellEffects?.enchant
       const target = enchant?.target
@@ -1846,7 +1855,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           ? [(h.id === caster.id ? '' : h.choices.name + ' · ') + displayName(language, itemById.get(e.item)!) + ' #' + e.copy] : []) ?? []),
         ...map.tokens.flatMap(t => t.forged?.caster === caster.id && !t.forged.round ? [t.name + ' · ' + (t.x + 1) + ', ' + (t.y + 1)] : []),
       ] : undefined
-      const recipients = summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => '#' + e.id + ' ' + e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
+      const recipients = spell === steadyAim ? [] : summonsBeing(spell) ? map.enemies.filter(e => e.conjured?.caster === caster.id && e.conjured.spell === spell).map(e => '#' + e.id + ' ' + e.name) : forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
         displayName(language, gear.item) + ' #' + target.copy] : effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'rust' && spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`))
       if (effect.spell === 'rust' && targets.includes(caster.id)) recipients.push(t('Equipamento próprio', 'Own gear'))
       if (effect.spell === 'rust') recipients.push(...map.tokens.filter(t => effect.objects.includes(t.id)).map(t => t.name))
@@ -2479,6 +2488,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                   : selectedWeapon?.thrown ? t('Arremessar', 'Throw') : attackDoor ? t('Arrombar porta', 'Break door')
                   : attackSurface?.spiderWeb ? t('Romper teia', 'Break web') : t('Atacar', 'Attack')}</Button>
             </div>
+            {!!aimOffer && (steadyActive ? <small role="status">{aimName} · {t('Foco até se mover', 'Focus until you move')}</small>
+              : steady ? <>
+                <Button variant="outlined" sx={{ py: 0, lineHeight: 1.25, minHeight: 44 }} onClick={() => submit({ kind: 'sharpshooter', hero: hero.id })}>
+                  <span>{aimName}{aimedCritical && strikePreview && ' · ' + strikePreview.critical + '+ → ' + aimedCritical + '+'}
+                    <br />{t('Pular Movimento e focar', 'Skip Move and focus')}</span>
+                </Button>
+                {!!lostFocus?.length && <small className="warning">{t('Encerra', 'Ends')} {lostFocus.map(f => displayName(language, spellById.get(f.spell)!)).join(', ')}</small>}
+              </> : <small>{aimName} · {t('Exige Movimento inteiro e Foco.', 'Requires a full Move and Focus.')}</small>)}
             {hunter && target && !attackDoor && !attackSurface && <small className="quiet">{t(
               'Marca · role 2d20 ao rastrear e use o maior. Armas Afiadas ou Brutais ganham ambas as propriedades e podem causar crítico com bônus.',
               'Mark · roll 2d20 to track and keep the higher. Keen or Vicious weapons gain both properties and can crit with a bonus.')}</small>}

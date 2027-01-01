@@ -47,7 +47,7 @@ import { displacedCast } from './hero-spell'
 import { isLeagueEnfleshEffect, isLeagueSupportSpell } from './spell-restoration'
 import { leaguePetrifiedHeroes } from './combat-hero'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
-import { protectedFromAffliction, activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
+import { steadyAim, protectedFromAffliction, activeLeagueWards, hostileUpkeep, leagueWardUpkeep, planLeagueFocus, supportsLeagueFocus } from './spell-focus'
 import type { LeagueFocus } from './spell-focus'
 import { leagueRecentDeaths } from './life-window'
 import type { RecoveryReceipt } from './recovery-potions'
@@ -460,10 +460,15 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       const caster = heroes.find(({ id, fallen }) => !fallen && String(id) === key)
       if (!caster || !Array.isArray(spells) || !spells.length) return false
       const sheet = deriveCharacter(caster.choices)
-      return spells.length <= spellConcentrationLimit(sheet)
+      const ability = spells.some(e => record(e) && e.spell === steadyAim)
+      const limit = spellConcentrationLimit(sheet)
+      return spells.length <= limit + Number(ability && limit > 1)
         && new Set(spells.map((entry) => record(entry) && entry.spell)).size === spells.length
         && spells.every((entry) => record(entry) && typeof entry.spell === 'string' && supportsLeagueFocus(entry.spell)
-          && sheet.spells.some(({ entry: known }) => known.id === entry.spell) && Array.isArray(entry.targets)
+          && Array.isArray(entry.targets) && (entry.spell === steadyAim
+            ? sheet.countPerk('sharpshooter') > 0 && entry.targets.length === 1 && entry.targets[0] === caster.id
+              && entry.aura === undefined && entry.paidThrough === undefined
+            : sheet.spells.some(({ entry: known }) => known.id === entry.spell))
           && (entry.targets.length > 0 || entry.spell === 'freeze' || voiceSpell(entry.spell) || entry.spell === 'guide' || isSpellField(entry.spell) || isGlow(entry.spell) || entry.spell === 'doom' || entry.spell === 'leech' || entry.spell === 'rust' || entry.spell === 'morph' || entry.spell === 'shrink' || entry.spell === 'levitate' || entry.spell === 'tempo' || entry.spell === 'polymorph' && Array.isArray(entry.enemies) || conditionFocus(entry.spell)) && new Set(entry.targets).size === entry.targets.length && entry.targets.every(heroId)
           && (entry.spell === 'life' ? optional(entry.healing, revivalRoll) && entry.targets.every((target) => recentFalls.includes(target)
             && heroes.some((hero) => hero.id === target && (hero.choices.tracking?.fatigue ?? 0) < 5)) : entry.healing === undefined)
@@ -776,6 +781,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.dustedKnuckle, (flag) => flag === true && request.skill === 'brawl')
           || !optional(attack.ungarmax, flag => flag === true && activeUngarmax({ ...value, heroes } as LeagueBattle, Number(attacker)))
           || !optional(attack.flanked, (flag) => flag === true && !attackIce && !attackDoor && !attackWeb)
+          || !!attack.steady !== !!focus?.[Number(attacker)]?.some(f => f.spell === steadyAim)
+          || !optional(attack.steady, flag => flag === true)
           || !optional(attack.marked, (flag) => flag === true)
           || !optional(attack.sneakUnavailable, (flag) => flag === true)
           || (attackIce || attackDoor || attackWeb ? !encounter.tokens.some(({ id, spellIce, doorDurability, spiderWeb, publication }) =>

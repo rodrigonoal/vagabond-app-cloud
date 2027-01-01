@@ -1,3 +1,6 @@
+import { vi } from 'vitest'
+import { advanceLeagueBattle, beginLeagueBattle, type LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
+import { readPartySave } from '../apps/web/src/ruinous-league/party-save'
 import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { initialGmTable } from '@vagabond/domain/gm-table'
@@ -316,5 +319,69 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(broken.receipt).toMatchObject({ hpLost: 2, defeated: true, ice: true })
     expect(broken.encounter.tokens.some(({ spellIce }) => spellIce)).toBe(false)
     expect(broken.encounter.enemies[0].hp).toBe(12)
+  })
+})
+
+describe('Sharpshooter · skip Move and Focus', () => {
+  function ready() {
+    const { hero, encounter, marker } = fixture('archer', 'longbow', true)
+    marker.x = 3
+    hero.choices.name = 'Lia'
+    Object.assign(hero.choices, {
+      array: 6, base: { ...hero.choices.base, awareness: 7, luck: 2 },
+      trainings: { ...hero.choices.trainings, 0: 'ranged' }, perks: { initial: { id: 'sharpshooter' } },
+    })
+    return beginLeagueBattle(encounter, [hero], 15260)!
+  }
+  const aim = { kind: 'sharpshooter', hero: 1 } as const
+  const shot = { kind: 'weapon', hero: 1, request: bow } as const
+  const walk = { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 2 } } as const
+  function reload(battle: LeagueBattle) {
+    const save = { version: 1, heroes: battle.heroes, elapsedShifts: 2, distanceFromTown: 8, battle }
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(save) })
+    try { return readPartySave().party?.battle } finally { vi.unstubAllGlobals() }
+  }
+  function crit(battle: LeagueBattle) {
+    if (battle.pending?.kind !== 'weapon') throw new Error('Expected weapon')
+    return leagueWeaponPreview(battle.pending.attack)?.critical
+  }
+
+  it('only uses the paid aim bonus, including while a shot is pending on reload', () => {
+    const state = ready()
+    const base = crit(advanceLeagueBattle(state, shot)!)!
+    const aimed = advanceLeagueBattle(state, aim)!
+    expect(aimed.skippedMoves).toEqual([1])
+    expect(aimed.encounter.acted?.heroIds).toEqual([])
+    expect(advanceLeagueBattle(aimed, walk)).toBeUndefined()
+    expect(advanceLeagueBattle(aimed, aim)).toBeUndefined()
+    const pending = advanceLeagueBattle(reload(aimed)!, shot)!
+    expect(crit(reload(pending)!)).toBe(base - 1)
+    if (pending.pending?.kind !== 'weapon') throw new Error()
+    const { attack } = pending.pending
+    const rolled = rollLeagueWeaponCheck(attack, 'roll')!
+    const check = rolled.check!
+    check.groups[0].dice[0][0] = base - 1
+    expect(leagueWeaponCheckCritical(rolled)).toBe(true)
+    expect(leagueWeaponCheckCritical({ ...rolled, steady: undefined })).toBe(false)
+    expect(advanceLeagueBattle(pending, aim)).toBeUndefined()
+    expect(aimed.heroes[0].choices.tracking?.concentration).toBeUndefined()
+    delete pending.pending.attack.steady
+    expect(reload(pending)).toBeUndefined()
+  })
+
+  it('preserves aim while stationary and ends it on movement or manual release', () => {
+    const state = ready()
+    const aimed = advanceLeagueBattle(state, aim)!
+    const next = { ...aimed, skippedMoves: [], encounter: { ...aimed.encounter, time: { ...aimed.encounter.time, round: 2 } } }
+    const moved = advanceLeagueBattle(next, walk)!
+    expect(moved.focus).toBeUndefined()
+    expect(advanceLeagueBattle(moved, aim)).toBeUndefined()
+    const dropped = advanceLeagueBattle(aimed, { kind: 'drop-focus', hero: 1, spell: 'ability-sharpshooter' })!
+    expect(dropped.focus).toBeUndefined()
+    expect(dropped.skippedMoves).toEqual([1])
+    expect(crit(advanceLeagueBattle(next, shot)!)).toBe(crit(advanceLeagueBattle(moved, shot)!)! - 1)
+    expect(advanceLeagueBattle({ ...state, missedFirstTurn: [1] }, aim)).toBeUndefined()
+    state.heroes[0].choices.perks = {}
+    expect(advanceLeagueBattle(state, aim)).toBeUndefined()
   })
 })

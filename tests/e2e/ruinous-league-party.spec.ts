@@ -3542,6 +3542,41 @@ for (const passed of [true, false]) {
   })
 }
 
+test.describe('Atirador de Elite', () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
+
+  test('apresenta o custo antes da mira e da flecha e conserva o Foco ao cancelar', async ({ page }) => {
+    const party = savedCombatFixture()
+    const c = party.heroes[0].choices
+    Object.assign(c, { array: 6, base: { ...c.base, awareness: 7, luck: 2 }, trainings: { ...c.trainings, 0: 'ranged' },
+      perks: { initial: { id: 'sharpshooter' } }, purchases: [{ id: 'longbow', quantity: 1 }, { id: 'arrow', quantity: 3 }],
+      weapons: [{ item: 'longbow', copy: 1, grip: '2h', hand: 'left' }] })
+    party.battle.encounter.tokens[1].x = 3
+    party.battle = beginLeagueBattle(party.battle.encounter, party.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(party))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const aim = page.getByRole('button', { name: /Atirador de Elite.*19.*18/ })
+    await expect(aim).toBeInViewport({ ratio: 1 })
+    await aim.tap()
+    await expect(page.getByText(/Crítico 18\+/)).toBeInViewport()
+    await button('Atacar').tap()
+    await expect(page.getByText('Flecha · 3 → 2 · mesmo se errar')).toBeInViewport()
+    await page.reload()
+    await expect(page.getByText(/Crítico 18\+/)).toBeInViewport()
+    await button('Cancelar ataque').tap()
+    await expect(page.getByText(/Flecha ×3/)).toBeInViewport()
+    await expect(page.getByText('Atirador de Elite · Foco até se mover')).toBeInViewport()
+    await button('Ficha do herói').tap()
+    await page.getByText('Traços, habilidades e talentos').tap()
+    await page.getByText('Atirador de Elite', { exact: true }).tap()
+    await expect(page.getByText(/Abra mão do movimento/)).toBeInViewport()
+  })
+})
+
 test.describe('Poção de Metamorfose', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 
@@ -3881,6 +3916,11 @@ test('Poção de Metamorfose · voa como falcão e usa a Armadura da Fera ao pou
   await expect(page.getByText(/Pode acionar armadilhas ao pousar/)).toBeInViewport()
   await clickLeagueCell(grid, 1.5, 3.5)
   await expect(page.getByText(/Falcão · 5 Cenas · Armadura 0/)).toBeInViewport()
+  // The hero flies across the very square we want to click next. During
+  // traversal the shared renderer correctly picks the moving hero there.
+  await expect.poll(() => grid.evaluate(el => el.getAnimations({ subtree: true })
+    .some(a => a.id === 'gm-traversal' && a.playState !== 'finished'))).toBe(false)
+  await expect(page.getByText('2/36', { exact: true })).toBeVisible()
   await clickLeagueCell(grid, 1.5, 2.5)
   await expect(page.getByText(/Contusão · 1d6 · Armadura 0/)).toBeInViewport()
   await page.reload()

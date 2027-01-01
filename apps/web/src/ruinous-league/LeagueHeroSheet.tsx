@@ -1,3 +1,5 @@
+import { englishPeopleText } from '@vagabond/rulebook/people-en'
+import { traitText } from '@vagabond/rulebook/draconic'
 import { PotionBody } from './LeaguePotionShape'
 import { RelicPowerLabels } from '../sheet/EnchantPowers'
 import { SpellText } from '../sheet/SpellText'
@@ -143,6 +145,17 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
         <SpellText entry={entry} />
       </details>)}
     </details>}
+    <details onToggle={showSection}><summary>{t('Traços, habilidades e talentos', 'Traits, features and perks')}</summary>
+      {sheet.traits.map(entry => <details key={'trait-' + entry.id} onToggle={showSection}>
+        <summary>{displayName(language, entry)}</summary>
+        <p>{traitText(entry, sheet.draconicElement, language === 'en')}</p>
+      </details>)}
+      {[...sheet.features, ...sheet.perks.map(perk => perk.entry)].map((entry, i) =>
+        <details key={entry.id + '-' + i} onToggle={showSection}>
+          <summary>{displayName(language, entry)}</summary>
+          <p>{language === 'en' ? entry.englishText ?? englishPeopleText[entry.page + ':' + entry.original] ?? entry.text : entry.text}</p>
+        </details>)}
+    </details>
     <details onToggle={showSection}><summary>{t('Perícias', 'Skills')}</summary>
       <dl className="reference-facts">{localizedSkillList(language, sheet.skillList).map(({ id, name, difficulty }) =>
         <div key={id}><dt>{language === 'en' ? englishSkills[id] : name}</dt><dd>{difficulty ?? '—'}</dd></div>)}</dl>

@@ -20,7 +20,7 @@ import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, acti
 import { crossLeaguePortal, teleportTerrain, type PortalCheck, type PortalCommand } from './spell-portal'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
-import { protectionUpkeepCost } from './spell-focus'
+import { canMaintainFocus, protectionUpkeepCost, steadyAim } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { rollRust } from './spell-rust'
 import { orderBeing, summonedGroup, type BeingOrder, type BeingResult } from './summon-turn'
@@ -204,6 +204,7 @@ export type LeagueBattleCommand = SpellbookCommand | TarCommand | Inquiry | Bein
   | { kind: 'rush'; hero: number }
   | { kind: 'stand'; hero: number }
   | { kind: 'blink'; hero: number; point: GmPoint }
+  | { kind: 'sharpshooter'; hero: number }
   | { kind: 'skip-move'; hero: number }
   | { kind: 'douse'; hero: number }
   | { kind: 'golden-needle'; hero: number; target: number }
@@ -1922,7 +1923,19 @@ function checkFieldEntry(state: LeagueBattle): LeagueBattle {
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
   if (state.heroes.some(needsProfile)) return
   if (state.lastOrder || state.packCheck) state = { ...state, lastOrder: undefined, packCheck: undefined }
-  const resolved = resolveCommand(state.lastLanding ? { ...state, lastLanding: undefined } : state, command)
+  let resolved = resolveCommand(state.lastLanding ? { ...state, lastLanding: undefined } : state, command)
+  // Sharpshooter lasts across rounds until a change of position, including
+  // a held Move, teleportation or displacement. Turning in place is free.
+  if (resolved?.focus && resolved.encounter.tokens !== state.encounter.tokens) {
+    for (const [key, entries] of Object.entries(resolved.focus)) {
+      if (!entries.some(entry => entry.spell === steadyAim)) continue
+      const id = Number(key)
+      const before = state.encounter.tokens.find(t => t.heroId === id)
+      const after = resolved.encounter.tokens.find(t => t.heroId === id)
+      if (before?.x !== after?.x || before?.y !== after?.y || before?.levitating !== after?.levitating)
+        resolved = { ...resolved, focus: updateLeaguePaidFocus(resolved.focus!, id, steadyAim) }
+    }
+  }
   const result = resolved && checkFieldEntry(syncForms(resolved))
   const bound = result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
   const lifted = bound && syncLevitation(syncShrink(bound))
@@ -2204,6 +2217,18 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       focus: updateLeaguePaidFocus(state.focus!, command.hero, 'terraform', round),
       lastCast: { earth: plan.change, mana: 0, hp: 0, refund: 0, damage: [], concentrated: true } }
   }
+  if (command.kind === 'sharpshooter') {
+    const member = state.heroes.find(h => h.id === command.hero)
+    if (!member || state.pending || state.phase !== 'heroes' || state.secondWeapons?.[member.id]
+      || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(member.id)
+      || !deriveCharacter(member.choices).countPerk('sharpshooter') || !canMaintainFocus(leagueBattlePartyHero(state, member))
+      || state.focus?.[member.id]?.some(f => f.spell === steadyAim)) return
+    const spent = heroMove(state, { kind: 'skip-move', hero: member.id })
+    if (!spent) return
+    const focus = startLeagueFocus(state.focus, member, { spell: steadyAim, targets: [member.id] })
+    if (focus !== state.focus) return finishIfDecided({ ...spent, focus })
+    return
+  }
   if (command.kind === 'drop-focus') {
     const defense = pending?.kind === 'defense' ? pending : undefined
     if (!defense && (state.phase !== 'heroes' || pending)) return
@@ -2296,6 +2321,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       state.sneakUsed?.includes(hero.id) ? true : undefined, {
         flanked: !!foe && gmAttackFlank(state.encounter, leagueBattleHeroes(state),
           linkedToken(state.encounter, { type: 'hero', id: hero.id }), foe).length > 0,
+        steady: state.focus?.[hero.id]?.some(f => f.spell === steadyAim),
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),
         ungarmax: activeUngarmax(state, hero.id),
