@@ -1,3 +1,4 @@
+import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
 import { itemSpellOptions, planGearSpell } from '../apps/web/src/ruinous-league/spell-items'
 import { coin } from '@vagabond/domain/choices'
 import { shadeCells, shadeRisk, moonExposure, withGlow } from '../apps/web/src/ruinous-league/spell-radiance'
@@ -1158,6 +1159,53 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(miss.encounter.enemies[0].hp).toBe(18)
     encounter.enemies[0].conditions.push('restrained')
     expect(cast(clear)).toBeUndefined()
+  })
+
+  it('Rust · each metal copy rolls once on Focus, skips enchanted and nonmetal items and ends when released', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'rust' }
+    hero.choices.tracking = { inventory: [{ id: 'dagger', quantity: 2 }, { id: 'shield', quantity: 1 }, { id: 'rope', quantity: 1 }],
+      localSpellEffects: { enchant: { target: { item: 'dagger', copy: 1 } } } }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'rust', delivery: 'touch', targets: [1], source: 0, mode: 'effect', damageSteps: 0, tap: 0,
+      focus: true, willing: true } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const active = restore(advanceLeagueBattle(restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!), { kind: 'cast-apply' })!)
+    expect(active.lastCast?.rust?.rolls).toMatchObject([{ item: 'dagger', copy: 2, face: 4 }, { item: 'shield', face: 5 }])
+    const next = restore(advanceLeagueBattle({ ...active, random: 1 }, { kind: 'end-turn' })!)
+    expect(next.lastCast?.rust?.rolls).toMatchObject([{ item: 'dagger', face: 1 }, { item: 'shield', face: 1 }])
+    expect(next.encounter.tokens.filter(t => t.pieces)).toHaveLength(2)
+    expect(next.focus).toBeUndefined()
+    const released = advanceLeagueBattle(active, { kind: 'drop-focus', hero: 1, spell: 'rust' })!
+    expect(advanceLeagueBattle(released, { kind: 'end-turn' })?.encounter.tokens.some(t => t.pieces)).toBe(false)
+  })
+
+  it.each(['goblin', 'bugbear'])('Rust · breaks the actual %s weapon and switches to an unarmed strike', profileId => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'rust' }
+    const request = { spell: 'rust', delivery: 'touch', targets: [4], source: 0, mode: 'effect', damageSteps: 0, tap: 0, focus: true } satisfies CastRequest
+    expect(leagueSpellProfile(encounter, hero, request)).toBeUndefined()
+    Object.assign(encounter.enemies[0], { profileId, ...(profileId === 'goblin' && { goblinRole: 'warrior' }) })
+    encounter.enemies = encounter.enemies.slice(0, 1)
+    encounter.tokens = encounter.tokens.slice(0, 2)
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const confirmed = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    if (confirmed.pending?.kind !== 'cast') throw Error('Expected cast')
+    const normal = restore(advanceLeagueBattle(confirmed, { kind: 'cast-apply' })!)
+    expect(normal.focus?.[1][0].spell).toBe('rust')
+    expect(normal.lastCast?.rust?.rolls).toHaveLength(1)
+    confirmed.pending.cast.random = 1
+    const broken = restore(advanceLeagueBattle(confirmed, { kind: 'cast-apply' })!)
+    expect(broken.lastCast?.rust?.rolls).toMatchObject([{ face: 1, enemy: 4 }])
+    expect(broken.focus).toBeUndefined()
+    expect(leagueEnemyActions(broken.encounter.enemies[0]).map(a => a.names[1])).toEqual(['Unarmed'])
+    expect(restore(advanceLeagueBattle(broken, { kind: 'end-turn' })!).pending?.kind).toBe('defense')
+    const both = leagueSpellProfile(encounter, hero, { ...request, mode: 'both' })
+    expect(both?.cost.mana).toBe(1)
   })
 
   it('Forge · equips exactly the new copy through reload, rejects scrapping it, expires with Focus', () => {

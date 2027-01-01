@@ -39,7 +39,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import Button from '@mui/material/Button'
 import { Sparkles } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
-import { rangeLimits } from '@vagabond/domain/gear'
+import { itemById, rangeLimits } from '@vagabond/domain/gear'
 import { feetPerSquare } from '@vagabond/domain/distance'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { DiceResults } from '../sheet/DiceResults'
@@ -173,7 +173,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const shape = form && gmDruidProfile({ profileId: form.id, variant: chosenForm.variant })
   const fire = leagueCastDamagesIce(spell?.entry.id, mode)
   const shade = spell.entry.id === 'shade'
-  const sustained = shade || sustainedDamage(spell.entry.id)
+  const rust = spell.entry.id === 'rust'
+  const sustained = rust || shade || sustainedDamage(spell.entry.id)
   const freezing = spell?.entry.id === 'freeze'
   const limited = usesHitDice(spell?.entry.id) ? spell.entry.id : undefined
   const hold = limited === 'hold'
@@ -188,7 +189,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const shrink = spell.entry.id === 'shrink'
   const tempo = shrink || lift || spell.entry.id === 'tempo'
   const glow = isGlow(spell.entry.id)
-  const alliesAvailable = shade || glow && mode === 'effect' || tempo || spell.entry.id === 'apoplex' && battle.heroes.some(member => member.id !== hero.id && !member.fallen)
+  const alliesAvailable = rust && mode === 'effect' || shade || glow && mode === 'effect' || tempo || spell.entry.id === 'apoplex' && battle.heroes.some(member => member.id !== hero.id && !member.fallen)
   const allyCast = alliesAvailable && willing
   const hostile = morph && hostileForm
   const restorative = allyCast || !hostile && isLeagueSupportSpell(spell.entry.id, mode)
@@ -212,7 +213,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const focusPlan = focus && canFocus ? planLeagueFocus(battle.focus, hero, spell.entry.id) : undefined
   const deaths = spell.entry.id === 'life' ? leagueRecentDeaths(battle, battle.heroes) : undefined
   const candidates = selectAlly ? (leagueRestorationCandidates(battle.encounter, hero, geometry, battle.heroes, deaths, petrified) ?? [])
-    .filter(({ id }) => glow || tempo || !willingPush && !allyCast || id !== hero.id) : targets
+    .filter(({ id }) => rust || glow || tempo || !willingPush && !allyCast || id !== hero.id) : targets
   const selectedAlly = candidates.find(({ id }) => id === chosen?.[0])
   const singleTarget = selectAlly ? selectedAlly ?? (allyCast && chosen?.length ? undefined : candidates[0])
     : candidates.find(({ id }) => id === selected) ?? candidates[0]
@@ -281,10 +282,11 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     ...(water === 'fill' && temporaryWater && { temporaryWater: true as const }), tap }
   const wards = leagueBattleWards(battle)
   const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
-  const protectedAlly = !glow && !tempo && allyCast && targetIds.some(target => protectedFromAffliction(battle, target, 'berserk'))
+  const protectedAlly = !rust && !glow && !tempo && allyCast && targetIds.some(target => protectedFromAffliction(battle, target, 'berserk'))
   const plan = protectedAlly || onFloor && !landing ? undefined : leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
   const hitsCharmer = plan?.kind === 'damage' && charmerInArea(battle, hero.id, plan.targets)
   const profile = hitsCharmer ? undefined : plan
+  const metals = profile && 'rust' in profile && profile.rust
   const atRisk = shade && profile && profile.kind !== 'water' ? shadeRisk(battle, profile.targets) : []
   const clearsGas = gust && profile && battle.encounter.spellZones?.some(zone => zone.kind === 'gas')
     && disperseGas(battle.encounter, fieldFootprint(battle.encounter, hero.id, request)) !== battle.encounter
@@ -340,6 +342,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     + (o.metal ? ' · ' + displayName(language, o.metal) : '') + (o.pieces ? t(' · fragmentos', ' · fragments') : ' #' + o.copy)
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
   function castBlock() {
+    if (rust && mode !== 'damage' && !profile) return t('Escolha metal comum ao alcance. Relíquias não enferrujam.',
+      'Choose ordinary metal within reach. Relics cannot rust.')
     if (throwing && !profile) {
       if (!limit) return t('Escolha uma criatura na área.', 'Choose a creature in the area.')
       if (limit.secured) return t('Alvo preso. Solte-o antes de arremessar.', 'Target secured. Free it before launching.')
@@ -499,6 +503,15 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     })
   const launch = profile?.kind === 'damage' && profile.launch
   const review = <div className="league-cast-review">
+    {metals && <>
+      <strong>{t('Corrosão · Concentração', 'Rust · Focus')} · {t('quebra com 1 no d6', 'breaks on a d6 roll of 1')}</strong>
+      {metals.weapons.map(o => <small key={o.enemy}>#{o.enemy} · {displayName(language, itemById.get(o.item)!)}</small>)}
+      {!!metals.weapons.length && <small>{t('Depois · 1 Mana e teste por rodada', 'Then 1 Mana and a Check per Round')}</small>}
+      {metals.loose.map(o => <small key={o.object}>{t('No chão', 'On floor')} · {displayName(language, itemById.get(o.item)!)}</small>)}
+      {metals.selection.targets.map(id => <strong className="warning" key={id}>{battle.heroes.find(h => h.id === id)?.choices.name}
+        {' · '}{t('risco de perder ', 'may lose ')}{[...new Set(metals.exposed.filter(e => e.hero === id).map(e => e.item))]
+          .map(item => displayName(language, itemById.get(item)!)).join(', ')}</strong>)}
+    </>}
     {launch && <strong>#{launch.subject.enemyId} → {portalLabel(launch.landing)}
       {launch.hit ? t(' · Impacto com ', ' · Collision with ') + (launch.hit.enemyId ? '#' + launch.hit.enemyId
         : launch.hit.heroId ? battle.heroes.find(h => h.id === launch.hit!.heroId)?.choices.name
@@ -787,6 +800,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {selectMode && <label className="field">{t('Modo de Conjuração', 'Cast mode')}
         <select value={water === 'freeze' ? waterAndDamage ? 'freeze-water-both' : 'freeze-water' : mode} onChange={(event) => {
           const value = event.target.value
+          if (rust) { setFocus(value !== 'damage'); setWilling(false); setChosen(undefined) }
           if (spell.entry.id === 'kinesis') { setLanding(undefined); setChosen(undefined) }
           if (spell.entry.id === 'terraform') {
             setGeometry({ ...geometry, aim: undefined })
@@ -918,7 +932,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           if (tempo) setFaster(event.target.checked)
           setWilling(event.target.checked)
           setChosen(undefined)
-        }} />{tempo || glow ? t('Grupo', 'Party') : t('Aliados dispostos', 'Willing allies')}</label>}
+        }} />{tempo || glow || rust ? t('Grupo', 'Party') : t('Aliados dispostos', 'Willing allies')}</label>}
       {tempo && <label className="check-field league-hold-focus">
         <input type="checkbox" aria-label={t('Manter Concentração', 'Maintain Focus')} checked={focus}
           onChange={event => { setFocus(event.target.checked); revealReview(event.currentTarget) }} />
@@ -929,7 +943,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           {fearedTokens.map(token => <option key={token.id} value={token.id}>{fearLabel(battle, token.id, t)}</option>)}
         </select>
       </label>}
-      {!allyCast && (hold || doom || affliction || sustained && canFocus) && <label className="check-field league-hold-focus">
+      {!rust && !allyCast && (hold || doom || affliction || sustained && canFocus) && <label className="check-field league-hold-focus">
         <input type="checkbox" aria-label={t('Manter Concentração', 'Maintain Focus')} aria-describedby="league-hold-cost"
           checked={focus} onChange={(event) => setFocus(event.target.checked)} />
         <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{isSpellField(spell.entry.id)
@@ -1014,7 +1028,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         : t('Só terra e pedra soltas a alcance imediato.', 'Only loose earth and stone within Close.')}
       {geometry.aim && ' · ' + portalLabel(geometry.aim)}{earth.to && ' → ' + portalLabel(earth.to)}
     </small>}
-    {selectMode && !throwing && !itemSpell && !shaping && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
+    {selectMode && !rust && !throwing && !itemSpell && !shaping && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
       ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
         : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
       : slime
@@ -1051,7 +1065,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       'Sight-based Checks against the target have Favor this round. On a Crit, this can last 1 minute without Focus.')}</p>}
     {quickTouch && <>
       {(!tempo || candidates.length !== 1 || !singleTarget) &&
-        <div className="league-combat-fields league-blink-fields">{touchTarget}{!tempo && focusControl}</div>}
+        <div className="league-combat-fields league-blink-fields">{touchTarget}{!rust && !tempo && focusControl}</div>}
       {review}
     </>}
     {spell.entry.id === 'blink' && <p className="quiet">{t(
@@ -1081,7 +1095,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       : affliction === 'blinded'
       ? t('Sem visão e Vulnerável. Outros sentidos ainda funcionam.', 'Cannot see and is Vulnerable. Other senses still work.')
       : t('Desvantagem em testes e Resistências. Vantagem ao resistir às ações do alvo.', 'Hinder on Checks and Saves. Favor on Saves against the target’s Actions.')}</p>}
-    {focus && canFocus && !allyCast && (freezing || guidance || hold || doom || affliction || sustained) && !water && <p className="quiet">{isSpellField(spell.entry.id)
+    {!rust && focus && canFocus && !allyCast && (freezing || guidance || hold || doom || affliction || sustained) && !water && <p className="quiet">{isSpellField(spell.entry.id)
       ? t('Sem custo de manutenção na área vazia. Gaste 1 Mana e teste Conjuração na primeira entrada e a cada rodada com outra criatura.',
         'Upkeep is free while the area is empty. Spend 1 Mana and make a Cast Check on first entry and each Round with another creature.')
       : t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',

@@ -7,6 +7,15 @@ import type { GmEnemy } from '@vagabond/domain/gm-table'
 
 export function leagueEnemyActions(enemy?: GmEnemy) {
   const actions = gmCreatureActions(enemy)
+  // Keep the original melee action ID for a saved defense. Both dagger
+  // attacks use one object. Once it breaks only an unarmed strike remains.
+  if (enemy?.brokenWeapon && !enemy.morphed) {
+    const melee = actions.find(a => a.kind === 'melee') ?? actions[0]
+    if (melee) return [...actions.filter(a => a.id !== 'manual' && a.kind !== 'melee' && a.kind !== 'ranged'), {
+      id: melee.id, names: ['Desarmado', 'Unarmed'], kind: 'melee', header: 'Unarmed [Melee Attack]',
+      range: { feet: 5 }, save: 'reflex', procedure: '1',
+    } satisfies GmTacticalAction]
+  }
   if (enemy?.profileId === 'dog') {
     return actions.map(action => action.names[1] === 'Bite'
       ? { ...action, procedure: enemy.variant ? '2 (d4)' : '1' } : action)

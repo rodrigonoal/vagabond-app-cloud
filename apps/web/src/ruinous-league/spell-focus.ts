@@ -1,3 +1,4 @@
+import { rustPlan, type RustFocus } from './spell-rust'
 import { fieldOccupants, isSpellField, type FieldFocus } from './spell-field'
 import { recordDoom } from './spell-doom'
 import { isGlow, syncGlow, type GlowFocus } from './spell-radiance'
@@ -36,10 +37,10 @@ type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: 
 type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
 type LiftFocus = Omit<TempoFocus, 'spell'> & { spell: 'levitate' }
 type ShrinkFocus = Omit<TempoFocus, 'spell' | 'feet'> & { spell: 'shrink' }
-type ActiveFocus = import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type ActiveFocus = RustFocus | import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  spell === 'rust' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -92,7 +93,7 @@ export function hostileUpkeep(focus: LeagueFocus | undefined, round: number) {
     for (const effect of entries) {
       if ('zone' in effect && effect.waiting && (effect.enemies.length || effect.targets.some(id => id !== Number(caster))))
         return { ...effect, caster: Number(caster), damage: undefined }
-      if ('enemies' in effect && (effect.spell !== 'tempo' || effect.enemies.length) && effect.paidThrough < round) return { ...effect, caster: Number(caster) }
+      if ('enemies' in effect && ((effect.spell !== 'tempo' && effect.spell !== 'rust') || effect.enemies.length) && effect.paidThrough < round) return { ...effect, caster: Number(caster) }
     }
   }
 }
@@ -150,6 +151,10 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           return [{ ...effect, ...occupants, waiting: waiting || undefined, paidThrough: unwilling ? effect.paidThrough : round }]
         }
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
+        if (effect.spell === 'rust') {
+          const plan = rustPlan(encounter, heroes, effect)
+          return plan ? [{ ...effect, ...plan.selection, paidThrough: plan.weapons.length ? effect.paidThrough : round }] : []
+        }
         if (effect.spell === 'polymorph') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
           return enemies.length ? [{ ...effect, enemies, targets }]

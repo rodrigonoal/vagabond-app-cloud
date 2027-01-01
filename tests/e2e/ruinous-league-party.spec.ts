@@ -117,6 +117,43 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+test('Corrosão · mostra o risco antes de lançar e retoma um teste de manutenção no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'rust' }
+  Object.assign(save.battle.encounter.enemies[0], { name: 'Goblin', profileId: 'goblin', goblinRole: 'warrior' })
+  save.battle.encounter.tokens[1].name = 'Goblin'
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const grid = page.locator('.gm-grid')
+  await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('rust')
+  await page.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+  await expect(page.getByText('#4 · Adaga', { exact: true })).toBeInViewport()
+  await expect(page.getByText(/Atordoado enquanto/)).toHaveCount(0)
+  await button('Preparar Conjuração').click()
+  await button('Usar Sorte · 1 · Vantagem').click()
+  await button('Confirmar teste').click()
+  await expect(page.getByText(/#4 · Adaga · d6 → 5 Intacto/).first()).toBeInViewport()
+  await button('Encerrar turno dos heróis').click()
+  await button('Rolar Resistência').click()
+  await page.getByRole('button', { name: /d20/ }).first().click()
+  await button('Confirmar Resistência').click()
+  await button('Manter com Vantagem · 1 Mana e 1 Sorte').click()
+  await page.reload()
+  await expect(page.getByText('Falha · confirmar encerra o efeito')).toBeInViewport()
+  await button('Rerrolar d20 · 1 Sorte').click()
+  await button('Confirmar e ganhar 1 Sorte').click()
+  await expect(page.getByText(/#4 · Adaga · d6 → 6 Intacto/).first()).toBeInViewport()
+})
+
 test('Forjar · retoma o escudo temporário, defende e encerra sem gastar outra ação', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 })
   const save = savedCombatFixture('wizard')

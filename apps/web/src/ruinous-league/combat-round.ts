@@ -15,6 +15,7 @@ import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from '
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { rollRust } from './spell-rust'
 import { collectForge, syncForgedGear } from './spell-forge'
 import { syncEnchantedGear, type EnchantedGear } from './spell-items'
 import { leagueBlessed } from './spell-bless'
@@ -815,8 +816,13 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
       time: { ...encounter.time, round },
     }) },
   }
-  const settled = withdrawn && standing.some(({ hp }) => !!hp)
+  let settled = withdrawn && standing.some(({ hp }) => !!hp)
     ? expireLeagueCombatConditions(syncLeagueRestraints(syncLeagueSpells(next))) : finishIfDecided(breakCharms(next, burned))
+  if (settled.phase === 'heroes') {
+    for (const [caster, entries] of Object.entries(settled.focus ?? {})) {
+      if (entries.some(e => e.spell === 'rust' && !e.enemies.length)) settled = finishIfDecided(rollRust(settled, Number(caster)))
+    }
+  }
   recordLeagueRevival(settled)
   return settled.phase === 'heroes' ? { ...settled, pending: nextFocusUpkeep(settled) } : settled
 }
@@ -1185,6 +1191,10 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const ordinary = (entry: { kind: string; target: number }) => entry.kind === 'hero' || entry.target !== hex
   const appliedConditions = receipt && 'conditions' in receipt ? receipt.conditions?.filter(entry => spell === 'light' || ordinary(entry)) : undefined
   const doomed = receipt && 'mana' in receipt ? receipt.doomed?.filter(ordinary) : undefined
+  const rust = focused && receipt && 'mana' in receipt && receipt.rust
+  if (rust && 'spell' in applied.request) focus = startLeagueFocus(focus, applied.hero, {
+    spell: 'rust', source: applied.request.source, paidThrough: board.time.round,
+    targets: rust.targets, enemies: rust.enemies, objects: rust.objects })
   const focusDoom = focused && !!doomed?.length
   if (doomed?.length && 'spell' in applied.request) {
     if (focusDoom) focus = startLeagueFocus(focus, applied.hero, { spell: 'doom', source: applied.request.source,
@@ -1330,14 +1340,14 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, upgrade && spell === 'gas' ? undefined : board.time.round)
   }
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = ((forge || enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = (rust || (forge || enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
   const damage: CharmDamage[] = !receipt ? [] : 'mana' in receipt
     ? receipt.damage.filter(hit => hit.hpLost > 0).map(hit => ({ target: hit.target, caster: id, kind: hit.kind }))
     : receipt.strike && receipt.hpLost ? [{ target: receipt.strike.target, caster: id }] : []
-  const updated = resolveMorale(breakCharms({ ...state, encounter: board, random: applied.random, pending: undefined,
+  const impacted = breakCharms({ ...state, encounter: board, random: applied.random, pending: undefined,
     effects, focus: retained,
     ...(enchant && { enchanted: [...state.enchanted ?? [], { owner: enchant.owner, caster: id, ...(!focused && { round: board.time.round }) }] }),
     ...(ward && !focused && { wards: [...state.wards?.filter(({ caster }) => caster !== applied.hero.id) ?? [], ward] }),
@@ -1353,7 +1363,8 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     ...(receipt && 'thrown' in receipt && receipt.thrown && { thrownWeapons: [...state.thrownWeapons ?? [], receipt.thrown] }),
     ...(doorAttack && { lastDoor: doorAttack, doorDamageAttempts: (state.doorDamageAttempts ?? 0) + 1 }),
     ...(receipt?.mark && { checkMarks: [...new Set([...state.checkMarks ?? [], receipt.mark])] }),
-  }, damage))
+  }, damage)
+  const updated = resolveMorale(rust ? rollRust(impacted, id, true) : impacted)
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
   const geometryChanged = receipt && ('mana' in receipt ? receipt.splits?.length || receipt.launch || receipt.pushed?.length || receipt.water || slowed?.length
@@ -1544,9 +1555,10 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
       ...enemy, effects: recordGuide(enemy.effects, caster, 6),
     }))
   }
-  const updated = syncLeagueSpells({ ...state, encounter, heroes, effects,
+  let updated = syncLeagueSpells({ ...state, encounter, heroes, effects,
     focus: updateLeaguePaidFocus(remaining, caster.id, upkeep.spell, pass && !extend ? round : undefined),
     ...(mark && { checkMarks: [...new Set([...state.checkMarks ?? [], mark])] }) })
+  if (pass && upkeep.spell === 'rust') updated = finishIfDecided(rollRust(updated, caster.id))
   const next = nextFocusUpkeep(updated)
   if (next?.kind === 'freeze-focus') return { ...updated, pending: { ...next, resume: pending.resume } }
   if (pending.resume) return { ...updated, pending: { kind: 'defense', exchange: { ...pending.resume,

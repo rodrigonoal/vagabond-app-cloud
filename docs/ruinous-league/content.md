@@ -73,13 +73,14 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Levitate (beings) | 1 | levitate |
 | Polymorph (willing or unwilling) | 1 | polymorph |
 | Linked portals | 1 | portal |
-| Damage only | 2 | rust · hand |
+| Damage and metal corrosion | 1 | rust |
 | Mobile darkness | 1 | shade |
 | Shrink (beings) | 1 | shrink |
 | Sleep | 1 | sleep |
 | Speed (willing or unwilling) | 1 | tempo |
 | Damage and terrain | 1 | terraform |
 | Prevent healing (creatures) | 1 | doom |
+| Damage only | 1 | hand |
 
 ## Polymorph
 

@@ -41,10 +41,10 @@ function corrosionChange(hero: PartyHero, sheet: ReturnType<typeof deriveCharact
   return change.patch && { line, patch: change.patch }
 }
 
-function corrodeGear(hero: PartyHero, contacts: Contact[], dice: ReturnType<typeof leagueDice>) {
+export function corrodeGear(hero: PartyHero, contacts: Contact[], dice: ReturnType<typeof leagueDice>) {
   const rolls: CorrosionRoll[] = []
+  let sheet = deriveCharacter(hero.choices)
   for (const { key, copy } of contacts.sort((a, b) => b.copy - a.copy)) {
-    const sheet = deriveCharacter(hero.choices)
     const change = corrosionChange(hero, sheet, { key, copy })
     if (!change) continue
     const [[face]] = dice.roll([{ sides: 6, count: 1 }]).groups[0].dice
@@ -52,6 +52,7 @@ function corrodeGear(hero: PartyHero, contacts: Contact[], dice: ReturnType<type
     if (face === 1) {
       const worn = sheet.gear.wornArmor === change.line && sheet.gear.wornArmorCopy === copy
       hero = { ...hero, choices: { ...hero.choices, ...change.patch, ...(worn && { armor: '' }) } }
+      sheet = deriveCharacter(hero.choices)
     }
     rolls.push({ item: change.line.item.id, ...(temporary && { temporary: true }), ...(face === 1 && change.line.metal && { metal: change.line.metal.id }), face, broken: face === 1 })
   }
