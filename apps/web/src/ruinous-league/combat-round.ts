@@ -1,3 +1,4 @@
+import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
@@ -24,7 +25,7 @@ import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmBlink, gmTeleportLanding, gmImmobile, gmMovementCells, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmAttackFlank, gmTokenSide } from '@vagabond/domain/gm-size'
-import { gmFinishEffect, gmMoraleStatus, gmRecordMorale, gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
+import { gmAddTimedCondition, gmCountdownFace, gmFinishEffect, gmMoraleStatus, gmRecordMorale, gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
 import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmEnemy, GmHero, GmMovementMode, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
@@ -53,7 +54,10 @@ import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
 import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
-import { leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch, leagueSupportsStrike } from './enemy-procedures'
+import { gmEnemyActionAvailable } from '@vagabond/domain/gm-opposition'
+import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
+import { diceTotal } from './enemy-defense'
+import { fixedStrikeDamage, leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch, leagueSupportsStrike } from './enemy-procedures'
 import { aimLeagueAntimagic, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction, rollLeagueEnemySave, selectLeagueEnemySave } from './enemy-defense'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
@@ -128,6 +132,7 @@ export type LeagueBattle = {
   wards?: LeagueWard[]
   lastBurn?: StatusDamageLog
   lastEnemyBurn?: EnemyBurnLog
+  webHits?: { enemy: number; rolled: number; hp: number }[]
   passedEnemies?: { enemy: number; reason: NonNullable<ReturnType<typeof enemyPassReason>> }[]
   shakenAwake?: { by: number; target: number }[]
   lastReinforcements?: { round: number; rolls: ReinforcementRoll[] }
@@ -175,6 +180,7 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'weapon-accept'; benefit?: Parameters<typeof acceptLeagueWeaponCheck>[1] }
   | { kind: 'weapon-reroll-damage'; group: number; die: number; face: number }
   | { kind: 'weapon-apply' }
+  | { kind: 'beast-area'; hero: number; aim?: GmPoint }
   | { kind: 'prepare-breath'; hero: number }
   | { kind: 'breath'; hero: number; aim: GmPoint; breath: Breath }
   | { kind: 'cast'; hero: number; request: CastRequest }
@@ -476,7 +482,9 @@ export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovem
   const movement = token.movement
   if (rules.movementMode !== mode || (movement?.spent || movement?.extra) && token.movementMode !== mode
     || rules.dazed && state.encounter.acted?.heroIds.includes(id) && !movement?.dazedAction) return []
-  return gmMovementCells(leagueCombatTerrain(state.encounter), token, rules, heroes, route)
+  const terrain = gmHeroForm(state.encounter, id)?.profileId === 'spider-giant' && !leagueHeroInAntimagic(state.encounter, id)
+    ? { ...state.encounter, tokens: state.encounter.tokens.filter(t => !t.spiderWeb) } : state.encounter
+  return gmMovementCells(leagueCombatTerrain(terrain), token, rules, heroes, route)
     .map((point) => ({ ...point, cost: point.cost * (rules.prone ? 2 : 1) }))
 }
 
@@ -814,7 +822,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined, beastCombos: undefined,
     rageAttacks: undefined, rageDamage: undefined,
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
-    passedEnemies: undefined, shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
+    webHits: undefined, passedEnemies: undefined, shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
   return advanceEnemies(hits.length ? resolveMorale(breakCharms(turn, burned)) : turn)
 }
 
@@ -829,6 +837,26 @@ function sleepingAlly(encounter: GmEncounter, enemy: GmEnemy) {
     const token = linkedToken(encounter, { type: 'creature', id: other.id })
     return token && !leagueShotBlock(leagueCombatTerrain(encounter), actor, token, rangeLimits.close)
   })
+}
+
+// A bound archer can still shoot. When no hero is in reach, spend the
+// enemy's Action on the object instead of passing forever (Alpha 6 p.132).
+function attackBinding(state: LeagueBattle, enemy: GmEnemy) {
+  const binding = enemy.effects?.find(effect => effect.webSource !== undefined)
+  if (!binding || gmImmobile(enemy.conditions)) return
+  const web = state.encounter.tokens.find(t => t.id === binding.webSource)
+  if (!web?.spiderWeb) return
+  const dice = leagueDice(state.random)
+  for (const action of leagueEnemyActions(enemy)) {
+    if (action.recharge || action.range?.area || action.kind === 'cast' || !gmEnemyActionAvailable(enemy, action)) continue
+    const pool = gmActionConsequences(action).pool
+    const rolled = pool?.length ? diceTotal(dice.roll(pool)) + (action.attackBonus ?? 0) : fixedStrikeDamage(action)
+    if (!rolled) continue
+    const hp = Math.max(0, web.spiderWeb.hp - Math.max(0, rolled - 1))
+    const tokens = state.encounter.tokens.flatMap(t => t !== web ? [t] : hp && t.spiderWeb ? [{ ...t, spiderWeb: { ...t.spiderWeb, hp } }] : [])
+    return syncLeagueRestraints({ ...state, random: dice.state, encounter: { ...state.encounter, tokens },
+      webHits: [...state.webHits ?? [], { enemy: enemy.id, rolled, hp }] })
+  }
 }
 
 function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): LeagueBattle {
@@ -852,6 +880,11 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
       state = { ...state, encounter: exchange.encounter }
       const positioned = { ...exchange, heroes: exchange.encounter === encounter ? heroes : leagueBattleHeroes(state) }
       return { ...state, pending: { kind: 'defense', exchange: enemy.id === replanningEnemy ? positioned : offerHeld(state, positioned) } }
+    }
+    const cut = !douse && attackBinding(state, enemy)
+    if (cut) {
+      state = endFearTurn({ ...cut, encounter: markActed(cut.encounter, 'enemyIds', id) }, id)
+      continue
     }
     if (withdrawing && state.withdrawal && !douse) {
       const pursuit = planLeaguePursuitMove(encounter, enemy, heroes)
@@ -967,13 +1000,20 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     ? followBeastCombo(state, applied.hero, applied.request.weapon, hit) : undefined
   const second = feral || combo ? feralAction : !following && 'weapon' in applied.request && !applied.hero.fallen
     ? leagueSecondWeapon(state.heroes.find((hero) => hero.id === id)!, applied.hero, applied.request) : undefined
-  if (feral || 'weapon' in applied.request) state = withSecondWeapon(state, id, second, combo)
+  const actionId = 'weapon' in applied.request ? applied.request.weapon : applied.request.spell
+  if (feral || 'weapon' in applied.request || isBeastArea(actionId)) state = withSecondWeapon(state, id, second, combo)
   const spell = 'spell' in applied.request ? applied.request.spell : undefined
   const protections = spell && leagueRestoration(spell)
   const focused = 'focus' in applied.request && applied.request.focus
   const upkeep = { paidThrough: state.encounter.time.round, ...('delivery' in applied.request && applied.request.delivery === 'aura' && { aura: true }) }
   const effects = { ...state.effects }
   let focus = state.focus
+  if (actionId.startsWith('beast-')) {
+    if (isBeastArea(actionId)) state = { ...state, rageAttacks: [...new Set([...state.rageAttacks ?? [], id])] }
+    const die = gmCountdownFace(beastAction(state.encounter, applied.hero, actionId)?.recharge)
+    const active = effects[id] ?? []
+    if (die) effects[id] = [...active, { id: nextGmId(active), name: 'recharge:' + actionId, timing: 'round', die }]
+  }
   if (spell && protections && protections.length && receipt && 'restored' in receipt && receipt.restored) {
     if (focused && (spell === 'cure' || spell === 'hymn')) {
       focus = startLeagueFocus(focus, applied.hero, { spell, ...(receipt.restored.length > 1 && upkeep), targets: receipt.restored.map(({ target }) => target) })
@@ -1105,6 +1145,8 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       // Morale checks count standing foes before the final Focus reconciliation.
       const inflict = <T extends GmHero | GmEnemy>(actor: T) => effect.condition === 'burning'
         ? effect.frostburn ? frostburn(actor, applied.hero.id, effect.die, !!focusStatus) : igniteLeagueSpell(actor, applied.hero.id, effect.die)
+        : spell === shockAttack ? { ...gmAddTimedCondition(actor, condition, 4, 'round'),
+          conditions: [...new Set([...actor.conditions, condition])] }
         : continual && isAffliction(spell) ? applyContinual(actor, spell, applied.hero.id, 'spell' in applied.request ? applied.request.fearOf : undefined)
         : spell === 'charm' ? charm(actor, applied.hero.id, focusStatus ? 'focus' : 'round')
         : recordLeagueRoundCondition(actor, condition, focusStatus ? spell === 'zap' && condition === 'paralyzed' ? 'zap-critical-focus' : spell + '-focus' : spell === 'apoplex' ? 'apoplex:' + applied.hero.id : spell)
@@ -1423,6 +1465,24 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
   if (state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn') return
   if (state.phase === 'enemies' && state.pending?.kind === 'defense' && state.pending.exchange.reaction !== undefined
     && state.secondWeapons?.[state.pending.exchange.reaction] && command.kind !== 'weapon' && command.kind !== 'decline-reaction') return
+  if (command.kind === 'beast-area') {
+    const id = command.hero
+    const member = state.heroes.find(h => h.id === id)
+    const second = state.secondWeapons?.[id]
+    if (state.phase !== 'heroes' || state.pending || !member || second && second !== feralAction || state.beastCombos?.[id]
+      || state.encounter.time.round === 1 && state.missedFirstTurn?.includes(id)) return
+    const hero = leagueBattlePartyHero(state, member)
+    const move = beastArea(state.encounter, hero)
+    if (!move || beastRecharge(state.effects[id], move.id) || move.recharge && state.effects[id]?.length >= gmLimits.counters) return
+    const wards = leagueBattleWards(state)
+    const wardedAllies = state.heroes.filter(h => leagueWarded(wards, h.id, state.encounter)).map(h => h.id)
+    const cast: LeagueSpellCast = { hero, encounter: state.encounter, random: state.random, allies: state.heroes,
+      ...(second && { reaction: true as const }), ...(wardedAllies.length && { wardedAllies }),
+      request: { spell: move.id, delivery: move.delivery, aim: command.aim, source: 0, targets: [], damageSteps: 0, tap: 0 } }
+    const plan = leagueSpellResolutionProfile(cast)
+    if (plan?.kind !== 'damage' || charmerInArea(state, id, plan.targets)) return
+    return { ...state, pending: { kind: 'cast', cast } }
+  }
   if (command.kind === 'prepare-breath' || command.kind === 'breath') {
     const id = command.hero
     const actor = leagueBattleHeroes(state).find(h => h.id === id)
@@ -1614,6 +1674,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       return cast && { ...state, pending: { kind: 'cast', cast, resume } }
     }
     const second = state.secondWeapons?.[hero.id]
+    if (command.request.weapon.startsWith('beast-') && (beastRecharge(state.effects[hero.id], command.request.weapon)
+      || state.effects[hero.id]?.length >= gmLimits.counters && beastAction(state.encounter, hero, command.request.weapon)?.recharge)) return
     if (second && (second === feralAction ? !command.request.weapon.startsWith('beast-')
       : second !== command.request.weapon || !leagueEquippedWeapons(hero).includes(second))) return
     const combo = state.beastCombos?.[hero.id]

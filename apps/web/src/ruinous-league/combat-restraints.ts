@@ -9,8 +9,8 @@ import { gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { gmImmobile, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
-import { gmLimits, linkedToken, nextGmId } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmHero, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
+import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmEnemy, GmHero, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { changeCombatLuck, checkAccomplishment } from './combat-dice'
@@ -25,7 +25,7 @@ export type StickyCommand = { kind: 'sticky-roll'; hero: number; choice: SaveRol
 export type EscapeCommand = { kind: 'escape-roll'; hero: number; save: EscapeSave; choice: SaveRoll }
   | { kind: 'escape-accept'; hero: number; takeLuck?: true }
 
-function bind(actor: GmHero, binding: Pick<GmTimedEffect, 'restraintSource' | 'webSource'>): GmHero {
+function bind<T extends GmHero | GmEnemy>(actor: T, binding: Pick<GmTimedEffect, 'restraintSource' | 'webSource'>): T {
   const effects = actor.effects ?? []
   if (!actor.hp || effects.length >= gmLimits.counters) return actor
   const endsCondition = !actor.conditions.includes('restrained') || effects.some((entry) => entry.condition === 'restrained' && entry.endsCondition)
@@ -40,13 +40,13 @@ export function recordLeagueRestraint(actor: GmHero, source: NonNullable<GmTimed
   return { ...bound, effects: bound.effects?.map(effect => effect.restraintSource === source ? { ...effect, name: 'polymorph' } : effect) }
 }
 
-export function recordLeagueWeb(encounter: GmEncounter, actor: GmHero, marker: GmToken) {
+export function recordLeagueWeb<T extends GmHero | GmEnemy>(encounter: GmEncounter, actor: T, marker: GmToken) {
   if (encounter.tokens.length >= gmLimits.tokens || actor.effects?.some(({ webSource }) => webSource !== undefined)) return
   const id = nextGmId(encounter.tokens)
   const hero = bind(actor, { webSource: id })
   if (hero === actor) return
   const token: GmToken = { id, name: 'Teia', kind: 'object', symbol: 'cloud', color: 'steel', terrain: 'difficult',
-    x: marker.x, y: marker.y, spiderWeb: { hp: 4, hero: actor.id } }
+    x: marker.x, y: marker.y, spiderWeb: marker.enemyId !== undefined ? { hp: 4, enemy: actor.id } : { hp: 4, hero: actor.id } }
   return { hero, encounter: { ...encounter, tokens: [...encounter.tokens, token] } }
 }
 
@@ -54,6 +54,16 @@ export function syncLeagueRestraints(state: LeagueBattle): LeagueBattle {
   const finished = state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'withdrawn'
   let updated = finished && state.encounter.tokens.some(({ spiderWeb }) => spiderWeb)
     ? { ...state, encounter: { ...state.encounter, tokens: state.encounter.tokens.filter(({ spiderWeb }) => !spiderWeb) } } : state
+  for (const enemy of updated.encounter.enemies) {
+    const webs = enemy.effects?.filter(e => e.webSource !== undefined)
+    if (!webs?.length) continue
+    const target = linkedToken(updated.encounter, { type: 'creature', id: enemy.id })
+    const released = webs.reduce((current, effect) => {
+      const web = updated.encounter.tokens.find(t => t.id === effect.webSource && t.spiderWeb?.enemy === enemy.id)
+      return enemy.hp && target && web && gmFootprintsOverlap(web, target) ? current : gmFinishEffect(current, effect, undefined, true)
+    }, enemy)
+    if (released !== enemy) updated = { ...updated, encounter: patchGmEnemy(updated.encounter, enemy.id, () => released) }
+  }
   for (const hero of state.heroes) {
     const effects = state.effects[hero.id] ?? []
     const restraints = effects.filter(({ restraintSource, webSource }) => restraintSource || webSource)

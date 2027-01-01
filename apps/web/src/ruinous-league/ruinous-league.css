@@ -806,15 +806,25 @@
 .league-save-rerolls small { margin-inline-end: auto; line-height: 1.15; }
 .league-save-rerolls .MuiButton-root { min-width: 44px; min-height: 44px; padding-inline: .35rem; }
 .league-damage-rerolls { flex-wrap: wrap; }
+.league-damage-rerolls[data-compact] { gap: .24rem; }
+.league-damage-rerolls[data-compact] > small { flex: 1 0 100%; }
+.league-damage-rerolls[data-compact] .MuiButton-root {
+  flex-direction: column;
+  padding: 2px;
+  line-height: 1.1;
+  border-color: var(--league-sea);
+}
+.league-damage-rerolls[data-compact] .MuiButton-root small { margin: 0; }
+.league-damage-rerolls[data-compact] b { font-size: 1.1rem; }
 .league-reroll-change { display: block; color: var(--league-brass); }
 .league-strike-rolls { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem .5rem; }
 .league-strike-rolls .quick-dice-chips { width: auto; max-width: 100%; }
 .league-strike-rolls > small { flex-basis: 100%; }
 @media (max-width: 42rem) {
-  .league-room .league-decision:has(.league-strike-rolls) { padding: .35rem .45rem; gap: .2rem; line-height: 1.22; }
-  .league-decision:has(.league-strike-rolls) .league-decision-heading { line-height: 1.18; }
-  .league-decision:has(.league-strike-rolls) .league-decision-heading h3 { line-height: 1.2; }
-  .league-strike-rolls, .league-strike-rolls + .league-party-actions { row-gap: .2rem; }
+  .league-room .league-decision:has(.league-strike-rolls, .league-cast-roll) { padding: .35rem .45rem; gap: .2rem; line-height: 1.22; }
+  .league-decision:has(.league-strike-rolls, .league-cast-roll) .league-decision-heading { line-height: 1.18; }
+  .league-decision:has(.league-strike-rolls, .league-cast-roll) .league-decision-heading h3 { line-height: 1.2; }
+  :is(.league-strike-rolls, .league-cast-roll), :is(.league-strike-rolls, .league-cast-roll) + .league-party-actions { row-gap: .2rem; }
   .league-strike-rolls + .league-party-actions > .MuiButton-contained:only-of-type { flex: 1 1 100%; }
 }
 .league-decision-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; }

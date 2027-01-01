@@ -1,9 +1,10 @@
+import { beastRecharge, isBeastArea } from './beast-area'
 import { gmDruidProfile } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, formAttacks, type BeastCombo } from './spell-form'
 import { hexLimit } from '@vagabond/domain/hex'
 import { activeHexSpells, canHex, validHexSpell, type HexSpell } from './hero-hex'
 import { leagueBlessed } from './spell-bless'
-import { leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
+import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
 import { validTempo } from './spell-tempo'
 import { usesHitDice } from './spell-hd'
 import { leagueEquippedWeapons } from './hero-attack'
@@ -145,6 +146,7 @@ const thrownWeapon = (value: unknown) => record(value) && integer(value.x, 0, gm
   && integer(value.y, 0, gmLimits.maxGrid - 1) && validExpeditionStock([value.item]) && record(value.item) && value.item.quantity === 1
 
 const validDamageSummary = (value: unknown) => record(value) && integer(value.rolled, Number.MIN_SAFE_INTEGER)
+  && optional(value.scaled, n => integer(n, Number.MIN_SAFE_INTEGER))
   && integer(value.armor, Number.MIN_SAFE_INTEGER) && integer(value.dealt, 0) && optional(value.fixed, flag => flag === true)
   && optional(value.blocked, flag => flag === true)
 
@@ -179,6 +181,7 @@ function attackLog(value: unknown) {
 function castLog(value: unknown) {
   return record(value) && integer(value.mana, 0) && integer(value.hp, 0) && integer(value.refund, 0, value.mana)
     && optional(value.hex, id => integer(id, 1))
+    && optional(value.beastArea, id => isBeastArea(id) && !value.mana && !value.hp && !value.antimagic && !value.breath)
     && optional(value.breath, breath => record(breath) && (breath.cost === 'action' || breath.cost === 'move')
       && (breath.save === 'will' || breath.save === 'fortitude') && !value.mana && !value.hp && !value.antimagic)
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
@@ -497,7 +500,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       && checkRoll(performance.roll) && bool(performance.passed))
     || !optional(value.thrownWeapons, (drops) => Array.isArray(drops) && drops.length <= gmLimits.tokens && drops.every(thrownWeapon)
       && drops.every(({ x, y }) => x < encounter.columns && y < encounter.rows))
-    || encounter.tokens.some(({ spiderWeb }) => spiderWeb && !heroId(spiderWeb.hero))
+    || encounter.tokens.some(({ spiderWeb }) => spiderWeb && (spiderWeb.enemy !== undefined ? !enemyId(spiderWeb.enemy) : !heroId(spiderWeb.hero)))
+    || encounter.enemies.some(enemy => enemy.effects?.some(effect => effect.webSource !== undefined
+      && !encounter.tokens.some(token => token.id === effect.webSource && token.spiderWeb?.enemy === enemy.id)))
     || !Object.entries(value.effects).every(([id, effects]) => heroId(Number(id)) && isGmTimedEffects(effects)
       && effects.every(({ webSource }) => webSource === undefined
         || encounter.tokens.some((token) => token.id === webSource && token.spiderWeb?.hero === Number(id))))
@@ -512,6 +517,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
       && enemies.every((id) => integer(id, 1) && neutralEnemies.has(id) && encounter.enemies.some((enemy) => enemy.id === id)))
     || !optional(value.checkMarks, combatMarks)
+    || !optional(value.webHits, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
+      && entries.every(entry => record(entry) && enemyId(entry.enemy) && integer(entry.rolled, 1) && integer(entry.hp, 0, 4)))
     || !optional(value.passedEnemies, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.enemy) && ['unseen', 'immobile', 'charmed'].some(r => entry.reason === r)))
     || !optional(value.shakenAwake, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
@@ -739,7 +746,13 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (pending.hex !== undefined && (pending.kind !== 'cast' || !pending.warding || typeof request.spell !== 'string'
         || !canHex(request.spell) || !encounter.enemies.some(enemy => enemy.id === pending.hex))) return
       const second = record(secondWeapons) && secondWeapons[String(attacker)]
-      if (second && (pending.kind !== 'weapon' || (second === feralAction ? typeof request.weapon !== 'string' || !request.weapon.startsWith('beast-') : request.weapon !== second) || attack.reaction !== true)) return
+      const natural = pending.kind === 'cast' ? request.spell : request.weapon
+      if (typeof natural === 'string' && natural.startsWith('beast-') &&
+        beastRecharge((value.effects as LeagueBattle['effects'])[Number(attacker)], natural)) return
+      if (pending.kind === 'cast' && isBeastArea(request.spell)) {
+        if (value.phase !== 'heroes' || second && second !== feralAction || !!second !== !!attack.reaction
+          || record(value.beastCombos) && value.beastCombos[String(attacker)] || !leagueBeastProfile(attack as LeagueSpellCast)) return
+      } else if (second && (pending.kind !== 'weapon' || (second === feralAction ? typeof request.weapon !== 'string' || !request.weapon.startsWith('beast-') : request.weapon !== second) || attack.reaction !== true)) return
       if (value.phase === 'heroes') {
         const carried = holds?.some((hold) => hold.hero === attacker && hold.kind === 'action'
           && hold.round < encounter.time.round && hold.expires === encounter.time.round)

@@ -1,13 +1,13 @@
 import Button from '@mui/material/Button'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
-import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
+import { contextualDamageTotal, type QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { useT } from '../sheet/language'
 import { DiceResults } from '../sheet/DiceResults'
 import type { DamageSummary } from './damage-summary'
 
 const signed = (value: number) => value < 0 ? '−' + -value : '+' + value
 
-export function LeagueDamageDice({ roll }: { roll: QuickDiceResult }) {
+export function LeagueDamageDice({ roll, compact }: { roll: QuickDiceResult; compact?: boolean }) {
   const t = useT()
   const rolled = roll.groups.filter(group => group.dice.length)
   const shared = rolled.length > 1 && rolled.every(group => group.damage?.perDie === rolled[0].damage?.perDie)
@@ -17,7 +17,9 @@ export function LeagueDamageDice({ roll }: { roll: QuickDiceResult }) {
     dice.some(chain => chain.length > 1) && t('Dado explosivo', 'Exploding die'),
   ]).filter(Boolean)
   return <>
-    <DiceResults result={roll} />
+    {compact ? <span className="quick-dice-chip" data-total>
+      <span className="quick-dice-chip-value">{contextualDamageTotal(roll)}</span><small>{t('Dano', 'Damage')}</small>
+    </span> : <DiceResults result={roll} />}
     {!!modifiers.length && <small>{modifiers.join(' · ')}</small>}
   </>
 }
@@ -27,10 +29,11 @@ export function DamageAccount({ result, lost }: { result?: DamageSummary; lost: 
   if (!result) return null
   if (result.blocked) return <small>{t('A magia não superou a proteção.', 'The spell failed to overcome protection.')}</small>
   const { rolled, armor, dealt } = result
-  const adjustment = dealt - Math.max(0, rolled - armor)
+  const adjustment = dealt - Math.max(0, (result.scaled ?? rolled) - armor)
   const excess = dealt - lost
   return <small className="quiet">{[
     result.fixed ? t(`Dano fixo ${rolled}`, `Fixed damage ${rolled}`) : t(`Dano rolado ${rolled}`, `Rolled ${rolled}`),
+    result.scaled !== undefined && t('Reduzido a ', 'Reduced to ') + result.scaled,
     !!armor && t(`Armadura ${signed(-armor)}`, `Armor ${signed(-armor)}`),
     !!adjustment && t(`Ajuste ${signed(adjustment)}`, `Adjustment ${signed(adjustment)}`),
     excess > 0 && t(`${excess} além dos PV restantes`, `${excess} beyond remaining HP`),
@@ -39,19 +42,19 @@ export function DamageAccount({ result, lost }: { result?: DamageSummary; lost: 
 
 type Face = { group: number; die: number; face: number }
 
-export function DamageRerolls({ roll, reroll, change }: { change?: string; roll: QuickDiceResult; reroll: (face: Face) => void }) {
+export function DamageRerolls({ roll, reroll, change, compact }: { compact?: boolean; change?: string; roll: QuickDiceResult; reroll: (face: Face) => void }) {
   const t = useT()
   const faces = roll.groups.flatMap(({ sides, dice }, group) => dice.flatMap((chain, die) =>
     chain.map((value, face) => ({ sides, value, group, die, face }))))
   if (!faces.length) return null
-  return <div className="league-save-rerolls league-damage-rerolls">
-    <small>{t('Rerrolar · 1 Sorte', 'Reroll · 1 Luck')}{change && <strong className="league-reroll-change">{change}</strong>}</small>
+  return <div className="league-save-rerolls league-damage-rerolls" data-compact={compact || undefined}>
+    <small>{compact ? t('Toque no dado para rerrolar · 1 Sorte', 'Tap a die to reroll · 1 Luck') : t('Rerrolar · 1 Sorte', 'Reroll · 1 Luck')}{change && <strong className="league-reroll-change">{change}</strong>}</small>
     {faces.map(({ sides, value, group, die, face }, index) =>
       <Button variant="outlined" key={group + '-' + die + '-' + face}
         aria-label={(faces.length > 1 ? '#' + (index + 1) + ' · ' : '') +
           t(`Rerrolar d${sides} (${value}) · 1 Sorte`, `Reroll d${sides} (${value}) · 1 Luck`)}
         onClick={() => reroll({ group, die, face })}>
-        {faces.length > 1 && '#' + (index + 1) + ' '}d{sides} ({value})
+        {compact ? <><b>{value}</b><small>d{sides}</small></> : <>{faces.length > 1 && '#' + (index + 1) + ' '}d{sides} ({value})</>}
       </Button>)}
   </div>
 }

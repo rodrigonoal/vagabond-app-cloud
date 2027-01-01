@@ -1,3 +1,4 @@
+import { beastArea, beastAreaLabel, beastRecharge, gasAttack, isBeastArea, shockAttack } from './beast-area'
 import { beastSizeAllows, beastMoveText, requiresHold } from './beast-strike'
 import { ageBonus } from './spell-leech'
 import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
@@ -572,7 +573,8 @@ function SpellResult({ result, heroes, map }: {
   const language = useLanguage()
   const t = useT()
   if (result.breath && result.mark === 'failed') return <p role="status">{t('Sopro falhou', 'Breath missed')} · {result.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
-  if (result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
+  if (result.beastArea && result.beastArea !== gasAttack && result.mark === 'failed') return <p role="status">{t('Ataque da fera falhou', 'Beast attack missed')}</p>
+  if (!result.beastArea && result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
   if (result.tempo) {
@@ -633,6 +635,7 @@ function SpellResult({ result, heroes, map }: {
   const conditions = result.conditions?.filter(effect => effect.kind === 'hero' || map.tokens.some(token => token.enemyId === effect.target))
   if (!groups.size && !conditions?.length) return null
   return <div role="status">
+    {result.beastArea === gasAttack && result.mark === 'failed' && <p>{t('Falha · metade do dano', 'Miss · half damage')}</p>}
     {[...groups.values()].map(({ labels, outcome, index }) => <div key={index}>
       <p>{labels.join(', ')} · {outcome}{labels.length > 1 && !result.damage[index].immune && t(' por alvo', ' each')}
         {result.damage[index].drained !== undefined && <>
@@ -654,7 +657,7 @@ function SpellResult({ result, heroes, map }: {
         !(effect.kind === 'enemy' ? map.enemies : heroes).find(actor => actor.id === effect.target)?.conditions.includes(effect.condition)
           ? t(' · efeito encerrado', ' · effect ended')
           : effect.kind === 'enemy' && result.hex === effect.target ? t(' · Maldição contínua', ' · Continual Hex')
-          : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
+          : result.beastArea === shockAttack ? ' · Cd4' : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
     </p>)}
   </div>
 }
@@ -927,8 +930,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
     (battle.lastCast?.pushed?.length || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
-  const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm)
-  const projected = landing && (delayCast || delayWake) ? landing.encounter : battle.encounter
+  const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
+  const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
+    && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
+  const projected = landing && (delayCast || delayWake || delayRevert) ? landing.encounter : battle.encounter
   const map = useMemo(() => {
     const terrain = leagueRoomLabels(leagueCombatTerrain(projected), english, true)
     const loot = new Set(room?.containers?.filter(({ room: id }) => id === room.current).map(({ token }) => token))
@@ -1078,7 +1083,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const directRoll = strikePreview && heroTurn && !second && !carriedAction && !request?.imbue
     && sheet && partyHero && currentResources(sheet, partyHero.choices.tracking).luck === 0
     && !(partyHero.choices.tracking?.counters?.study && strikePreview.edge >= -1 && strikePreview.edge <= 0)
+  const charging = hero && beastAttack && beastRecharge(battle.effects[hero.id], beastAttack.id)
   const reason = canAttack || !hero ? undefined
+    : charging ? t('Recarregando Cd', 'Recharging Cd') + charging
     : missed?.includes(hero.id) ? t('Perdeu o primeiro turno.', 'Missed the first turn.')
     : !second && !actionWindow && !carriedAction && battle.encounter.acted?.heroIds.includes(hero.id) ? t('Ação já usada.', 'Action already spent.')
     : hero.conditions.includes('charmed') && !hero.effects?.some(effect => effect.charmCaster) ? t('Enfeitiçado.', 'Charmed.')
@@ -1086,6 +1093,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : ammo && !supply ? t('Sem munição compatível na carga.', 'No compatible ammunition carried.')
     : !destination ? t('Escolha um alvo.', 'Choose a target.')
     : (attackDoor || attackSurface) && beastAttack && !beastAttack.mechanics.damage.base ? t('Escolha um Ser.', 'Choose a Being.')
+    : beastAttack?.move === 'web' && target?.effects?.some(e => e.webSource !== undefined) ? t('Alvo já preso na teia.', 'Target already webbed.')
     : requiresHold(beastAttack?.move) && !target?.conditions.includes('restrained') ? t('Requer alvo Contido.', 'Requires a Restrained target.')
     : beastAttack?.move === 'tongue' && marker && !beastSizeAllows(map, marker, destination, 'tongue') ? t('A língua só alcança Seres Médios ou menores.', 'Tongue requires a Medium or smaller Being.')
     : shotBlock === 'range' ? t('Fora de alcance', 'Out of range')
@@ -1144,7 +1152,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       && (next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
-        || next.pending.cast.outcome === 'fail'
+        || next.pending.cast.outcome === 'fail' && !next.pending.cast.damage
         && !leagueHeroInAntimagic(next.encounter, next.pending.cast.hero.id))) {
       next = advanceLeagueBattle(next, { kind: 'cast-apply' }) ?? next
     }
@@ -1156,7 +1164,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (!next || !save(next)) return false
     if (prepared) priorBattle.current = prepared
     if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
-      || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm)) setLanding(prepared ?? battle)
+      || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'blink') {
       setTrip(undefined)
@@ -1244,8 +1252,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const pickingSpell = !cast && !!hero && spellOpen && !!canCast
   const breathRound = hero && battle.breathRounds?.[hero.id]
   const breath = heroTurn && hero && !second && gmBreath(hero)
-  const directing = cone?.battle === battle && cone.hero === hero?.id && breath ? cone : undefined
-  const draft = directing && { delivery: 'cone' as const, breath: { cost: 'action' as const, save: directing.save }, aim: directing.aim }
+  const field = heroTurn && partyHero && shape && !combo && (!second || second === feralAction)
+    && !leagueHeroInAntimagic(map, partyHero.id) ? beastArea(battle.encounter, partyHero, sheet) : undefined
+  const cooldown = field && hero && beastRecharge(battle.effects[hero.id], field.id)
+  const directing = cone?.battle === battle && cone.hero === hero?.id && (cone.beast ? field : breath) ? cone : undefined
+  const draft = directing && { delivery: directing.beast?.delivery ?? 'cone' as const, breath: { cost: 'action' as const, save: directing.save }, aim: directing.aim }
   const aiming = pickingSpell && (isAreaDelivery(geometry.delivery) || !!geometry.water)
   const confirmed = cast && leagueSpellResolutionProfile(cast)
   const spellMarkers = confirmed && confirmed.kind !== 'water' ? new Set(confirmed.targets.flatMap(target => {
@@ -1253,8 +1264,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       : target.kind === 'ice' ? item.id === target.id : item.enemyId === target.id)
     return token ? [token.id] : []
   })) : pickingSpell ? new Set(castPreview.markers) : undefined
-  const area = draft && directing ? leagueSpellArea(battle.encounter, directing.hero, draft, sheet?.draconicElement === 'fire')
-    : cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, cast.request.breath ? confirmed?.sheet.draconicElement === 'fire' : leagueCastDamagesIce(cast.request.spell, cast.request.mode))
+  const area = draft && directing ? leagueSpellArea(battle.encounter, directing.hero, draft, !directing.beast && sheet?.draconicElement === 'fire', directing.beast)
+    : cast ? leagueSpellArea(battle.encounter, cast.hero.id, cast.request, cast.request.breath ? confirmed?.sheet.draconicElement === 'fire' : leagueCastDamagesIce(cast.request.spell, cast.request.mode), confirmed && 'move' in confirmed ? confirmed.move : undefined)
     : aiming && hero ? leagueSpellArea(battle.encounter, hero.id, geometry, castPreview.iceSurface) : undefined
   const pendingArea = exchange && leaguePendingEnemyArea(exchange)
   const enemyCaster = pendingArea && exchange && linkedToken(battle.encounter, { type: 'creature', id: exchange.enemyId })
@@ -1344,7 +1355,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact?.passage || canPassPeacefully(battle) || battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
         ? t('Encontro', 'Encounter') : battle.encounter.name || t('Combate', 'Combat')}</h2>
         <p className="league-combat-phase" role="status">{t(`Rodada ${battle.encounter.time.round}`, `Round ${battle.encounter.time.round}`)} · {landing?.pending?.kind === 'cast'
-          ? landing.pending.cast.request.breath ? t('Sopro…', 'Breath…') : t('Conjurando…', 'Casting…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
+          ? isBeastArea(landing.pending.cast.request.spell) ? t('Ataque da fera…', 'Beast attack…') : landing.pending.cast.request.breath ? t('Sopro…', 'Breath…') : t('Conjurando…', 'Casting…') : landing ? t('Resolvendo ataque…', 'Resolving attack…') : phase}</p>
         {room && <LeagueExplorationClocks progress={room.progress} stabilized={!!room.conclusion && !(landing && room.finale?.room === room.current && landing.encounter.enemies.some(e => e.id === room.finale?.enemy && e.hp))} />}
       </div>
       <LeaguePartyRoster members={landing?.heroes ?? battle.heroes} heroes={landing ? leagueBattleHeroes(landing) : heroes} pendingHero={inFlight?.hero ?? pendingAttack?.hero ?? pendingCast?.hero} selected={hero?.id} locked={!!landing || reaction !== undefined || !!battle.pending}
@@ -1371,7 +1382,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         }} />
     </header>
 
-      <LeagueMap aimAtCell={!!directing || !!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
+      <LeagueMap aimAtCell={!!directing?.floor || !!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
         strikeTarget={impactTarget} selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
         movementCells={directing || pickingSpell || landing || teleport ? undefined : moves}
         rangeTargets={directing ? new Set(area?.tokens.map(token => token.id)) : teleport ? undefined : landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
@@ -1380,7 +1391,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
           if (landing || battle.pending && reaction === undefined) return true
-          if (directing) { setCone({ ...directing, aim: point }); return true }
+          if (directing) { if (directing.beast?.delivery !== 'aura') setCone({ ...directing, aim: point }); return true }
           if (teleport) {
             if (blink?.accepts(point)) submit({ kind: 'blink', hero: teleport.hero, point })
             else setTrip({ ...teleport, invalid: true })
@@ -1418,7 +1429,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {quick.damage && <LeagueDamageDice roll={quick.damage} />}
         </div>}
         {inFlight && <div className="league-combat-controls">
-          <h3>{inFlight.hero.choices.name} · {'weapon' in inFlight.request ? t('Ataque', 'Attack') : inFlight.request.breath ? t('Sopro', 'Breath') : t('Conjuração', 'Cast')}</h3>
+          <h3>{inFlight.hero.choices.name} · {'weapon' in inFlight.request ? t('Ataque', 'Attack') : isBeastArea(inFlight.request.spell) ? t('Ataque da fera', 'Beast attack') : inFlight.request.breath ? t('Sopro', 'Breath') : t('Conjuração', 'Cast')}</h3>
           {inFlight.check && <DiceResults result={inFlight.check}
             bonusDie={'blessing' in inFlight && inFlight.blessing ? { label: t('Bênção', 'Bless'), face: inFlight.blessing, sides: 4 } : undefined} penaltyDie={impactPenalty
             ? { label: t('Deslocamento', 'Displacement'), face: impactPenalty, sides: 4 } : undefined} />}
@@ -1480,6 +1491,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           && battle.encounter.time.round === 1 && !battle.pending && !battle.encounter.acted?.heroIds.length && !battle.lastDoor &&
           <LeagueDoorImpact door={room.lastDoor} roll={room.lastEncounterRoll}
             hp={map.tokens.find(token => token.id === room.lastDoor?.door)?.doorDurability?.hp} />}
+        {heroTurn && !battle.encounter.acted?.heroIds.length && battle.webHits?.map(hit =>
+          map.tokens.some(token => token.enemyId === hit.enemy && token.publication?.visible !== false) &&
+          <small key={hit.enemy} role="status">#{hit.enemy} · {t('Atacou a teia', 'Attacked web')} · {hit.rolled} − 1 · {hit.hp
+            ? hit.hp + t(' PV restantes', ' HP left') : t('Teia rompida', 'Web broken')}</small>)}
         {heroTurn && !battle.encounter.acted?.heroIds.length && battle.passedEnemies && (['unseen', 'immobile', 'charmed'] as const).map(reason => {
           const ids = battle.passedEnemies?.filter(row => row.reason === reason && map.tokens.some(token =>
             token.enemyId === row.enemy && token.publication?.visible !== false)).map(row => '#' + row.enemy)
@@ -1649,6 +1664,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               {combo ? t('Encerrar combo', 'End combo') : second === feralAction ? t('Dispensar Ação da fera', 'Skip Beast Action')
                 : second ? t('Dispensar segundo ataque', 'Skip second attack') : held ? t('Continuar turno inimigo', 'Continue enemies’ turn') : t('Passar Ação', 'Pass Action')}</Button>}
           {held === 'move' && <p>{t('Escolha para onde mover no mapa.', 'Choose where to move on the map.')}</p>}
+          {field && hero && !pickingSpell && !teleport && !door && (!spent || second || cooldown) &&
+            <Button ref={breathButton} variant="outlined" disabled={!!cooldown}
+              onClick={() => setCone({ battle, hero: hero.id, beast: field, save: 'fortitude',
+                aim: field.delivery === 'cone' && destination ? { x: destination.x, y: destination.y } : undefined })}>
+              {cooldown ? field.names[Number(english)] + t(' · Recarregando Cd', ' · Recharging Cd') + cooldown
+                : t('Mirar · ', 'Aim · ') + beastAreaLabel(field, english)}</Button>}
           {held !== 'move' && weapon && <>
             <div className="league-aim">
               <small>{selectedWeapon.label} · {skill && (english ? englishSkills[skill.id] : skill.name)} {skill?.difficulty}
@@ -1877,7 +1898,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           <p role="status">{benefitNames[battle.lastPerformance.benefit]} · {battle.lastPerformance.passed ? t('Sucesso', 'Success') : t('Falha', 'Failure')}</p>
           <DiceResults result={battle.lastPerformance.roll} />
         </section>}
-        {battle.lastCast?.breath ? <p className="quiet">{t('Sopro', 'Breath')} · {battle.lastCast.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
+        {battle.lastCast?.beastArea ? <p className="quiet">{t('Ação da fera', 'Beast Action')}</p>
+          : battle.lastCast?.breath ? <p className="quiet">{t('Sopro', 'Breath')} · {battle.lastCast.breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</p>
           : battle.lastCast && <p className="quiet">{t('Última Conjuração', 'Last Cast')} · {battle.lastCast.mana} Mana
           {battle.lastCast.hp > 0 && t(` · −${battle.lastCast.hp} PV máximos até o Descanso`, ` · −${battle.lastCast.hp} maximum HP until Rest`)}
           {battle.lastCast.antimagic && t(' · Falha por antimagia', ' · Failed in antimagic')}</p>}

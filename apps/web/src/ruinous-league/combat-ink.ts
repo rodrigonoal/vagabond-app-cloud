@@ -1,3 +1,5 @@
+import { leagueWebShot } from './enemy-procedures'
+import { beastAction, beastArea, isBeastArea } from './beast-area'
 import { gestureCue } from '../sheet/gm-gesture-cue'
 import { effectField, stageArea } from '../sheet/gm-effect-field'
 import { gmAreaBounds } from '@vagabond/domain/gm-area-geometry'
@@ -6,7 +8,7 @@ import { spellVisual, type CombatEffect } from '@vagabond/domain/gm-combat-effec
 import { linkedToken, type GmEncounter } from '@vagabond/domain/gm-table'
 import { gmSpellDamageType, heldKey, handMagic } from '@vagabond/domain/weapon-magic'
 import { isAreaDelivery, leagueSpellArea, leagueAreaCells, leagueAreaPredicate, type FixedArea } from './spell-area'
-import { isLeagueMissile } from './hero-spell'
+import { gasHalfDamage, isLeagueMissile } from './hero-spell'
 import type { LeagueSpellCast } from './hero-spell'
 import { leagueThrowAppearance } from './hero-attack'
 import type { LeagueWeaponAttack } from './hero-attack'
@@ -24,6 +26,9 @@ export function takeLeagueInk(receipt?: object) {
   playback.delete(key)
   return events ?? []
 }
+// GM's Adhere motif already draws the threads and web at contact.
+const webShotCue = { visual: 'adhere', method: 'remote', mode: 'effect', gesture: 'cast' } as const
+
 export function recordLeagueInk(
   state: LeagueBattle,
   action: LeagueSpellCast | LeagueWeaponAttack,
@@ -45,7 +50,8 @@ export function recordLeagueInk(
     const hand = (['right', 'left'] as const).find((h) => heldKey(combat?.loadout?.[h]) === request.weapon)
     const prop = hand && combat?.sprite?.[hand]
     const attack = combat?.attacks.find(a => a.weapon === request.weapon)
-    const cue = gestureCue({id:request.thrown?'throw-league':'attack', kind: attack?.ranged ? 'ranged':'melee', weapon:request.weapon,
+    const natural = request.weapon.startsWith('beast-') && beastAction(board, hero, request.weapon)
+    const cue = natural ? leagueWebShot(natural) ? webShotCue : gestureCue(natural) : gestureCue({id:request.thrown?'throw-league':'attack', kind: attack?.ranged ? 'ranged':'melee', weapon:request.weapon,
       names:attack?.names ?? [request.weapon,request.weapon]},combat)
     const element = !hand || leagueHeroInAntimagic(board, id) ? undefined : handMagic(combat)?.[hand]
     const charge = receipt.strike.hit && receipt.imbue?.passed ? spellVisual(receipt.imbue.spell) : undefined
@@ -67,17 +73,20 @@ export function recordLeagueInk(
   const receipt = updated.lastCast
   if (!receipt || receipt === state.lastCast) return
   const events: CombatEffect[] = []
-  const damageType = request.breath ? leagueCombatHero(action.hero).combat?.halfDamageType ?? 'magic' : gmSpellDamageType(request.spell) ?? 'magic'
-  if (request.breath) {
-    const area = leagueSpellArea(board, id, request, damageType === 'fire')
-    const cue = effectField(board, undefined, source, { feet: 15, size: 15, area: 'cone', centered: 'actor' }, request.aim, false, area?.cells)
+  const beast = isBeastArea(request.spell) ? beastArea(board, action.hero) : undefined
+  const damageType = beast?.element ?? (request.breath ? leagueCombatHero(action.hero).combat?.halfDamageType ?? 'magic' : gmSpellDamageType(request.spell) ?? 'magic')
+  if (request.breath || beast) {
+    const miss = action.outcome === 'fail' && !gasHalfDamage(action as LeagueSpellCast)
+    const area = leagueSpellArea(board, id, request, damageType === 'fire', beast)
+    const feet = beast?.sizeFeet ?? 15
+    const cue = effectField(board, undefined, source, { feet, size: feet, area: beast?.delivery ?? 'cone', centered: 'actor' }, request.aim, false, area?.cells)
     for (const hit of receipt.damage) {
       const target = linkedToken(board, { id: hit.target, type: hit.kind === 'hero' ? 'hero' : 'creature' })
       if (!target || target.publication?.visible === false) continue
       events.push({ attacker, targets: [target.id], damageType, gesture: 'breath',
-        result: action.outcome === 'fail' ? 'miss' : hit.immune ? 'immune' : hit.hpLost ? 'damage' : 'contact',
+        result: miss ? 'miss' : hit.immune ? 'immune' : hit.hpLost ? 'damage' : 'contact',
         ...(action.outcome === 'critical' && { critical: true }),
-        ...(action.outcome !== 'fail' && { cues: hit.defeated ? ['breath', 'defeat'] : ['breath'] }) })
+        ...(!miss && { cues: hit.defeated ? ['breath', 'defeat'] : ['breath'] }) })
     }
     playback.set(receipt, stageArea(events.length ? events : [{ attacker, targets: [], damageType, gesture: 'breath', result: 'contact' }], cue))
     return
@@ -192,7 +201,7 @@ export function recordLeagueDefense(
     ...(guarded && { guard: true }),
     ...(down ? { cues: ['down'] } : receipt.confirmedCondition ? { cues: ['condition'] }
       : !receipt.confirmedDamage && receipt.confirmedOutcome !== 'fail' ? { cues: ['save'] } : {}),
-    ...(!area?.used && gestureCue(action)),
+    ...(!area?.used && (leagueWebShot(action) ? webShotCue : gestureCue(action))),
   }
   if (area && !area.used) {
     const { delivery, aim, sizeFeet } = area.geometry

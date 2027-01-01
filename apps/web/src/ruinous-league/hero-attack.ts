@@ -17,7 +17,7 @@ import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmFlankers, gmOpposingTokens } from '@vagabond/domain/gm-size'
-import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
+import { gmLimits, linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
@@ -170,6 +170,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const conditions: readonly GmCondition[] = foe.conditions
   const noDamage = !!natural && !natural.mechanics.damage.base
   if (attackObject && noDamage || requiresHold(move) && !conditions.includes('restrained')
+    || move === 'web' && (encounter.tokens.length >= gmLimits.tokens || 'effects' in foe && foe.effects?.some(e => e.webSource !== undefined))
     || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
   const guidance = !attackObject && !active.has('blinded') && guided(encounter, foe.id)
   const favor = Number(guidance) + Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))

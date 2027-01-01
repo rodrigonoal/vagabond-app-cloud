@@ -1,3 +1,4 @@
+import { beastArea } from '../apps/web/src/ruinous-league/beast-area'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
 import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
@@ -302,11 +303,12 @@ function castBeast(beast: typeof beastCatalog[number]) {
   const saved = readLeagueBattle(JSON.parse(JSON.stringify(changed)), changed.heroes, data => data as LeagueBattle['heroes'][number])!
   const strikes = formAttacks(saved.encounter, hero)
   const actions = gmHeroActions(leagueCombatHero(hero), 'touch', saved.encounter.druidForms![0]).filter(a => a.id.startsWith('beast-'))
-  return { saved, strikes, actions }
+  return { saved, strikes, actions, area: beastArea(saved.encounter, hero) }
 }
 
 it.each(beastCatalog)('casts and restores $id with an available Feral Shift attack', beast => {
-  const { saved, strikes, actions } = castBeast(beast)
+  const { saved, strikes, actions, area } = castBeast(beast)
+  expect([...strikes.map(a => a.id), ...(area ? [area.id] : [])].sort()).toEqual(actions.map(a => a.id).sort())
   expect(saved.encounter.druidForms?.[0].profileId).toBe(beast.id)
   expect(saved.lastCast?.mana).toBe(Math.max(0, beast.hd - 5))
   expect(saved.secondWeapons?.[1]).toBe('feral-shift')
@@ -335,15 +337,16 @@ function ledger() {
   const spellGroups = Map.groupBy(spells, spell => combatSpellPath(spell)
     ?? (spell.id === 'knock' ? 'Exploration' : 'Missing combat path'))
   for (const [label, group] of spellGroups) row(label, group.map(spell => spell.id))
-  section('Polymorph', 'Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least one attack checked per form in ruinous-league-content.test.ts. Enemy first response and restoration checked in ruinous-league-spell.test.ts. The actions list compares GM IDs with formAttacks. A listed action still needs separate checks for secondary effects. See probe-druid-tongue-fixed9, probe-centipede9, probe-morph-touch9 and probe-badger-after9 for live examples.')
+  section('Polymorph', 'Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least one attack checked per form in ruinous-league-content.test.ts. Enemy first response and restoration checked in ruinous-league-spell.test.ts. The actions list compares GM IDs with formAttacks and beastArea. A listed action still needs separate checks for secondary effects. See probe-druid-tongue-fixed9, probe-centipede9, probe-morph-touch9 and probe-badger-after9 for live examples.')
   const missing: string[] = []
   for (const [hd, entries] of Map.groupBy(beastCatalog, p => p.hd)) row(hd + ' HD', entries.map(p => p.id))
   const moves = new Map<string, string[]>()
   for (const beast of beastCatalog) {
-    const { actions, strikes } = castBeast(beast)
+    const { actions, strikes, area } = castBeast(beast)
     for (const action of actions) {
       const match = strikes.find(s => s.id === action.id)
-      if (!match) missing.push(action.id)
+      if (area?.id === action.id) moves.set('Area', [...moves.get('Area') ?? [], action.id])
+      else if (!match) missing.push(action.id)
       else {
         const name = match.steps ? 'Combo' : match.move ?? 'Strike'
         moves.set(name, [...moves.get(name) ?? [], action.id])

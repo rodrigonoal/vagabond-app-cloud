@@ -4144,6 +4144,110 @@ test.describe('opções por toque', () => {
     await expect(page.getByText('Metamorfose · Efeito encerrado', { exact: true })).toBeInViewport()
     await expect(page.getByText('1 / 2 Mana', { exact: true })).toBeInViewport()
   })
+  for (const [form, name, move] of [['electric-eel', 'Enguia Elétrica', 'Choque'], ['beetle-bombardier', 'Besouro-Bombardeiro', 'Gás nocivo']]) {
+    test('Ação em área da fera preserva a mira, os dados e o custo · ' + move, async ({ page }) => {
+      const save = savedCombatFixture('wizard')
+      const hero = save.heroes[0]
+      hero.choices = { ...advancedPlayClass('druid', 4), name: 'Lia' }
+      const { encounter } = save.battle
+      encounter.tokens = encounter.tokens.slice(0, 2)
+      Object.assign(encounter.tokens[0], { x: 2, y: 3 })
+      Object.assign(encounter.tokens[1], { x: 3, y: 3 })
+      const battle = beginLeagueBattle(encounter, [hero], 10492)!
+      await page.addInitScript(initial => {
+        if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+      }, JSON.stringify({ ...save, battle }))
+      await page.goto('/liga-ruinosa/index.html')
+      await disconnectInstalledLeague(page)
+      const setup = page.locator('.league-cast-setup')
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await setup.getByText('Conjurar', { exact: true }).tap()
+      await setup.getByRole('combobox', { name: 'Fera', exact: true }).selectOption(form)
+      await expect(setup.locator('.league-cast-review')).toContainText(move)
+      await button('Transformar · ' + name).tap()
+      const aim = page.getByRole('button', { name: 'Mirar · ' + move })
+      await expect(aim).toBeInViewport({ ratio: 0.99 })
+      await aim.tap()
+      await button('Cancelar mira').tap()
+      await aim.tap()
+      const use = button('Usar Ação da fera')
+      if (form === 'beetle-bombardier') {
+        const board = page.locator('.gm-grid')
+        await expect(board.locator('canvas[data-battlefield=ready]')).toBeVisible()
+        const box = (await board.locator('.gm-marker[data-token="2"]').boundingBox())!
+        const face = () => page.touchscreen.tap(box.x + box.width / 2, box.y - box.height * .22)
+        await button('Mirar no chão').tap()
+        await face()
+        await expect(use).toBeDisabled()
+        await button('Mirar nas figuras').tap()
+        await face()
+        await expect(use).toBeEnabled()
+      }
+      await use.tap()
+      await expect(page.getByText(/Alvos.*#4.*Sentinela/)).toBeInViewport()
+      await button('Rolar ataque').tap()
+      await button('Confirmar teste').tap()
+      await expect(button('#2 · Rerrolar d6 (5) · 1 Sorte')).toBeInViewport({ ratio: 0.99 })
+      await page.reload()
+      await expect(page.locator('.quick-dice-chip')).toHaveText(['14d20', '5d6', '5d6', '11Dano'])
+      await button('Aplicar ataque').tap()
+      await expect(page.getByText('#4 · 10 de dano')).toBeInViewport()
+      if (form === 'electric-eel') await expect(page.getByText(/Sentinela · Paralisado · Cd4/)).toBeInViewport()
+      else await expect(button('Gás nocivo · Recarregando Cd6')).toBeDisabled()
+      await expect(button('Atacar')).toBeDisabled()
+    })
+  }
+  for (const [form, name, move] of [['wolf-winter', 'Lobo do Inverno', 'Sopro gélido'], ['spider-giant', 'Aranha Gigante', 'Disparo de teia']]) {
+    test('Forma de 6 DV mostra todos os dados e restaura a escolha pendente · ' + move, async ({ page }) => {
+      const save = savedCombatFixture('wizard')
+      const hero = save.heroes[0]
+      hero.choices = { ...advancedPlayClass('druid', 4), name: 'Lia' }
+      const { encounter } = save.battle
+      encounter.tokens = encounter.tokens.slice(0, 2)
+      Object.assign(encounter.tokens[0], { x: 2, y: 3 })
+      Object.assign(encounter.tokens[1], { x: form === 'wolf-winter' ? 3 : 7, y: 3 })
+      const battle = beginLeagueBattle(encounter, [hero], 10492)!
+      await page.addInitScript(initial => {
+        if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+      }, JSON.stringify({ ...save, battle }))
+      await page.goto('/liga-ruinosa/index.html')
+      await disconnectInstalledLeague(page)
+      const setup = page.locator('.league-cast-setup')
+      const button = (name: string) => page.getByRole('button', { name, exact: true })
+      await setup.getByText('Conjurar', { exact: true }).tap()
+      await setup.getByRole('combobox', { name: 'Limite de DV' }).selectOption('1')
+      await setup.getByRole('combobox', { name: 'Fera', exact: true }).selectOption(form)
+      await expect(setup.locator('.league-cast-review')).toContainText(move)
+      await setup.getByRole('checkbox', { name: /Manter Concentração/ }).tap()
+      await button('Transformar · ' + name).tap()
+      if (form === 'spider-giant') {
+        await expect(page.getByText(/Contém em teia/)).toBeInViewport()
+        await button('Atacar').tap()
+        await button('Rolar ataque').tap()
+        await page.reload()
+        await button('Confirmar ataque').tap()
+        await expect(page.getByText(/Acertou · Contido/)).toBeInViewport()
+        await button('Voltar à forma original').tap()
+        await button('Encerrar turno dos heróis').tap()
+        await expect(page.getByText(/Lia · Reflexo 8 · Vantagem/)).toBeInViewport()
+      } else {
+        await page.getByRole('button', { name: 'Mirar · ' + move }).tap()
+        await button('Usar Ação da fera').tap()
+        await button('Rolar ataque').tap()
+        await button('Confirmar teste').tap()
+        const dice = page.locator('.league-damage-rerolls button')
+        await expect(dice).toHaveCount(6)
+        for (const die of await dice.all()) await expect(die).toBeInViewport({ ratio: 0.99 })
+        await page.reload()
+        await expect(dice).toHaveText(['3d4', '4d4', '2d4', '4d4', '1d4', '2d4'])
+        await button('#5 · Rerrolar d4 (1) · 1 Sorte').tap()
+        await expect(dice).toHaveText(['3d4', '4d4', '2d4', '4d4', '4d4', '2d4'])
+        await expect(page.getByText('d4 · 1 → 4', { exact: false })).toBeVisible()
+        await button('Aplicar ataque').tap()
+        await expect(page.getByText('#4 · 12 de dano · Derrotado')).toBeInViewport()
+      }
+    })
+  }
   test('Língua do sapo puxa o alvo e permite morder com Vantagem mesmo após recarregar', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

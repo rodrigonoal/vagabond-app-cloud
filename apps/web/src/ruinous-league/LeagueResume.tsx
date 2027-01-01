@@ -1,3 +1,4 @@
+import { isBeastArea } from './beast-area'
 import { ArrowRight, Check } from 'lucide-react'
 import { useT } from '../sheet/language'
 import { leagueAdvancement } from './advancement'
@@ -17,6 +18,7 @@ export function LeagueResume({ party, close }: { party: PartySave; close: () => 
   const interrupt = pending?.kind === 'defense' && pending.exchange.reaction !== undefined ? pending.exchange : undefined
   const next = interrupt ? interrupt.held === 'action' ? t('Ação preparada', 'Held Action')
     : interrupt.held === 'move' ? t('Movimento preparado', 'Held Move') : t('Ação imediata', 'Immediate Action')
+    : pending?.kind === 'cast' && isBeastArea(pending.cast.request.spell) ? t('Ataque da fera', 'Beast attack')
     : pending?.kind === 'cast' && pending.cast.request.breath ? t('Sopro', 'Breath')
     : pending ? {
     defense: t('Defesa', 'Defense'), weapon: t('Ataque', 'Attack'), cast: t('Conjuração', 'Cast'),

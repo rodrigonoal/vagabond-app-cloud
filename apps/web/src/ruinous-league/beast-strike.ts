@@ -6,11 +6,13 @@ import { gmTokenSize } from '@vagabond/domain/gm-size'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
 import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
-import { beastRestraint, leagueSmallerTargetRestraint } from './enemy-procedures'
+import { recordLeagueWeb } from './combat-restraints'
+import { leagueWebShot, beastRestraint, leagueSmallerTargetRestraint } from './enemy-procedures'
 import { leaguePushDestination } from './spell-push'
 import { recordLeagueTravel } from './league-travel'
 
 export function beastMove(profile: string, action: GmTacticalAction) {
+  if (leagueWebShot(action)) return 'web'
   const bind = beastRestraint(action)
   if (bind) return bind
   if (leagueSmallerTargetRestraint(action)) return 'smaller-only'
@@ -26,7 +28,7 @@ export type BeastMove = NonNullable<ReturnType<typeof beastMove>>
 export type BeastResult = { status?: 'restrained' | 'blinded' | 'paralyzed'; pulled?: number; healed?: number; immune?: true }
 
 export const requiresHold = (move?: BeastMove) => move === 'leech' || move === 'drain' || move === 'bound'
-export const statusOnly = (move?: BeastMove) => move === 'tongue' || move === 'paralysis' || move === 'blind'
+export const statusOnly = (move?: BeastMove) => move === 'web' || move === 'tongue' || move === 'paralysis' || move === 'blind'
 
 export function beastSizeAllows(board: GmEncounter, actor: GmToken, target: GmToken, move: BeastMove) {
   const foe = gmTokenSize(target, board.enemies, [])
@@ -56,6 +58,10 @@ export function landBeastMove(board: GmEncounter, hero: number, target: number, 
   if (immune(status) || move === 'paralysis' && immune('sickened')) return { board, result: { immune: true } as BeastResult }
   if ((enemy.effects?.length ?? 0) >= gmLimits.counters) return
   const result: BeastResult = { status }
+  if (move === 'web') {
+    const web = recordLeagueWeb(board, enemy, marker)
+    return web && { board: patchGmEnemy(web.encounter, target, () => web.hero), result }
+  }
   const next = patchGmEnemy(board, target, foe => {
     const effects = foe.effects ?? []
     const conditions = [...new Set([...foe.conditions, status])]
@@ -91,9 +97,10 @@ export function releaseBeastHolds(board: GmEncounter) {
 }
 
 export function beastMoveText(move: BeastMove | undefined, t: (pt: string, en: string) => string) {
-  return move === 'tongue' ? t('Contém e puxa para perto', 'Restrains and pulls Close')
+  return move === 'web' ? t('Contém em teia · 4 PV · Armadura 1 · Recarga Cd4', 'Restrains in a web · 4 HP · Armor 1 · Recharge Cd4')
+    : move === 'tongue' ? t('Contém e puxa para perto', 'Restrains and pulls Close')
     : move === 'paralysis' ? t('Enjoado e Paralisado Cd4', 'Sickened and Paralyzed Cd4')
-    : move === 'blind' ? t('Sucesso por 5+ → Cego', 'Pass by 5+ → Blinded')
+    : move === 'blind' ? t('Sucesso por 5+ → Cego · Recarga Cd4', 'Pass by 5+ → Blinded · Recharge Cd4')
     : move === 'leech' ? t('Recupera os PV perdidos pelo alvo', 'Heal the HP lost by the target')
     : move === 'two-claws' ? t('Duas garras no mesmo alvo → Contido', 'Both claws hit the same target → Restrained')
     : move === 'medium' ? t('Contém até Médio', 'Restrains up to Medium')

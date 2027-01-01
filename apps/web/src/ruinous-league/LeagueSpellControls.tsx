@@ -1,3 +1,4 @@
+import { beastArea, beastAreaLabel, gasAttack, shockAttack } from './beast-area'
 import { beastMove, beastMoveText } from './beast-strike'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creatures'
@@ -343,7 +344,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const strikes = body && profile.targets.flatMap(target => {
     const member = battle.heroes.find(h => h.id === target.id)
     if (!member) return []
-    const attacks = formAttacks(body, member, deriveCharacter(member.choices), language === 'en')
+    const memberSheet = deriveCharacter(member.choices)
+    const attacks = formAttacks(body, member, memberSheet, language === 'en')
+    const area = beastArea(body, member, memberSheet)
     const groups = new Map<string, string[]>()
     for (const attack of attacks) {
       const skill = attack.skills[0]
@@ -352,6 +355,14 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       const label = attack.name + (!attack.steps && attack.mechanics.damage.base ? ' ' + attack.damage : '')
         + (rider ? ' · ' + rider : '')
       groups.set(check, [...groups.get(check) ?? [], label])
+    }
+    if (area) {
+      const skill = memberSheet.skillList.find(s => s.id === area.source.id)!
+      const check = (language === 'en' ? englishSkills[skill.id] : skill.name) + ' ' + skill.difficulty
+      const range = (area.delivery === 'aura' ? 'Aura ' : 'Cone ') + gmFormatMovement(area.sizeFeet, language === 'en')
+      const effect = area.id === gasAttack ? t(' · Falha → ½ dano', ' · Miss → ½ damage')
+        : area.id === shockAttack ? t(' · Sucesso por 5+ → Paralisado Cd4', ' · Pass by 5+ → Paralyzed Cd4') : ''
+      groups.set(check, [beastAreaLabel(area, language === 'en') + ' · ' + range + effect, ...groups.get(check) ?? []])
     }
     return [...groups].map(([check, names]) => names.join(' / ') + ' · ' + check)
   })
@@ -745,7 +756,10 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   const otherRoom = battle.awayHexes?.some(row => row.hero === cast.hero.id)
   const profile = leagueSpellResolutionProfile(cast)
   if (!profile) return null
+  const move = 'move' in profile ? profile.move : undefined
   const luck = profile.resources.luck ?? 0
+  const compact = !!luck && cast.damage?.groups.length === 1 && cast.damage.groups[0].dice.length > 2
+    && cast.damage.groups[0].dice.every(chain => chain.length === 1)
   const crit = leagueSpellCritical(cast)
   const maintained = cast.maintenance && battle.focus?.[cast.hero.id]?.find(entry => entry.spell === cast.request.spell)
   const maintainingZap = maintained && maintained.spell === 'zap' ? maintained : undefined
@@ -760,16 +774,18 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       return fire ? ['#' + target.id + ' · d' + (fire.die === 6 || cast.benefit === 'effect' ? 6 : 4)] : []
     }) : []
   const edge = profile.kind === 'restoration' ? 0 : profile.edgeBalance + Number(!!cast.valor)
-  return <section className="league-combat-controls league-decision" aria-label={breath ? t('Sopro pendente', 'Pending breath') : t('Conjuração pendente', 'Pending Cast')}>
+  return <section className="league-combat-controls league-decision" aria-label={move ? t('Ataque da fera pendente', 'Pending Beast attack') : breath ? t('Sopro pendente', 'Pending breath') : t('Conjuração pendente', 'Pending Cast')}>
     <div className="league-decision-heading">
-      <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{profile.known ? displayName(language, profile.known.entry) : t('Sopro do Dragão', 'Breath Attack')}</h3>
-      <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {breath ? (breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')) : <>
+      <h3 className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{profile.known ? displayName(language, profile.known.entry) : move?.names[Number(language === 'en')] ?? t('Sopro do Dragão', 'Breath Attack')}</h3>
+      <p>{cast.hero.choices.name} · {castCheckLabel(profile, t)} · {move ? t('Ação da fera', 'Beast Action') : breath ? (breath.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')) : <>
         {cast.maintenance ? 1 + cast.request.damageSteps : profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)} Mana</>}
         {profile.cost.hp > 0 && ` + ${profile.cost.hp} ${t('PV', 'HP')}`}{!cast.check && !cast.outcome && edge !== 0 && (edge > 0 ? t(' · Vantagem', ' · Favor') : t(' · Desvantagem', ' · Hinder'))}
         {(!cast.check || cast.displacement) && displacedCast(cast.encounter, cast.request) && t(' · Deslocamento −d4', ' · Displacement −d4')}
         {(cast.request.focus || cast.maintenance) && ` · ${t('Concentração', 'Focus')}`}</p>
       {profile.kind === 'damage' && <small>
-        {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}{breath && '!'}{cast.blessed && t(' · Bênção +d4', ' · Bless +d4')}
+        {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}{breath && '!'}{move && !!move.damage.bonus && ' + ' + move.damage.bonus}
+        {move?.id === gasAttack && t(' · Falha → ½ dano', ' · Miss → ½ damage')}
+        {move?.id === shockAttack && t(' · Sucesso por 5+ → Paralisado Cd4', ' · Pass by 5+ → Paralyzed Cd4')}{cast.blessed && t(' · Bênção +d4', ' · Bless +d4')}
         {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
           : (profile.mode !== 'damage' || maintainingZap || maintainingCold || cast.maintenance && cast.request.spell === 'leech') && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (fires.length === profile.targets.length ? '' : cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
@@ -810,7 +826,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
       {cast.check && profile.kind !== 'restoration' && <strong role="status">{profile.antimagic
         || checkTotal(cast) < profile.source.difficulty!
         ? t('Falha', 'Failure') : crit ? t('Crítico', 'Critical') : t('Sucesso', 'Success')}</strong>}
-      {cast.damage && <LeagueDamageDice roll={cast.damage} />}
+      {cast.damage && <LeagueDamageDice roll={cast.damage} compact={compact} />}
     </div>}
     <div className="league-party-actions">
       {cast.outcome ? <>
@@ -823,19 +839,19 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
             {t('Amaldiçoar', 'Hex')} #{id} · {targets.find(enemy => enemy.id === id)?.name}</Button>)}
         </>}
         <Button variant={hexes.length ? 'outlined' : 'contained'} onClick={() => submit({ kind: 'cast-apply' })}>{hexes.length
-          ? t('Aplicar sem Maldição', 'Apply without Hex') : breath ? t('Aplicar sopro', 'Apply breath') : t('Aplicar Conjuração', 'Apply Cast')}</Button>
-        {!!luck && cast.damage && <DamageRerolls roll={cast.damage}
+          ? t('Aplicar sem Maldição', 'Apply without Hex') : move ? t('Aplicar ataque', 'Apply attack') : breath ? t('Aplicar sopro', 'Apply breath') : t('Aplicar Conjuração', 'Apply Cast')}</Button>
+        {!!luck && cast.damage && <DamageRerolls roll={cast.damage} compact={compact}
           reroll={face => submit({ kind: 'cast-reroll-damage', ...face })} />}
-        {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>}
+        {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{move ? t('Cancelar ataque', 'Cancel attack') : breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>}
       </> : !cast.check ? <>
-        <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{breath ? t('Rolar sopro', 'Roll breath') : t('Rolar Conjuração', 'Roll Cast')}</Button>
+        <Button variant="contained" onClick={() => submit({ kind: 'cast-roll', choice: 'roll' })}>{move ? t('Rolar ataque', 'Roll attack') : breath ? t('Rolar sopro', 'Roll breath') : t('Rolar Conjuração', 'Roll Cast')}</Button>
         {profile.kind !== 'restoration' && !profile.antimagic && <StudyRoll hero={cast.hero} edge={edge} roll={() => submit({ kind: 'cast-roll', choice: 'study' })} />}
         {edge >= -1 && edge <= 0 && <Button disabled={!rollLeagueSpellCheck(cast, 'favor')} onClick={() => submit({ kind: 'cast-roll', choice: 'favor' })}>
           {edge < 0
             ? t('Usar Sorte · 1 · Cancelar Desvantagem', 'Spend Luck · 1 · Cancel Hinder')
             : t('Usar Sorte · 1 · Vantagem', 'Spend Luck · 1 · Favor')}
         </Button>}
-        <Button onClick={() => submit({ kind: 'cast-cancel' })}>{breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>
+        <Button onClick={() => submit({ kind: 'cast-cancel' })}>{move ? t('Cancelar ataque', 'Cancel attack') : breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>
       </> : <>
         {crit ? <>
           <Button onClick={() => submit({ kind: 'cast-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
@@ -874,6 +890,10 @@ function ConditionRelief({ spell }: { spell: string }) {
 }
 
 function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellResolutionProfile>>, t: ReturnType<typeof useT>) {
+  if ('move' in profile) {
+    const skill = profile.sheet.skillList.find(s => s.id === profile.source.id)!
+    return t(skill.name, englishSkills[skill.id]) + ' ' + skill.difficulty
+  }
   if (!profile.known) return (profile.source.id === 'fortitude' ? t('Fortitude', 'Endure') : t('Vontade', 'Will')) + ' ' + profile.source.difficulty
   const difficulty = `${t('Dificuldade', 'Difficulty')} ${profile.source.difficulty}`
   if (profile.kind !== 'restoration' && profile.antimagic) return t('Falha por antimagia', 'Fails in antimagic')

@@ -340,11 +340,12 @@ export class Effects {
       const valid = (point: Point) => Number.isInteger(point.x) && Number.isInteger(point.y) &&
         point.x >= 0 && point.y >= 0 && point.x < scene.columns && point.y < scene.rows
       if (!valid(field.origin) || field.cells.length > scene.columns * scene.rows || !field.cells.every(valid)) return
-      const layout = spellWave(field, scene.light.ground)
+      const caster = field.shape === 'aura' || field.cone ? scene.placement.positioned.find(t => t.id === attacker) : undefined
+      const layout = spellWave(field, scene.light.ground, caster)
       const lightning = field.shape === 'line' && visual === 'zap'
       const end = lightning ? lightningEnd(field, layout) : undefined
       const target = end ? { x: end.x, y: end.y - .46 } : { x: layout.ox, y: layout.oy }
-      const fan = !event.visual && field.cone ? coneFan(field, scene.placement.positioned.find(t => t.id === attacker)) : undefined
+      const fan = !event.visual && field.cone ? coneFan(field, caster) : undefined
       if (fan && origin) {
         const sprite = origin.sprite
         const w = sprite.texture.width

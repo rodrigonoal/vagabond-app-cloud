@@ -84,3 +84,19 @@ it('grows a cone away from its source and keeps the interior of a moving aura op
   expect(aura.plan.every((c) => c.distance > 20)).toBe(true)
   expect(new Set(aura.plan.map((c) => c.start)).size).toBeGreaterThan(1)
 })
+
+it('centers a large actor aura even with one edge cut off, keeping relief samples on cells', () => {
+  const cells = square.slice(3)
+  const field = { shape: 'aura' as const, origin, cells }
+  const layout = spellWave(field, { pitch: .6, shift: p => {
+    expect(Number.isInteger(p.x) && Number.isInteger(p.y)).toBe(true)
+    return 0
+  } }, { ...origin, width: 2, height: 2 })
+  expect(layout.ox).toBe(3)
+  expect(layout.oy).toBeCloseTo(1.8)
+  expect(layout.tiles).toHaveLength(cells.length)
+  const intensity = (cell: number) => layout.tiles[layout.points.findIndex(p => p.index === cell)].intensity
+  expect(intensity(1)).toBeCloseTo(intensity(5))
+  expect(intensity(1)).toBeGreaterThan(intensity(0))
+  expect(spellWave(field, flat, { x: 5, y: 1, width: 2 }).ox).toBe(2.5)
+})

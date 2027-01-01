@@ -74,7 +74,7 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 
 ## Polymorph
 
-Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least one attack checked per form in ruinous-league-content.test.ts. Enemy first response and restoration checked in ruinous-league-spell.test.ts. The actions list compares GM IDs with formAttacks. A listed action still needs separate checks for secondary effects. See probe-druid-tongue-fixed9, probe-centipede9, probe-morph-touch9 and probe-badger-after9 for live examples.
+Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least one attack checked per form in ruinous-league-content.test.ts. Enemy first response and restoration checked in ruinous-league-spell.test.ts. The actions list compares GM IDs with formAttacks and beastArea. A listed action still needs separate checks for secondary effects. See probe-druid-tongue-fixed9, probe-centipede9, probe-morph-touch9 and probe-badger-after9 for live examples.
 
 | Source | Count | IDs or outcomes |
 | --- | ---: | --- |
@@ -89,6 +89,7 @@ Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least on
 | up-to-size | 1 | beast-alligator-crocodile-creature-0 |
 | Strike | 71 | beast-ant-giant-creature-0 · beast-ape-creature-1 · beast-ape-giant-creature-1 · beast-badger-creature-1 · beast-badger-creature-2 · beast-bat-creature-0 · beast-bat-giant-creature-0 · beast-bear-creature-1 · beast-bear-creature-2 · beast-bee-giant-creature-0 · beast-beetle-bombardier-creature-1 · beast-beetle-giant-fire-creature-0 · beast-beetle-giant-tiger-creature-0 · beast-boar-creature-0 · beast-boar-giant-creature-0 · beast-cat-creature-0 · beast-cat-great-creature-1 · beast-cat-great-creature-2 · beast-cattle-creature-0 · beast-chicken-creature-0 · beast-crab-giant-creature-1 · beast-deer-creature-0 · beast-dog-creature-0 · beast-electric-eel-creature-1 · beast-frog-toad-creature-0 · beast-frog-toad-giant-creature-1 · beast-hawk-creature-0 · beast-horse-draft-creature-0 · beast-horse-riding-creature-1 · beast-horse-war-creature-1 · beast-lizard-giant-draco-creature-0 · beast-lizard-giant-gecko-creature-0 · beast-octopus-giant-creature-1 · beast-owl-creature-0 · beast-phorusrhacos-creature-1 · beast-phorusrhacos-creature-2 · beast-pteranodon-creature-0 · beast-quetzalcoatlus-creature-0 · beast-rabbit-creature-0 · beast-rat-creature-0 · beast-rat-giant-creature-0 · beast-rhinoceros-creature-0 · beast-rhinoceros-creature-1 · beast-sabre-tooth-tiger-creature-1 · beast-sabre-tooth-tiger-creature-2 · beast-scorpion-giant-creature-1 · beast-snake-cobra-creature-1 · beast-snake-pit-viper-creature-0 · beast-snake-giant-poisonous-creature-0 · beast-spider-giant-black-widow-creature-0 · beast-spider-giant-crab-creature-0 · beast-spider-giant-tarantella-creature-0 · beast-spider-giant-creature-1 · beast-velociraptor-creature-0 · beast-wolf-creature-0 · beast-wolf-dire-creature-0 · beast-wolf-winter-creature-1 · beast-agropelter-creature-0 · beast-agropelter-creature-1 · beast-almiraj-creature-0 · beast-flail-snail-creature-1 · beast-owl-bear-creature-1 · beast-owl-bear-creature-2 · beast-peryton-creature-0 · beast-questing-beast-creature-1 · beast-questing-beast-creature-2 · beast-rhagodessa-creature-1 · beast-sea-lion-creature-1 · beast-sea-lion-creature-2 · beast-warp-beast-creature-1 · beast-blink-dog-creature-0 |
 | Combo | 21 | beast-ape-creature-0 · beast-ape-giant-creature-0 · beast-badger-creature-0 · beast-bear-creature-0 · beast-cat-great-creature-0 · beast-crab-giant-creature-0 · beast-crayfish-giant-creature-0 · beast-frog-toad-giant-creature-0 · beast-horse-riding-creature-0 · beast-horse-war-creature-0 · beast-octopus-giant-creature-0 · beast-phorusrhacos-creature-0 · beast-sabre-tooth-tiger-creature-0 · beast-scorpion-giant-creature-0 · beast-snake-giant-constrictor-creature-0 · beast-flail-snail-creature-0 · beast-owl-bear-creature-0 · beast-questing-beast-creature-0 · beast-rhagodessa-creature-0 · beast-sea-lion-creature-0 · beast-warp-beast-creature-0 |
+| Area | 3 | beast-beetle-bombardier-creature-0 · beast-electric-eel-creature-0 · beast-wolf-winter-creature-0 |
 | paralysis | 1 | beast-centipede-giant-creature-0 |
 | smaller-only | 3 | beast-crayfish-giant-creature-1 · beast-shark-great-white-creature-0 · beast-whale-killer-creature-0 |
 | tongue | 1 | beast-frog-toad-giant-creature-2 |
@@ -99,8 +100,8 @@ Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least on
 | blind | 1 | beast-snake-cobra-creature-0 |
 | bound | 1 | beast-snake-giant-constrictor-creature-1 |
 | any | 3 | beast-snake-giant-constrictor-creature-2 · beast-weasel-giant-creature-1 · beast-rhagodessa-creature-2 |
+| web | 1 | beast-spider-giant-creature-0 |
 | drain | 1 | beast-weasel-giant-creature-0 |
-| Missing player attack | 4 | beast-beetle-bombardier-creature-0 · beast-electric-eel-creature-0 · beast-spider-giant-creature-0 · beast-wolf-winter-creature-0 |
 
 ## Encounters
 

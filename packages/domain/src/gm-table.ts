@@ -161,7 +161,7 @@ export type GmToken = {
   doorway?: 'arch' | 'gate' | 'timber'
   door?: 'open' | 'closed' | 'locked'
   doorDurability?: { hp: number; armor: number }
-  spiderWeb?: { hp: number; hero: number }
+  spiderWeb?: { hp: number } & ({ hero: number; enemy?: never } | { enemy: number; hero?: never })
   mapRole?: typeof gmMapRoles[number]
   size?: GmSize
   side?: typeof gmSides[number]
@@ -598,7 +598,8 @@ const token = (value: unknown): value is GmToken => record(value) && id(value.id
       : (door === 'closed' || door === 'locked') && value.terrain === 'wall')) &&
   optional(value.doorDurability, (durability) => (value.door === 'closed' || value.door === 'locked') && record(durability)
     && integer(durability.hp, 1, 1000) && integer(durability.armor, 0, 6)) &&
-  optional(value.spiderWeb, (web) => record(web) && integer(web.hp, 1, 4) && id(web.hero) && value.kind === 'object'
+  optional(value.spiderWeb, (web) => record(web) && integer(web.hp, 1, 4) && value.kind === 'object'
+    && (id(web.hero) && web.enemy === undefined || id(web.enemy) && web.hero === undefined)
     && value.terrain === 'difficult' && value.heroId === undefined && value.enemyId === undefined && value.door === undefined
     && value.spellIce === undefined && (value.width ?? 1) === 1 && (value.height ?? 1) === 1 && value.footprint === undefined) &&
   optional(value.spellIce, (ice) => record(ice) && value.kind === 'object' && value.terrain === 'wall'

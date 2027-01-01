@@ -253,7 +253,7 @@ export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit
     earnedReaction: benefit === 'avoid' ? strike.hero?.id : state.earnedReaction }
 }
 
-const diceTotal = (result: QuickDiceResult) => result.groups.reduce((sum, group) => sum + (group.damage?.fixed ?? 0)
+export const diceTotal = (result: QuickDiceResult) => result.groups.reduce((sum, group) => sum + (group.damage?.fixed ?? 0)
   + group.dice.flat().reduce((total, face) => total + face, 0), 0)
 
 function incomingPool(state: EnemyExchange, strike: NonNullable<ReturnType<typeof currentStrike>>,

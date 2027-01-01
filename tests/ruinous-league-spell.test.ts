@@ -2410,6 +2410,74 @@ describe('Polymorph and Feral Shift', () => {
       : restore(advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!)
     return restore(advanceLeagueBattle(hit, { kind: 'weapon-apply' })!)
   }
+  function beastTurn(beast: string, distance: number, hd = 1) {
+    const state = solitary(4)
+    state.encounter.rows = state.encounter.columns = 14
+    Object.assign(state.encounter.tokens[0], { x: 4, y: 4 })
+    Object.assign(state.encounter.tokens[1], { x: 4 + distance, y: 4 })
+    return restore(transform(state, { ...bee, beast, effectSteps: Math.max(0, hd - 5) }))
+  }
+  function finishArea(state: Battle, check: number, aim?: { x: number; y: number }) {
+    const aimed = restore(advanceLeagueBattle(state, { kind: 'beast-area', hero: 1, aim })!)
+    expect(advanceLeagueBattle(aimed, { kind: 'cast-cancel' })).toEqual(state)
+    const rolled = restore(advanceLeagueBattle(aimed, { kind: 'cast-roll', choice: 'roll' })!)
+    if (rolled.pending?.kind !== 'cast') throw Error('missing area check')
+    rolled.pending.cast.check = { capped: false, groups: [{ sides: 20, dice: [[check]] }] }
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const invalid = structuredClone(accepted)
+    if (invalid.pending?.kind === 'cast') invalid.pending.cast.request.spell = 'beast-missing'
+    expect(restore(invalid)).toBeUndefined()
+    const hit = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(hit.secondWeapons).toBeUndefined()
+    expect(hit.lastCast).toMatchObject({ mana: 0, hp: 0, damage: [{ target: 4 }] })
+    expect(hit.encounter.acted?.heroIds).toEqual([1])
+    expect(advanceLeagueBattle(hit, { kind: 'beast-area', hero: 1, aim })).toBeUndefined()
+    return hit
+  }
+  it.each([2, 14])('uses a two-square beetle cone, applies half damage before armor and preserves recharge on %i', check => {
+    const state = beastTurn('beetle-bombardier', 2)
+    const aim = { x: 6, y: 4 }
+    expect(advanceLeagueBattle(state, { kind: 'beast-area', hero: 1, aim: { x: 4, y: 1 } })).toBeUndefined()
+    const hit = finishArea(state, check, aim)
+    const damage = hit.lastCast?.damageSummary?.[0]
+    expect(damage).toMatchObject({ rolled: 11, armor: 1, dealt: check < 8 ? 4 : 10 })
+    expect(hit.effects[1]).toContainEqual(expect.objectContaining({ name: 'recharge:beast-beetle-bombardier-creature-0', die: 6 }))
+    const next = defend(advanceLeagueBattle(hit, { kind: 'end-turn' })!)
+    expect(advanceLeagueBattle(next, { kind: 'beast-area', hero: 1, aim })).toBeUndefined()
+    expect(next.effects[1]?.some(e => e.name.startsWith('recharge:') && (e.die === 4 || e.die === 6))).toBe(true)
+  })
+  it.each([12, 13])('shocks adjacent beings and paralyzes on a margin of five (%i)', check => {
+    const state = beastTurn('electric-eel', 1)
+    expect(advanceLeagueBattle(state, { kind: 'beast-area', hero: 1, aim: { x: 5, y: 4 } })).toBeUndefined()
+    const hit = finishArea(state, check)
+    expect(hit.encounter.enemies[0].conditions.includes('paralyzed')).toBe(check === 13)
+    if (check === 13) expect(hit.encounter.enemies[0].effects).toContainEqual(expect.objectContaining({ condition: 'paralyzed', die: 4 }))
+    expect(hit.effects[1]?.some(e => e.name.startsWith('recharge:'))).toBeFalsy()
+  })
+  it('uses the entire large wolf footprint for its frost aura', () => {
+    const state = beastTurn('wolf-winter', 1, 6)
+    const hit = finishArea(state, 14)
+    expect(hit.effects[1]).toContainEqual(expect.objectContaining({ name: 'recharge:beast-wolf-winter-creature-0', die: 4 }))
+    expect(hit.lastCast?.damageSummary?.[0].rolled).toBeGreaterThanOrEqual(6)
+  })
+  it('leaves a 4 HP web on a distant target after dismissal and allows the bound enemy to attack it', () => {
+    const state = beastTurn('spider-giant', 5, 6)
+    const web = formAttacks(state.encounter, state.heroes[0]).find(s => s.move === 'web')!
+    const hit = finishStrike(aim(state, web.id)!, 14)
+    expect(hit.encounter.tokens.at(-1)?.spiderWeb).toEqual({ enemy: 4, hp: 4 })
+    expect(hit.encounter.enemies[0].conditions).toContain('restrained')
+    expect(hit.lastAttack?.hpLost).toBe(0)
+    expect(hit.effects[1]).toContainEqual(expect.objectContaining({ name: 'recharge:' + web.id, die: 4 }))
+    const free = restore(advanceLeagueBattle(hit, { kind: 'drop-focus', hero: 1, spell: 'polymorph' })!)
+    expect(free.encounter.enemies[0].conditions).toContain('restrained')
+    const broken = structuredClone(free)
+    broken.encounter.tokens.pop()
+    expect(restore(broken)).toBeUndefined()
+    free.encounter.enemies[0].profileId = 'skeleton'
+    const next = restore(advanceLeagueBattle(free, { kind: 'end-turn' })!)
+    expect(next.webHits?.[0].enemy).toBe(4)
+    expect(next.encounter.enemies[0].conditions.includes('restrained')).toBe(!!next.webHits?.[0].hp)
+  })
   it('pulls a sentry in reach without dealing damage, retains the second attack and releases on dismissal', () => {
     const state = prepare(2)
     state.encounter.tokens[1].x = 6
