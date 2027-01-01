@@ -1,5 +1,6 @@
+import { leechActive } from './spell-leech'
 import { recordLeagueTravel } from './league-travel'
-import { afflictions, elementalCondition, isAffliction } from './spell-affliction'
+import { afflictions, sustainedDamage, elementalCondition, isAffliction } from './spell-affliction'
 import { planHitDice, usesHitDice } from './spell-hd'
 import { sleepRounds, wakeSleeper } from './spell-sleep'
 import { guided } from './spell-guide'
@@ -55,7 +56,7 @@ type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'berserk' | 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'charmed' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
-export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
+export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
   continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
@@ -85,7 +86,7 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
 
 export const leagueSpellHasCriticalEffect = (spell: string) => elementalCondition(spell) || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
 export const isLeagueMissile = (spell: unknown, mode: unknown) => spell === 'missile' && mode === 'both'
-export const supportsLeagueSpellModes = (spell: string) => spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || elementalCondition(spell) || spell === 'burn'
+export const supportsLeagueSpellModes = (spell: string) => spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || sustainedDamage(spell) || spell === 'burn'
 export const supportsLeagueSpellMode = (spell: string, mode: unknown) => supportsLeagueSpellModes(spell)
   && (mode === 'damage' || mode === 'effect' && spell !== 'missile' || mode === 'both' && spell !== 'enflesh')
 export const leagueCastDamagesIce = (spell: unknown, mode: unknown) =>
@@ -193,7 +194,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (request.bolts !== undefined && !isLeagueMissile(request.spell, request.mode)) return
   if (!known || source?.difficulty == null || !resources.hp || request.mode !== undefined && !supportsLeagueSpellMode(request.spell, request.mode)
     || request.focus && (!supportsLeagueFocus(request.spell) || active.has('dazed'))) return
-  if (request.focus && (request.spell === 'freeze' || elementalCondition(request.spell)) && !request.water && (!request.mode || request.mode === 'damage')) return
+  if (request.focus && (request.spell === 'freeze' || sustainedDamage(request.spell)) && !request.water && (!request.mode || request.mode === 'damage')) return
   if (request.iceTargets && (request.water || !leagueCastDamagesIce(request.spell, request.mode))) return
   if (request.willing && request.spell !== 'apoplex') return
   if (request.temporaryWater && request.water !== 'fill' || request.water && !isLeagueWaterOperation(request.spell, request.water)) return
@@ -268,7 +269,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
         && cost.mana + focusMana <= (resources.mana ?? 0) }
   }
   const effectOnly = request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
-  if (request.healingSteps || effectOnly && request.damageSteps) return
+  if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
   if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0)).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
   const targets = spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
@@ -359,7 +360,7 @@ export function leagueSpellResolutionProfile(state: LeagueSpellCast): ReturnType
   const sheet = deriveCharacter(hero.choices)
   const resources = currentResources(sheet, hero.choices.tracking)
   const { active } = sheetConditionEffects(sheet, hero.choices.tracking)
-  if (request.spell !== 'freeze' && !elementalCondition(request.spell)) return
+  if (request.spell !== 'freeze' && !sustainedDamage(request.spell)) return
   const known = spellForCalculator(sheet, request.spell)
   const source = known?.casts[request.source]
   const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: 'touch', mode: 'damage', damageSteps: request.damageSteps })
@@ -491,7 +492,7 @@ function pushSpellTargets(state: Pick<LeagueSpellCast, 'encounter' | 'hero' | 'a
   return { encounter, pushed }
 }
 
-export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly WardReduction[] = []): LeagueSpellCast | undefined {
+export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly WardReduction[] = [], battle?: Parameters<typeof leechActive>[0]): LeagueSpellCast | undefined {
   const profile = leagueSpellResolutionProfile(state)
   if (!profile?.available || !state.outcome || state.receipt) return
   if (profile.kind === 'restoration') return applyRestoration(state, profile)
@@ -529,6 +530,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const iceDamage = impacts.flatMap(({ target, kind, hp, damage }) => kind === 'ice' && damage > 0
     ? [{ target, hpLost: Math.min(hp, damage), broken: damage >= hp }] : [])
   const summaries: DamageSummary[] = []
+  const dice = leagueDice(state.random)
   const hits: SpellReceipt['damage'] = impacts.flatMap(({ target, kind, hp, damage, affected, immune, reached, rolled, armor }) => {
     if (kind === 'ice') return []
     const reduction = kind === 'hero' ? leagueWardReduction(successful.find((ward) => ward.target === target)?.reduction) : 0
@@ -551,7 +553,10 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
       }
     }
     const woke = kind === 'enemy' && hpLost > 0 && hpLost < hp && sleepRounds(state.encounter.enemies.find(enemy => enemy.id === target))
-    return [{ target, hpLost, ...(woke && { woke: true as const }), ...(kind === 'enemy' && hpLost > 0 && hpLost === hp && { defeated: true as const }), ...(reached && immune && !affected && { immune: true as const }), ...(kind === 'hero' && { kind }) }]
+    const drain = state.request.spell === 'leech' && affected && (profile.mode !== 'damage' || !!state.maintenance
+      || battle && leechActive(battle, state.hero.id, target, kind === 'hero'))
+    const aged = drain && hpLost ? hpLost + dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] : undefined
+    return [{ target, hpLost, ...(drain && { drained: 0, aged }), ...(woke && { woke: true as const }), ...(kind === 'enemy' && hpLost > 0 && hpLost === hp && { defeated: true as const }), ...(reached && immune && !affected && { immune: true as const }), ...(kind === 'hero' && { kind }) }]
   })
   const board = icePlan ? { ...state.encounter, tokens: icePlan.tokens } : moved?.encounter ?? state.encounter
   let encounter = hits.reduce((current, { target, hpLost, kind }) => kind === 'hero' ? current
@@ -567,7 +572,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     }
   }
   const refund = !state.maintenance && sheet.countPerk('quality-assurance') > 0 && !icePlan && !iceDamage.length && !conditions.length
-    && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost }) => hpLost === 0) ? Math.floor(cost.mana / 2) : 0
+    && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost, drained }) => hpLost === 0 && drained === undefined) ? Math.floor(cost.mana / 2) : 0
   const paid = paySpellCost(state.hero, resources, cost, refund)
   const takeDamage = (ally: PartyHero) => {
     const hit = hits.find(({ kind, target }) => kind === 'hero' && target === ally.id)
@@ -575,7 +580,19 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     const target = leagueCombatHero(ally)
     return recordLeagueCombatHero(ally, { ...target, hp: Math.max(0, (target.hp ?? 0) - hit.hpLost) })
   }
-  return { ...state, hero: takeDamage(paid), allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(takeDamage),
+  let hero = takeDamage(paid)
+  if (!hero.fallen && hits.some(hit => hit.drained !== undefined)) {
+    // Tap reduces the ceiling first. Round down separately for each recipient.
+    const { hp, maxHp } = currentResources(sheet, hero.choices.tracking)
+    let recovered = 0
+    for (const hit of hits) {
+      if (hit.drained === undefined || hp == null || maxHp == null) continue
+      hit.drained = Math.min(Math.floor(hit.hpLost / 2), Math.max(0, maxHp - hp - recovered))
+      recovered += hit.drained
+    }
+    if (recovered && hp) hero = { ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, hp: hp + recovered } } }
+  }
+  return { ...state, random: dice.state, hero, allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(takeDamage),
     encounter: spendCastAction(state, damageLeagueIce(encounter, new Map(iceDamage.map(({ target, hpLost }) => [target, hpLost])))),
     receipt: { mana: state.maintenance ? 1 + state.request.damageSteps : cost.mana, hp: cost.hp, refund, damage: hits,
       ...(asleep && { asleep }),

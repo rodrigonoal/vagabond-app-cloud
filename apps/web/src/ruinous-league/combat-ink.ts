@@ -97,6 +97,7 @@ export function recordLeagueInk(
       attacker,
       targets: [target.id],
       damageType,
+      ...(entry.hpLost && entry.drained !== undefined && { drain: entry.drained ? 'return' as const : 'loss' as const }),
       ...(entry.hpLost && entry.kind === 'hero' && updated.heroes.some(h => h.id === entry.target && h.fallen) && { cues: ['down'] }),
       ...(entry.hpLost && entry.kind !== 'hero' && updated.encounter.enemies.some(e => e.id === entry.target && e.remains) && { cues: ['defeat'] }),
       ...(isLeagueMissile(request.spell, request.mode) && {
@@ -131,7 +132,8 @@ export function recordLeagueInk(
     if (visual) for (const event of events) {
       event.visual = visual
       event.method = delivery
-      if (request.mode) event.mode = request.mode
+      if (event.drain) event.mode = 'both'
+      else if (request.mode) event.mode = request.mode
       if (action.outcome === 'critical') event.critical = true
     }
     events[0].gesture = request.spell === 'missile' ? 'missile' : 'cast'

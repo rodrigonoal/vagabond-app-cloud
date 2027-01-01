@@ -1,8 +1,9 @@
+import { ageBonus } from './spell-leech'
 import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { isLeaguePushSpell } from './spell-push'
 import { sleepRounds } from './spell-sleep'
 import { leagueBlessed } from './spell-bless'
-import { charmsTarget, continualSpells, elementalCondition, isAffliction } from './spell-affliction'
+import { charmsTarget, continualSpells, sustainedDamage, isAffliction } from './spell-affliction'
 import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
@@ -301,8 +302,9 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
       return token && token.publication?.visible !== false ? [`#${id}`] : []
     }),
   ]
-  const spellName = isAffliction(upkeep.spell) || elementalCondition(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
-  const condition = upkeep.spell === 'zap' ? upkeep.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
+  const spellName = isAffliction(upkeep.spell) || sustainedDamage(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
+  const condition = upkeep.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
+        : upkeep.spell === 'zap' ? upkeep.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
         : upkeep.spell === 'frostburn' ? upkeep.intense ? t('Em chamas d6', 'Burning d6') : t('Em chamas d4 · −4 m', 'Burning d4 · −10 ft')
         : t('Velocidade −4 m', 'Speed −10 ft')
   const guide = upkeep.spell === 'guide'
@@ -311,7 +313,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
     <h3>{spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
-    {!upkeep.damage && elementalCondition(upkeep.spell) && <small>{condition}</small>}
+    {!upkeep.damage && sustainedDamage(upkeep.spell) && <small>{condition}</small>}
     {upkeep.damage && <div className="league-upkeep-dice">
       <small>{condition}</small>
       {!check && limit > 0 ? <select aria-label={t('Dados adicionais', 'Extra damage dice')} value={damageSteps}
@@ -591,7 +593,7 @@ function SpellResult({ result, heroes, map }: {
     if (!immune && !hpLost && !result.damageSummary && result.conditions?.some(effect =>
       effect.kind === (kind ?? 'enemy') && effect.target === target)) return
     const outcome = (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))
-    const key = JSON.stringify([outcome, result.damage[index].brokeCharm, result.damage[index].woke, defeated, result.damageSummary?.[index]])
+    const key = JSON.stringify([outcome, result.damage[index].drained, result.damage[index].aged, result.damage[index].brokeCharm, result.damage[index].woke, defeated, result.damageSummary?.[index]])
     const group = groups.get(key)
     if (group) group.labels.push(label)
     else groups.set(key, { labels: [label], outcome, index })
@@ -601,8 +603,14 @@ function SpellResult({ result, heroes, map }: {
   return <div role="status">
     {[...groups.values()].map(({ labels, outcome, index }) => <div key={index}>
       <p>{labels.join(', ')} · {outcome}{labels.length > 1 && !result.damage[index].immune && t(' por alvo', ' each')}
+        {result.damage[index].drained !== undefined && <>
+          {result.damageSummary ? t(' · Cura +', ' · Heal +') + result.damage[index].drained + t(' PV', ' HP') : t(' · Dreno ativo', ' · Leech active')}
+          {result.concentrated && t(' · Concentração', ' · Focus')}
+        </>}
         {result.damage[index].brokeCharm && t(' · Encanto desfeito', ' · Charm broken')}
         {result.damage[index].woke && t(' · Acordou', ' · Woke up')}{result.damage[index].defeated && (labels.length > 1 ? t(' · Derrotados', ' · Defeated') : t(' · Derrotado', ' · Defeated'))}</p>
+      {result.damage[index].aged && <div><small>{t('Idade +', 'Age +')}{result.damage[index].aged}
+        {t(' anos por 1 Jornada', ' years for 1 Shift')} · d6 ({result.damage[index].aged - result.damage[index].hpLost}) + {result.damage[index].hpLost}</small></div>}
       {!result.damage[index].immune && <DamageAccount result={result.damageSummary?.[index]} lost={result.damage[index].hpLost} />}
     </div>)}
     {conditions?.map(effect => <p key={`${effect.kind}-${effect.target}-${effect.condition}`}>
@@ -872,7 +880,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.pushed?.length || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm))
+    (battle.lastCast?.pushed?.length || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm)
   const projected = landing && (delayCast || delayWake) ? landing.encounter : battle.encounter
   const map = useMemo(() => {
@@ -1075,7 +1083,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
-      && (isAffliction(next.pending.cast.request.spell) || elementalCondition(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && (isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail'
@@ -1089,7 +1097,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'blink') {
@@ -1107,7 +1115,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
     } else if (command.kind === 'dismiss-continual') {
       setFocusResult(t('Efeito contínuo encerrado', 'Continual effect ended'))
-    } else if (maintaining && (isAffliction(maintaining.spell) || elementalCondition(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
+    } else if (maintaining && (isAffliction(maintaining.spell) || sustainedDamage(maintaining.spell)) && (command.kind === 'freeze-upkeep-accept' || command.kind === 'freeze-upkeep-decline')) {
       const active = next.focus?.[command.caster]?.some(entry => entry.spell === maintaining.spell)
       setFocusResult(displayName(language, spellById.get(maintaining.spell)!) + ' · ' + (active ? t('Concentração', 'Focus')
         : command.kind === 'freeze-upkeep-accept' && command.continual ? t('Contínuo', 'Continual') : t('Efeito encerrado', 'Effect ended')))
@@ -1541,6 +1549,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {strikePreview.edge > 0 ? t('Vantagem +d6', 'Favor +d6') : strikePreview.edge < 0 && t('Desvantagem −d6', 'Hinder −d6')}
                 {strikePreview.displaced && (strikePreview.edge !== 0 ? ' · ' : '') + t('Deslocamento −d4', 'Displacement −d4')}
               </small>}
+              {target && !attackDoor && !attackSurface && ageBonus(target.effects) > 0 &&
+                <small>{t('Idade', 'Age')} +{ageBonus(target.effects)} {t('anos', 'years')}</small>}
+              {ageBonus(member?.ageing) > 0 && <small>{hero.name} · {t('Idade', 'Age')} +{ageBonus(member?.ageing)} {t('anos', 'years')}</small>}
               {strikePreview && target && !attackDoor && !attackSurface && charmsTarget(battle, hero.id, target.id) &&
                 <small>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</small>}
               {strikePreview && request && <StrikePreview preview={strikePreview} request={request} />}

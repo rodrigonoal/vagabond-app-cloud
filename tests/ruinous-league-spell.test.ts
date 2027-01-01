@@ -1,3 +1,4 @@
+import { ageBonus, advanceAge, applyAge } from '../apps/web/src/ruinous-league/spell-leech'
 import { breakCharms, charm } from '../apps/web/src/ruinous-league/spell-affliction'
 import { leagueBlessed } from '../apps/web/src/ruinous-league/spell-bless'
 import { acceptLeagueEnemySave, leagueEnemySave } from '../apps/web/src/ruinous-league/enemy-defense'
@@ -922,6 +923,52 @@ describe('conjuração direta da Liga Ruinosa', () => {
       expect(next.encounter.time.round).toBe(2)
       expect(next.encounter.enemies[0].conditions).toEqual([])
     }
+  })
+
+  it.each(['damage', 'effect', 'both'] as const)('resolves %s Leech once, preserving Focus and actual HP lost on reload', mode => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'leech' }
+    hero.choices.tracking = { ...hero.choices.tracking, hp: 1 }
+    encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const battle = beginLeagueBattle(encounter, [hero], 15500)!
+    const request = { spell: 'leech', mode, delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0,
+      ...(mode !== 'damage' && { focus: true as const }) } satisfies CastRequest
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    const tested = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const rolled = advanceLeagueBattle(tested, { kind: 'cast-accept', benefit: mode === 'effect' ? 'luck' : 'damage' })!
+    const applied = advanceLeagueBattle(rolled, { kind: 'cast-apply' })!
+    const restore = (state: typeof battle) => readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, () => hero)!
+    const restored = restore(applied)
+    expect(restored.lastCast?.mana).toBe(Number(mode === 'both'))
+    expect(restored.heroes[0].choices.tracking?.hp).toBe(mode === 'both' ? 4 : 1)
+    expect(restored.lastCast?.damage[0].hpLost).toBe(mode === 'effect' ? 0 : 7)
+    expect(ageBonus(restored.encounter.enemies[0].effects)).toBe(mode === 'both' ? 11 : 0)
+    expect(takeLeagueInk(applied.lastCast)[0].drain).toBe(mode === 'both' ? 'return' : undefined)
+    expect(takeLeagueInk(restored.lastCast)).toEqual([])
+    if (mode === 'damage') return
+    const next = advanceLeagueBattle(restored, { kind: 'end-turn' })!
+    const crit = advanceLeagueBattle({ ...restore(next), random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+    const accepted = advanceLeagueBattle(restore(crit), { kind: 'freeze-upkeep-accept', caster: 1, takeLuck: true })!
+    const paid = mode === 'both' ? advanceLeagueBattle(restore(accepted), { kind: 'cast-apply' })! : accepted
+    expect(restore(paid).focus?.[1][0]).toMatchObject({ spell: 'leech', paidThrough: 2 })
+    expect(paid.heroes[0].choices.tracking?.mana).toBe(mode === 'both' ? 2 : 3)
+    if (mode === 'both') expect(takeLeagueInk(paid.lastCast)[0]).toMatchObject({ drain: 'loss', mode: 'both' })
+    const followup = advanceLeagueBattle({ ...paid, random: 15500 }, { kind: 'cast', hero: 1,
+      request: { ...request, mode: 'damage', focus: undefined } })!
+    const roll = advanceLeagueBattle(followup, { kind: 'cast-roll', choice: 'roll' })!
+    const paidAgain = advanceLeagueBattle(advanceLeagueBattle(roll, { kind: 'cast-accept', benefit: 'damage' })!, { kind: 'cast-apply' })!
+    expect(paidAgain.lastCast?.damage[0].drained).toBe(mode === 'both' ? 0 : 3)
+    expect(paidAgain.heroes[0].choices.tracking?.hp).toBe(4)
+  })
+
+  it('age increments from different scenes expire independently and leave unrelated effects alone', () => {
+    const { hero } = fixture()
+    const older = advanceAge({ version: 1, elapsedShifts: 0, distanceFromTown: 8,
+      heroes: [{ ...hero, ageing: applyAge(applyAge([], 4), 5) }] }, 35)
+    expect(ageBonus(older.heroes[0].ageing)).toBe(9)
+    const more = { ...older, heroes: [{ ...hero, ageing: applyAge(older.heroes[0].ageing, 7) }] }
+    expect(ageBonus(advanceAge(more, 1).heroes[0].ageing)).toBe(7)
+    expect(advanceAge(more).heroes[0].ageing).toBeUndefined()
   })
 
   it.each(['effect', 'both'] as const)('keeps %s Frostburn as fixed d4, offers stronger fire instead of the slow on a critical upkeep', mode => {

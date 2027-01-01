@@ -4035,6 +4035,46 @@ test.describe('opções por toque', () => {
     await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
   })
 
+  test('Drenar Vida recupera metade do dano efetivo sem repetir a cura após recarregar', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'leech' }
+    hero.choices.tracking = { ...hero.choices.tracking, hp: 1 }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await expect(setup.getByText('Para se curar, escolha Ambos.')).toBeInViewport()
+    await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('both')
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Somar atributo ao dano · +3').tap()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('#4 · 7 de dano · Cura +3 PV · Concentração')).toBeInViewport()
+    await expect(page.getByText('Idade +11 anos por 1 Jornada · d6 (4) + 7')).toBeInViewport()
+    const resources = page.getByRole('list', { name: 'PV dos heróis' })
+    await expect(resources).toContainText('4 / 4 PV')
+    await page.reload()
+    await expect(resources).toContainText('3 / 4 Mana')
+    await button('Encerrar turno dos heróis').tap()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    await expect(page.getByRole('region', { name: 'Manutenção de Drenar Vida' })).toBeVisible()
+    await button('Manter · 1 Mana').tap()
+    await button('Confirmar teste').tap()
+    await page.reload()
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('#4 · 5 de dano · Cura +0 PV · Derrotado')).toBeInViewport()
+    await expect(resources).toContainText('2 / 4 Mana')
+    await expect(button('Voltar ao exterior')).toBeInViewport()
+  })
+
   test('Fogo Frio queima no turno da sentinela e mantém a lentidão após rerrolar offline', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

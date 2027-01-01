@@ -1,3 +1,4 @@
+import { ageBonus } from './spell-leech'
 import { canBackUpCharacter } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { Character } from '@vagabond/domain/character'
@@ -22,7 +23,7 @@ export const partySaveKey = 'vagabond-ruinous-league'
 const recoveryKey = partySaveKey + '-recovery'
 export type StudiedBatch = { count: number; expiresAt: number }
 export type PartyHero = { id: number; choices: Decisions; lodgingDay?: number; studied?: StudiedBatch[]; travelShifts?: number; fallen?: true;
-  stoneCurse?: { endsCondition: boolean }; sickness?: GmTimedEffect[]; dungeonDeathDawn?: number; lastBreatherShift?: number }
+  ageing?: GmTimedEffect[]; stoneCurse?: { endsCondition: boolean }; sickness?: GmTimedEffect[]; dungeonDeathDawn?: number; lastBreatherShift?: number }
 export type ExpeditionSickness = { shift: number; hits: { hero: number; name: string; damage: number; fallen: boolean }[] }
 export type ExpeditionRegeneration = { shift: number; healing: { hero: number; name: string; restored: number }[] }
 export const ruinsDistance = 8
@@ -55,6 +56,9 @@ function readHero(value: unknown): PartyHero | undefined {
   const stoneCurse = 'stoneCurse' in value ? value.stoneCurse : undefined
   if (stoneCurse !== undefined && (!stoneCurse || typeof stoneCurse !== 'object'
     || !('endsCondition' in stoneCurse) || typeof stoneCurse.endsCondition !== 'boolean')) return
+  const ageing = 'ageing' in value ? value.ageing : undefined
+  if (ageing !== undefined && (!isGmTimedEffects(ageing) || !ageing.every(effect => ageBonus([effect]) && effect.remaining
+    && effect.remaining <= 36 && Object.keys(effect).every(key => ['id', 'name', 'timing', 'remaining'].includes(key))))) return
   const sickness = 'sickness' in value ? value.sickness : undefined
   const ailments = sickness === undefined ? [] : Array.isArray(sickness) ? sickness : [sickness]
   if (!isGmTimedEffects(ailments) || ailments.some((effect) => !effect.sicknessDamage)
@@ -67,7 +71,7 @@ function readHero(value: unknown): PartyHero | undefined {
     || studied.reduce((sum, batch) => sum + batch.count, 0) !== (choices.tracking?.counters?.study ?? 0))) return
   return { id: value.id, choices: withLeagueProgress(choices), lodgingDay, studied, travelShifts, lastBreatherShift, fallen, dungeonDeathDawn,
     ...(stoneCurse && { stoneCurse: { endsCondition: !!stoneCurse.endsCondition } }),
-    sickness: ailments.length ? ailments : undefined }
+    ...(ageing && { ageing }), sickness: ailments.length ? ailments : undefined }
 }
 
 function studiedBatch(value: unknown): value is StudiedBatch {

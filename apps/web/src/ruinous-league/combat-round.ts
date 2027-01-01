@@ -1,4 +1,5 @@
-import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, activeUngarmax, applyContinual, conditionFocus, dismissContinual, elementalCondition, isAffliction } from './spell-affliction'
+import { applyAge, leechThroughRound } from './spell-leech'
+import { charmsTarget, breakCharms, charm, charmerInArea, type CharmDamage, activeUngarmax, applyContinual, conditionFocus, dismissContinual, sustainedDamage, isAffliction } from './spell-affliction'
 import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from './displacement'
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
@@ -990,6 +991,24 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     })
   }
   let board = applied.encounter
+  const drained = receipt && 'mana' in receipt && spell === 'leech' ? receipt.damage.filter(hit => hit.drained !== undefined) : []
+  const focusLeech = focused && drained.length > 0
+  for (const { target, aged, kind } of drained) {
+    const bind = !focused && 'spell' in applied.request && applied.request.mode !== 'damage'
+    if (kind === 'hero') {
+      if (bind) effects[target] = leechThroughRound(effects[target], id)
+      if (aged) resolvedHeroes = resolvedHeroes.map(hero => hero.id === target ? { ...hero, ageing: applyAge(hero.ageing, aged) } : hero)
+    } else board = patchGmEnemy(board, target, enemy => {
+      const current = bind && enemy.hp ? leechThroughRound(enemy.effects, id) : enemy.effects
+      return { ...enemy, effects: aged ? applyAge(current, aged) : current }
+    })
+  }
+  if (focusLeech && 'spell' in applied.request) {
+    focus = startLeagueFocus(focus, applied.hero, { spell: 'leech', source: applied.request.source,
+      paidThrough: board.time.round, ...(applied.request.mode === 'both' && { damage: true }),
+      targets: drained.filter(hit => hit.kind === 'hero').map(hit => hit.target),
+      enemies: drained.filter(hit => !hit.kind).map(hit => hit.target) })
+  }
   const appliedConditions = receipt && 'conditions' in receipt ? receipt.conditions : undefined
   const continual = receipt && 'mana' in receipt && receipt.continual
   const focusStatus = conditionFocus(spell) && focused && !continual && !!appliedConditions?.length
@@ -1050,9 +1069,9 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     else board = patchGmEnemy(board, target, (enemy) => ({ ...enemy, effects: recordLeagueFreeze(enemy.effects) }))
   }
   const maintenance = 'maintenance' in applied && applied.maintenance
-  if (maintenance && focus && (spell === 'freeze' || elementalCondition(spell))) focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, board.time.round)
+  if (maintenance && focus && (spell === 'freeze' || sustainedDamage(spell))) focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, board.time.round)
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = (focusFreeze || focusGuide || focusStatus) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = (focusFreeze || focusGuide || focusStatus || focusLeech) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1260,7 +1279,7 @@ function resolveCastWard(state: LeagueBattle, pending: Extract<Pending, { kind: 
   } else return
   const next = nextLeagueCastWard(cast, wards, resolved)
   if (next) return { ...updated, pending: { ...pending, cast, warding: next } }
-  const applied = applyLeagueSpellCast(cast, resolved)
+  const applied = applyLeagueSpellCast(cast, resolved, updated)
   return applied && finishHeroAction(updated, applied, pending.resume)
 }
 
@@ -1513,7 +1532,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     if (command.kind === 'cast-apply') {
       const warding = nextLeagueCastWard(cast, leagueBattleWards(state), [])
       if (warding) return { ...state, pending: { ...pending, warding } }
-      const applied = applyLeagueSpellCast(cast)
+      const applied = applyLeagueSpellCast(cast, [], state)
       return applied && finishHeroAction(state, applied, resume)
     }
     const next = command.kind === 'cast-roll' ? rollLeagueSpellCheck(cast, command.choice)

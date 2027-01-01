@@ -1,3 +1,4 @@
+import { advanceAge } from './spell-leech'
 import { arriveFromExpedition, markExpedition } from './expedition-xp'
 import type { Exploration } from './exploration'
 import type { PartySave } from './party-save'
@@ -35,7 +36,7 @@ export const collapseCauses = {
 export type CollapseCause = keyof typeof collapseCauses
 
 export function advanceExplorationScene(party: PartySave, ticks: number, cause?: CollapseCause) {
-  const advanced = advanceExplorationClock(party, ticks, cause)
+  const advanced = advanceExplorationClock(advanceAge(party, 1), ticks, cause)
   const { exploration } = advanced
   if (!exploration || exploration.collapse || !advanced.heroes.some(({ sickness, fallen }) => !fallen && sickness?.length)) return advanced
   const dice = leagueDice(advanced.sicknessRandom ?? exploration.random)
