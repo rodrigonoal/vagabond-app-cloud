@@ -1,3 +1,4 @@
+import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { isLeaguePushSpell } from './spell-push'
 import { sleepRounds } from './spell-sleep'
 import { leagueBlessed } from './spell-bless'
@@ -61,7 +62,7 @@ import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
-import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
+import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
 import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
@@ -450,6 +451,18 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
   const saveName = (save: GmSave) => save === 'fortitude' ? t('Fortitude', 'Endure') : save === 'will' ? t('Vontade', 'Will') : t('Reflexo', 'Reflex')
   const crit = !!check && (result?.dice[0][0] ?? 0) >= check.criticalAt
   const name = guard ? (english ? englishSkills[guard.skill.id] : guard.skill.name) : check && saveName(check.save)
+  const risk = !result && (check || choices.length) ? leagueSaveRisk(exchange, key, battle.actedBeforeRound, battle.missedFirstTurn) : undefined
+  const labelDice = (pool: readonly QuickDieConfig[]) => pool.map(die => {
+    const fixed = die.damage?.fixed ?? 0
+    return (die.count > 1 ? die.count : '') + 'd' + die.sides + (die.explosion ? '!' : '') + (fixed > 0 ? '+' + fixed : fixed || '')
+  }).join(' + ')
+  const danger = risk && [
+    risk.pool?.length && (risk.protected ? t('Imune ao dano', 'Immune to damage') : t('Dano base ', 'Base damage ') + labelDice(risk.pool)
+      + (risk.weak ? t(' + fraqueza', ' + weakness') : '') + (risk.half ? t(' · metade se passar', ' · half on pass') : '')),
+    risk.fatigue && (t('Fadiga ', 'Fatigue ') + labelDice(risk.fatigue)),
+    risk.condition && ((risk.save ? saveName(risk.save) + ' → ' : '') + statusRules[risk.condition][english ? 'en' : 'pt'].name
+      + (risk.duration ? ' Cd' + risk.duration : '') + (risk.condition === 'berserk' ? t(' · sem conjurar', ' · cannot Cast') : '')),
+  ].filter(Boolean).join(' · ')
   const rustItem = exchange.rustContact && itemById.get(exchange.rustContact.item)
   return <section className="league-combat-controls league-decision" aria-label={rustItem ? t('Corrosão pendente', 'Pending corrosion') : t('Resistência pendente', 'Pending Save')}>
     <h3>{enemy && `#${enemy.id} · `}{leagueEnemyName(enemy, english, true)} · {action?.names[english ? 1 : 0]}</h3>
@@ -458,6 +471,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
       {!result && check?.edge === 'favor' && <strong>{t(' · Vantagem', ' · Favor')}</strong>}
       {!result && check?.edge === 'hinder' && <strong>{t(' · Desvantagem', ' · Hinder')}</strong>}
       {rustItem && ` · ${displayName(english ? 'en' : 'pt', rustItem)}`}</p>
+    {danger && <small>{danger}</small>}
     {enemy?.profileId === 'gelatinous-cube' && <p>{t('Falha prende. Mesmo com sucesso, começar o turno dentro do cubo causa 2d4 de dano. Escapar tem Desvantagem.',
       'Failure restrains you. Even on a success, starting your turn inside the cube deals 2d4 damage. Escape has Hinder.')}</p>}
     {enemy?.profileId === 'basilisk' && <p>{action?.names[1] === 'Bite' && !check?.secondary
@@ -594,7 +608,7 @@ function SpellResult({ result, heroes, map }: {
       {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
       {effect.condition === 'burning' && !effect.frostburn && ` · Cd${effect.die}`}
       {effect.condition === 'burning' && effect.frostburn && (effect.die === 4 ? t(' · d4 · −4 m', ' · d4 · −10 ft') : ' · d6')}
-      {(effect.condition === 'burning' ? effect.frostburn : ['blinded', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
+      {(effect.condition === 'burning' ? effect.frostburn : ['berserk', 'blinded', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
         !(effect.kind === 'enemy' ? map.enemies : heroes).find(actor => actor.id === effect.target)?.conditions.includes(effect.condition)
           ? t(' · efeito encerrado', ' · effect ended')
           : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
@@ -1372,6 +1386,20 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           {t('Mirar teletransporte', 'Aim Blink')} · {hero.name} · {gmFormatMovement(rangeLimits.near, english)}
         </Button>}
         {outOfActions && endTurn}
+        {heroTurn && continualSpells(battle).map(({ spell, caster, name }) => {
+          const title = displayName(language, spellById.get(spell)!)
+          const source = heroes.find(hero => hero.id === caster)?.name
+          const affected = [
+            ...heroes.filter(hero => battle.effects[hero.id]?.some(effect => effect.name === name)).map(hero => hero.name),
+            ...map.enemies.filter(enemy => enemy.effects?.some(effect => effect.name === name)
+              && map.tokens.some(token => token.enemyId === enemy.id && token.publication?.visible !== false)).map(enemy => '#' + enemy.id),
+          ]
+          return <Button variant="outlined" key={name}
+            aria-label={[t('Encerrar efeito contínuo', 'End continual effect'), title, source].join(' · ')}
+            onClick={() => submit({ kind: 'dismiss-continual', name })}>
+            {t('Encerrar', 'End')} {title} · {source}{affected.length > 0 && ' → ' + affected.join(', ')}
+          </Button>
+        })}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
           {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
             'Leyline · In its area, Favor on Cast Checks and +1 Mana at the start of the Turn.')}
@@ -1640,10 +1668,6 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </section>}
         {reaction !== undefined && actorTools}
         {!showMorale && moraleLog}
-        {heroTurn && continualSpells(battle).map(({ spell, caster, name }) => <Button variant="outlined" key={name}
-          onClick={() => submit({ kind: 'dismiss-continual', name })}>
-          {t('Encerrar efeito contínuo', 'End continual effect')} · {displayName(language, spellById.get(spell)!)} · {heroes.find(hero => hero.id === caster)?.name}
-        </Button>)}
         {battle.focus && <section className="league-combat-controls" aria-label={t('Concentração ativa', 'Active Focus')}>
           <h3>{t('Concentração', 'Focus')}</h3>
           {heroes.flatMap((caster) => battle.focus?.[caster.id]?.map((effect) => {

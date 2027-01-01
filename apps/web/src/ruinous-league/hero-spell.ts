@@ -54,7 +54,7 @@ type CastOutcome = 'pass' | 'fail' | 'critical'
 type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
-  ({ condition: 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
+  ({ condition: 'berserk' | 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
 export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; woke?: true; immune?: true; defeated?: true }[];
   continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;

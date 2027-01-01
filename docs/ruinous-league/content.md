@@ -59,11 +59,11 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Source | Count | IDs or outcomes |
 | --- | ---: | --- |
 | Damage only | 14 | adhere · disintegrate · erupt · fog · gas · goop · kinesis · leech · light · moon · rust · sprout · terraform · hand |
-| Missing combat path | 25 | amplify · animate · apoplex · babble · beast · charm · dispel · enchant · fear · forge · junk · levitate · mend · mirage · morph · mute · polymorph · portal · raise · shade · shrink · speak · tempo · truth · doom |
+| Missing combat path | 24 | amplify · animate · babble · beast · charm · dispel · enchant · fear · forge · junk · levitate · mend · mirage · morph · mute · polymorph · portal · raise · shade · shrink · speak · tempo · truth · doom |
+| Condition (creatures) | 3 | apoplex · color · confuse |
 | Push and water | 1 | aqua |
 | Support | 7 | bless · blink · cure · fade · hymn · life · ward |
 | Mode selector | 6 | burn · enflesh · freeze · frostburn · zap · missile |
-| Condition (creatures) | 2 | color · confuse |
 | Guide | 1 | guide |
 | Push | 1 | gust |
 | Hold (creatures) | 1 | hold |

@@ -1655,7 +1655,7 @@ describe('Targeted spell conditions and Hit Dice limits', () => {
     return result
   }
 
-  it.each([['color', 'blinded'], ['confuse', 'confused']] as const)('applies %s on a hit, survives a reload and ends with Focus', (spell, condition) => {
+  it.each([['color', 'blinded'], ['confuse', 'confused'], ['apoplex', 'berserk']] as const)('applies %s on a hit, survives a reload and ends with Focus', (spell, condition) => {
     const result = cast(10492, { ...sleep, spell, focus: true })
     expect(result.lastCast).toMatchObject({ mana: 1, concentrated: true })
     expect(result.encounter.enemies.every(enemy => enemy.conditions.includes(condition))).toBe(true)
@@ -1683,7 +1683,9 @@ describe('Targeted spell conditions and Hit Dice limits', () => {
       expect(next.pending?.kind).toBe('defense')
       if (next.pending?.kind !== 'defense') throw new Error()
       const exchange = next.pending.exchange
-      expect(leagueEnemySave(exchange, exchange.queue[0].key)?.edge).toBe('favor')
+      const edge = leagueEnemySave(exchange, exchange.queue[0].key)?.edge
+      if (spell === 'confuse') expect(edge).toBe('favor')
+      else expect(edge).not.toBe('favor')
     }
   })
 

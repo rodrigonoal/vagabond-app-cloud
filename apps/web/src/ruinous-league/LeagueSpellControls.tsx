@@ -461,7 +461,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
     {canFocus && !hold && !affliction && !elemental && !quickTouch && focusControl}
     {direct && (hold || affliction) && review}
-    {affliction && <p className="quiet">{affliction === 'blinded'
+    {affliction && <p className="quiet">{affliction === 'berserk'
+      ? t('Só pode atacar, saltar ou correr. Não pode se concentrar, sentir medo ou testar Moral.',
+        'Can only Attack, Jump or Rush. Cannot Focus, be Frightened or make Morale Checks.')
+      : affliction === 'blinded'
       ? t('Sem visão e Vulnerável. Outros sentidos ainda funcionam.', 'Cannot see and is Vulnerable. Other senses still work.')
       : t('Desvantagem em testes e Resistências. Vantagem ao resistir às ações do alvo.', 'Hinder on Checks and Saves. Favor on Saves against the target’s Actions.')}</p>}
     {focus && canFocus && (freezing || guidance || hold || affliction || elemental) && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',

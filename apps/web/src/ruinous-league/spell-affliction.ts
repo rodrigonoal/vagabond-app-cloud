@@ -4,7 +4,7 @@ import { recordLeagueRoundCondition } from './combat-conditions'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
 import type { LeagueBattle } from './combat-round'
 
-export const afflictions = { color: 'blinded', confuse: 'confused' } as const
+export const afflictions = { apoplex: 'berserk', color: 'blinded', confuse: 'confused' } as const
 export type Affliction = keyof typeof afflictions
 export const isAffliction = (spell: unknown): spell is Affliction => typeof spell === 'string' && Object.hasOwn(afflictions, spell)
 export const elementalCondition = (spell: unknown): spell is 'zap' | 'frostburn' => spell === 'zap' || spell === 'frostburn'

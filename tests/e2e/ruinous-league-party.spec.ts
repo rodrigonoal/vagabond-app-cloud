@@ -4107,6 +4107,39 @@ test.describe('opções por toque', () => {
     await expect(setup.getByText('Conjurar', { exact: true })).toBeVisible()
   })
 
+  test('Frenesi impede o goblin de conjurar e mostra o dano do cajado antes da defesa', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'apoplex' }
+    Object.assign(save.battle.encounter.enemies[0], { profileId: 'goblin', goblinRole: 'mage', name: 'Goblin' })
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Duração contínua sem Concentração').tap()
+    await expect(page.getByText('Goblin · Em Fúria · contínuo')).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('#4 · Goblin · Cajado')).toBeInViewport()
+    await page.reload()
+    await expect(page.getByText('Dano base d4')).toBeInViewport()
+    await button('Obter Vantagem · 1 Sorte').tap()
+    await button('Confirmar Resistência').tap()
+    const dismiss = button('Encerrar efeito contínuo · Frenesi · Lia')
+    await expect(dismiss).toBeInViewport()
+    await expect(dismiss).toHaveText('Encerrar Frenesi · Lia → #4')
+    await dismiss.tap()
+    await expect(page.getByText('Efeito contínuo encerrado')).toBeInViewport()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('Em Fúria Cd4 · sem conjurar')).toBeInViewport()
+  })
+
   test('Confusão contínua concede Vantagem e exibe a defesa junto ao mapa', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

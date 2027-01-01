@@ -233,13 +233,9 @@ export function acceptLeagueEnemySave(state: EnemyExchange, key: string, benefit
 const diceTotal = (result: QuickDiceResult) => result.groups.reduce((sum, group) => sum + (group.damage?.fixed ?? 0)
   + group.dice.flat().reduce((total, face) => total + face, 0), 0)
 
-export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerWard = false,
-  actedBeforeRound?: readonly number[], missedFirstTurn?: readonly number[]): EnemyExchange | undefined {
-  const strike = currentStrike(state, key)
-  if (!strike || state.ward || state.roll || strike.choices.length || !strike.preview.outcome || strike.preview.needsSecondary) return
-  const { enemy, action, preview, draft, target } = strike
-  const dice = leagueDice(state.random)
-  const needsRoll = preview.requiresDamageRoll && draft.damage === undefined && draft.rawDamage === undefined
+function incomingPool(state: EnemyExchange, strike: NonNullable<ReturnType<typeof currentStrike>>,
+  actedBeforeRound?: readonly number[], missedFirstTurn?: readonly number[]) {
+  const { preview, action, draft, target, enemy } = strike
   const base = preview.rules.pool
   const round = state.encounter.time.round
   const priorActions = actedBeforeRound ?? (round > 1 ? state.encounter.heroIds : [])
@@ -247,8 +243,37 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     && (round > 1 || !missedFirstTurn?.includes(target.id))
   const ambusher = enemy.profileId === 'bugbear' && action.names[1] === 'Morningstar'
     && target.type === 'hero' && !priorActions.includes(target.id) && !actedThisRound
-  const pool = needsRoll && base ? leagueStrikeDice(action, { ...draft, outcome: preview.outcome },
+  return base ? leagueStrikeDice(action, { ...draft, outcome: preview.outcome },
     ambusher ? [{ ...base[0], count: base[0].count + 1 }, ...base.slice(1)] : base, state.combo) : undefined
+}
+
+// Show the base dice before spending Luck. Never sample a roll or expose a
+// queued attack, another recipient's result or the next enemy's intention.
+export function leagueSaveRisk(state: EnemyExchange, key: string, acted?: readonly number[], missed?: readonly number[]) {
+  const strike = currentStrike(state, key)
+  if (!strike || strike.stoneCurse || strike.engulf || strike.petrifying || state.rustContact) return
+  const { preview, target, action } = strike
+  const { rules, damageDefense } = preview
+  const secondary = preview.needsSecondary
+  const condition = leagueWebShot(action) ? 'restrained' : rules.condition
+  const immune = condition && gmRecipientImmune(target, condition)
+  const pool = !secondary ? incomingPool(state, strike, acted, missed) : undefined
+  return {
+    condition: immune ? undefined : condition,
+    duration: rules.duration, save: !secondary && rules.secondary, half: rules.half,
+    pool, fatigue: strike.fatigue?.pool,
+    protected: !!damageDefense?.immune && !damageDefense.weak, weak: !!damageDefense?.weak,
+  }
+}
+
+export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerWard = false,
+  actedBeforeRound?: readonly number[], missedFirstTurn?: readonly number[]): EnemyExchange | undefined {
+  const strike = currentStrike(state, key)
+  if (!strike || state.ward || state.roll || strike.choices.length || !strike.preview.outcome || strike.preview.needsSecondary) return
+  const { enemy, action, preview, draft, target } = strike
+  const dice = leagueDice(state.random)
+  const needsRoll = preview.requiresDamageRoll && draft.damage === undefined && draft.rawDamage === undefined
+  const pool = needsRoll ? incomingPool(state, strike, actedBeforeRound, missedFirstTurn) : undefined
   if (needsRoll && !pool) return
   const activeArea = leaguePendingEnemyArea(state)
   const damage = pool && (activeArea?.damage ?? dice.roll(pool))

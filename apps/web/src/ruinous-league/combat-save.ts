@@ -167,9 +167,9 @@ function castLog(value: unknown) {
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
     && optional(value.concentrated, (flag) => flag === true && (record(value.water) && value.water.operation === 'freeze'
       || Array.isArray(value.slowed) && value.slowed.length > 0 || Array.isArray(value.guided) && value.guided.length > 0
-      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'blinded' || entry.condition === 'confused'))))
+      || Array.isArray(value.conditions) && value.conditions.some(entry => record(entry) && (entry.condition === 'burning' && entry.frostburn === true || entry.condition === 'paralyzed' || entry.condition === 'dazed' || entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'confused'))))
     && optional(value.continual, flag => flag === true && !value.concentrated && Array.isArray(value.conditions)
-      && value.conditions.some(entry => record(entry) && (entry.condition === 'blinded' || entry.condition === 'confused')))
+      && value.conditions.some(entry => record(entry) && (entry.condition === 'berserk' || entry.condition === 'blinded' || entry.condition === 'confused')))
     && optional(value.asleep, ids => Array.isArray(ids) && ids.length <= 20 && new Set(ids).size === ids.length
       && ids.every(id => integer(id, 1)))
     && (value.guided === undefined ? value.guideRounds === undefined : Array.isArray(value.guided)
@@ -212,7 +212,7 @@ function castLog(value: unknown) {
       && conditions.every((condition) => record(condition) && integer(condition.target, 1)
         && (condition.kind === 'hero' || condition.kind === 'enemy')
         && (condition.condition === 'burning' ? (condition.die === 4 || condition.die === 6) && optional(condition.frostburn, flag => flag === true)
-          : (condition.condition === 'dazed' || condition.condition === 'blinded' || condition.condition === 'confused' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
+          : (condition.condition === 'berserk' || condition.condition === 'dazed' || condition.condition === 'blinded' || condition.condition === 'confused' || condition.condition === 'paralyzed' || condition.condition === 'unconscious'
             && condition.kind === 'enemy' && Array.isArray(value.asleep) && value.asleep.includes(condition.target)) && condition.die === undefined)))
     && optional(value.wards, (wards) => Array.isArray(wards) && wards.length <= 200
       && new Set(wards.map((item) => record(item) && item.target)).size === wards.length
