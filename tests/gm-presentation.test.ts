@@ -143,6 +143,23 @@ describe('projeção pública da Mesa', () => {
     expect(withoutBars.tokens[1]).not.toHaveProperty('health')
   })
 
+  it('localizes ground effects and hides private conditions in either language', () => {
+    const { encounter, table, creature } = presentationFixture()
+    const marker = encounter.tokens[1]
+    marker.publication = undefined
+    creature.conditions = ['burning', 'restrained']
+    creature.effects = creature.conditions.map((condition, i) => ({
+      id: i + 1, name: 'goop', timing: 'manual', condition, fieldContact: { zone: 3, caster: 2 },
+    }))
+    const names = (language: 'en' | 'pt') => projectGmScene({ encounter, heroes: table.heroes }, initialGmPresentationSettings, language)
+      .tokens.find(({ id }) => id === marker.id)?.effects?.map(e => e.name)
+    expect(names('pt')).toEqual(['Em Chamas', 'Contido'])
+    expect(names('en')).toEqual(['Burning', 'Restrained'])
+    marker.publication = { showConditions: false, showEffects: true }
+    expect(names('pt')).toEqual(['Gosma'])
+    expect(names('en')).toEqual(['Goop'])
+  })
+
   it('shows both conditions from the same gas cloud once and respects private conditions', () => {
     const { encounter, table, creature } = presentationFixture()
     const marker = encounter.tokens[1]

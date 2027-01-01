@@ -1,3 +1,4 @@
+import { isHazardousGround, syncSpellFields } from './spell-field'
 import { beastArea, beastAreaLabel, beastRecharge, gasAttack, isBeastArea, shockAttack } from './beast-area'
 import { beastSizeAllows, beastMoveText, requiresHold } from './beast-strike'
 import { ageBonus } from './spell-leech'
@@ -313,7 +314,10 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     }),
   ]
   const spellName = upkeep.spell === 'doom' || upkeep.spell === 'polymorph' || upkeep.spell === 'tempo' || isAffliction(upkeep.spell) || sustainedDamage(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
-  const condition = upkeep.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
+  const ground = 'zone' in upkeep && isHazardousGround(upkeep.spell) && battle.encounter.spellZones?.find(z => z.id === upkeep.zone)
+  const condition = ground ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
+    (ground.critical ? ground.kind === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
+        : upkeep.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
         : upkeep.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
         : upkeep.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
         : upkeep.spell === 'zap' ? upkeep.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
@@ -325,7 +329,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
     <h3>{spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
-    {'waiting' in upkeep && upkeep.waiting && <small>{t('Primeira entrada na nuvem nesta rodada', 'First entry into the cloud this Round')}</small>}
+    {'waiting' in upkeep && upkeep.waiting && <small>{ground ? t('Primeira entrada na área nesta rodada', 'First entry into the area this Round')
+      : t('Primeira entrada na nuvem nesta rodada', 'First entry into the cloud this Round')}</small>}
     {upkeep.spell === 'doom' && <small>{t('Sem recuperação de PV', 'Cannot regain HP')}{upkeep.vulnerable && t(' · Vulnerável', ' · Vulnerable')}</small>}
     {upkeep.spell === 'tempo' && <small>{t('Velocidade', 'Speed')} {upkeep.feet > 0 ? '+' : '−'}{gmFormatMovement(Math.abs(upkeep.feet), language === 'en')}</small>}
     {!upkeep.damage && sustainedDamage(upkeep.spell) && <small>{condition}</small>}
@@ -357,6 +362,9 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
           {t('Duração contínua sem Concentração', 'Continual without Focus')}</Button>}
         {critical && guide && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, guideCrit: true })}>
           {t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')}</Button>}
+        {critical && ground && !ground.critical && pass &&
+          <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, groundCrit: true })}>
+            {ground.kind === 'erupt' ? t('Magma · Em chamas d8', 'Magma · Burning d8') : t('Lodo · Conter', 'Goo · Restrain')}</Button>}
         {critical && upkeep.spell === 'gas' && pass &&
           <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, hour: true })}>{t('1 hora sem Concentração', '1 hour without Focus')}</Button>}
         {critical && upkeep.spell === 'doom' && !upkeep.vulnerable && pass &&
@@ -659,7 +667,9 @@ function SpellResult({ result, heroes, map }: {
   const conditions = result.conditions?.filter(effect => effect.kind === 'hero' || map.tokens.some(token => token.enemyId === effect.target))
   if (!groups.size && !conditions?.length && !result.cloud) return null
   return <div role="status">
-    {result.cloud && <p>{result.cloud.spell === 'gas' ? t('Gás Tóxico', 'Gas') : t('Névoa', 'Fog')}
+    {result.cloud && <p>{displayName(language, spellById.get(result.cloud.spell)!)}
+      {isHazardousGround(result.cloud.spell) && <>{t(' · Em chamas d', ' · Burning d')}
+        {result.cloud.critical ? result.cloud.spell === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6'}</>}
       {' · '}{result.cloud.cells} {result.cloud.cells === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')}
       {result.cloud.hour ? t(' · 1 hora', ' · 1 hour') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}
       {' · '}{result.mana - result.refund}&nbsp;Mana</p>}
@@ -1140,14 +1150,24 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     })
   const [focusResult, setFocusResult] = useState<string>()
   const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
-  const [hazard, setHazard] = useState<{ command: Extract<LeagueBattleCommand, { kind: 'move' | 'blink' }>; cost?: number; vulnerable: boolean }>()
+  const [hazard, setHazard] = useState<{ command: Extract<LeagueBattleCommand, { kind: 'move' | 'blink' }>; cost?: number; gas: boolean; vulnerable: boolean; burns: number[]; sustained: number[]; check: boolean; restrained: boolean }>()
   const submit = (command: LeagueBattleCommand, confirmed = false): boolean => {
     let next = advanceLeagueBattle(battle, command)
-    if (!confirmed && next && (command.kind === 'move' || command.kind === 'blink') &&
-      !battle.effects[command.hero]?.some(effect => effect.gasCloud) && next.effects[command.hero]?.some(effect => effect.gasCloud)) {
-      const cost = command.kind === 'move' ? moves.find(p => p.x === command.point.x && p.y === command.point.y)?.cost : undefined
-      setHazard({ command, cost, vulnerable: next.effects[command.hero].some(effect => effect.gasCloud && effect.condition === 'vulnerable') })
-      return false
+    if (!confirmed && next && (command.kind === 'move' || command.kind === 'blink')) {
+      const prior = battle.effects[command.hero] ?? []
+      const check = next.pending?.kind === 'freeze-focus'
+      const preview = check ? syncSpellFields(next, true) : next
+      const entered = (preview.effects[command.hero] ?? []).filter(e => e.gasCloud ? !prior.some(p => p.gasCloud)
+        : e.fieldContact && !prior.some(p => p.fieldContact?.zone === e.fieldContact?.zone))
+      if (entered.length) {
+        const cost = command.kind === 'move' ? moves.find(p => p.x === command.point.x && p.y === command.point.y)?.cost : undefined
+        setHazard({ command, cost, gas: entered.some(e => e.gasCloud), vulnerable: entered.some(e => e.condition === 'vulnerable'),
+          check, burns: entered.flatMap(e => e.fieldContact?.die ?? []),
+          sustained: entered.flatMap(e => e.fieldContact?.die && preview.encounter.spellZones?.some(zone =>
+            zone.id === e.fieldContact?.zone && zone.duration === 'focus') ? [e.fieldContact.die] : []),
+          restrained: entered.some(e => e.condition === 'restrained') })
+        return false
+      }
     }
     // The preview already quotes the roll. When there is no Luck or Study
     // decision, stop only for critical benefits. Save one final state.
@@ -1412,15 +1432,20 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const impactTarget = quick && strike ? linkedToken(map, { type: 'creature', id: strike.target })?.id : shot && (shot.ice || shot.door || shot.web ? shot.target
     : linkedToken(map, { type: 'creature', id: shot.target })?.id)
   return <>
-    {hazard && <PlayDialog open title={t('Gás Tóxico', 'Gas')} onClose={() => setHazard(undefined)}
+    {hazard && <PlayDialog open title={hazard.burns.length || hazard.restrained ? t('Terreno perigoso', 'Hazardous ground') : t('Gás Tóxico', 'Gas')} onClose={() => setHazard(undefined)}
       footer={<>
         <Button onClick={() => setHazard(undefined)}>{t('Cancelar', 'Cancel')}</Button>
         <Button variant="contained" onClick={() => {
           if (submit(hazard.command, true)) setHazard(undefined)
-        }}>{t('Entrar no gás', 'Enter gas')} · {hazard.cost ? gmFormatMovement(hazard.cost, english) : t('Movimento', 'Move')}</Button>
+        }}>{hazard.gas ? t('Entrar no gás', 'Enter gas') : t('Entrar na área', 'Enter area')} · {hazard.cost ? gmFormatMovement(hazard.cost, english) : t('Movimento', 'Move')}</Button>
       </>}>
       <strong>{hero?.name} → {hazard.command.point.x + 1}, {hazard.command.point.y + 1}</strong>
-      <p>{t('Dentro da nuvem', 'Inside the cloud')} · {t('Enjoado', 'Sickened')}{hazard.vulnerable && t(' e Vulnerável', ' and Vulnerable')}</p>
+      {hazard.check && <p>{t('Risco se a Conjuração passar', 'Risk if the Cast succeeds')}</p>}
+      {hazard.gas && <p>{t('Dentro da nuvem', 'Inside the cloud')} · {t('Enjoado', 'Sickened')}{hazard.vulnerable && t(' e Vulnerável', ' and Vulnerable')}</p>}
+      {!!hazard.burns.length && <p>{t('Em chamas na área', 'Burning inside the area')} · {hazard.burns.map(d => 'd' + d).join(' + ')}<br />
+        {hazard.sustained.length ? t('Se ficar até o início do turno', 'If still here at Turn start') + ' · ' + hazard.sustained.map(d => 'd' + d).join(' + ')
+          : t('Acaba antes do seu próximo turno.', 'Ends before your next Turn.')}</p>}
+      {hazard.restrained && <p>{t('Contido · sem Movimento', 'Restrained · no Move')}</p>}
     </PlayDialog>}
     <header className="league-expedition-bar">
       <div className="league-room-line">

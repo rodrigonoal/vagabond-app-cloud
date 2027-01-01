@@ -20,8 +20,8 @@ export const afflictions = { apoplex: 'berserk', charm: 'charmed', color: 'blind
 export type Affliction = keyof typeof afflictions
 export const isAffliction = (spell: unknown): spell is Affliction => typeof spell === 'string' && Object.hasOwn(afflictions, spell)
 export const elementalCondition = (spell: unknown): spell is 'zap' | 'frostburn' => spell === 'zap' || spell === 'frostburn'
-export const sustainedDamage = (spell: unknown): spell is 'zap' | 'frostburn' | 'leech' | 'gas' | 'fog' =>
-  elementalCondition(spell) || spell === 'leech' || spell === 'gas' || spell === 'fog'
+export const sustainedDamage = (spell: unknown): spell is 'zap' | 'frostburn' | 'leech' | 'gas' | 'fog' | 'erupt' | 'goop' =>
+  elementalCondition(spell) || spell === 'leech' || spell === 'gas' || spell === 'fog' || spell === 'erupt' || spell === 'goop'
 export const conditionFocus = (spell: unknown): spell is Affliction | 'hold' | 'zap' | 'frostburn' =>
   isAffliction(spell) || spell === 'hold' || elementalCondition(spell)
 export const focusedConditions = { ...afflictions, 'doom-critical': 'vulnerable', hold: 'paralyzed', zap: 'dazed', 'zap-critical': 'paralyzed' } as const

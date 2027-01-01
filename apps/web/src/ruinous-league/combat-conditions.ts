@@ -17,7 +17,7 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   const effects = { ...state.effects }
   const heroes = state.heroes.map((hero) => {
     const active = effects[hero.id] ?? []
-    const counters = active.filter((effect) => effect.name === 'doom' || effect.gasCloud || effect.frostburn || effect.charmCaster || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'fear' || effect.name === 'confuse'
+    const counters = active.filter((effect) => effect.name === 'doom' || effect.gasCloud || effect.fieldContact || effect.frostburn || effect.charmCaster || effect.name.startsWith('continual:') || effect.name.startsWith('apoplex:') || effect.name === 'apoplex' || effect.name === 'color' || effect.name === 'fear' || effect.name === 'confuse'
       || effect.name === 'zap' || effect.timing === 'round' && (effect.condition === 'invisible' && effect.name.startsWith('fade:') || effect.die !== undefined
       && (effect.condition === 'confused' || effect.condition === 'berserk' || isLeaguePetrification(effect))))
     if (!counters.length) return hero
@@ -109,6 +109,16 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
     damage += lost
   }
   if (!suppressMagic && actor.hp) {
+    // Ground contact lasts only while a creature stands on the surface.
+    // These are fixed dice, not countdowns that can be put out in place.
+    for (const { fieldContact } of cold ?? []) {
+      if (!fieldContact?.die || !actor.hp) continue
+      const { caster, die } = fieldContact
+      const lost = Math.min(actor.hp, dice.roll([{ sides: die, count: 1 }]).groups[0].dice[0][0] + bonus(caster))
+      if (lost) casters.push(caster)
+      damage += lost
+      actor = { ...actor, hp: actor.hp - lost }
+    }
     const sources = new Map<number, 4 | 6>()
     for (const effect of cold ?? []) {
       if (!effect.frostburn) continue

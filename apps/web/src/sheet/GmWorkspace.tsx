@@ -1552,7 +1552,8 @@ function GmEncounterPanels({ shareCast, board, stowAndFly, reportGrapple, round,
       {encounter.spellZones?.map(zone=><button key={zone.id} type="button" className="gm-button"
         onClick={()=>zone.kind==='portal' && zone.duration==='focus' ? stopFocus(zone.caster,'portal') :
           edit(board=>({...board,spellZones:board.spellZones?.filter(z=>z.id!==zone.id)}),true,t('Encerrar área','End area'))}>
-        {zone.kind==='portal' ? t('Fechar portal','Close portal') : zone.kind==='water' ? t('Secar água','Dry water') : zone.kind==='fog' ? t('Dispersar névoa','Disperse fog') : t('Dispersar gás','Disperse gas')}
+        {zone.kind==='portal' ? t('Fechar portal','Close portal') : zone.kind==='water' ? t('Secar água','Dry water') : zone.kind==='erupt' ? t('Remover magma','Remove magma')
+          : zone.kind==='goop' ? t('Remover lodo','Remove goo') : zone.kind==='fog' ? t('Dispersar névoa','Disperse fog') : t('Dispersar gás','Disperse gas')}
         {' · '+(zone.cells[0].x+1)+','+(zone.cells[0].y+1)}
         {zone.kind==='portal' && ` ↔ ${zone.cells[1].x+1},${zone.cells[1].y+1}`}
         {zone.duration==='hour' ? ' · 1 h' : zone.duration==='focus' ? t(' · Concentração',' · Focus') : ''}

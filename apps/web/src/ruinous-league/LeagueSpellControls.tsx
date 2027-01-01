@@ -11,7 +11,7 @@ import { canHex, hexChoicesForCast } from './hero-hex'
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { fearSources } from './spell-fear'
 import { tempoFeet } from './spell-tempo'
-import { isCloud } from './spell-cloud'
+import { isSpellField, isHazardousGround } from './spell-field'
 import { leechActive } from './spell-leech'
 import { charmsTarget, charmerInArea, afflictions, sustainedDamage, isAffliction } from './spell-affliction'
 import { planHitDice, targetHitDice, usesHitDice } from './spell-hd'
@@ -421,9 +421,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}
       {spell.entry.id === 'zap' && mode !== 'damage' && t(' · Atordoado', ' · Dazed')}</strong>}
 
-    {isCloud(spell.entry.id) && geometry.aim && aim && <strong>{t('Área', 'Area')} · {geometry.aim.x + 1}, {geometry.aim.y + 1}
+    {isSpellField(spell.entry.id) && geometry.aim && aim && <strong>{t('Área', 'Area')} · {geometry.aim.x + 1}, {geometry.aim.y + 1}
       {' · '}{areaTargets.join(', ') || t('Vazia', 'Empty')}</strong>}
-    {isCloud(spell.entry.id) && <small>{mode === 'damage' ? t('Só dano · escolha Efeito ou Ambos para criar a nuvem.', 'Damage only · choose Effect or Both to create a cloud.')
+    {isHazardousGround(spell.entry.id) && <small>{mode === 'damage'
+      ? t('Só dano · escolha Efeito ou Ambos para criar terreno difícil.', 'Damage only · choose Effect or Both to create Difficult Terrain.')
+      : t('Terreno difícil · Em chamas d6', 'Difficult Terrain · Burning d6') + (focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}</small>}
+    {(spell.entry.id === 'gas' || spell.entry.id === 'fog') && <small>{mode === 'damage' ? t('Só dano · escolha Efeito ou Ambos para criar a nuvem.', 'Damage only · choose Effect or Both to create a cloud.')
       : (spell.entry.id === 'gas' ? t('Enjoado e Vulnerável dentro do gás', 'Sickened and Vulnerable inside gas')
         : t('Desvantagem em testes de visão', 'Hinder on sight Checks')) + (focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}</small>}
     {spell.entry.id === 'leech' && <small>{mode === 'damage'
@@ -633,7 +636,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {!allyCast && (hold || doom || affliction || sustained && canFocus) && <label className="check-field league-hold-focus">
         <input type="checkbox" aria-label={t('Manter Concentração', 'Maintain Focus')} aria-describedby="league-hold-cost"
           checked={focus} onChange={(event) => setFocus(event.target.checked)} />
-        <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{isCloud(spell.entry.id)
+        <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{isSpellField(spell.entry.id)
           ? t('1 Mana com alvo', '1 Mana with target') : t('1 Mana/rodada extra', '1 Mana/extra Round')}</small></span>
       </label>}
       {!morph && !tempo && !limited && !doom && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
@@ -677,6 +680,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {selectMode && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
       ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
         : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
+      : isHazardousGround(spell.entry.id)
+      ? t('As chamas só duram em contato com o terreno. ', 'Burning lasts only on the affected ground. ') +
+        (spell.entry.id === 'erupt' ? t('No crítico, o magma causa d8.', 'On a Crit the magma deals d8.')
+          : t('No crítico, o lodo também deixa o alvo Contido.', 'On a Crit the goo also Restrains the target.'))
       : spell.entry.id === 'gas'
       ? t('Vento forte dispersa a nuvem. No crítico, pode durar 1 hora sem Concentração.', 'Strong wind disperses the cloud. A Crit can extend it to an hour without Focus.')
       : spell.entry.id === 'fog'
@@ -726,9 +733,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       : affliction === 'blinded'
       ? t('Sem visão e Vulnerável. Outros sentidos ainda funcionam.', 'Cannot see and is Vulnerable. Other senses still work.')
       : t('Desvantagem em testes e Resistências. Vantagem ao resistir às ações do alvo.', 'Hinder on Checks and Saves. Favor on Saves against the target’s Actions.')}</p>}
-    {focus && canFocus && !allyCast && (freezing || guidance || hold || doom || affliction || sustained) && !water && <p className="quiet">{isCloud(spell.entry.id)
-      ? t('Manter a nuvem vazia é grátis. Gaste 1 Mana e teste Conjuração na primeira entrada e a cada rodada com outra criatura.',
-        'Upkeep is free while the cloud is empty. Spend 1 Mana and make a Cast Check on first entry and each Round with another creature.')
+    {focus && canFocus && !allyCast && (freezing || guidance || hold || doom || affliction || sustained) && !water && <p className="quiet">{isSpellField(spell.entry.id)
+      ? t('Sem custo de manutenção na área vazia. Gaste 1 Mana e teste Conjuração na primeira entrada e a cada rodada com outra criatura.',
+        'Upkeep is free while the area is empty. Spend 1 Mana and make a Cast Check on first entry and each Round with another creature.')
       : t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
       'To maintain the effect on other creatures, spend 1 Mana and make a Cast Check each Round.')}</p>}
     {focus && spell.entry.id === 'life' && <p className="quiet">{t('A ressurreição acontece no início do próximo turno dos heróis.',
@@ -816,6 +823,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
           : (profile.mode !== 'damage' || maintainingZap || maintainingCold || cast.maintenance && cast.request.spell === 'leech') && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
           ? t('Em Chamas', 'Burning') + (fires.length === profile.targets.length ? '' : cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
+          : isHazardousGround(cast.request.spell) ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
+            (cast.benefit === 'effect' ? cast.request.spell === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
           : cast.request.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
           : cast.request.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
           : cast.request.spell === 'doom' ? t('Sem recuperação de PV', 'Cannot regain HP') + (cast.benefit === 'effect' ? t(' · Vulnerável', ' · Vulnerable') : '')
@@ -841,7 +850,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         <StickyWarning key={target.id} battle={battle} hero={cast.hero.id} target={target.id} />)}
       {cast.request.beast && <strong>{displayName(language, gmDruidProfile({ profileId: cast.request.beast, variant: cast.request.variant ?? 0 })!.profile)}</strong>}
       {profile.kind === 'restoration' && <p>{t('Alvos', 'Targets')} · {profile.targets.map(target => target.name).join(', ')}</p>}
-      {isCloud(cast.request.spell) && cast.request.aim && <p>{t('Área', 'Area')} · {cast.request.aim.x + 1}, {cast.request.aim.y + 1}</p>}
+      {isSpellField(cast.request.spell) && cast.request.aim && <p>{t('Área', 'Area')} · {cast.request.aim.x + 1}, {cast.request.aim.y + 1}</p>}
       {profile.kind === 'damage' && !!profile.targets.length && <p>{t('Alvos', 'Targets')} · {profile.targets.flatMap(target => {
         if (target.kind === 'hero') return battle.heroes.find(hero => hero.id === target.id)?.choices.name ?? []
         if (target.kind === 'ice') return t('Gelo', 'Ice')
@@ -893,6 +902,8 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           {profile.kind === 'damage' && profile.mode !== 'damage' && leagueSpellHasCriticalEffect(cast.request.spell)
             && <Button variant="contained" onClick={() => submit({ kind: 'cast-accept', benefit: 'effect' })}>
             {budget ? t('Dobrar o nível', 'Double level') + ' · ' + budget.critical + t(' DV', ' HD')
+              : cast.request.spell === 'erupt' ? t('Magma · Em chamas d8', 'Magma · Burning d8')
+              : cast.request.spell === 'goop' ? t('Lodo · Conter', 'Goo · Restrain')
               : cast.request.spell === 'gas' ? t('1 hora sem Concentração', '1 hour without Focus')
               : cast.request.spell === 'doom' ? t('Tornar Vulnerável', 'Make Vulnerable')
               : isAffliction(cast.request.spell) ? t('Duração contínua sem Concentração', 'Continual without Focus')

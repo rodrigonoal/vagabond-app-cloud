@@ -1,4 +1,4 @@
-import { cloudOccupants, isCloud, type CloudFocus } from './spell-cloud'
+import { fieldOccupants, isSpellField, type FieldFocus } from './spell-field'
 import { recordDoom } from './spell-doom'
 import { syncTempo } from './spell-tempo'
 import { syncCharms, conditionFocus, focusedConditions, isFocusedCondition, type Affliction } from './spell-affliction'
@@ -33,10 +33,10 @@ type LeechFocus = { spell: 'leech'; source: number; enemies: number[]; targets: 
 type EnemyFormFocus = { spell: 'polymorph'; source: number; enemies: number[]; targets: number[]; paidThrough: number; aura?: boolean; damage?: never }
 type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: number[]; paidThrough: number; feet: number; aura?: boolean; damage?: never }
 type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
-type ActiveFocus = CloudFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type ActiveFocus = FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  isCloud(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -139,7 +139,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
         if ('zone' in effect) {
           const zone = encounter.spellZones?.find(z => z.id === effect.zone && z.caster === caster && z.kind === effect.spell)
           if (!zone) return []
-          const occupants = cloudOccupants(encounter, zone, liveHeroes)
+          const occupants = fieldOccupants(encounter, zone, liveHeroes)
           const unwilling = occupants.enemies.length || occupants.targets.some(target => target !== caster)
           // A vacant round costs nothing. Keep the first entry Check armed
           // until an unwilling occupant has been covered this round.

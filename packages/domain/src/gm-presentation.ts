@@ -99,7 +99,7 @@ export type GmPublicScene = {
   overlays: PublicOverlay[]
   previewArea?: GmAreaGeometry
   weather?: { snow?:boolean; rain?:boolean; fog?:boolean; sheltered?:GmPoint[] }
-  spellZones?: { kind:'gas'|'fog'|'water'|'portal'; cells:GmPoint[]; side?:number }[]
+  spellZones?: { kind:'gas'|'fog'|'erupt'|'goop'|'water'|'portal'; cells:GmPoint[]; side?:number }[]
   actionArea?: GmPoint[]
   clocks: { id: string; name: string; segments: number; filled: number }[]
   camera?: GmPresentationCamera
@@ -194,13 +194,16 @@ export function projectGmScene({ turn, cast, encounter, heroes, view, clocks = [
       ? { ...(settings.healthBars && { fraction: Math.min(1, Math.max(0, current / max)) }),
         ...(points && { points: { current, max } }) } : undefined
     const effects = settings.conditions && publication?.showEffects !== false ? participant?.effects?.flatMap((effect, index, list) => {
-      // A single cloud owns two effects. Label each by its public condition.
-      // With private conditions the only public information is the spell.
-      if (effect.gasCloud) {
+      // A field can own more than one condition. When those are private,
+      // only publish the localized spell name once per field.
+      if (effect.gasCloud || effect.fieldContact) {
         if (conditions) return effect.condition && conditions.includes(effect.condition)
           ? [{ id: effect.id, name: statusRules[effect.condition][language].name, die: undefined, remaining: undefined }] : []
-        return list.findIndex(entry => entry.gasCloud) === index
-          ? [{ id: effect.id, name: language === 'en' ? 'Gas' : 'Gás Tóxico', die: undefined, remaining: undefined }] : []
+        const field = effect.fieldContact
+        if (list.findIndex(entry => field ? entry.fieldContact?.zone === field.zone : entry.gasCloud) !== index) return []
+        const name = !field ? (language === 'en' ? 'Gas' : 'Gás Tóxico')
+          : effect.name === 'goop' ? (language === 'en' ? 'Goop' : 'Gosma') : (language === 'en' ? 'Erupt' : 'Erupção')
+        return [{ id: effect.id, name, die: undefined, remaining: undefined }]
       }
       if (effect.sourceFeature && !encounter.tokens.some(owner => owner.heroId === effect.featureOwner && disclosed(owner) &&
           heroes.some(actor => actor.id === owner.heroId && !actor.archived && !actor.conditions.includes('invisible')))) return []
@@ -528,7 +531,7 @@ export function isPresentationMessage(value: unknown): value is PresentationMess
       && (value.scene.weather.rain===undefined || typeof value.scene.weather.rain==='boolean')
       && (value.scene.weather.sheltered===undefined || Array.isArray(value.scene.weather.sheltered) && value.scene.weather.sheltered.every(point)))
     && (value.scene.spellZones === undefined || Array.isArray(value.scene.spellZones) && value.scene.spellZones.every(z=>
-      record(z) && Array.isArray(z.cells) && z.cells.every(point) && (z.kind==='gas'||z.kind==='fog'||z.kind==='water'||
+      record(z) && Array.isArray(z.cells) && z.cells.every(point) && (z.kind==='gas'||z.kind==='fog'||z.kind==='erupt'||z.kind==='goop'||z.kind==='water'||
         z.kind==='portal' && z.cells.length===2 && nonNegativeInteger(z.side) && z.side>=1 && z.side<=gmLimits.maxGrid)))
     && (value.scene.actionArea === undefined || Array.isArray(value.scene.actionArea) && value.scene.actionArea.every(point))
 }

@@ -92,6 +92,20 @@
   filter:drop-shadow(0 1px 1px #121500);
 }
 .gm-cloud-edge[data-cloud=fog] { stroke:#def4ff; }
+.gm-cloud-edge[data-cloud=erupt] { stroke:#ffb24c; }
+.gm-cloud-edge[data-cloud=goop] { stroke:#8bff9a; }
+.gm-zone[data-zone=erupt] {
+  background:radial-gradient(ellipse at 42% 65%,#ffb94591,#d9380099 52%,#58142776);
+}
+.gm-zone[data-zone=erupt] i {
+  background:repeating-linear-gradient(45deg,transparent 0 6px,#ffdd785c 7px 8px,transparent 9px 16px);
+}
+.gm-zone[data-zone=goop] {
+  background:radial-gradient(ellipse at 38% 62%,#8cff5b91,#28af6f85 65%,#124c3a69);
+}
+.gm-zone[data-zone=goop] i {
+  background:radial-gradient(circle,#e0ffab80 9%,transparent 19%) 0 0/12px 12px;
+}
 .gm-grid[data-diorama] .gm-zone[data-zone=fog] { opacity:.51; }
 .gm-grid[data-diorama] .gm-zone[data-zone=gas] {
   background:radial-gradient(ellipse,#d6ff464a,#55800757);

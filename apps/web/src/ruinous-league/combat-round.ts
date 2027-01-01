@@ -3,7 +3,7 @@ import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
-import { expireRoundClouds, extendGas, syncClouds } from './spell-cloud'
+import { expireRoundFields, upgradeField, isHazardousGround, isSpellField, syncSpellFields } from './spell-field'
 import { doomActive, recordDoom } from './spell-doom'
 import { recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
@@ -196,7 +196,7 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'drop-focus'; hero: number; spell: string }
   | { kind: 'ward-upkeep'; caster: number; maintain: boolean }
   | { kind: 'freeze-upkeep-roll'; caster: number; choice: TargetRoll; damageSteps?: number }
-  | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true; guideCrit?: true; continual?: true; paralyze?: true; intense?: true; hour?: true; vulnerable?: true }
+  | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true; guideCrit?: true; continual?: true; paralyze?: true; intense?: true; hour?: true; groundCrit?: true; vulnerable?: true }
   | { kind: 'freeze-upkeep-decline'; caster: number }
   | { kind: 'save-select'; key: string; save: GmSave }
   | { kind: 'save-roll'; key: string; choice: Parameters<typeof rollLeagueEnemySave>[2]; weapon?: string }
@@ -641,7 +641,7 @@ export function leagueWithdrawal(state: LeagueBattle) {
 }
 
 function syncLeagueSpells(state: LeagueBattle) {
-  const frozen = syncClouds(syncForms(syncGuide(syncHostileFocus(state))))
+  const frozen = syncSpellFields(syncForms(syncGuide(syncHostileFocus(state))))
   if (!Object.values(frozen.effects).some((effects) => effects.some((effect) => effect.name.startsWith('fade:')))
     && !Object.values(frozen.focus ?? {}).some((entries) => entries.some((entry) => entry.spell === 'fade'))) return frozen
   return { ...frozen, ...resolveLeagueFade(frozen) }
@@ -694,7 +694,8 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
   const burns = withdrawn ? [] : restored.map(hero => {
     // The party has already taken its turn on the initial cast. Only sustained
     // Frostburn is still burning at the next turn boundary, before upkeep.
-    const sustained = state.effects[hero.id]?.filter(effect => effect.name.startsWith('frostburn-focus:'))
+    const sustained = state.effects[hero.id]?.filter(effect => effect.name.startsWith('frostburn-focus:')
+      || effect.fieldContact && encounter.spellZones?.some(zone => zone.id === effect.fieldContact?.zone && zone.duration === 'focus'))
     const burn = startLeagueBurnTurn(hero, dice, leagueHeroInAntimagic(afterEnemyCounters, hero.id), sustained)
     for (const caster of burn.casters) burned.push({ caster, kind: 'hero', target: hero.id })
     const { actor } = burn
@@ -738,7 +739,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     lastRevival: recovery?.revivals.length ? recovery.revivals : undefined,
     heroes: resolvedHeroes, fallAfterTurn: recordLeagueFalls(state, state.heroes, resolvedHeroes),
     effects: afterTicks.effects,
-    encounter: { ...expireRoundClouds(encounter), enemies,
+    encounter: { ...expireRoundFields(encounter), enemies,
       tokens: expireLeagueWater(encounter, withdrawn).tokens.map((token) => withdrawn ? token : { ...token, movement: undefined }),
       ...(!withdrawn && { acted: { heroIds: [], enemyIds: [] },
       time: { ...encounter.time, round },
@@ -802,7 +803,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   const burned: CharmDamage[] = []
   let board = encounter
   for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
-    if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length && !enemy.effects?.some(effect => effect.frostburn)) continue
+    if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length && !enemy.effects?.some(effect => effect.frostburn || effect.fieldContact?.die)) continue
     const { actor, damage, casters } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id), enemy.effects,
       caster => Number(board.hexes?.some(row => row.heroId === caster && row.enemyId === enemy.id) === true &&
         state.heroes.some(hero => hero.id === caster && deriveCharacter(hero.choices).level >= 2)))
@@ -879,7 +880,7 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
       const exchange = beginLeagueEnemyExchange(encounter, heroes, enemy.id, state.random, state.heroes)
       if (withdrawing && state.withdrawal) state = { ...state, withdrawal: { ...state.withdrawal, pursued: true } }
       if (!exchange) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.gambit.id } }
-      state = syncClouds({ ...state, encounter: exchange.encounter })
+      state = syncSpellFields({ ...state, encounter: exchange.encounter })
       const positioned = { ...exchange, encounter: state.encounter, heroes: exchange.encounter === encounter ? heroes : leagueBattleHeroes(state) }
       return { ...state, pending: { kind: 'defense', exchange: enemy.id === replanningEnemy ? positioned : offerHeld(state, positioned) } }
     }
@@ -913,7 +914,7 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
         enemyId: enemy.id, random: state.random, queue: [] })
       if (offered.held) return { ...state, pending: { kind: 'defense', exchange: offered } }
     }
-    state = checkCloudEntry(endFearTurn(state, enemy.id))
+    state = checkFieldEntry(endFearTurn(state, enemy.id))
     if (state.pending?.kind === 'freeze-focus') return state
   }
   if (withdrawing && !state.withdrawal?.pursued) return finishRound(state, true)
@@ -961,7 +962,7 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
   const retreat = exchange.last && enemy && planLeagueMidlineRetreat(exchange.encounter, enemy, exchange.heroes)
   const encounter = retreat?.mode && enemy
     ? applyLeagueEnemyMove(exchange.encounter, enemy, exchange.heroes, retreat.point, retreat.mode) : exchange.encounter
-  const stepped = checkCloudEntry(endFearTurn({ ...updated, encounter, pending: undefined }, exchange.enemyId))
+  const stepped = checkFieldEntry(endFearTurn({ ...updated, encounter, pending: undefined }, exchange.enemyId))
   return stepped.pending ? stepped : advanceEnemies(stepped)
 }
 
@@ -1204,21 +1205,21 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     else board = patchGmEnemy(board, target, (enemy) => ({ ...enemy, effects: recordLeagueFreeze(enemy.effects) }))
   }
   const cloud = receipt && 'mana' in receipt && receipt.cloud
-  const focusCloud = cloud && focused && !cloud.hour
-  if (cloud && focusCloud && 'spell' in applied.request) {
+  const focusField = cloud && focused && !cloud.hour
+  if (cloud && focusField && 'spell' in applied.request) {
     focus = startLeagueFocus(focus, applied.hero, { spell: cloud.spell, source: applied.request.source,
       paidThrough: board.time.round, targets: [], enemies: [], zone: cloud.zone,
       ...(!applied.check && { waiting: true }), ...(applied.request.mode === 'both' && { damage: true }) })
   }
   const maintenance = 'maintenance' in applied && applied.maintenance
   if (maintenance && focus && (spell === 'freeze' || sustainedDamage(spell))) {
-    const gas = spell === 'gas' && 'benefit' in applied && applied.benefit === 'effect'
-      && focus[applied.hero.id]?.find(effect => effect.spell === 'gas')
-    if (gas && 'zone' in gas) board = extendGas(board, gas.zone)
-    focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, gas ? undefined : board.time.round)
+    const upgrade = isSpellField(spell) && 'benefit' in applied && applied.benefit === 'effect'
+      && focus[applied.hero.id]?.find(effect => effect.spell === spell)
+    if (upgrade && 'zone' in upgrade) board = upgradeField(board, upgrade.zone)
+    focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, upgrade && spell === 'gas' ? undefined : board.time.round)
   }
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = ((forms || enemyForms) && focused || focusCloud || focusFreeze || focusDoom || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = ((forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1340,7 +1341,9 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
       ...('displacement' in rolled && { displacement: rolled.displacement }), ...(steps > 0 && { damageSteps: steps }) } }
   }
   const roll = pending.check?.groups[0]
-  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.continual || command.paralyze || command.intense || command.hour || command.vulnerable) && (antimagic || roll.dice[0][0] !== 20)
+  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.continual || command.paralyze || command.intense || command.hour || command.groundCrit || command.vulnerable) && (antimagic || roll.dice[0][0] !== 20)
+    || command.groundCrit && (!('zone' in upkeep) || !isHazardousGround(upkeep.spell) || command.damageCrit || command.takeLuck
+      || state.encounter.spellZones?.some(zone => zone.id === upkeep.zone && zone.critical))
     || command.hour && (upkeep.spell !== 'gas' || command.damageCrit || command.takeLuck)
     || command.vulnerable && (upkeep.spell !== 'doom' || upkeep.vulnerable || command.takeLuck)
     || command.intense && (upkeep.spell !== 'frostburn' || upkeep.intense || command.damageCrit || command.takeLuck)
@@ -1351,7 +1354,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     || command.kind === 'freeze-upkeep-decline' && roll) return
   const { enemies, targets } = upkeep
   const { pass, retained } = upkeepTargets(state.encounter, upkeep, pending, source.difficulty)
-  const upgrade = pass && command.kind === 'freeze-upkeep-accept' && (command.paralyze || command.intense || command.hour || command.vulnerable)
+  const upgrade = pass && command.kind === 'freeze-upkeep-accept' && (command.paralyze || command.intense || command.hour || command.groundCrit || command.vulnerable)
   const remaining: LeagueFocus = retained.length === enemies.length && !upgrade ? focus : { ...focus,
     [caster.id]: focus[caster.id].map(effect => effect.spell === upkeep.spell ? { ...effect, enemies: retained,
       ...(upgrade && effect.spell === 'doom' && { vulnerable: true as const }),
@@ -1373,7 +1376,8 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   const effects = { ...state.effects }
   let heroes = withCaster(hero)
   const spell = upkeep.spell
-  if (extend && upkeep.spell === 'gas') encounter = extendGas(encounter, upkeep.zone)
+  if ('zone' in upkeep && pass && command.kind === 'freeze-upkeep-accept' && (command.hour || command.groundCrit))
+    encounter = upgradeField(encounter, upkeep.zone)
   else if (extend && isAffliction(spell)) {
     for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy => applyContinual(enemy, spell, caster.id, 'fearOf' in upkeep ? upkeep.fearOf : undefined))
     heroes = heroes.map(member => {
@@ -1461,9 +1465,9 @@ export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'en
     || enemy.profileId === 'dungeonheart' && !!enemy.reinforcementTable && pending.action === 'creature-1')
 }
 
-function checkCloudEntry(state: LeagueBattle): LeagueBattle {
-  if (!state.encounter.spellZones?.some(zone => zone.duration === 'focus' && (zone.kind === 'gas' || zone.kind === 'fog'))) return state
-  const updated = syncClouds(syncHostileFocus(state))
+function checkFieldEntry(state: LeagueBattle): LeagueBattle {
+  if (!state.encounter.spellZones?.some(zone => zone.duration === 'focus' && isSpellField(zone.kind))) return syncSpellFields(state)
+  const updated = syncSpellFields(syncHostileFocus(state))
   const { pending } = updated
   if (pending && pending.kind !== 'defense') return updated
   const upkeep = hostileUpkeep(updated.focus, updated.encounter.time.round)
@@ -1473,7 +1477,7 @@ function checkCloudEntry(state: LeagueBattle): LeagueBattle {
 
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
   const resolved = resolveCommand(state, command)
-  const result = resolved && checkCloudEntry(syncClouds(syncForms(resolved)))
+  const result = resolved && checkFieldEntry(syncForms(resolved))
   return result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
 }
 

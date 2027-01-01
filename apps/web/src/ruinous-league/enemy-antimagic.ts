@@ -69,11 +69,12 @@ export function leagueAntimagicCoverage(board: GmEncounter, exceptToken?: number
 }
 
 export function leagueCombatTerrain(board: GmEncounter): GmEncounter {
-  if (!board.tokens.some(({ spellIce }) => spellIce)) return board
+  if (!board.tokens.some(({ spellIce }) => spellIce) && !board.spellZones?.length) return board
   const covers = leagueAntimagicCoverage(board)
   if (!covers) return board
   const tokens = board.tokens.filter((token) => !token.spellIce || !covers(token))
-  return tokens.length === board.tokens.length ? board : { ...board, tokens }
+  const spellZones = board.spellZones?.map(zone => ({ ...zone, cells: zone.cells.filter(p => !covers(p)) }))
+  return tokens.length === board.tokens.length && !spellZones ? board : { ...board, tokens, spellZones }
 }
 
 function tokenInAntimagic(board: GmEncounter, token: GmToken) {

@@ -4464,6 +4464,41 @@ test.describe('opções por toque', () => {
     await expect(actor).toHaveAttribute('data-x', '9')
   })
 
+  for (const spell of ['erupt', 'goop']) test(spell + ' · terreno crítico por toque, dano, saída e fim da área', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+    await expect(setup.getByText(/Terreno difícil · Em chamas d6/)).toBeInViewport()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    const crit = button(spell === 'erupt' ? 'Magma · Em chamas d8' : 'Lodo · Conter')
+    await expect(crit).toBeInViewport()
+    await crit.tap()
+    const zone = grid.locator('[data-zone=' + spell + ']')
+    await expect(zone).toBeVisible()
+    await expect(page.getByText(spell === 'erupt' ? /Em chamas d8/ : /Em chamas d6 · Contido/).first()).toBeInViewport()
+    await page.reload()
+    await expect(zone).toBeVisible()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(button('Rolar Resistência')).toBeInViewport()
+    await expect(zone).toBeVisible()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    await expect(zone).toHaveCount(0)
+  })
+
   for (const spell of ['gas', 'fog']) test(spell + ' · primeira entrada interrompe o disparo e retoma a defesa', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

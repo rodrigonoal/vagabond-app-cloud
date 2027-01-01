@@ -6,7 +6,7 @@ import './gm-spell-zones.css'
 
 type Projection={pitch:number;shift:(p:GmPoint)=>number}
 export const FieldMist=memo(function FieldMist({cells,kind,pitch,shift}:Projection & {
-  cells:GmPoint[];kind:'gas'|'fog'|'water'|'preview'
+  cells:GmPoint[];kind:'gas'|'fog'|'erupt'|'goop'|'water'|'preview'
 }) {
   const shape=useMemo(()=>{
     if(!cells.length)return
@@ -21,7 +21,7 @@ export const FieldMist=memo(function FieldMist({cells,kind,pitch,shift}:Projecti
 
 // The mist has a soft edge. A thin ground outline shows exactly which squares
 // affect a moving miniature, including gaps and steps between terraces.
-function CloudEdge({ cells, pitch, shift, kind }: Projection & { cells: GmPoint[]; kind: 'gas' | 'fog' }) {
+function CloudEdge({ cells, pitch, shift, kind }: Projection & { cells: GmPoint[]; kind: 'gas' | 'fog' | 'erupt' | 'goop' }) {
   const shape = useMemo(() => {
     const at = (x: number, y: number) => x + ',' + y
     const heights = new Map(cells.map(cell => [at(cell.x, cell.y), shift(cell)]))
@@ -43,7 +43,7 @@ function CloudEdge({ cells, pitch, shift, kind }: Projection & { cells: GmPoint[
 
 export function GmSpellZones({ zones,pitch,shift,concealed }: Projection & {
   concealed?: readonly GmPoint[]
-  zones?: readonly { kind: 'gas' | 'fog' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
+  zones?: readonly { kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
 }) {
   const visible = useMemo(() => {
     if (!concealed?.length || !zones?.length) return zones
@@ -59,7 +59,7 @@ export function GmSpellZones({ zones,pitch,shift,concealed }: Projection & {
       <div key={`${index}-${end}`} className="gm-zone" data-zone="portal" style={{left:gmMapCells(cell.x),
         top:gmMapCells((cell.y-shift(cell))*pitch),width:gmMapCells(side),height:gmMapCells(side*pitch)}}/>) :
       <FieldMist kind={kind} key={index} cells={cells} pitch={pitch} shift={shift}/>)}
-    {visible.map(({kind,cells},index) => (kind === 'gas' || kind === 'fog') &&
+    {visible.map(({kind,cells},index) => (kind !== 'water' && kind !== 'portal') &&
       <CloudEdge key={index} cells={cells} kind={kind} pitch={pitch} shift={shift} />)}
   </div>
 }

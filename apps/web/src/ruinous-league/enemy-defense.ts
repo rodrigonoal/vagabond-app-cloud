@@ -1,4 +1,4 @@
-import { inFog } from './spell-cloud'
+import { inFog } from './spell-field'
 import { enemyDoomed } from './spell-doom'
 import { gmAttackDamageType } from '@vagabond/domain/gm-hero-combat'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'

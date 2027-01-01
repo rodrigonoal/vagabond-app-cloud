@@ -1,4 +1,4 @@
-import { disperseGas, fogHindersCast } from '../apps/web/src/ruinous-league/spell-cloud'
+import { disperseGas, fogHindersCast, fieldFootprint, fieldOccupants, syncSpellFields } from '../apps/web/src/ruinous-league/spell-field'
 import { enemyDoomed } from '../apps/web/src/ruinous-league/spell-doom'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { formAttacks, planEnemyForms } from '../apps/web/src/ruinous-league/spell-form'
@@ -1052,6 +1052,97 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(paid.focus).toBeUndefined()
     expect(paid.encounter.enemies[0].conditions).toContain('sickened')
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
+  })
+
+  it('covers the full Erupt target but does not charge Focus on a flying or gliding occupant', () => {
+    const { encounter, hero } = fixture()
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const token = state.encounter.tokens.find(t => t.enemyId === 4)!
+    Object.assign(token, { width: 2, height: 2, x: 5, y: 1 })
+    const cells = fieldFootprint(state.encounter, 1, {
+      spell: 'erupt', delivery: 'touch', targets: [4], mode: 'effect', source: 0, damageSteps: 0, tap: 0,
+    })
+    expect(cells).toEqual([{ x: 5, y: 1 }, { x: 6, y: 1 }, { x: 5, y: 2 }, { x: 6, y: 2 }])
+    const zone = { id: 1, kind: 'erupt' as const, caster: 1, duration: 'round' as const, cells: cells.slice(-1) }
+    state.encounter.spellZones = [zone]
+    const occupants = () => fieldOccupants(state.encounter, zone, new Set([1])).enemies
+    expect(occupants()).toContain(4)
+    expect(syncSpellFields(state).encounter.enemies[0].conditions).toContain('burning')
+    for (const mode of ['fly', 'glide'] as const) {
+      token.movementMode = mode
+      expect(occupants()).not.toContain(4)
+      expect(syncSpellFields(state).encounter.enemies[0].conditions).not.toContain('burning')
+    }
+  })
+
+  it.each(['erupt', 'goop'] as const)('%s · critical ground contact lasts while occupied, with repeat damage before actions', spell => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 15500)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell, delivery: 'touch', targets: [4], mode: 'effect', focus: true, source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(restore(rolled), { kind: 'cast-accept', benefit: 'effect' })!
+    const active = restore(advanceLeagueBattle(restore(accepted), { kind: 'cast-apply' })!)
+    expect(active.encounter.spellZones).toMatchObject([{ kind: spell, critical: true, duration: 'focus' }])
+    const target = active.encounter.enemies[0]
+    expect(target.hp).toBe(18)
+    expect(target.conditions).toContain('burning')
+    expect(target.conditions.includes('restrained')).toBe(spell === 'goop')
+    const die = spell === 'erupt' ? 8 : 6
+    expect(target.effects?.find(e => e.condition === 'burning')?.fieldContact?.die).toBe(die)
+    const damage = leagueDice(active.random).roll([{ sides: die, count: 1 }]).groups[0].dice[0][0]
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(next.encounter.enemies[0].hp).toBe(18 - damage)
+    expect(next.encounter.enemies[1].hp).toBe(18)
+    expect(next.pending?.kind).toBe('freeze-focus')
+    const dropped = restore(advanceLeagueBattle(next, { kind: 'freeze-upkeep-decline', caster: 1 })!)
+    expect(dropped.encounter.enemies[0].conditions).toEqual(['paralyzed'])
+    expect(dropped.encounter.spellZones).toEqual([])
+  })
+
+  it.each(['erupt', 'goop'] as const)('%s · empty ground doubles movement cost, exiting releases Burning', spell => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const point = { x: 1, y: 2 }
+    const cost = (battle: typeof state) => leagueBattleMoves(battle, 1, 'walk').find(p => p.x === point.x && p.y === point.y)?.cost
+    const request = { spell, delivery: 'cube', aim: point, targets: [], mode: 'effect', source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(cost(active)).toBe(2 * cost(state)!)
+    const stepped = restore(advanceLeagueBattle(active, { kind: 'move', hero: 1, mode: 'walk', point })!)
+    expect(leagueBattleHeroes(stepped)[0].conditions).toContain('burning')
+    const exited = restore(advanceLeagueBattle(stepped, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 1 } })!)
+    expect(leagueBattleHeroes(exited)[0].conditions).not.toContain('burning')
+    expect(exited.encounter.spellZones).toHaveLength(1)
+  })
+
+  it.each(['erupt', 'goop'] as const)('%s · upkeep critical upgrades the existing zone and resolves damage once', spell => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null; e.hp = e.maxHp = 60 })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell, delivery: 'touch', targets: [4], mode: 'both', focus: true, source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(restore(rolled), { kind: 'cast-accept' })!
+    const active = restore(advanceLeagueBattle(restore(accepted), { kind: 'cast-apply' })!)
+    expect(active.encounter.enemies[0].conditions).not.toContain('restrained')
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    const upkeep = restore(advanceLeagueBattle({ ...next, random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!)
+    const critical = restore(advanceLeagueBattle(upkeep, { kind: 'freeze-upkeep-accept', caster: 1, groundCrit: true })!)
+    const paid = restore(advanceLeagueBattle(critical, { kind: 'cast-apply' })!)
+    expect(paid.encounter.spellZones).toMatchObject([{ kind: spell, critical: true, duration: 'focus' }])
+    expect(paid.encounter.enemies[0].conditions.includes('restrained')).toBe(spell === 'goop')
+    expect(paid.heroes[0].choices.tracking?.mana).toBe(2)
+    expect(advanceLeagueBattle(paid, { kind: 'cast-apply' })).toBeUndefined()
+    const dropped = restore(advanceLeagueBattle(paid, { kind: 'drop-focus', spell, hero: 1 })!)
+    expect(dropped.encounter.enemies[0].conditions).toEqual(['paralyzed'])
   })
 
   it.each(['round', 'focus', 'upgrade'] as const)('Doom · %s preserves the healing restriction separately from Vulnerable', duration => {

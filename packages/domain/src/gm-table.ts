@@ -117,12 +117,12 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
-export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'fog' | 'water' | 'portal'; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
+export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'water' | 'portal'; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
   cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
-  immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; frostburn?: true; wardCaster?: number; blinkCaster?: number; fadeCaster?: number; charmCaster?: number; continualCharm?: true;
+  immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; fieldContact?: { zone: number; caster: number; die?: 6 | 8 }; frostburn?: true; wardCaster?: number; blinkCaster?: number; fadeCaster?: number; charmCaster?: number; continualCharm?: true;
   sourceFeature?: 'step-up' | 'resolve' | 'valor' | 'inspiration'; featureOwner?: number
   restraintSource?: { enemy: number; reach: number }; webSource?: number }
 export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
@@ -445,6 +445,8 @@ const effect = (value: unknown): value is GmTimedEffect => record(value) && id(v
   optional(value.continualCharm, flag => flag === true && value.charmCaster !== undefined && value.timing === 'manual') &&
   optional(value.charmCaster, source => id(source) && value.condition === 'charmed') &&
   optional(value.blinkCaster,id) && optional(value.featureOwner,id) && optional(value.frostburn, flag=>flag===true && value.condition==='burning') && optional(value.wardCaster, id) && optional(value.gasCloud, flag => flag === true && value.timing === 'manual') &&
+  optional(value.fieldContact, field => record(field) && id(field.zone) && id(field.caster) && value.timing === 'manual' &&
+    (value.condition === 'burning' ? field.die === 6 || field.die === 8 : value.condition === 'restrained' && field.die === undefined)) &&
   optional(value.immunities, (items) => value.timing === 'round' && value.remaining === 1 && conditions(items)) &&
   optional(value.speedPenalty, (penalty) => integer(penalty, 1) && value.timing === 'round' &&
     value.remaining === 1 && value.die === undefined && value.condition === undefined)
@@ -666,7 +668,8 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
     record(zone) && id(zone.id) && id(zone.caster) &&
       optional(zone.scenes, n => zone.kind === 'gas' && zone.duration === 'hour' && integer(n, 1, 6)) &&
-      (zone.kind === 'fog' || zone.kind === 'gas' || zone.kind === 'water' ||
+      optional(zone.critical, flag => (zone.kind === 'erupt' || zone.kind === 'goop') && flag === true) &&
+      (zone.kind === 'erupt' || zone.kind === 'goop' || zone.kind === 'fog' || zone.kind === 'gas' || zone.kind === 'water' ||
       zone.kind === 'portal' && Array.isArray(zone.cells) && zone.cells.length===2 && integer(zone.side,1,Math.min(columns,height)) &&
       zone.cells.every(cell=>record(cell) && integer(cell.x,0,columns-Number(zone.side)) && integer(cell.y,0,height-Number(zone.side))) &&
       (zone.duration==='focus' || zone.duration==='round')) &&

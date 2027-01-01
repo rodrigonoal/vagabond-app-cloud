@@ -84,8 +84,11 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
 type TerrainBoard = Pick<GmEncounterState, 'spellZones' | 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
 function terrainMarkers(board:TerrainBoard){
  const markers=board.tokens.filter(t=>t.kind==='object'&&(t.terrain||t.symbol==='wall'))
- for(const zone of board.spellZones ?? []) if(zone.kind==='water') for(const {x,y} of zone.cells)
-   markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain:'water',x,y})
+ for (const zone of board.spellZones ?? []) {
+   const terrain = zone.kind === 'water' ? 'water' : zone.kind === 'erupt' || zone.kind === 'goop' ? 'difficult' : undefined
+   if (terrain) for (const {x,y} of zone.cells)
+     markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain,x,y})
+ }
  if(board.underlay||!board.relief?.some(c=>c.material==='bridge'))return markers
  const decks=new Set(board.relief.filter(c=>c.material==='bridge').map(c=>c.y*board.columns+c.x))
  return markers.flatMap((t):GmToken[]=>t.terrain!=='water'?[t]:gmFootprintCells(t)
