@@ -195,6 +195,8 @@ function castLog(value: unknown) {
       && integer(water.cells, 1, gmLimits.maxGrid ** 2) && optional(water.temporary, (temporary) => temporary === true && water.operation === 'fill'))
     && optional(value.restored, (hits) => Array.isArray(hits) && hits.length <= 200
       && hits.every((hit: unknown) => record(hit) && integer(hit.target, 1) && integer(hit.hp, 0)))
+    && optional(value.blink, ids => Array.isArray(ids) && ids.length > 0 && ids.length <= gmLimits.tokens
+      && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
     && optional(value.faded, (ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 200
       && new Set(ids).size === ids.length && ids.every((id) => integer(id, 1)))
     && optional(value.depetrified, (ids) => Array.isArray(ids) && ids.length > 0 && ids.length <= 200
@@ -316,6 +318,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
             && entry.targets.every((target) => heroes.some(({ id, fallen }) => id === target && !fallen))
             : entry.source === undefined && (entry.paidThrough === undefined || entry.spell !== 'life'
               && integer(entry.paidThrough, entry.targets.length === 1 ? 1 : Math.max(1, encounter.time.round - Number(wardDecision)), encounter.time.round)))
+          && (entry.spell !== 'blink' || entry.paidThrough === undefined && entry.aura === undefined
+            && entry.targets.every(target => heroes.some(hero => hero.id === target && !hero.fallen)))
           && optional(entry.aura, value => value === true)
           && (entry.spell === 'freeze' ? Array.isArray(entry.ice) && Array.isArray(entry.enemies)
             && new Set(entry.ice).size === entry.ice.length && new Set(entry.enemies).size === entry.enemies.length

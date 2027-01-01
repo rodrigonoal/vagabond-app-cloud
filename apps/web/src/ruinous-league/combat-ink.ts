@@ -107,6 +107,8 @@ export function recordLeagueInk(
     })
   }
   const recipients = new Set(receipt.restored?.map(entry => entry.target))
+  for (const hero of receipt.blink ?? []) recipients.add(hero)
+  for (const hero of receipt.faded ?? []) recipients.add(hero)
   for (const hero of receipt.depetrified ?? []) recipients.add(hero)
   if ('ward' in action && action.ward) {
     for (const hero of action.ward.targets) recipients.add(hero)
@@ -131,6 +133,11 @@ export function recordLeagueInk(
     events[0].gesture = request.spell === 'missile' ? 'missile' : 'cast'
     playback.set(receipt, events)
   }
+}
+
+export function recordLeagueBlink(board: GmEncounter, token: number) {
+  playback.set(board, [{ attacker: token, targets: [token], visual: 'blink',
+    method: 'touch', mode: 'effect', damageType: 'magic', result: 'contact' }])
 }
 
 export function recordLeagueRevival({ encounter, lastRevival }: LeagueBattle) {

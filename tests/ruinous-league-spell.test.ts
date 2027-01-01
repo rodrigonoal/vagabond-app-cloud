@@ -10,7 +10,7 @@ import { acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, lea
   rollLeagueSpellCheck } from '../apps/web/src/ruinous-league/hero-spell'
 import type { CastRequest, LeagueSpellCast } from '../apps/web/src/ruinous-league/hero-spell'
 import { leagueSpellArea } from '../apps/web/src/ruinous-league/spell-area'
-import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueBattleWards } from '../apps/web/src/ruinous-league/combat-round'
+import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattleWards } from '../apps/web/src/ruinous-league/combat-round'
 import { leagueRecentDeaths, recordLeagueFalls } from '../apps/web/src/ruinous-league/life-window'
 import { leagueWardOptions } from '../apps/web/src/ruinous-league/spell-ward'
 import { leagueCastWardKey } from '../apps/web/src/ruinous-league/cast-ward'
@@ -1436,6 +1436,51 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(applied.heroes.map(({ choices }) => choices.tracking?.mana)).toEqual([3, 3])
     expect(applied.heroes[1].choices.tracking?.hp).toBe(3)
     expect(applied.encounter.acted?.heroIds).toEqual([])
+  })
+})
+
+describe('Blink', () => {
+  function grant(focus = false) {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'blink' }
+    encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    encounter.tokens.push({ id: 7, name: 'Wall', x: 4, y: 1, kind: 'object', color: 'ink', symbol: 'wall', terrain: 'wall' })
+    const start = beginLeagueBattle(encounter, [hero], 42)!
+    const pending = advanceLeagueBattle(start, { kind: 'cast', hero: 1, request: {
+      spell: 'blink', delivery: 'touch', source: 0, targets: [1], damageSteps: 0, tap: 0, ...(focus && { focus: true }),
+    } })!
+    const cast = advanceLeagueBattle(pending, { kind: 'cast-apply' })!
+    return readLeagueBattle(JSON.parse(JSON.stringify(cast)), cast.heroes, () => cast.heroes[0])!
+  }
+  const trip = { kind: 'blink' as const, hero: 1, point: { x: 3, y: 1 } }
+  it('uses the GM landing check for preview and commitment and never doubles a Move', () => {
+    const cast = grant()
+    expect(cast.lastCast).toMatchObject({ mana: 0, blink: [1] })
+    const plan = leagueBlinkPlan(cast, 1)!
+    for (const point of [{ x: 2, y: 1 }, { x: 4, y: 1 }, { x: 5, y: 1 }, { x: 1, y: 8 }]) {
+      expect(plan.accepts(point)).toBe(false)
+      expect(advanceLeagueBattle(cast, { ...trip, point })).toBeUndefined()
+    }
+    const walked = advanceLeagueBattle(cast, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 2 } })!
+    expect(advanceLeagueBattle(walked, trip)).toBeUndefined()
+    expect(plan.accepts(trip.point)).toBe(true)
+    const moved = advanceLeagueBattle(cast, trip)!
+    expect(moved.encounter.tokens[0]).toMatchObject({ ...trip.point, movement: { forfeited: true } })
+    expect(moved.skippedMoves).toEqual([1])
+    expect(moved.random).toBe(cast.random)
+    expect(leagueBattleMoves(moved, 1, 'walk')).toEqual([])
+    expect(advanceLeagueBattle(moved, { ...trip, point: { x: 1, y: 1 } })).toBeUndefined()
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(moved)), moved.heroes, () => moved.heroes[0])?.skippedMoves).toEqual([1])
+    expect(leagueBlinkPlan(advanceLeagueBattle(moved, { kind: 'end-turn' })!, 1)).toBeUndefined()
+  })
+
+  it('maintains willing Blink without an upkeep roll and releases it on drop', () => {
+    const moved = advanceLeagueBattle(grant(true), trip)!
+    const next = advanceLeagueBattle(moved, { kind: 'end-turn' })!
+    expect(next.pending).toBeUndefined()
+    expect(leagueBlinkPlan(next, 1)?.accepts({ x: 1, y: 1 })).toBe(true)
+    const dropped = advanceLeagueBattle(next, { kind: 'drop-focus', spell: 'blink', hero: 1 })!
+    expect(leagueBlinkPlan(dropped, 1)).toBeUndefined()
   })
 })
 

@@ -1922,16 +1922,17 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         // Reuse the GM's original touch point if Chromium sent a nearby
         // miniature tap to the condition badge instead.
         const badge = event.target.closest('.gm-map-conditions')
-        const touch = badge && adjustedTouch.current
+        const touch = (badge || previewProjection.aimAtCell) && adjustedTouch.current
         if (badge && !touch) return
         const contact = touch || event
         const picked = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : event.target
         // An area spell points at the ground, including the square behind
         // a tall figure. Keep portrait picking for individual targets.
         if (previewProjection.aimAtCell) {
-          if (touch) {
+          if (board.contains(event.target)) {
             event.stopPropagation()
-            inspectPoint(cellAt(touch))
+            adjustedTouch.current = undefined
+            inspectPoint(cellAt(contact))
           }
           return
         }
@@ -1998,6 +1999,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target)) || grid.current?.querySelector('[data-context=lost]')) return
           if (event.isPrimary) adjustedTouch.current = undefined
           const badge = event.target instanceof Element && event.target.closest('.gm-map-conditions')
+          if (previewProjection?.aimAtCell && !badge && event.isPrimary && event.pointerType === 'touch') {
+            // A tap on empty ground can generate a click inside an adjacent
+            // miniature's hit box. Aim at the original ground coordinate.
+            adjustedTouch.current = { clientX: event.clientX, clientY: event.clientY }
+          }
           if (badge) {
             // Chromium can retarget both the tap and the subsequent click to an
             // adjacent badge, even changing the click coordinates. Keep the

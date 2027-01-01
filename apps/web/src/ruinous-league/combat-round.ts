@@ -13,7 +13,7 @@ import { gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
-import { gmImmobile, gmMovementCells, newGmMovement } from '@vagabond/domain/gm-movement'
+import { gmBlink, gmTeleportLanding, gmImmobile, gmMovementCells, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmAttackFlank, gmTokenSide } from '@vagabond/domain/gm-size'
 import { gmFinishEffect, gmMoraleStatus, gmRecordMorale, gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
 import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
@@ -39,7 +39,7 @@ import { endPetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCom
 import { advanceLeagueEscape, advanceSticky, stickyProfile, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
 import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from './hero-features'
-import { recordLeagueInk, recordLeagueRevival } from './combat-ink'
+import { recordLeagueBlink, recordLeagueInk, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
 import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
@@ -143,6 +143,7 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'move'; hero: number; point: GmPoint; mode: GmMovementMode }
   | { kind: 'rush'; hero: number }
   | { kind: 'stand'; hero: number }
+  | { kind: 'blink'; hero: number; point: GmPoint }
   | { kind: 'skip-move'; hero: number }
   | { kind: 'douse'; hero: number }
   | { kind: 'golden-needle'; hero: number; target: number }
@@ -447,6 +448,38 @@ export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovem
     || rules.dazed && state.encounter.acted?.heroIds.includes(id) && !movement?.dazedAction) return []
   return gmMovementCells(leagueCombatTerrain(state.encounter), token, rules, heroes, route)
     .map((point) => ({ ...point, cost: point.cost * (rules.prone ? 2 : 1) }))
+}
+
+// The GM solver owns range, footprint, line of travel and occupied landing cells.
+// Project maintained Blink for this round only. Dropping Focus revokes it immediately.
+export function leagueBlinkPlan(state: LeagueBattle, id: number, heroes = leagueBattleHeroes(state)) {
+  const held = heldMoveExchange(state, id)
+  if ((!held && (state.phase !== 'heroes' || state.pending || currentHeldMove(state, id))) || state.skippedMoves.includes(id)) return
+  const token = linkedToken(state.encounter, { type: 'hero', id })
+  const hero = heroes.find(actor => actor.id === id)
+  if (!token || !hero?.hp || token.movement?.extra || leagueHeroInAntimagic(state.encounter, id)) return
+  const caster = Object.entries(state.focus ?? {}).find(([, entries]) => entries.some(entry =>
+    entry.spell === 'blink' && entry.targets.includes(id)))
+  const source = caster && linkedToken(state.encounter, { type: 'hero', id: Number(caster[0]) })
+  const party = source ? heroes.map(actor => actor.id !== id ? actor : { ...actor,
+    effects: [...actor.effects ?? [], { id: nextGmId(actor.effects ?? []), name: 'blink', timing: 'round' as const, remaining: 1, blinkCaster: source.id }] }) : heroes
+  const board = leagueCombatTerrain(state.encounter)
+  const accepts = gmTeleportLanding(board, token, party, true)
+  if (!accepts) return
+  return { accepts, token, board, party, held }
+}
+
+function blinkHero(state: LeagueBattle, id: number, point: GmPoint): LeagueBattle | undefined {
+  const plan = leagueBlinkPlan(state, id)
+  if (!plan) return
+  const { board, token, party, held } = plan
+  const moved = gmBlink(board, token, party, point)
+  if (moved === token) return
+  const encounter = { ...state.encounter, tokens: state.encounter.tokens.map(item => item.id === token.id ? moved : item) }
+  recordLeagueBlink(encounter, token.id)
+  const next = { ...state, encounter, skippedMoves: [...state.skippedMoves, id] }
+  return held ? { ...next, holds: next.holds?.filter(hold => hold.hero !== id),
+    pending: { kind: 'defense' as const, exchange: { ...held, encounter, heroes: leagueBattleHeroes(next), movedDuringHold: true } } } : next
 }
 
 function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'move' | 'rush' | 'stand' | 'skip-move' }>): LeagueBattle | undefined {
@@ -887,6 +920,16 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   })
   let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
+  const blink = receipt && 'mana' in receipt && receipt.blink
+  if (blink && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'blink', targets: blink })
+  else if (blink) {
+    const source = linkedToken(applied.encounter, { type: 'hero', id: applied.hero.id })!
+    for (const target of blink) {
+      const current = effects[target] ?? []
+      if (!current.some(effect => effect.blinkCaster === source.id) && current.length < gmLimits.counters)
+        effects[target] = [...current, { id: nextGmId(current), name: 'blink', blinkCaster: source.id, timing: 'round', remaining: 1 }]
+    }
+  }
   const faded = receipt && 'mana' in receipt ? receipt.faded : undefined
   if (faded && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'fade', targets: faded, ...(faded.length > 1 && upkeep) })
   if (faded || effects[applied.hero.id]?.some((effect) => effect.name.startsWith('fade:'))) {
@@ -1322,6 +1365,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
   if (command.kind === 'recovery') return useRemedyInCombat(state, command.hero, command.kind, command.key)
   if (command.kind === 'hold-defense') return sacrificeHold(state, command.hero)
   if (command.kind === 'hold') return declareHold(state, command.hero, command.choice)
+  if (command.kind === 'blink') return blinkHero(state, command.hero, command.point)
   if (command.kind === 'use-held-move') return useCarriedMove(state, command.hero)
   if (command.kind === 'move' || command.kind === 'rush' || command.kind === 'stand' || command.kind === 'skip-move') return heroMove(state, command)
   if (command.kind === 'end-turn') {

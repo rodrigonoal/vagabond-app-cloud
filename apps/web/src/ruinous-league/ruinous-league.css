@@ -638,7 +638,7 @@
 .league-room .league-cast-setup select { font-size: .95rem; box-sizing: border-box; max-width: 100%; }
 .league-room .league-cast-setup summary { color: var(--metricMana); }
 .league-room .league-hold-focus input { flex-shrink: 0; }
-.league-room .league-hold-focus { align-self: end; min-height: 44px; margin: 0; font-size: .86rem; }
+.league-room :is(.league-hold-focus, .league-blink-fields .check-field) { align-self: end; min-height: 44px; margin: 0; font-size: .86rem; }
 @supports (appearance: base-select) {
   @media (pointer: coarse) {
     .ruinous-league select:not([multiple]), .league-hero-sheet select,
@@ -818,7 +818,7 @@
 
 .league-party-summary { display: none; }
 @media (max-width: 42rem) and (orientation: portrait) {
-  .league-room .league-cast-setup:has(.league-hold-focus) > :not(summary) { margin-block-start: .25rem; }
+  .league-room .league-cast-setup:has(.league-hold-focus, .league-blink-fields) > :not(summary) { margin-block-start: .25rem; }
   .league-expedition-bar .league-party-roster:not([data-many]) li {
     grid-template-columns: 2.45rem minmax(5rem, 1fr) auto;
     grid-template-rows: auto .2rem auto auto;

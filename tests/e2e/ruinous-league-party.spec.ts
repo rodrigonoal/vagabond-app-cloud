@@ -3905,6 +3905,63 @@ test('persiste as chamas de Combustão e a decisão inimiga de abafá-las offlin
 test.describe('opções por toque', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 800 } })
 
+  test('teletransporta por cima de uma criatura, recusa a parede e consome apenas um Movimento', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'blink' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+      const pulses: number[][] = []
+      Object.assign(window, { pulses })
+      document.addEventListener('battlefield-impact', event => {
+        const effect = (event as CustomEvent).detail
+        if (effect.visual === 'blink') pulses.push(effect.targets)
+      }, true)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    await page.locator('.league-cast-setup summary').tap()
+    await expect(page.getByText('Trocar Movimento por salto de até 12 m')).toBeInViewport()
+    await expect(button('Preparar Conjuração')).toBeInViewport({ ratio: 1 })
+    await button('Preparar Conjuração').tap()
+    await button('Aplicar Conjuração').tap()
+    const aim = button(/Mirar teletransporte/)
+    await expect(aim).toBeInViewport()
+    await aim.tap()
+    const destination = page.getByRole('combobox', { name: 'Destino do teletransporte' })
+    await expect(destination.getByText('4, 2', { exact: true })).toHaveCount(1)
+    await expect(destination.getByText('6, 2', { exact: true })).toHaveCount(0)
+    await button('Cancelar teletransporte').tap()
+    await expect(aim).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(button('Cancelar teletransporte')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(aim).toBeFocused()
+    await page.reload()
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    await aim.tap()
+    await marks(grid, 'spell-target').toContainEqual({ x: 3, y: 1 })
+    const marker = grid.locator('.gm-marker[data-token="2"]')
+    const box = (await marker.boundingBox())!
+    const tile = (delta: number) => page.touchscreen.tap(box.x + box.width * (.5 + delta), box.y + box.height * .5)
+    await tile(3)
+    await expect(page.getByText(/Destino indisponível/)).toBeInViewport()
+    await tile(1)
+    await expect(page.getByText('Teletransporte · Lia → 4, 2 · Movimento gasto')).toBeInViewport()
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, 'pulses'))).toEqual([[1]])
+    await expect(aim).toHaveCount(0)
+    await page.reload()
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    await expect(grid.locator('.gm-marker[data-token="1"]')).toHaveAttribute('data-x', '3')
+    await expect(page.getByText('Movimento 0 m', { exact: true })).toBeVisible()
+    await expect(aim).toHaveCount(0)
+    expect(await page.evaluate(() => Reflect.get(window, 'pulses'))).toEqual([])
+  })
+
   test('imobiliza a sentinela, retoma a manutenção e encerra a Concentração', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

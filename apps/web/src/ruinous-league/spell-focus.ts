@@ -19,10 +19,11 @@ export type LifeFocus = { spell: 'life'; targets: number[]; healing?: QuickDiceR
 export type WardFocus = { spell: 'ward'; aura?: boolean; source: number; targets: number[]; paidThrough: number }
 export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; enemies: number[]; ice: number[]; paidThrough: number; damage?: true }
 type EnemyFocus = { spell: 'guide' | 'hold'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: never }
-type ActiveFocus = ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type BlinkFocus = { spell: 'blink'; targets: number[] }
+type ActiveFocus = BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'guide' || spell === 'hold'
+  spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'guide' || spell === 'hold'
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -56,7 +57,7 @@ export function leagueWardUpkeep(focus: LeagueFocus | undefined, round: number) 
   // Keep the existing upkeep prompt and save format for all per-target effects.
   for (const [caster, entries] of Object.entries(focus ?? {})) {
     for (const effect of entries) {
-      if ('enemies' in effect || effect.spell === 'life') continue
+      if ('enemies' in effect || effect.spell === 'life' || effect.spell === 'blink') continue
       if ((effect.spell === 'ward' || effect.targets.length > 1) && (effect.paidThrough ?? 0) < round) return { ...effect, caster: Number(caster) }
     }
   }
@@ -169,8 +170,8 @@ export function retainLeagueFocus(focus: LeagueFocus | undefined, heroes: readon
       return []
     }
     const active = spells.flatMap<ActiveFocus>((spell) => {
-      if (spell.spell !== 'life' && spell.spell !== 'ward') return [spell]
-      const targets = spell.targets.filter((target) => heroes.some((hero) => hero.id === target && (spell.spell === 'ward'
+      if (spell.spell !== 'life' && spell.spell !== 'ward' && spell.spell !== 'blink') return [spell]
+      const targets = spell.targets.filter((target) => heroes.some((hero) => hero.id === target && (spell.spell !== 'life'
         ? !hero.fallen : hero.fallen && (hero.choices.tracking?.fatigue ?? 0) < 5)))
       if (targets.length === spell.targets.length) return [spell]
       changed = true

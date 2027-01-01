@@ -55,7 +55,7 @@ type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'dazed' | 'paralyzed' | 'unconscious' } | { condition: 'burning'; die: 4 | 6 })
 export type SpellReceipt = { damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; woke?: true; immune?: true; defeated?: true }[];
-  asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
+  blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
 export type LeagueSpellCast = {
@@ -228,7 +228,8 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (isLeagueSupportSpell(request.spell, request.mode)) {
     const restoration = leagueRestoration(request.spell) ?? []
     const fade = request.spell === 'fade'
-    if (fade && leagueHeroInAntimagic(encounter, hero.id)) return
+    const blink = request.spell === 'blink'
+    if ((blink || fade) && leagueHeroInAntimagic(encounter, hero.id)) return
     const ward = request.spell === 'ward'
     const life = request.spell === 'life'
     const enflesh = isLeagueEnfleshEffect(request.spell, request.mode)
@@ -242,6 +243,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     const eligible = leagueRestorationCandidates(encounter, hero, request, allies, life ? deaths : undefined, enflesh ? petrified : undefined)
     const targets = eligible?.filter(({ id }) => !selectable || ids.includes(id))
     if (!targets?.length || selectable && targets.length !== ids.length) return
+    if (blink && targets.some(target => leagueHeroInAntimagic(encounter, target.id))) return
     const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: request.delivery, mode: 'effect',
       deliverySteps: request.delivery === 'remote' ? targets.length - 1 : request.areaSteps,
       lineWidthSteps: request.lineWidthSteps, lineHeightSteps: request.lineHeightSteps,
@@ -252,7 +254,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     const { cast: cost, handsReady, prohibitingConditions } = estimate
     const discount = request.delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0
     const focusMana = request.focus ? focusCost(request.spell, targets.length, false, discount) : 0
-    return { kind: 'restoration' as const, sheet, targets, known, source, resources, cost, restoration, healing, life, ward, enflesh, fade, focusMana,
+    return { kind: 'restoration' as const, sheet, targets, known, source, resources, cost, restoration, healing, life, ward, enflesh, fade, blink, focusMana,
       handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp
         && cost.mana + focusMana <= (resources.mana ?? 0) }
   }
@@ -588,13 +590,13 @@ function paySpellCost(hero: PartyHero, resources: CastProfile['resources'], cost
 
 function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, { kind: 'restoration' }>): LeagueSpellCast | undefined {
   if (state.outcome !== 'pass' || !!profile.healing !== !!state.damage) return
-  const { targets, restoration, cost, resources, life, ward, enflesh, fade, focusMana } = profile
+  const { targets, restoration, cost, resources, life, ward, enflesh, fade, blink, focusMana } = profile
   const scheduledLife: LifeFocus | undefined = life && state.request.focus
     ? { spell: 'life', targets: targets.map(({ id }) => id), healing: state.damage } : undefined
   const healed: NonNullable<SpellReceipt['restored']> = []
   const revived: number[] = []
   const restore = (hero: PartyHero) => {
-    if (fade || ward || enflesh || !!hero.fallen !== life || !targets.some(({ id }) => id === hero.id)) return hero
+    if (blink || fade || ward || enflesh || !!hero.fallen !== life || !targets.some(({ id }) => id === hero.id)) return hero
     if (life) {
       if (scheduledLife) return hero
       const result = resolveLeagueLife(hero, state.damage)
@@ -619,6 +621,6 @@ function applyRestoration(state: LeagueSpellCast, profile: Extract<CastProfile, 
     hero: restore(paySpellCost(state.hero, resources, { ...cost, mana: cost.mana + focusMana }, 0)),
     allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(restore),
     encounter: spendCastAction(state, state.encounter), receipt: { mana: cost.mana + focusMana, hp: cost.hp, refund: 0, damage: [],
-      ...(fade ? { faded: targets.map(({ id }) => id) } : enflesh ? { depetrified: targets.map(({ id }) => id) } : { restored: healed }),
+      ...(blink ? { blink: targets.map(({ id }) => id) } : fade ? { faded: targets.map(({ id }) => id) } : enflesh ? { depetrified: targets.map(({ id }) => id) } : { restored: healed }),
       ...(focusMana > 0 && { focusMana }), ...(life && { revived }) } }
 }

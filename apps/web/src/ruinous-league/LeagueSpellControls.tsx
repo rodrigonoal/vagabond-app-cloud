@@ -10,6 +10,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react'
 import Button from '@mui/material/Button'
 import { Sparkles } from 'lucide-react'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { rangeLimits } from '@vagabond/domain/gear'
 import { feetPerSquare } from '@vagabond/domain/distance'
 import { gmFormatMovement } from '@vagabond/domain/gm-path'
 import { DiceResults } from '../sheet/DiceResults'
@@ -175,13 +176,28 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
   const direct = !area && !multi && !selectAlly && !water && !bolts
+  const blinkTouch = spell.entry.id === 'blink' && delivery === 'touch'
+  const touchTarget = <label className="field">{t('Alvo', 'Target')}
+      <select value={singleTarget?.id ?? ''} onChange={(event) => setChosen([Number(event.target.value)])}>
+        {!candidates.length && <option value="">—</option>}
+        {candidates.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+      </select>
+    </label>
+  const focusControl = <label className="check-field"><input type="checkbox" checked={focus} onChange={(event) => setFocus(event.target.checked)} />
+      {t('Manter Concentração', 'Maintain Focus')}</label>
   function revealReview(select: HTMLElement) {
-    if (!direct) return
+    if (!direct && !blinkTouch) return
     const panel = select.closest('details')
     requestAnimationFrame(() => {
       const area = panel?.querySelector('.league-cast-review')
       const pane = panel?.closest('.league-combat-side')
-      if (area && pane) pane.scrollTop += Math.max(0, area.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 8)
+      if (!area || !pane) return
+      const offset = area.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 8
+      if (offset > 0) {
+        const first = panel?.querySelector('.league-combat-fields')
+        const align = first ? first.getBoundingClientRect().top - pane.getBoundingClientRect().top - 4 : 0
+        pane.scrollTop += Math.max(offset, align)
+      }
     })
   }
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
@@ -244,6 +260,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const position = moveToCast ?? undefined
   const review = <div className="league-cast-review">
     <ConditionRelief spell={spell.entry.id} />
+    {spell.entry.id === 'blink' && <strong>{t('Trocar Movimento por salto de até ', 'Trade Move for Blink up to ')}
+      {gmFormatMovement(rangeLimits.near, language === 'en')}</strong>}
     {profile?.available && !selectAlly && delivery === 'touch' && targetIds.length > 0 &&
       <StickyWarning battle={battle} hero={hero.id} target={targetIds[0]} />}
     {direct && <strong>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget ? `${singleTarget.name} #${singleTarget.id}` : '—'}</strong>}
@@ -284,7 +302,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       if (pane && pane.scrollHeight > pane.clientHeight)
         pane.scrollTop += event.currentTarget.getBoundingClientRect().top - pane.getBoundingClientRect().top
       else event.currentTarget.scrollIntoView({ block: 'nearest' })
-      if (limited) revealReview(event.currentTarget)
+      if (limited || blinkTouch) revealReview(event.currentTarget)
     }
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
@@ -303,7 +321,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     }} />
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
-        if (usesHitDice(event.target.value)) revealReview(event.currentTarget)
+        if (usesHitDice(event.target.value) || event.target.value === 'blink') revealReview(event.currentTarget)
         setSpell(event.target.value); setSource(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         if (geometry.water) setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -413,14 +431,20 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       {t(' No crítico, até ', ' On a Crit, up to ')}{budget.critical} {hd}.</p>}
     {guidance && <p className="quiet">{t('Testes que dependem da visão contra o alvo têm Vantagem até o fim da rodada. No crítico, pode durar 1 minuto sem Concentração.',
       'Sight-based Checks against the target have Favor this round. On a Crit, this can last 1 minute without Focus.')}</p>}
+    {blinkTouch && <>
+      <div className="league-combat-fields league-blink-fields">{touchTarget}{focusControl}</div>
+      {review}
+    </>}
+    {spell.entry.id === 'blink' && <p className="quiet">{t(
+      'Abra mão do Movimento para aparecer em um espaço livre a até ', 'Skip your Move to teleport to an open space within ')}
+      {gmFormatMovement(rangeLimits.near, language === 'en')}{t('. Atravesse criaturas, mas paredes bloqueiam o caminho.', '. You can pass through creatures. Walls block the path.')}</p>}
     {fade && <p className="quiet">{t('Invisível até o fim da rodada. Concentração prolonga a duração. Atacar ou conjurar encerra o efeito para aquele alvo.',
       'Invisible until the round ends. Focus extends the duration. Attacking or casting ends it for that target.')}</p>}
     {ward && <p className="quiet">{t('+1 Armadura. Para manter a proteção além da rodada, pague 1 Mana por alvo adicional ao conjurar com Concentração e a cada turno em que mantiver o efeito.',
       '+1 Armor. To extend the protection beyond the Round, pay 1 Mana per additional Target when Casting with Focus and each Turn you maintain it.')}</p>}
     {focus && canFocus && (fade || spell.entry.id === 'hymn' || spell.entry.id === 'cure') &&
       <p className="quiet">{t('Concentração custa 1 Mana por alvo após o primeiro a cada turno.', 'Focus costs 1 Mana per Target after the first each Turn.')}</p>}
-    {canFocus && !hold && <label className="check-field"><input type="checkbox" checked={focus} onChange={(event) => setFocus(event.target.checked)} />
-      {t('Manter Concentração', 'Maintain Focus')}</label>}
+    {canFocus && !hold && !blinkTouch && focusControl}
     {direct && hold && review}
     {focus && canFocus && (freezing || guidance || hold) && !water && <p className="quiet">{t('Para manter o efeito em outras criaturas, gaste 1 Mana e faça um teste de Conjuração a cada rodada.',
       'To maintain the effect on other creatures, spend 1 Mana and make a Cast Check each Round.')}</p>}
@@ -441,19 +465,14 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
-    {(!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
+    {!blinkTouch && (!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
         onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{!selectAlly && <span aria-hidden="true">#{id} · </span>}{name}{limited && ' · ' + hitDiceLabel(id)}</label>)}
       {ice.map(({ id, x, y }) => <label key={`ice-${id}`} className="check-field"><input type="checkbox" checked={iceTargets.includes(id)}
         onChange={(event) => setChosenIce(event.target.checked ? [...iceTargets, id] : iceTargets.filter((target) => target !== id))} />
         {t('Gelo', 'Ice')} · {x + 1}, {y + 1}</label>)}
-    </fieldset> : selectAlly && delivery === 'touch' ? <label className="field">{t('Alvo', 'Target')}
-      <select value={singleTarget?.id ?? ''} onChange={(event) => setChosen([Number(event.target.value)])}>
-        {!candidates.length && <option value="">—</option>}
-        {candidates.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-      </select>
-    </label> : !area && !direct && <p>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</p>)}
+    </fieldset> : selectAlly && delivery === 'touch' ? touchTarget : !area && !direct && <p>{t('Alvo', 'Target')} · {touchIce ? t('Gelo', 'Ice') : singleTarget?.name ?? '—'}</p>)}
     {bolts && <>
       <p className="quiet">{t('Sem teste. Cada dado diminui uma categoria e gera um projétil.', 'No Check. Each die steps down once and creates a bolt.')}</p>
       <p role="status">{t('Projéteis distribuídos', 'Bolts assigned')} · {bolts.reduce((sum, n) => sum + n, 0)} / {damageSteps + 1}</p>
@@ -466,7 +485,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     </>}
     {area && delivery !== 'aura' && profile?.kind === 'damage' && profile.targets.some(({ kind }) => kind === 'hero')
       && <p className="warning">{t('A área também atinge heróis do grupo.', 'The area also hits party Heroes.')}</p>}
-    {!direct && review}
+    {!direct && !blinkTouch && review}
   </details>
 }
 

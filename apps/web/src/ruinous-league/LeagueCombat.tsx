@@ -56,7 +56,7 @@ import { leagueReadyImbue } from './hero-imbue'
 import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
-import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -518,6 +518,8 @@ function SpellResult({ result, heroes, map }: {
   if (result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
+  if (result.blink) return <p role="status">{t('Teletransporte', 'Blink')} · {result.blink
+    .map(id => heroes.find(hero => hero.id === id)?.name).filter(Boolean).join(', ')} · {result.mana} Mana</p>
   if (result.pushed) {
     const visible = result.pushed.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
     return <div role="status">{visible.length ? visible.map(({ target, kind, feet }) => <p key={kind + target}>
@@ -721,6 +723,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const [chosenGeometry, setGeometry] = useState<CastGeometry>()
   const geometry: CastGeometry = chosenGeometry ?? { delivery: 'touch' }
   const [spellOpen, setSpellOpen] = useState(false)
+  const [trip, setTrip] = useState<{ battle: LeagueBattle; hero: number; invalid?: boolean; cell?: number }>()
   const [heroSheetOpen, setHeroSheetOpen] = useState(false)
   const [castPreview, setCastPreview] = useState<SpellPreview>({ iceSurface: false, waterAndDamage: false, markers: [] })
   const spellPicker = useRef<SpellPicker | null>(null)
@@ -730,6 +733,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       || next.markers.join() !== castPreview.markers.join()) setCastPreview(next)
   }
   const chooseHero = (id: number) => {
+    setTrip(undefined)
     setRecent(undefined)
     if (id !== hero?.id) setSpellOpen(false)
     setHero(id)
@@ -769,12 +773,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (prior.lastAttack !== battle.lastAttack) setRecent(battle.lastAttack)
     else if (prior.lastCast !== battle.lastCast) setRecent(battle.lastCast)
     else if (prior !== battle) setRecent(undefined)
+    const trips = takeLeagueInk(battle.encounter)
     const effects = [battle.lastAttack, battle.lastCast, battle.lastDefense, battle.lastRevival].flatMap(takeLeagueInk)
-    if (!effects.length) { setLanding(undefined); return }
-    // Wait for the room controller to commit the new poses to the shared board.
-    setLanding(prior)
+    if (!effects.length && !trips.length) { setLanding(undefined); return }
+    // The destination is already committed. Blink needs no pre-impact pose or delay.
+    setLanding(trips.length ? undefined : prior)
     let timer: number | undefined
     const frame = requestAnimationFrame(() => {
+      for (const effect of trips) showImpact(effect, '.league-room .gm-grid:not(.gm-public-map)')
       let contact = 0
       for (const effect of effects) {
         showImpact(effect, '.league-room .gm-grid:not(.gm-public-map)')
@@ -1023,7 +1029,11 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke))
       || next.lastAttack !== battle.lastAttack && next.lastAttack?.woke) setLanding(battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
-    if (command.kind === 'sticky-accept' && battle.pending?.kind === 'sticky') {
+    if (command.kind === 'blink') {
+      setTrip(undefined)
+      setFocusResult(t('Teletransporte', 'Blink') + ' · ' + hero?.name + ' → ' + (command.point.x + 1) + ', ' + (command.point.y + 1)
+        + t(' · Movimento gasto', ' · Move spent'))
+    } else if (command.kind === 'sticky-accept' && battle.pending?.kind === 'sticky') {
       const source = battle.pending.enemy
       const bound = next.effects[command.hero]?.some(effect => effect.restraintSource?.enemy === source)
       setFocusResult(hero?.name + ' · ' + (bound ? t('Contido pelo cubo', 'Restrained by the Cube') : t('Resistiu ao contato', 'Resisted contact')))
@@ -1063,6 +1073,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       {heroTurn && <small className="league-actions-left">{remainingActions === 1 ? t('Resta 1 herói', '1 Hero left')
         : t(`Restam ${remainingActions} heróis`, `${remainingActions} Heroes left`)}</small>}
     </span>}</Button>
+  const blink = useMemo(() => hero && leagueBlinkPlan(battle, hero.id, heroes), [battle, hero, heroes])
+  const teleport = blink && trip?.battle === battle && trip.hero === hero?.id ? trip : undefined
+  const cells = useMemo(() => blink && teleport ? leagueAreaCells(battle.encounter, blink.accepts) : [],
+    [blink, !!teleport, battle.encounter])
+  const blinkDestination = teleport?.cell === undefined ? undefined : cells[teleport.cell]
+  const aimButton = useRef<HTMLButtonElement>(null)
+  const cancelBlink = () => {
+    setTrip(undefined)
+    requestAnimationFrame(() => aimButton.current?.focus())
+  }
   const canRush = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'rush', hero: hero.id })
   const canSkip = heroTurn && hero && !!advanceLeagueBattle(battle, { kind: 'skip-move', hero: hero.id })
   const moveNotice = !heroTurn || !hero ? undefined
@@ -1080,7 +1100,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const response = exchange?.queue[0]?.key
   useLayoutEffect(() => {
     if (actionPane.current) actionPane.current.scrollTop = 0
-  }, [battle.phase, battle.encounter.time.round, battle.lastAttack, focusResult, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
+  }, [battle.phase, battle.encounter.time.round, battle.lastAttack, !!teleport, focusResult, reserved?.kind, outOfActions, battle.pending?.kind, response, reaction, hero?.id, selectedDoor, exchange?.roll, pendingAttack?.check, pendingAttack?.damage, pendingCast?.check, pendingCast?.damage])
   const mark = exchange && reaction === undefined
     ? linkedToken(map, { type: 'creature', id: exchange.enemyId }) : door ?? destination
   const cast = pendingCast
@@ -1105,7 +1125,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : leagueWaterCells(battle.encounter, waterCaster.id, waterGeometry)) : undefined
   const waterAndDamage = cast ? combinesLeagueFreezeDamage(cast.request.spell, cast.request.water, cast.request.mode) : castPreview.waterAndDamage
   const antimagic = leagueAntimagicCoverage(battle.encounter)
-  const highlighted = pickingSpell && castPreview.position ? [{ ...castPreview.position, tone: 'reachable' as const }]
+  const highlighted = teleport ? cells.map(point => ({ ...point, tone: 'spell-target' as const }))
+    : pickingSpell && castPreview.position ? [{ ...castPreview.position, tone: 'reachable' as const }]
     : (waterAndDamage ? area?.cells ?? waterCells : waterCells ?? area?.cells)?.map((point) => ({ ...point, tone: 'spell-target' as const }))
     ?? (coverage ? leagueAreaCells(battle.encounter, coverage).map((point) => ({ ...point, tone: 'enemy-area' as const })) : undefined)
   const morale = battle.encounter.moraleRecords?.flatMap(({ group, last, checked }) => {
@@ -1132,7 +1153,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -1190,15 +1211,20 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         }} />
     </header>
 
-      <LeagueMap aimAtCell={aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
+      <LeagueMap aimAtCell={!!teleport || aiming && geometry.delivery !== 'aura'} hunterMarks={battle.hunterMarks} merchants={merchants} compactEnemyLabels encounter={map} previewHealthBefore={landing?.encounter.enemies} heroes={mapHeroes} outdoors={!inRoom}
         strikeTarget={impactTarget} selected={marker?.id} publicTurn={exchange && reaction === undefined ? mark?.id : heroTurn || actionWindow ? marker?.id : undefined}
-        movementCells={pickingSpell || landing ? undefined : moves}
-        rangeTargets={landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
+        movementCells={pickingSpell || landing || teleport ? undefined : moves}
+        rangeTargets={teleport ? undefined : landing ? impactTarget !== undefined ? new Set([impactTarget]) : undefined
           : spellMarkers ?? (!area && !cast && mark ? new Set([mark.id]) : undefined)}
         highlights={antimagic ? [...leagueAreaCells(battle.encounter, antimagic).map((point) => ({ ...point, tone: 'antimagic' as const })),
           ...highlighted ?? []] : highlighted}
         onPreviewCell={(point, item) => {
           if (landing || battle.pending && reaction === undefined) return true
+          if (teleport) {
+            if (blink?.accepts(point)) submit({ kind: 'blink', hero: teleport.hero, point })
+            else setTrip({ ...teleport, invalid: true })
+            return true
+          }
           if (aiming && geometry.delivery !== 'aura') { setGeometry({ ...geometry, aim: point }); return true }
           if (pickingSpell) {
             if (item && !spellPicker.current?.(item.id) && !aiming) {
@@ -1243,7 +1269,29 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         </div>}
         <Button variant="outlined" onClick={() => setLanding(undefined)}>{t('Mostrar resultado', 'Show result')}</Button>
       </div>}
-      <div className="league-combat-side" ref={actionPane} style={landing ? { display: 'none' } : undefined}>
+      {teleport && <div className="league-combat-side">
+        <section className="league-combat-controls league-decision" aria-label={t('Teletransporte', 'Blink')}
+          onKeyDown={event => {
+            if (event.key === 'Escape') { event.stopPropagation(); cancelBlink() }
+          }}>
+          <h3>{hero?.name} · {t('Teletransporte', 'Blink')} · {gmFormatMovement(rangeLimits.near, english)}</h3>
+          <p>{t('Toque em um espaço marcado para gastar o Movimento.', 'Tap a highlighted space to spend your Move.')}</p>
+          {(teleport.invalid || !cells.length) && <p role="status">{t('Destino indisponível. Escolha um espaço livre sem paredes no caminho.',
+            'Destination unavailable. Choose an open space with no walls in the way.')}</p>}
+          <div className="league-party-actions">
+            <Button variant="outlined" autoFocus onClick={cancelBlink}>{t('Cancelar teletransporte', 'Cancel Blink')}</Button>
+            {!!cells.length && <select aria-label={t('Destino do teletransporte', 'Blink destination')} value={teleport.cell ?? ''}
+              onChange={event => setTrip({ ...teleport, invalid: false, cell: Number(event.target.value) })}>
+              <option value="" disabled>{t('Destino', 'Destination')}</option>
+              {cells.map(({ x, y }, i) => <option key={i} value={i}>{x + 1}, {y + 1}</option>)}
+            </select>}
+            {blinkDestination && <Button variant="contained"
+              onClick={() => submit({ kind: 'blink', hero: teleport.hero, point: blinkDestination })}>
+              {t('Teleportar · Movimento', 'Blink · Move')}</Button>}
+          </div>
+        </section>
+      </div>}
+      <div className="league-combat-side" ref={actionPane} style={landing || teleport ? { display: 'none' } : undefined}>
         {heroTurn && hero && sheet?.gear.lines.some(line => line.carried && line.item.id === 'golden-needle')
           && living.filter(entry => entry.id !== hero.id && entry.effects?.some(isLeaguePetrification)).map(patient => {
             const command = { kind: 'golden-needle', hero: hero.id, target: patient.id } as const
@@ -1276,6 +1324,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         {showMorale && moraleLog}
         {(battle.phase === 'victory' || battle.phase === 'withdrawn') && <Button variant="contained" onClick={leave}>
           {leaveLabel}</Button>}
+        {blink && hero && !pickingSpell && <Button ref={aimButton} variant="outlined" onClick={() => setTrip({ battle, hero: hero.id })}>
+          {t('Mirar teletransporte', 'Aim Blink')} · {hero.name} · {gmFormatMovement(rangeLimits.near, english)}
+        </Button>}
         {outOfActions && endTurn}
         {map.tokens.some(({ leyline, publication }) => leyline && publication?.visible !== false) && <p className="quiet">
           {t('Linha de energia · Na área, Conjuração com Vantagem e +1 Mana no início do turno.',
