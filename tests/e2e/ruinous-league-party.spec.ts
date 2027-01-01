@@ -2447,6 +2447,35 @@ for (const passed of [true, false]) {
   })
 }
 
+test('desvia do piso revelado e só pisa na armadilha por escolha explícita', async ({ page }) => {
+  const saved = savedFloorTrapExploration()
+  saved.exploration!.rooms[0].tokens.find(t => t.id === 11)!.publication = { visible: true }
+  await page.setViewportSize({ width: 1060, height: 720 })
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(saved))
+  await page.goto('/liga-ruinosa/index.html')
+  await page.getByRole('button', { name: 'Entrar nas ruínas' }).click()
+  const grid = page.locator('.gm-grid')
+  const floor = grid.getByRole('button', { name: /Armadilha no piso/ })
+  await expect(floor).toBeVisible()
+  await clickLeagueCell(grid, 1.5, 3.5)
+  await expect(grid.getByRole('button', { name: /Lia · 2, 4/ })).toBeVisible()
+  const warning = page.getByRole('dialog', { name: 'Armadilha no caminho' })
+  await floor.focus()
+  await page.keyboard.press('Enter')
+  await warning.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByText('2/36', { exact: true })).toBeVisible()
+  await floor.focus()
+  await page.keyboard.press('Enter')
+  await warning.getByRole('button', { name: 'Cruzar a armadilha' }).click()
+  const hazard = page.getByRole('region', { name: 'Armadilha acionada' })
+  await expect(hazard).toContainText('Piso · 2, 3')
+  await expect(hazard).toContainText('Contusão · 1d6')
+  await expect(hazard.getByRole('button', { name: 'Rolar Resistência' })).toBeInViewport()
+  await expect(page.getByText('3/36', { exact: true })).toBeVisible()
+})
+
 test('interrompe a travessia numa armadilha do piso e retoma a Resistência offline', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 900 })
   await page.addInitScript((initial) => {
@@ -2498,6 +2527,8 @@ test('preserva a escolha entre dano e perda de equipamento na armadilha de ácid
   const lose = trap.getByRole('button', { name: 'Perder um item' })
   await expect(lose).toBeDisabled()
   await trap.getByRole('combobox', { name: 'Equipamento para sacrificar' }).selectOption('longsword')
+  await expect(trap).toContainText('Na mochila 2 → 1')
+  await expect(trap).toContainText('Mãos 1 → 0')
   await lose.click()
   await page.reload()
   const receipt = page.getByText(/Equipamento perdido · Espada longa/i)

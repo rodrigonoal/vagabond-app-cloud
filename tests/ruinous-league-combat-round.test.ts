@@ -698,6 +698,13 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const found = advanceExploration(entered, { kind: 'search-area', hero: 1, point: { x: 1, y: 1 } })!
     expect(found.exploration?.lastSearch?.traps).toBe(1)
     expect(found.exploration?.trap).toBeUndefined()
+    const detour = { ...move, avoidKnownTraps: true }
+    expect(advanceExploration(entered, detour)!.exploration?.trap?.token).toBe(11)
+    const safe = advanceExploration(found, detour)!
+    expect(safe.exploration?.trap).toBeUndefined()
+    expect(safe.exploration!.rooms[0].tokens.find(({ heroId }) => heroId === 1)).toMatchObject({ x: 1, y: 3 })
+    expect(safe.exploration?.floorTraps?.[0].spent).toBeUndefined()
+    expect(advanceExploration(found, { ...detour, point: { x: 1, y: 2 } })).toBeUndefined()
     const triggered = advanceExploration(found, move)!
     expect(triggered.exploration).toMatchObject({ progress: 3, scenes: 3, trap: { token: 11, hero: 1, floor: true } })
     expect(triggered.exploration!.rooms[0].tokens.find(({ heroId }) => heroId === 1)).toMatchObject({ x: 1, y: 2 })

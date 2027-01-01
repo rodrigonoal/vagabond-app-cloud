@@ -96,7 +96,7 @@ export type ExplorationCommand = DoorCommand | ContainerCommand | TrapCommand | 
   | { kind: 'container-pick'; hero: number; token: number; disarm?: true }
   | { kind: 'travel-room'; hero: number; door: number }
   | { kind: 'door-break'; hero: number; door: number; weapon: string }
-  | { kind: 'explore-move'; hero: number; point: GmPoint }
+  | { kind: 'explore-move'; hero: number; point: GmPoint; avoidKnownTraps?: boolean }
   | { kind: 'explore-stand'; hero: number }
   | { kind: 'breather'; heroes: number[] }
 
@@ -429,15 +429,23 @@ function updateExplorationEncounter(exploration: Exploration, encounter: GmEncou
   }
 }
 
-export function leagueExploreMoves(exploration: Exploration, party: PartyHero[], hero: number, route?: GmRouteRequest) {
+export function leagueExploreMoves(exploration: Exploration, party: PartyHero[], hero: number, route?: GmRouteRequest, avoidKnownTraps = false) {
   const { encounter } = explorationBoard(exploration, party)
   const token = linkedToken(encounter, { type: 'hero', id: hero })
   const heroes = party.map((member) => leagueCombatHero(member))
   const actor = heroes.find(({ id, hp }) => id === hero && !!hp)
   if (!token || !actor || exploration.check || exploration.trap) return []
   const rules = gmParticipantMovement({ ...token, movement: undefined, movementMode: 'walk' }, actor)
-  const moves = gmMovementCells(encounter, token, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
   const revealed = revealedExplorationCells(exploration, encounter, party)
+  // Block only discovered, live pressure plates during the alternate route
+  // search. Real terrain and hidden trap resolution always use the source board.
+  const known = avoidKnownTraps && exploration.floorTraps?.filter(trap => !trap.spent && trap.room === encounter.id)
+  const board = known && known.length ? { ...encounter, tokens: encounter.tokens.map((t): GmToken => {
+    if (t.publication?.visible === false || !known.some(trap => trap.token === t.id)
+      || revealed && !gmFootprintCells(t).some(point => revealed.has(explorationCellIndex(encounter.columns, point)))) return t
+    return { ...t, terrain: 'wall' }
+  }) } : encounter
+  const moves = gmMovementCells(board, token, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
   return revealed ? moves.filter((point) => gmFootprintCells({ ...token, ...point })
     .every((cell) => revealed.has(explorationCellIndex(encounter.columns, cell)))) : moves
 }
@@ -726,7 +734,7 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     const floorTraps = exploration.floorTraps?.filter(({ room, spent }) => room === encounter.id && !spent) ?? []
     let route: GmPoint[] = []
     const routeRequest = { destination: command.point, report: (anchors: GmPoint[]) => { route = anchors } }
-    if (!leagueExploreMoves(exploration, party.heroes, command.hero, routeRequest).some(({ x, y }) => x === command.point.x && y === command.point.y)) return
+    if (!leagueExploreMoves(exploration, party.heroes, command.hero, routeRequest, command.avoidKnownTraps).some(({ x, y }) => x === command.point.x && y === command.point.y)) return
     const actor = linkedToken(encounter, { type: 'hero', id: command.hero })!
     const step: GmPoint[] = []
     if (floorTraps.length && route.length) gmTraceMovement(actor, route.slice(0, -1), command.point, undefined, (point) => step.push(point))

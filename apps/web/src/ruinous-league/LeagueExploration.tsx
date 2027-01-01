@@ -47,6 +47,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const t = useT()
   const language = useLanguage()
   const actions = useRef<HTMLDivElement>(null)
+  const [crossTrap, setCrossTrap] = useState<Extract<ExplorationCommand, { kind: 'explore-move' }>>()
   const [risk, setRisk] = useState<ExplorationCommand>()
   // A double tap on Cross must not immediately take the party back through the same door.
   const [arriving, setArriving] = useState(true)
@@ -92,7 +93,10 @@ export default function LeagueExploration({ exploration, party, save }: {
   // Keep the pickup receipt mounted after taking the last weapon, but remove its map target.
   const depleted = (id: number) => exploration.containers?.some((item) =>
     item.room === exploration.current && item.token === id && item.recovery && !item.items.length)
-  const map = { ...encounter, tokens: encounter.tokens.filter(({ id }) => !depleted(id)).map(token => {
+  const trigger = exploration.trap?.floor && encounter.tokens.find(token => token.id === exploration.trap?.token)
+  const spent = new Set(exploration.floorTraps?.filter(trap => trap.spent && trap.room === exploration.current).map(trap => trap.token))
+  const map = { ...encounter, tokens: encounter.tokens.filter(token =>
+    token !== trigger && !spent.has(token.id) && !depleted(token.id)).map(token => {
     const cache = token.scenery === 'chest' && explorationContainer(party, token.id)
     return cache && cache.opened && !cache.coins && !cache.items.length && !cache.unresolved?.length
       ? { ...token, name: t('Vazio', 'Empty') } : token
@@ -111,6 +115,10 @@ export default function LeagueExploration({ exploration, party, save }: {
   const openHeroSheet = member ? () => setHeroSheetOpen(true) : undefined
   const treated = active && pendingHero === undefined ? usePartyAntitoxin(party, active.id) : undefined
   const moves = active ? leagueExploreMoves(exploration, party.heroes, active.id) : []
+  const knownTrap = exploration.floorTraps?.some(trap => trap.room === exploration.current && !trap.spent
+    && encounter.tokens.some(token => token.id === trap.token && token.publication?.visible !== false))
+  const detours = active && knownTrap ? leagueExploreMoves(exploration, party.heroes, active.id, undefined, true) : moves
+  const includesPoint = (options: typeof moves, point: GmPoint) => options.some(({ x, y }) => x === point.x && y === point.y)
   const marker = active && encounter.tokens.find(({ heroId }) => heroId === active.id)
   const anchors = active ? searchAreaAnchors(party, active.id) : []
   const searchAnchor = search && anchors.find(({ x, y }) => x === search.x && y === search.y)
@@ -141,13 +149,22 @@ export default function LeagueExploration({ exploration, party, save }: {
         && leagueDoorCanReach(encounter, marker, token)))
   const destination = gate ?? (merchant || container && (!container.opened || container.items.length || container.coins) ? object : undefined)
   const approach = destination && marker && pendingHero === undefined && !search
-    ? approachDoor(board.encounter, marker, destination, moves) : undefined
+    ? approachDoor(board.encounter, marker, destination, detours)
+      ?? (knownTrap ? approachDoor(board.encounter, marker, destination, moves) : undefined) : undefined
   const swap = gate?.door === 'closed' && member && !approach && !search && pendingHero === undefined
     ? openAndReequip(party, member, gate.id) : undefined
   const doorAttacks = active && gate && pendingHero === undefined ? explorationDoorAttacks(board, active.id, gate.id) : []
   const doorAttack = doorAttacks.find(({ id }) => id === doorWeapon)
     ?? doorAttacks.find(({ id }) => id !== 'unarmed') ?? doorAttacks[0]
   const submit = (command: ExplorationCommand, confirmed = false) => {
+    if (command.kind === 'explore-move' && knownTrap && command.avoidKnownTraps === undefined) {
+      if (!includesPoint(moves, command.point)) return false
+      if (!includesPoint(detours, command.point)) {
+        setCrossTrap({ ...command, avoidKnownTraps: false })
+        return true
+      }
+      command = { ...command, avoidKnownTraps: true }
+    }
     if (!confirmed && collapseRisk(exploration, command)) {
       if (!advanceExploration(party, command)) return false
       setRisk(command)
@@ -160,6 +177,7 @@ export default function LeagueExploration({ exploration, party, save }: {
     setReequipped(undefined)
     if (command.kind === 'travel-room' || selected && depleted(selected)) setSelected(undefined)
     if (search) setSearch(undefined)
+    if (exploration.trap?.floor && command.kind === 'trap-resolve') setNavigator(exploration.trap.hero)
     if (pendingContainer !== undefined) {
       setSelected(pendingContainer)
       setNavigator(pendingHero)
@@ -170,6 +188,8 @@ export default function LeagueExploration({ exploration, party, save }: {
     submit({ kind: 'explore-move', hero: active.id, point: { x: approach.x, y: approach.y } })}>
     {t('Aproximar', 'Approach')} · {approach.x + 1}, {approach.y + 1} · {t('1 Cena', '1 Scene')}
     {!exploration.conclusion && t(' · +1 segmento', ' · +1 segment')}
+    {knownTrap && (includesPoint(detours, approach) ? t(' · Evita armadilhas visíveis', ' · Avoids visible traps')
+      : t(' · Cruza armadilha', ' · Crosses trap'))}
   </Button>
   const submitContainerCheck = (command: LeagueBattleCommand, disarm?: true) => {
     if (command.kind === 'door-pick') return submit({ kind: 'container-pick', hero: command.hero, token: command.door, disarm })
@@ -227,6 +247,7 @@ export default function LeagueExploration({ exploration, party, save }: {
         movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
         highlights={searchAnchor ? searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))
+          : trigger ? gmFootprintCells(trigger).map(point => ({ ...point, tone: 'trap-clue' as const }))
           : [...(marked?.map((point) => ({ ...point, tone: 'trap-clue' as const })) ?? []),
             ...(approach ? [{ x: approach.x, y: approach.y, tone: 'reachable' as const }] : [])]}
         concealedCells={concealedCells}
@@ -247,7 +268,6 @@ export default function LeagueExploration({ exploration, party, save }: {
             chooseNavigator(token.heroId)
             return true
           }
-          if (token && exploration.floorTraps?.some(({ room, token: id }) => room === exploration.current && id === token.id)) return false
           return !!active && submit({ kind: 'explore-move', hero: active.id, point })
         }} />
       <div className="league-combat-side" ref={actions}>
@@ -289,7 +309,8 @@ export default function LeagueExploration({ exploration, party, save }: {
             ? t('A gazua quebrou e a tentativa fez barulho.', 'The lockpick broke and the attempt made noise.')
             : t('A fechadura resistiu e a tentativa fez barulho.', 'The lock held and the attempt made noise.')}</p>}
           {exploration.trap && <LeagueTrap party={party} submit={submit} />}
-          {!exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap} />}
+          {!exploration.trap && <LeagueTrapResult receipt={exploration.lastTrap}
+            name={heroes.find(hero => hero.id === exploration.lastTrap?.hero)?.name} />}
           {!active && party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined) &&
             <Button variant="contained" onClick={() => {
               const restored = returnFromDungeonDefeat(party)
@@ -299,8 +320,8 @@ export default function LeagueExploration({ exploration, party, save }: {
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
           {exploration.lastDoor?.noise && pendingHero === undefined && gate?.id === exploration.lastDoor.door &&
             <LeagueDoorImpact door={exploration.lastDoor} hp={gate.doorDurability?.hp} roll={exploration.lastEncounterRoll} />}
-          {!object && roomOptions}
-          {!exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
+          {!object && !exploration.trap && roomOptions}
+          {!exploration.trap && !exploration.knock && <DoorControls battle={board} selected={gate} hero={active?.id} mode="walk" exploring openHeroSheet={openHeroSheet}
             preview={gate && <>
               {reequipped?.door === gate.id && reequipped.hero === active?.id && <strong role="status">
                 {t('Porta aberta · Em mãos', 'Door opened · In hand')} · {reequipped.weapon}
@@ -346,9 +367,9 @@ export default function LeagueExploration({ exploration, party, save }: {
           </select>
         </label>}
         {!!concealedCells?.length && <p className="quiet">{t('As áreas sombreadas ainda não foram vistas.', 'Shaded areas have yet to be seen.')}</p>}
-        {(object || search || exploration.tracking) && roomOptions}
+        {!exploration.trap && (object || search || exploration.tracking) && roomOptions}
         {!exploration.tracking && <LeagueTracking party={party} hero={active?.id} submit={submit} />}
-        {!exploration.tracking && <>
+        {!exploration.tracking && !exploration.trap && <>
           {!search && <Button variant="outlined" disabled={!anchors.length || pendingHero !== undefined} onClick={() =>
             setSearch(anchors.find(({ x, y }) => x === marker?.x && y === marker?.y) ?? anchors[0])}>
             {t('Procurar na área', 'Search area')}</Button>}
@@ -433,6 +454,18 @@ export default function LeagueExploration({ exploration, party, save }: {
         </>}
         {(exploration.lastEncounterRoll?.result !== 'quiet' || exploration.lastEncounterRoll.noise) && <LeagueExplorationEncounter roll={exploration.lastEncounterRoll} history />}
       </div>
+      {crossTrap && <PlayDialog title={t('Armadilha no caminho', 'Trap on the path')} open onClose={() => setCrossTrap(undefined)}
+        footer={<>
+          <Button onClick={() => setCrossTrap(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+          <Button color="warning" variant="contained" onClick={() => {
+            setCrossTrap(undefined)
+            submit(crossTrap)
+          }}>{t('Cruzar a armadilha', 'Cross the trap')}</Button>
+        </>}>
+        <p>{active?.name} · {t('1 Cena', '1 Scene')}{!exploration.conclusion && t(' · +1 segmento', ' · +1 segment')}</p>
+        <p>{t('Não há desvio em uma Cena. O movimento para na armadilha e exige um teste.',
+          'No detour fits in one Scene. Movement stops at the trap for a check.')}</p>
+      </PlayDialog>}
       {risk && <PlayDialog title={t('Último segmento', 'Last segment')} open onClose={() => setRisk(undefined)} footer={<>
         <Button onClick={() => setRisk(undefined)}>{t('Cancelar', 'Cancel')}</Button>
         <Button variant="contained" color="error" onClick={() => {

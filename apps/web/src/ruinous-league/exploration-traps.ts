@@ -119,13 +119,23 @@ export function acidTrapEquipment(party: PartySave, profile: NonNullable<ReturnT
   return immune && !weak ? [] : trapEquipmentOptions(profile.hero)
 }
 
+export function trapProtection({ actor, form, hazard, hero }: NonNullable<ReturnType<typeof explorationTrapProfile>>) {
+  const target = gmFormHero(actor, form)
+  const protection = gmHeroDamageDefense(target, form, hazard.damageType ?? 'blunt')
+  const { immune, weak, reduction } = protection.defense
+  const gasImmune = hazard.gas && (gmHeroDamageDefense(target, form, 'poison').defense.immune
+    || gmRecipientImmune({ type: 'hero', id: hero.id, name: actor.name, participant: target, form }, 'sickened'))
+  const immuneToTrap = !hazard.pitfall && (hazard.gas ? gasImmune : immune && !weak)
+  return { protection, weak, reduction, armor: weak ? 0 : target.armor ?? 0, immuneToTrap }
+}
+
 export function advanceExplorationTrap(party: PartySave, command: TrapCommand): PartySave | undefined {
   const { exploration } = party
   const pending = exploration?.trap
   if (!exploration || !pending || exploration.outside || exploration.collapse || party.battle || party.road?.pending) return
   const profile = explorationTrapProfile(party)
   if (!profile) return
-  const { container, floor, hazard, hero, actor, form, difficulty, edge } = profile
+  const { container, floor, hazard, hero, actor, difficulty, edge } = profile
   if (command.kind === 'trap-roll') {
     const rolled = rollCombatCheck(hero, exploration.random, pending.check, edge, command.choice)
     if (!rolled) return
@@ -144,17 +154,13 @@ export function advanceExplorationTrap(party: PartySave, command: TrapCommand): 
   const dice = leagueDice(exploration.random)
   const depth = hazard.pitfall && !passed ? dice.roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0] : undefined
   const fallDice = Math.floor((depth ?? 0) / 2)
-  const target = gmFormHero(actor, form)
-  const protection = gmHeroDamageDefense(target, form, hazard.damageType ?? 'blunt')
-  const { immune, weak, reduction } = protection.defense
+  const { protection, weak, reduction, armor, immuneToTrap } = trapProtection(profile)
   const due = !passed || half
-  const gasImmune = hazard.gas && (gmHeroDamageDefense(target, form, 'poison').defense.immune
-    || gmRecipientImmune({ type: 'hero', id: hero.id, name: actor.name, participant: target, form }, 'sickened'))
-  const blocked = due && !hazard.pitfall && (hazard.gas ? gasImmune : immune && !weak)
+  const blocked = due && immuneToTrap
   const rolled = due && !blocked && !sacrificed && hazard.die ? contextualDamageTotal(dice.roll([{
     sides: hazard.die, count: (hazard.count ?? 1) + Number(weak), damage: { fixed: 0, perDie: 0 },
   }])) ?? 0 : 0
-  const damage = gmDamageAfterProtection(rolled, weak ? 0 : target.armor ?? 0, reduction, half)
+  const damage = gmDamageAfterProtection(rolled, armor, reduction, half)
   const hp = actor.hp ?? 0
   const fallDamage = fallDice ? dice.roll([{ sides: 6, count: fallDice }]).groups[0].dice.reduce((sum, [face]) => sum + face, 0) : 0
   const lost = Math.min(hp, depth
