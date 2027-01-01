@@ -65,7 +65,7 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Push and water | 1 | aqua |
 | Command allies | 3 | beast · raise · hand |
 | Support | 7 | bless · blink · cure · fade · hymn · life · ward |
-| Damage or destroy gear | 1 | disintegrate |
+| Damage and destroy gear | 1 | disintegrate |
 | Guide | 1 | guide |
 | Push | 1 | gust |
 | Hold (creatures) | 1 | hold |

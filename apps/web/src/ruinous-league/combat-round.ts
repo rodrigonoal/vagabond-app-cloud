@@ -1417,7 +1417,9 @@ function resumeHeroAction(updated: LeagueBattle, resume?: EnemyExchange, reactio
   if (!resume || updated.phase !== 'enemies') return updated
   const acting = updated.encounter.enemies.find(enemy => enemy.id === resume.enemyId)
   const prior = resume.encounter.enemies.find(enemy => enemy.id === resume.enemyId)
-  const interrupted = !acting?.hp || acting.profileId !== prior?.profileId || acting.variant !== prior?.variant || !hostile(updated.encounter, acting) || gmImmobile(acting.conditions)
+  const interrupted = !acting?.hp || acting.profileId !== prior?.profileId || acting.variant !== prior?.variant
+    || acting.brokenWeapon !== prior?.brokenWeapon && leagueEnemyActions(prior).some(a => a.id === resume.queue[0]?.action && (a.kind === 'melee' || a.kind === 'ranged'))
+    || !hostile(updated.encounter, acting) || gmImmobile(acting.conditions)
     || !leagueEnemyInAntimagic(updated.encounter, acting.id) && !!acting.effects?.some(effect =>
       effect.charmCaster && resume.queue.some(check => check.target?.id === effect.charmCaster))
   const heroes = leagueBattleHeroes(updated)

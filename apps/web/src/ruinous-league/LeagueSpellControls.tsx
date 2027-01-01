@@ -17,6 +17,7 @@ import { isGlow, shadeRisk } from './spell-radiance'
 import { enchantManaRequired } from '@vagabond/domain/relic-equipment'
 import { relicPowerById, relicPowerGold, type RelicPowerValue } from '@vagabond/rulebook/relic-powers'
 import { forgeSpaces, forgeStock } from './spell-forge'
+import { disintegrableWeapon } from './spell-rust'
 import { gearSpell, itemSpellOptions, leaguePowers, scrapSilver } from './spell-items'
 import { fitsDelivery } from './spell-shrink'
 import { tempoFeet, liftFeet } from './spell-tempo'
@@ -141,6 +142,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const [source, setSource] = useState(0)
   const [allocations, setAllocations] = useState<Record<number, number>>({})
   const [damageSteps, setDamageSteps] = useState(0)
+  const [weaponSteps, setWeaponSteps] = useState(0)
   const [slimeSteps, setSlimeSteps] = useState(0)
   const [mode, setMode] = useState<SpellMode>('damage')
   const [tap, setTap] = useState(0)
@@ -160,7 +162,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     ?? spells.find(({ entry }) => entry.id !== 'life' || leagueRecentDeaths(battle, battle.heroes).length) ?? spells[0]
   if (!spell) return null
   const throwing = launching(spell.entry.id, mode)
-  const itemSpell = gearSpell(spell.entry.id, mode)
+  const disintegrate = spell.entry.id === 'disintegrate'
+  const disarmOnly = disintegrate && mode === 'effect' && hostileForm
+  const disarm = disarmOnly || disintegrate && mode === 'both'
+  const itemSpell = disarm ? undefined : gearSpell(spell.entry.id, mode)
   const morph = spell.entry.id === 'polymorph'
   const feral = sheet.features.some(f => f.id === 'feral-shift')
   const forms = morph ? polymorphFormsAt(sheet.level, feral, damageSteps)
@@ -196,7 +201,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const alliesAvailable = rust && mode === 'effect' || shade || glow && mode === 'effect' || tempo || spell.entry.id === 'apoplex' && battle.heroes.some(member => member.id !== hero.id && !member.fallen)
   const allyCast = alliesAvailable && willing
   const hostile = morph && hostileForm
-  const restorative = allyCast || !hostile && isLeagueSupportSpell(spell.entry.id, mode)
+  const restorative = allyCast || !disarm && !hostile && isLeagueSupportSpell(spell.entry.id, mode)
   const geometry = chosenGeometry ?? initialGeometry(battle, hero,
     restorative || pushAllies || selectedIce !== undefined ? undefined : selected ?? targets[0]?.id)
   const { delivery } = geometry
@@ -289,7 +294,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }
   const request = { ...geometry, ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
-    ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: forge ? forge.steps : enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
+    ...(form && { beast: form.id, variant: chosenForm.variant }), ...((hostile || disarmOnly) && { hostile: true as const }), ...(disarm && { effectSteps: weaponSteps }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: forge ? forge.steps : enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { ...(aqua && { pushSizeSteps }), pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
@@ -369,6 +374,13 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       if (hand && area) return t('Cada mão precisa de espaço livre na área. Maior mão ', 'Each hand needs space in the area. Largest hand ') +
         requiredSide + ' × ' + requiredSide + (delivery === 'cube' && requiredSide > 1 ? t(' · mínimo de ', ' · at least ') + requiredSide ** 2 + t(' casas', ' squares') : '')
       return t('Confira a mira, o alcance e o espaço livre.', 'Check aim, reach and available space.')
+    }
+    if (disarm && !profile && !invalidAim) {
+      const ids = area && delivery !== 'aura' ? aim?.tokens.filter(t => t.publication?.visible !== false).map(t => t.enemyId) : targetIds
+      const weapons = battle.encounter.enemies.filter(e => ids?.includes(e.id)).map(disintegrableWeapon)
+      const large = weapons.find(w => w && w.slots > 1 + weaponSteps)
+      if (large) return displayName(language, itemById.get(large.item)!) + t(' · aumente o limite para ', ' · increase limit to ') + large.slots + t(' espaços', ' slots')
+      if (!weapons.some(Boolean)) return t('Escolha um inimigo com uma arma não metálica comum.', 'Choose an enemy with a nonmetal, non-Relic weapon.')
     }
     if (rust && mode !== 'damage' && !profile) return t('Escolha metal comum ao alcance. Relíquias não enferrujam.',
       'Choose ordinary metal within reach. Relics cannot rust.')
@@ -533,6 +545,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     })
   const launch = profile?.kind === 'damage' && profile.launch
   const review = <div className="league-cast-review">
+    {disarm && profile?.kind === 'damage' && profile.weapons?.map(w => <strong key={w.enemy}>
+      #{w.enemy} · {displayName(language, itemById.get(w.item)!)} → {t('cinzas se acertar', 'ash on success')}</strong>)}
     {metals && <>
       <strong>{t('Corrosão · Concentração', 'Rust · Focus')} · {t('quebra com 1 no d6', 'breaks on a d6 roll of 1')}</strong>
       {metals.weapons.map(o => <small key={o.enemy}>#{o.enemy} · {displayName(language, itemById.get(o.item)!)}</small>)}
@@ -774,7 +788,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
         if (event.target.value === 'speak' || event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
         setFloor(false); setLanding(undefined); setPower(0); setGates({}); setSide(1); setItems([]); setPowers([]); setEarth({ operation: 'rough' })
-        setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setSlimeSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
+        setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setSlimeSteps(0); setWeaponSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         setMinions([])
         if (summoning || geometry.water || spell.entry.id === 'terraform' || portal || event.target.value === 'portal') setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -863,8 +877,14 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         </select>
       </label>}
       {selectMode && <label className="field">{t('Modo de Conjuração', 'Cast mode')}
-        <select value={water === 'freeze' ? waterAndDamage ? 'freeze-water-both' : 'freeze-water' : mode} onChange={(event) => {
+        <select value={disarmOnly ? 'enemy-item' : water === 'freeze' ? waterAndDamage ? 'freeze-water-both' : 'freeze-water' : mode} onChange={(event) => {
           const value = event.target.value
+          if (disintegrate) {
+            setHostileForm(value === 'enemy-item')
+            setItems([])
+            setChosen(undefined)
+            if (value === 'enemy-item') setMode('effect')
+          }
           if (hand) { setMinions([]); setGeometry({ ...geometry, aim: undefined }); setChosen(undefined) }
           if (rust) { setFocus(value !== 'damage'); setWilling(false); setChosen(undefined) }
           if (spell.entry.id === 'kinesis') { setLanding(undefined); setChosen(undefined) }
@@ -883,7 +903,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         }}>
           <option value="damage">{t('Dano', 'Damage')}</option>
           {spell.entry.id !== 'missile' && <option value="effect">{hand ? t('Conjurar mão', 'Summon hand') : spell.entry.id === 'kinesis' ? t('Arremessar', 'Launch') : spell.entry.id === 'enflesh' ? t('Remover petrificação', 'End petrification') : t('Efeito', 'Effect')}</option>}
-          {spell.entry.id !== 'disintegrate' && spell.entry.id !== 'enflesh' && <option value="both">{t('Ambos · +1 Mana', 'Both · +1 Mana')}</option>}
+          {disintegrate && <option value="enemy-item">{t('Destruir arma inimiga', 'Destroy enemy weapon')}</option>}
+          {spell.entry.id !== 'enflesh' && <option value="both">{t('Ambos · +1 Mana', 'Both · +1 Mana')}</option>}
           {freezing && <option value="freeze-water">{t('Congelar água', 'Freeze water')}</option>}
           {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
         </select>
@@ -956,6 +977,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           <option value="rough">{t('Criar terreno difícil', 'Make Difficult Terrain')}</option>
           <option value="clear">{t('Limpar terreno', 'Clear terrain')}</option>
           <option value="dig">{t('Escavar e mover', 'Excavate and move')}</option>
+        </select>
+      </label>}
+      {disarm && <label className="field">{t('Limite por arma', 'Limit per weapon')}
+        <select value={weaponSteps} onChange={event => { setWeaponSteps(Number(event.target.value)); revealReview(event.currentTarget) }}>
+          <option value="0">{t('1 espaço', '1 slot')}</option>
+          <option value="1">{t('2 espaços · +1 Mana', '2 slots · +1 Mana')}</option>
         </select>
       </label>}
       {slime && <label className="field">{t('Limite do limo', 'Slime limit')}
@@ -1095,7 +1122,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         : t('Só terra e pedra soltas a alcance imediato.', 'Only loose earth and stone within Close.')}
       {geometry.aim && ' · ' + portalLabel(geometry.aim)}{earth.to && ' → ' + portalLabel(earth.to)}
     </small>}
-    {selectMode && !hand && !rust && !throwing && !itemSpell && !shaping && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
+    {selectMode && !disarm && !hand && !rust && !throwing && !itemSpell && !shaping && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
       ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
         : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
       : slime
@@ -1266,6 +1293,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : cast.request.spell === 'shade' ? t('Escuridão · ', 'Darkness · ') + gmFormatMovement(rangeLimits.close, language === 'en')
           : isGlow(cast.request.spell) ? t('luz de ', 'light radius ') + gmFormatMovement(rangeLimits.near, language === 'en') + (cast.benefit === 'effect' ? t(' · Cego Cd4', ' · Blinded Cd4') : '')
           : cast.request.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
+          : 'weapons' in profile && profile.weapons ? t('Destruir ', 'Destroy ') + profile.weapons.map(w => displayName(language, itemById.get(w.item)!)).join(', ')
           : cast.request.spell === 'speak' ? t('Comunicação', 'Communication')
           : cast.request.spell === 'doom' ? t('Sem recuperação de PV', 'Cannot regain HP') + (cast.benefit === 'effect' ? t(' · Vulnerável', ' · Vulnerable') : '')
           : cast.request.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')

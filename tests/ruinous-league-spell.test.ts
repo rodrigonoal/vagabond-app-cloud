@@ -1593,6 +1593,33 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(itemSpellOptions(broken.encounter, hero, 'mend')).toHaveLength(0)
   })
 
+  it.each(['effect', 'both'] as const)('Disintegrate · %s targets a real weapon and saves its loss even without damage', mode => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'disintegrate' }
+    const request: CastRequest = { spell: 'disintegrate', mode, ...(mode === 'effect' && { hostile: true }),
+      delivery: 'touch', targets: [4], source: 0, effectSteps: 1, damageSteps: 0, tap: 0 }
+    const enemy = encounter.enemies[0]
+    enemy.profileId = 'bugbear'
+    expect(leagueSpellProfile(encounter, hero, request)).toBeUndefined()
+    enemy.profileId = 'ogre'
+    expect(leagueSpellProfile(encounter, hero, { ...request, effectSteps: 0 })).toBeUndefined()
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const prepared = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const rolled = restore(advanceLeagueBattle(prepared, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const applied = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(applied.lastCast).toMatchObject({ mana: mode === 'effect' ? 1 : 2, ashes: [{ enemy: 4, item: 'greatclub' }] })
+    const ogre = applied.encounter.enemies[0]
+    expect(ogre.hp).toBe(mode === 'effect' ? enemy.hp : enemy.hp - 4)
+    expect(leagueEnemyActions(ogre).map(a => a.names[1])).toEqual(['Unarmed'])
+    expect(leagueSpellProfile({ ...applied.encounter, acted: undefined }, hero, request)).toBeUndefined()
+  })
+
   it('Disintegrate · keeps metal safe, destroys only the chosen ally’s rope, never refunds the caster', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'disintegrate' }

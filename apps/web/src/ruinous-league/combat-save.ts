@@ -284,6 +284,9 @@ function castLog(value: unknown, board: GmEncounter) {
     && optional(value.shrinkCountdown, flag => flag === true && Array.isArray(value.shrunk))
     && optional(value.shrunk, entries => Array.isArray(entries) && entries.length <= gmLimits.tokens
       && entries.every(item => record(item) && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')))
+    && optional(value.ashes, entries => Array.isArray(entries) && entries.length > 0 && entries.length <= gmLimits.enemies
+      && entries.every(e => record(e) && integer(e.enemy, 1) && typeof e.item === 'string' && !!itemById.get(e.item)?.weapon
+        && !itemById.get(e.item)?.relic && itemById.get(e.item)?.metal !== true))
     && optional(value.speakers, ids => Array.isArray(ids) && ids.length > 0 && ids.length <= gmLimits.enemies
       && ids.every(id => integer(id, 1)) && new Set(ids).size === ids.length)
     && optional(value.doomed, entries => Array.isArray(entries) && entries.length <= gmLimits.tokens
@@ -750,10 +753,10 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.temporaryWater, (temporary) => water && request.water === 'fill' && temporary === true)
         || (request.spell === 'fear' ? !integer(request.fearOf, 1) : request.fearOf !== undefined)
         || !optional(request.faster, value => request.spell === 'tempo' && value === true)
-        || !optional(request.hostile, flag => request.spell === 'polymorph' && flag === true)
+        || !optional(request.hostile, flag => (request.spell === 'polymorph' || request.spell === 'disintegrate' && request.mode === 'effect') && flag === true)
         || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
         || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
-        || !optional(request.effectSteps, (steps) => (castBeing(request.spell, request.mode) || throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
+        || !optional(request.effectSteps, (steps) => (castBeing(request.spell, request.mode) || throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'disintegrate' && request.mode === 'both' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -773,11 +776,13 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (throwing ? !earthPoint(request.destination, encounter) || !leagueSpellProfile(encounter,
         readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, heroes)?.available
         : request.destination !== undefined) return
-      if (pending.kind === 'cast' && typeof request.spell === 'string' && gearSpell(request.spell, request.mode)
+      if (pending.kind === 'cast' && typeof request.spell === 'string' && !request.hostile && gearSpell(request.spell, request.mode)
         ? !record(request.gear) || !heroId(request.gear.owner) || !Array.isArray(request.gear.items) || request.gear.items.length > 19
           || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
             attack.reaction === true ? true : undefined, heroes)?.available
         : request.gear !== undefined) return
+      if (request.spell === 'disintegrate' && (request.mode === 'both' || request.hostile) &&
+        !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, heroes)?.available) return
       if (request.spell === 'polymorph' && (!Array.isArray(attack.allies) || !leagueSpellProfile(encounter,
         readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, attack.allies as PartyHero[])?.available)) return
       if (enflesh) {

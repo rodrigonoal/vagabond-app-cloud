@@ -536,7 +536,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
   (value.profileId === undefined || text(value.profileId, 120)) &&
   optional(value.namedId, (item) => typeof item === 'string' && /^[a-z0-9-]{1,60}$/.test(item)) &&
   optional(value.weapon, (item) => typeof item === 'string' && !!itemById.get(item)?.weapon) &&
-  optional(value.brokenWeapon, item => typeof item === 'string' && itemById.get(item)?.metal === true && !!itemById.get(item)?.weapon) &&
+  optional(value.brokenWeapon, item => typeof item === 'string' && !itemById.get(item)?.relic && !!itemById.get(item)?.weapon) &&
   optional(value.undead, (item) => item === true) &&
   optional(value.variant, (item) => integer(item, 0, 1)) &&
   optional(value.goblinRole, (item) => value.profileId === 'goblin' && (item === 'warrior' || item === 'mage')) &&

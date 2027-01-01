@@ -13,6 +13,17 @@ export type RustRoll = { hero?: number; enemy?: number; object?: number; item: s
 export type RustFocus = RustTargets & { spell: 'rust'; source: number; paidThrough: number; damage?: never }
 export type RustReceipt = RustTargets & { rolls?: RustRoll[] }
 
+// Only use a weapon the encounter actually names, with its normal material
+// unless an upgrade is recorded. Do not assign gear to generic attacks.
+export function disintegrableWeapon(enemy: GmEnemy) {
+  if (enemy.brokenWeapon || enemy.morphed || enemy.hp <= 0) return
+  const id = enemy.weapon ?? (enemy.profileId === 'ogre' ? 'greatclub'
+    : enemy.profileId === 'goblin' && enemy.goblinRole === 'mage' ? 'staff' : undefined)
+  const item = id && itemById.get(id)
+  if (item && item.weapon && !item.relic && item.metal !== true && item.slots !== null)
+    return { enemy: enemy.id, item: item.id, slots: item.slots }
+}
+
 // A generic stat block's Armor and 'Weapon' have no implied material.
 function metalWeapon(enemy: GmEnemy) {
   if (enemy.brokenWeapon || enemy.morphed || enemy.hp <= 0) return
