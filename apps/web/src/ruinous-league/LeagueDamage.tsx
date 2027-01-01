@@ -39,26 +39,33 @@ export function DamageAccount({ result, lost }: { result?: DamageSummary; lost: 
 
 type Face = { group: number; die: number; face: number }
 
-export function DamageRerolls({ roll, reroll }: { roll: QuickDiceResult; reroll: (face: Face) => void }) {
+export function DamageRerolls({ roll, reroll, change }: { change?: string; roll: QuickDiceResult; reroll: (face: Face) => void }) {
   const t = useT()
   const faces = roll.groups.flatMap(({ sides, dice }, group) => dice.flatMap((chain, die) =>
     chain.map((value, face) => ({ sides, value, group, die, face }))))
-  return faces.map(({ sides, value, group, die, face }, index) =>
-    <Button key={`${group}-${die}-${face}`} onClick={() => reroll({ group, die, face })}>
-      {faces.length > 1 && `#${index + 1} · `}
-      {t(`Rerrolar d${sides} (${value}) · 1 Sorte`, `Reroll d${sides} (${value}) · 1 Luck`)}
-    </Button>)
+  if (!faces.length) return null
+  return <div className="league-save-rerolls league-damage-rerolls">
+    <small>{t('Rerrolar · 1 Sorte', 'Reroll · 1 Luck')}{change && <strong className="league-reroll-change">{change}</strong>}</small>
+    {faces.map(({ sides, value, group, die, face }, index) =>
+      <Button variant="outlined" key={group + '-' + die + '-' + face}
+        aria-label={(faces.length > 1 ? '#' + (index + 1) + ' · ' : '') +
+          t(`Rerrolar d${sides} (${value}) · 1 Sorte`, `Reroll d${sides} (${value}) · 1 Luck`)}
+        onClick={() => reroll({ group, die, face })}>
+        {faces.length > 1 && '#' + (index + 1) + ' '}d{sides} ({value})
+      </Button>)}
+  </div>
 }
 
 // Compare the accepted rolls, including when a reroll pays Luck to get
 // exactly the same face. Never simulate a second throw for the receipt.
-export function SaveRerolls({ luck, edge, blessed, roll }: {
-  luck: number; edge: boolean; blessed: boolean; roll: (choice: 'reroll-d20' | 'reroll-d6' | 'reroll-d4') => void
+export function CheckRerolls({ luck, edge, d4, roll, change }: {
+  change?: string
+  luck: number; edge: boolean; d4: boolean; roll: (choice: 'reroll-d20' | 'reroll-d6' | 'reroll-d4') => void
 }) {
   const t = useT()
-  const dice = ([20, 6, 4] as const).filter(sides => sides === 20 || (sides === 6 ? edge : blessed))
+  const dice = ([20, 6, 4] as const).filter(sides => sides === 20 || (sides === 6 ? edge : d4))
   return <div className="league-save-rerolls">
-    <small>{t('Rerrolar · 1 Sorte', 'Reroll · 1 Luck')}</small>
+    <small>{t('Rerrolar · 1 Sorte', 'Reroll · 1 Luck')}{change && <strong className="league-reroll-change">{change}</strong>}</small>
     {dice.map(sides => <Button key={sides} disabled={!luck} variant="outlined"
       aria-label={t(`Rerrolar d${sides} · 1 Sorte`, `Reroll d${sides} · 1 Luck`)}
       onClick={() => roll(`reroll-d${sides}`)}>d{sides}</Button>)}

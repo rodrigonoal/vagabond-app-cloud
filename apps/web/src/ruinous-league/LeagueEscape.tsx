@@ -1,4 +1,4 @@
-import { SaveRerolls } from './LeagueDamage'
+import { CheckRerolls } from './LeagueDamage'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import { StudyRoll } from './StudyRoll'
 import { useState } from 'react'
@@ -63,7 +63,7 @@ export function LeagueEscape({ battle, hero, submit }: {
         <Button variant="contained" onClick={() => accept()}>
           {sticky ? t('Confirmar Resistência', 'Confirm Save') : t('Confirmar tentativa', 'Confirm attempt')}
         </Button>
-        <SaveRerolls luck={profile.luck} edge={!!group.edge} blessed={!!pending?.blessing} roll={roll} />
+        <CheckRerolls luck={profile.luck} edge={!!group.edge} d4={!!pending?.blessing} roll={roll} />
       </> : <>
         <Button variant="contained" onClick={() => roll('roll')}>
           {t('Rolar Resistência', 'Roll Save')}

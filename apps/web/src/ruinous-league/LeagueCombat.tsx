@@ -7,7 +7,7 @@ import { guided } from './spell-guide'
 import { targetTotal, type TargetRoll } from './displacement'
 import { leagueScenery } from './league-diorama'
 import { leagueEnemyName, leagueRoomLabels } from './room-language'
-import { DamageAccount, LeagueDamageDice, DamageRerolls, SaveRerolls, rerollReceipt } from './LeagueDamage'
+import { DamageAccount, LeagueDamageDice, DamageRerolls, CheckRerolls, rerollReceipt } from './LeagueDamage'
 import { impactContact } from '../battlefield/contact'
 import type { CombatRollChoice } from './combat-dice'
 import { StudyRoll } from './StudyRoll'
@@ -540,7 +540,7 @@ function DefenseControls({ battle, submit, reroll }: { battle: LeagueBattle; sub
         </> : <Button variant="contained" onClick={() => submit({ kind: 'save-accept', key })}>
           {guard ? t('Confirmar Defesa', 'Confirm Guard') : t('Confirmar Resistência', 'Confirm Save')}
         </Button>}
-        {result && <SaveRerolls luck={luck} edge={!!result.edge} blessed={!!exchange.blessing}
+        {result && <CheckRerolls luck={luck} edge={!!result.edge} d4={!!exchange.blessing}
           roll={choice => submit({ kind: 'save-roll', key, choice })} />}
       </div>}
   </section>
@@ -661,7 +661,7 @@ function WeaponImmunity({ source }: { source?: AttackRequest['source'] }) {
   return t('Imune', 'Immune')
 }
 
-function AttackControls({ battle, submit, clock }: { battle: LeagueBattle; submit: Submit; clock?: number }) {
+function AttackControls({ battle, submit, clock, change }: { change?: string; battle: LeagueBattle; submit: Submit; clock?: number }) {
   const t = useT()
   const english = useLanguage() === 'en'
   if (battle.pending?.kind !== 'weapon') return null
@@ -699,13 +699,15 @@ function AttackControls({ battle, submit, clock }: { battle: LeagueBattle; submi
     {preview?.weak && <strong>{preview.fixed ? t('Fraqueza · +1 de dano e sem Armadura', 'Weakness · +1 damage and no Armor') : t('Fraqueza · +1 dado de dano e sem Armadura', 'Weakness · +1 damage die and no Armor')}</strong>}
     {preview?.immune && <strong><WeaponImmunity source={attack.request.source} /> · {t('A arma não causa dano.', 'The weapon deals no damage.')}</strong>}
     {preview?.sneak && <small>{t('Ataque Furtivo', 'Sneak Attack')} · +{preview.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {preview.sneak}</small>}
-    {attack.check && <DiceResults result={attack.check} penaltyDie={attack.displacement
-      ? { label: t('Deslocamento', 'Displacement'), face: attack.displacement, sides: 4 } : undefined} />}
-    {attack.damage && <LeagueDamageDice roll={attack.damage} />}
+    {(attack.check || attack.damage) && <div className="league-strike-rolls">
+      {attack.check && <DiceResults result={attack.check} penaltyDie={attack.displacement
+        ? { label: t('Deslocamento', 'Displacement'), face: attack.displacement, sides: 4 } : undefined} />}
+      {attack.damage && <LeagueDamageDice roll={attack.damage} />}
+    </div>}
     <div className="league-party-actions">
       {attack.outcome ? <>
         <Button variant="contained" onClick={() => submit({ kind: 'weapon-apply' })}>{t('Aplicar resultado', 'Apply result')}</Button>
-        {!!luck && attack.damage && <DamageRerolls roll={attack.damage}
+        {!!luck && attack.damage && <DamageRerolls change={change} roll={attack.damage}
           reroll={face => submit({ kind: 'weapon-reroll-damage', ...face })} />}
       </> : !attack.check ? <>
         <Button variant="contained" color={lethal ? 'error' : 'primary'} onClick={() => submit({ kind: 'weapon-roll', choice: 'roll' })}>
@@ -723,12 +725,8 @@ function AttackControls({ battle, submit, clock }: { battle: LeagueBattle; submi
             {t('Somar atributo ao dano', 'Add Stat to damage')} · +{preview?.stat ?? 0}
           </Button>
         </> : <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept' })}>{t('Confirmar ataque', 'Confirm attack')}</Button>}
-        <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d20' })}>{t('Rerrolar d20 · 1 Sorte', 'Reroll d20 · 1 Luck')}</Button>
-        {attack.displacement && <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d4' })}>
-          {t('Rerrolar d4 · 1 Sorte', 'Reroll d4 · 1 Luck')}</Button>}
-        {attack.check.groups[0].edge && <Button disabled={!luck} onClick={() => submit({ kind: 'weapon-roll', choice: 'reroll-d6' })}>
-          {t('Rerrolar d6 · 1 Sorte', 'Reroll d6 · 1 Luck')}
-        </Button>}
+        <CheckRerolls change={change} luck={luck} edge={!!attack.check.groups[0].edge} d4={!!attack.displacement}
+          roll={choice => submit({ kind: 'weapon-roll', choice })} />
       </>}
     </div>
   </section>
@@ -1375,7 +1373,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         <DefenseControls battle={battle} submit={submit} reroll={reroll && reroll.pending === battle.pending ? reroll.text : undefined} />
         <WardUpkeep battle={battle} submit={submit} />
         <HostileUpkeep battle={battle} submit={submit} />
-        <AttackControls battle={battle} submit={submit} clock={room && !room.conclusion ? room.progress ?? 0 : undefined} />
+        <AttackControls battle={battle} submit={submit} change={reroll && reroll.pending === battle.pending ? reroll.text : undefined} clock={room && !room.conclusion ? room.progress ?? 0 : undefined} />
         {battle.pending?.kind === 'cast' && battle.pending.warding ? <CastWardReaction battle={battle} submit={submit} />
           : <LeagueSpellResolution battle={battle} targets={targets} submit={submit} />}
         {reroll && reroll.pending === battle.pending && battle.pending.kind !== 'defense' && <div className="league-receipt" role="status">
