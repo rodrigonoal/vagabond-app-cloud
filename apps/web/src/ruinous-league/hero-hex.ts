@@ -12,7 +12,7 @@ import { validTempo } from './spell-tempo'
 
 // The GM records the Witch, target and spell IDs. Each manual effect on the
 // recipient additionally keeps the original parameter (e.g. Fear's source).
-const spells = ['sleep', 'hold', 'guide', 'freeze', 'tempo', 'zap', 'burn', 'frostburn', 'leech']
+const spells = ['sleep', 'hold', 'guide', 'freeze', 'tempo', 'doom', 'zap', 'burn', 'frostburn', 'leech']
 export const canHex = (spell: string) => isAffliction(spell) || spells.includes(spell)
 export type HexSpell = { spell: string; value: number }
 export type AwayHex = { hero: number; spells: HexSpell[] }
@@ -85,7 +85,7 @@ function hexEffect(enemy: GmEnemy, caster: number, entry: HexSpell): GmTimedEffe
   const burning = spell === 'burn' || spell === 'frostburn'
   const condition = isAffliction(spell) ? afflictions[spell] : burning ? 'burning'
     : spell === 'sleep' ? 'unconscious' : spell === 'hold' || spell === 'zap' && value === 1 ? 'paralyzed'
-    : spell === 'zap' ? 'dazed' : undefined
+    : spell === 'doom' && value === 1 ? 'vulnerable' : spell === 'zap' ? 'dazed' : undefined
   if (condition && gmRecipientImmune({ type: 'creature', id: enemy.id, name: enemy.name, participant: enemy }, condition)) return
   const effects = enemy.effects ?? []
   if (effects.length >= gmLimits.counters) return
@@ -101,6 +101,7 @@ function effectValue(cast: LeagueSpellCast, target: number) {
   const { request: { spell }, receipt } = cast
   if (!receipt) return
   const condition = receipt.conditions?.find(c => c.kind === 'enemy' && c.target === target)
+  if (receipt.doomed?.some(r => r.kind === 'enemy' && r.target === target)) return Number(condition?.condition === 'vulnerable')
   if (condition?.condition === 'burning') return condition.die
   if (condition) return spell === 'fear' ? cast.request.fearOf : Number(condition.condition === 'paralyzed')
   if (receipt.tempo?.recipients.some(r => r.kind === 'enemy' && r.target === target)) return receipt.tempo.feet

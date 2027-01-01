@@ -1,3 +1,4 @@
+import { enemyDoomed } from '../apps/web/src/ruinous-league/spell-doom'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { formAttacks, planEnemyForms } from '../apps/web/src/ruinous-league/spell-form'
 import { planHitDice } from '../apps/web/src/ruinous-league/spell-hd'
@@ -975,6 +976,43 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(paid.pending).toBeUndefined()
     expect(paid.heroes[0].choices.tracking?.mana).toBe(1)
     for (const id of [1, 2]) expect(paid.effects[id]).toContainEqual(expect.objectContaining({ name: 'tempo-focus:1:5' }))
+  })
+
+  it.each(['round', 'focus', 'upgrade'] as const)('Doom · %s preserves the healing restriction separately from Vulnerable', duration => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'doom' }
+    encounter.enemies.forEach(enemy => { enemy.conditions = ['paralyzed']; enemy.morale = null })
+    const critical = duration !== 'upgrade'
+    const state = beginLeagueBattle(encounter, [hero], critical ? 15500 : 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell: 'doom', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0,
+      ...(duration !== 'round' && { focus: true as const }) } satisfies CastRequest
+    expect(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: { ...request, damageSteps: 1 } })).toBeUndefined()
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(restore(rolled), { kind: 'cast-accept', ...(critical && { benefit: 'effect' }) })!
+    const applied = advanceLeagueBattle(restore(accepted), { kind: 'cast-apply' })!
+    expect(applied.lastCast?.mana).toBe(0)
+    expect(takeLeagueInk(applied.lastCast)[0]).toMatchObject({ visual: 'doom' })
+    const active = restore(applied)
+    expect(enemyDoomed(active.encounter, 4)).toBe(true)
+    expect(enemyDoomed(active.encounter, 5)).toBe(false)
+    expect(active.encounter.enemies[0].conditions.includes('vulnerable')).toBe(critical)
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    if (duration === 'round') {
+      expect(enemyDoomed(next.encounter, 4)).toBe(false)
+      expect(next.encounter.enemies[0].conditions).toEqual(['paralyzed'])
+      return
+    }
+    const upkeep = advanceLeagueBattle({ ...next, random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!
+    const paid = restore(advanceLeagueBattle(restore(upkeep), { kind: 'freeze-upkeep-accept', caster: 1,
+      ...(critical ? { takeLuck: true } : { vulnerable: true }) })!)
+    expect(paid.heroes[0].choices.tracking?.mana).toBe(3)
+    expect(enemyDoomed(paid.encounter, 4)).toBe(true)
+    expect(paid.encounter.enemies[0].conditions).toContain('vulnerable')
+    const dropped = advanceLeagueBattle(paid, { kind: 'drop-focus', hero: 1, spell: 'doom' })!
+    expect(enemyDoomed(dropped.encounter, 4)).toBe(false)
+    expect(dropped.encounter.enemies[0].conditions).toEqual(['paralyzed'])
   })
 
   it('charges Tempo per extra target initially and again with the hostile upkeep Check', () => {

@@ -43,13 +43,13 @@ function DrinkPreview({ hero, id, count, combat, inspiration }: {
   </div>
 }
 
-export function LeagueRecovery({ hero, enabled = true, drink, combat, inspiration }: { hero: PartyHero; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean }) {
+export function LeagueRecovery({ hero, enabled = true, drink, combat, inspiration, doomed }: { hero: PartyHero; doomed?: boolean; combat?: boolean; inspiration?: boolean; enabled?: boolean; drink: (key: string) => boolean }) {
   const t = useT()
   const language = useLanguage()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState('')
   const [failed, setFailed] = useState(false)
-  const options = availableLeagueRecovery(hero)
+  const options = availableLeagueRecovery(hero, doomed)
   const selected = options.find(({ line }) => line.key === picked) ?? options[0]
   if (!selected) return null
   return <>

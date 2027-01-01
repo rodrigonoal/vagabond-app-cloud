@@ -3,6 +3,7 @@ import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
+import { doomActive, recordDoom } from './spell-doom'
 import { recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
 import { endFearTurn } from './spell-fear'
@@ -194,7 +195,7 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'drop-focus'; hero: number; spell: string }
   | { kind: 'ward-upkeep'; caster: number; maintain: boolean }
   | { kind: 'freeze-upkeep-roll'; caster: number; choice: TargetRoll; damageSteps?: number }
-  | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true; guideCrit?: true; continual?: true; paralyze?: true; intense?: true }
+  | { kind: 'freeze-upkeep-accept'; caster: number; takeLuck?: true; damageCrit?: true; guideCrit?: true; continual?: true; paralyze?: true; intense?: true; vulnerable?: true }
   | { kind: 'freeze-upkeep-decline'; caster: number }
   | { kind: 'save-select'; key: string; save: GmSave }
   | { kind: 'save-roll'; key: string; choice: Parameters<typeof rollLeagueEnemySave>[2]; weapon?: string }
@@ -675,7 +676,7 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     const { actor } = sickness[index]
     if (!hero.choices.tracking?.regenerationPotion || !actor.hp) return { hero, actor }
     const ticked = tickLeagueRegeneration(recordLeagueCombatHero(hero, actor, state.effects[hero.id]), dice,
-      leagueVirtuoso(state.effects[hero.id], 'inspiration'))
+      leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id))
     if (!ticked) return { hero, actor }
     regeneration.push(ticked.receipt)
     return { hero: ticked.hero, actor: { ...actor, hp: ticked.hero.choices.tracking?.hp ?? actor.hp } }
@@ -761,7 +762,7 @@ function useRemedyInCombat(state: LeagueBattle, id: number, remedy: 'douse' | 'a
   const antimagic = leagueHeroInAntimagic(state.encounter, id)
   const acting = leagueBattlePartyHero(state, member)
   const recovery = remedy === 'recovery' && key ? drinkLeagueRecovery(acting, key, state.random,
-    leagueVirtuoso(state.effects[hero.id], 'inspiration')) : undefined
+    leagueVirtuoso(state.effects[hero.id], 'inspiration'), doomActive(state, hero.id)) : undefined
   let treatment: ReturnType<typeof drinkLeagueAntitoxin>
   if (recovery) treatment = { hero: restoreLeagueMagicConditions(recovery.hero, member, acting), effects }
   else if (remedy === 'antitoxin') treatment = drinkLeagueAntitoxin(member, effects)
@@ -1094,6 +1095,19 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   let board = applied.encounter
   const hex = receipt && 'mana' in receipt ? receipt.hex : undefined
   const ordinary = (entry: { kind: string; target: number }) => entry.kind === 'hero' || entry.target !== hex
+  const appliedConditions = receipt && 'conditions' in receipt ? receipt.conditions?.filter(ordinary) : undefined
+  const doomed = receipt && 'mana' in receipt ? receipt.doomed?.filter(ordinary) : undefined
+  const focusDoom = focused && !!doomed?.length
+  if (doomed?.length && 'spell' in applied.request) {
+    if (focusDoom) focus = startLeagueFocus(focus, applied.hero, { spell: 'doom', source: applied.request.source,
+      paidThrough: board.time.round, ...(!!appliedConditions?.length && { vulnerable: true }),
+      targets: doomed.filter(hit => hit.kind === 'hero').map(hit => hit.target),
+      enemies: doomed.filter(hit => hit.kind === 'enemy').map(hit => hit.target) })
+    else for (const { target, kind } of doomed) {
+      if (kind === 'hero') effects[target] = recordDoom(effects[target])
+      else board = patchGmEnemy(board, target, enemy => ({ ...enemy, effects: recordDoom(enemy.effects) }))
+    }
+  }
   const speed = receipt && 'mana' in receipt && receipt.tempo
   const tempo = speed && speed.recipients.some(ordinary) ? { ...speed, recipients: speed.recipients.filter(ordinary) } : undefined
   if (tempo && 'spell' in applied.request) {
@@ -1125,7 +1139,6 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       targets: sustained.filter(hit => hit.kind === 'hero').map(hit => hit.target),
       enemies: sustained.filter(hit => !hit.kind).map(hit => hit.target) })
   }
-  const appliedConditions = receipt && 'conditions' in receipt ? receipt.conditions?.filter(ordinary) : undefined
   const continual = receipt && 'mana' in receipt && receipt.continual
   const focusStatus = conditionFocus(spell) && focused && !continual && !!appliedConditions?.length
   if (focusStatus && 'spell' in applied.request) {
@@ -1139,7 +1152,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
         ...(appliedConditions[0].condition === 'burning' && appliedConditions[0].die === 6 && { intense: true }) }
       : { ...recipients, spell })
   }
-  if (appliedConditions && spell) {
+  if (appliedConditions && spell && !focusDoom) {
     for (const effect of appliedConditions) {
       const { target, kind, condition } = effect
       // Morale checks count standing foes before the final Focus reconciliation.
@@ -1190,7 +1203,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const maintenance = 'maintenance' in applied && applied.maintenance
   if (maintenance && focus && (spell === 'freeze' || sustainedDamage(spell))) focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, board.time.round)
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = ((forms || enemyForms) && focused || focusFreeze || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = ((forms || enemyForms) && focused || focusFreeze || focusDoom || focusGuide || focusStatus || focusLeech || !!tempo && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1312,7 +1325,8 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
       ...('displacement' in rolled && { displacement: rolled.displacement }), ...(steps > 0 && { damageSteps: steps }) } }
   }
   const roll = pending.check?.groups[0]
-  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.continual || command.paralyze || command.intense) && (antimagic || roll.dice[0][0] !== 20)
+  if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.continual || command.paralyze || command.intense || command.vulnerable) && (antimagic || roll.dice[0][0] !== 20)
+    || command.vulnerable && (upkeep.spell !== 'doom' || upkeep.vulnerable || command.takeLuck)
     || command.intense && (upkeep.spell !== 'frostburn' || upkeep.intense || command.damageCrit || command.takeLuck)
     || command.paralyze && (upkeep.spell !== 'zap' || upkeep.paralysis || command.damageCrit || command.takeLuck)
     || command.damageCrit && (!upkeep.damage || command.takeLuck)
@@ -1321,9 +1335,10 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     || command.kind === 'freeze-upkeep-decline' && roll) return
   const { enemies, targets } = upkeep
   const { pass, retained } = upkeepTargets(state.encounter, upkeep, pending, source.difficulty)
-  const upgrade = pass && command.kind === 'freeze-upkeep-accept' && (command.paralyze || command.intense)
+  const upgrade = pass && command.kind === 'freeze-upkeep-accept' && (command.paralyze || command.intense || command.vulnerable)
   const remaining: LeagueFocus = retained.length === enemies.length && !upgrade ? focus : { ...focus,
     [caster.id]: focus[caster.id].map(effect => effect.spell === upkeep.spell ? { ...effect, enemies: retained,
+      ...(upgrade && effect.spell === 'doom' && { vulnerable: true as const }),
       ...(upgrade && effect.spell === 'frostburn' && { intense: true as const }),
       ...(upgrade && effect.spell === 'zap' && { paralysis: true as const }) } : effect) }
   if (pass && upkeep.damage && command.kind === 'freeze-upkeep-accept') {
@@ -1702,7 +1717,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
       return attack.check ? undefined : { ...state, pending: resume && { kind: 'defense', exchange: resume } }
     }
     if (command.kind === 'weapon-apply') {
-      const applied = applyLeagueWeaponAttack(attack)
+      const applied = applyLeagueWeaponAttack(attack, doomActive(state, attack.hero.id))
       return applied && finishHeroAction(state, applied, resume)
     }
     const next = command.kind === 'weapon-roll' ? rollLeagueWeaponCheck(attack, command.choice)

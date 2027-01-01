@@ -1267,6 +1267,21 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(leagueBattleMoves(outcome, 1, 'walk')).toContainEqual(expect.objectContaining({ x: 1, y: 2 }))
   })
 
+  it('Doom blocks immediate healing without wasting a dose and still steps the regeneration die', () => {
+    const state = fixture('archer', 1)
+    state.encounter.enemies[0].conditions = ['paralyzed']
+    const hero = state.heroes[0]
+    hero.choices.purchases = [...hero.choices.purchases ?? [], { id: 'potion-healing-i', quantity: 1 }]
+    hero.choices.tracking = { ...hero.choices.tracking, hp: 1, regenerationPotion: { id: 'potion-regeneration-ii', die: 6 } }
+    state.effects[1] = [{ id: 1, name: 'doom', timing: 'round', remaining: 1 }]
+    const drink = { kind: 'recovery', hero: 1, key: 'potion-healing-i' } as const
+    expect(advanceLeagueBattle(state, drink)).toBeUndefined()
+    const next = advanceLeagueBattle(state, { kind: 'end-turn' })!
+    expect(next.heroes[0].choices.tracking).toMatchObject({ hp: 1, regenerationPotion: { die: 4 } })
+    expect(next.lastRegeneration?.[0].restored).toBe(0)
+    expect(advanceLeagueBattle(next, drink)?.lastRecovery?.restored).toBeGreaterThan(0)
+  })
+
   it('charges the Action and dose for a healing potion even when Sickened cancels all healing', () => {
     const state = fixture('archer', 1)
     const hero = state.heroes[0]

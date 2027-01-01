@@ -24,7 +24,7 @@ export const sustainedDamage = (spell: unknown): spell is 'zap' | 'frostburn' | 
   elementalCondition(spell) || spell === 'leech'
 export const conditionFocus = (spell: unknown): spell is Affliction | 'hold' | 'zap' | 'frostburn' =>
   isAffliction(spell) || spell === 'hold' || elementalCondition(spell)
-export const focusedConditions = { ...afflictions, hold: 'paralyzed', zap: 'dazed', 'zap-critical': 'paralyzed' } as const
+export const focusedConditions = { ...afflictions, 'doom-critical': 'vulnerable', hold: 'paralyzed', zap: 'dazed', 'zap-critical': 'paralyzed' } as const
 export const isFocusedCondition = (effect: GmTimedEffect) =>
   effect.name.startsWith('charm-focus:') || effect.name.startsWith('frostburn-focus:') || effect.name.endsWith('-focus') && Object.hasOwn(focusedConditions, effect.name.slice(0, -6))
 

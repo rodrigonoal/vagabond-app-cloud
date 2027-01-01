@@ -1,3 +1,4 @@
+import { enemyDoomed } from './spell-doom'
 import { gmAttackDamageType } from '@vagabond/domain/gm-hero-combat'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
 import { recordLeagueDefense } from './combat-ink'
@@ -437,7 +438,7 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
     }
     if (!source || gmActionDistance(source, victim) > 5) queue = []
   }
-  if (strike.rider === 'drain' && receipt.confirmedDamage && enemy.hp < enemy.maxHp) {
+  if (strike.rider === 'drain' && !enemyDoomed(resolvedBoard, enemy.id) && receipt.confirmedDamage && enemy.hp < enemy.maxHp) {
     const recovered = Math.min(receipt.confirmedDamage, strike.hero?.hp ?? 0)
     resolvedBoard = patchGmEnemy(resolvedBoard, enemy.id, row => ({ ...row, hp: Math.min(row.maxHp, row.hp + recovered) }))
   }

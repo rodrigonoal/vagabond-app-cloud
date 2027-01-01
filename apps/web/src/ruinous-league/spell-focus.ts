@@ -1,3 +1,4 @@
+import { recordDoom } from './spell-doom'
 import { syncTempo } from './spell-tempo'
 import { syncCharms, conditionFocus, focusedConditions, isFocusedCondition, type Affliction } from './spell-affliction'
 import { leagueCombatHero, recordLeagueCombatHero } from './combat-hero'
@@ -30,10 +31,11 @@ type FrostburnFocus = { spell: 'frostburn'; source: number; enemies: number[]; t
 type LeechFocus = { spell: 'leech'; source: number; enemies: number[]; targets: number[]; paidThrough: number; damage?: true }
 type EnemyFormFocus = { spell: 'polymorph'; source: number; enemies: number[]; targets: number[]; paidThrough: number; aura?: boolean; damage?: never }
 type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: number[]; paidThrough: number; feet: number; aura?: boolean; damage?: never }
-type ActiveFocus = EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
+type ActiveFocus = DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -137,6 +139,16 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           return enemies.length ? [{ ...effect, enemies, targets }]
             : targets.length ? [{ spell: 'polymorph', targets, paidThrough: effect.paidThrough, aura: effect.aura }] : []
         }
+        if (effect.spell === 'doom') {
+          const targets = effect.targets.filter(id => liveHeroes.has(id))
+          if (effect.paidThrough === round) {
+            for (const key of [...targets.map(id => 'hero:' + id), ...enemies.map(id => 'enemy:' + id)]) {
+              afflictions.add(key + ':doom')
+              if (effect.vulnerable) afflictions.add(key + ':doom-critical')
+            }
+          }
+          return enemies.length || targets.length ? [{ ...effect, enemies, targets }] : []
+        }
         if (effect.spell === 'tempo') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
           const paidThrough = !enemies.length && targets.length === 1 ? round : effect.paidThrough
@@ -176,8 +188,12 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   }
   const effectsFor = (prior: GmTimedEffect[] = [], slowed: boolean) => slowed ? recordLeagueFreeze(prior, 'freeze-focus')
     : prior.filter(({ name }) => name !== 'freeze-focus')
+  const activeEffects = (prior: GmTimedEffect[] | undefined, side: 'hero' | 'enemy', id: number, slowed: boolean) => {
+    const active = syncTempo(effectsFor(prior, slowed), focus, round, side, id)
+    return afflictions.has(side + ':' + id + ':doom') ? recordDoom(active, 'doom-focus') : active.filter(e => e.name !== 'doom-focus')
+  }
   const effects = Object.fromEntries(heroes.map(({ id }) =>
-    [id, syncTempo(effectsFor(state.effects[id], slowedHeroes.has(id)), focus, round, 'hero', id)]))
+    [id, activeEffects(state.effects[id], 'hero', id, slowedHeroes.has(id))]))
   // Each caster pays separately. Release a condition only when no source maintains it.
   function reconcile<T extends GmHero | GmEnemy>(actor: T, side: 'hero' | 'enemy') {
     for (const [spell, condition] of Object.entries(focusedConditions)) {
@@ -202,7 +218,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
     return recordLeagueCombatHero(hero, next, actor.effects)
   })
   const enemies = encounter.enemies.map((enemy) => {
-    const active = syncTempo(effectsFor(enemy.effects, slowedEnemies.has(enemy.id)), focus, round, 'enemy', enemy.id)
+    const active = activeEffects(enemy.effects, 'enemy', enemy.id, slowedEnemies.has(enemy.id))
     const next = enemy.effects || active.length ? { ...enemy, effects: active } : enemy
     return reconcile(next, 'enemy')
   })

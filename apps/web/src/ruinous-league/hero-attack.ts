@@ -345,7 +345,7 @@ export function rerollLeagueWeaponDamage(state: LeagueWeaponAttack, groupIndex: 
   return rolled && { ...state, ...rolled }
 }
 
-export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeaponAttack | undefined {
+export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = false): LeagueWeaponAttack | undefined {
   const profile = attackProfile(state.encounter, state.hero, state.request, state.reaction, state.flanked)
   if (!profile || !state.outcome || state.receipt) return
   const { sheet, defense, foe, spent, thrown, target } = profile
@@ -389,7 +389,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const encounter = landed?.board ?? split ?? board
   let beast = landed?.result
   let updatedHero = ammo ? { ...hero, choices: { ...hero.choices, ...ammo.patch } } : hero
-  if (passed && move === 'leech' && foe.hp > hp) {
+  if (passed && !doomed && move === 'leech' && foe.hp > hp) {
     const { hp: current, maxHp } = currentResources(sheet, hero.choices.tracking)
     const healed = Math.min((maxHp ?? 0) - (current ?? 0), foe.hp - hp)
     if (current != null && healed > 0) {

@@ -4464,6 +4464,35 @@ test.describe('opções por toque', () => {
     await expect(actor).toHaveAttribute('data-x', '9')
   })
 
+  test('Flagelo mantém o bloqueio de cura no alvo até encerrar Concentração', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'doom' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 15500)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await expect(setup.getByText('Sem recuperação de PV · Concentração')).toBeInViewport()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await page.reload()
+    await button('Tornar Vulnerável').tap()
+    await expect(page.getByText('#4 (Vulnerável) · Sem recuperação de PV · Concentração · 0 Mana').first()).toBeInViewport()
+    await page.reload()
+    const block = page.getByText('Flagelo · Sem recuperação de PV', { exact: true })
+    await expect(block).toBeVisible()
+    await expect(button('Encerrar Concentração · Flagelo')).toBeInViewport()
+    await button('Encerrar Concentração · Flagelo').tap()
+    await expect(block).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('4 / 4 Mana')
+  })
+
   test('Drenar Vida recupera metade do dano efetivo sem repetir a cura após recarregar', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
