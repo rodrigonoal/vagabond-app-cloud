@@ -1,3 +1,5 @@
+import { planHitDice } from '../apps/web/src/ruinous-league/spell-hd'
+import { syncHexes } from '../apps/web/src/ruinous-league/hero-hex'
 import { endFearTurn } from '../apps/web/src/ruinous-league/spell-fear'
 import { ageBonus, advanceAge, applyAge } from '../apps/web/src/ruinous-league/spell-leech'
 import { breakCharms, charm } from '../apps/web/src/ruinous-league/spell-affliction'
@@ -2161,5 +2163,76 @@ describe('Sopro do Dragão', () => {
     expect(cast.check).toEqual(rolled.pending.cast.check)
     expect(cast.hero.choices.tracking?.luck).toBe(rolled.pending.cast.hero.choices.tracking!.luck! - 1)
     expect(readLeagueBattle(JSON.parse(JSON.stringify(retry)), state.heroes, () => state.heroes[0])).toBeDefined()
+  })
+})
+
+describe('Witch · Maldição', () => {
+  function prepare(level = 1, spell = 'color') {
+    const { hero, encounter } = fixture()
+    hero.choices = { ...hero.choices, heroClass: 'witch', progress: advancedPlayClass('wizard', level).progress,
+      perks: { ...hero.choices.perks, 'class-witch': { id: 'familiar' } },
+      spells: { ...hero.choices.spells, 'class-1': spell, 'class-2': 'confuse' } }
+    for (const enemy of encounter.enemies) enemy.morale = null
+    encounter.tokens[2] = { ...encounter.tokens[2], x: 1, y: 2 }
+    return beginLeagueBattle(encounter, [hero], 10492)!
+  }
+  type Battle = ReturnType<typeof prepare>
+  function restore(state: Battle) {
+    return readLeagueBattle(JSON.parse(JSON.stringify(state)), state.heroes, data => data as Battle['heroes'][number])!
+  }
+  function ready(state: Battle, spell = 'color', targets = [4, 5], overrides: Partial<CastRequest> = {}) {
+    const aim = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: { ...request, damageSteps: 0,
+      spell, targets, delivery: targets.length > 1 ? 'remote' : 'touch', ...overrides } })!
+    const rolled = advanceLeagueBattle(aim, { kind: 'cast-roll', choice: 'roll' })!
+    return advanceLeagueBattle(rolled, { kind: 'cast-accept' })!
+  }
+  it('lets the Witch decline, excludes the one hexed recipient from Focus, and plays one cue after accepting', () => {
+    const pending = restore(ready(prepare(), 'color', [4, 5], { focus: true }))
+    expect(advanceLeagueBattle(pending, { kind: 'cast-apply', hex: 9 })).toBeUndefined()
+    const declined = advanceLeagueBattle(pending, { kind: 'cast-apply' })!
+    expect(declined.encounter.hexes).toBeUndefined()
+    expect(declined.focus?.[1][0].enemies).toEqual([4, 5])
+    const result = advanceLeagueBattle(pending, { kind: 'cast-apply', hex: 4 })!
+    expect(result.focus?.[1][0].enemies).toEqual([5])
+    expect(result.lastCast).toMatchObject({ mana: 1, hex: 4 })
+    expect(takeLeagueInk(result.lastCast).filter(event => event.cues?.includes('hex'))).toMatchObject([{ targets: [2] }])
+    const saved = restore(result)
+    expect(takeLeagueInk(saved.lastCast)).toEqual([])
+    expect(advanceLeagueBattle(saved, { kind: 'cast-apply' })).toBeUndefined()
+    const released = advanceLeagueBattle(saved, { kind: 'end-hex', hero: 1 })!
+    expect(released.encounter.enemies.map(enemy => enemy.conditions)).toEqual([[], ['blinded']])
+    expect(released.encounter.acted).toEqual(result.encounter.acted)
+    expect(released.random).toBe(result.random)
+    expect(advanceLeagueBattle(released, { kind: 'end-hex', hero: 1 })).toBeUndefined()
+    const bad = structuredClone(saved)
+    bad.encounter.enemies[0].effects![0].name = 'hex-color:1:1234'
+    expect(restore(bad)).toBeUndefined()
+  })
+  it.each([1, 4])('level %i switches the Hex and carries old effects only with Grudge Bearer', level => {
+    const marked = advanceLeagueBattle(ready(prepare(level)), { kind: 'cast-apply', hex: 4 })!
+    const next = restore(advanceLeagueBattle(marked, { kind: 'end-turn' })!)
+    expect(next.passedEnemies).toEqual([{ enemy: 4, reason: 'unseen' }, { enemy: 5, reason: 'unseen' }])
+    expect(next.encounter.enemies.map(enemy => enemy.conditions)).toEqual([['blinded'], []])
+    const pending = restore(ready(next, 'confuse', [5]))
+    expect(advanceLeagueBattle(pending, { kind: 'cast-apply', hex: 4 })).toBeUndefined()
+    const moved = restore(advanceLeagueBattle(pending, { kind: 'cast-apply', hex: 5 })!)
+    expect(moved.encounter.enemies.map(enemy => enemy.conditions)).toEqual([[], level === 4 ? ['blinded', 'confused'] : ['confused']])
+    expect(moved.encounter.hexes).toEqual([{ heroId: 1, enemyId: 5, spells: level === 4 ? ['color', 'confuse'] : ['confuse'] }])
+    const partial = restore(advanceLeagueBattle(moved, { kind: 'end-hex', hero: 1, spell: 'confuse' })!)
+    expect(partial.encounter.enemies[1].conditions).toEqual(level === 4 ? ['blinded'] : [])
+    expect(syncHexes({ ...moved, heroes: [{ ...moved.heroes[0], fallen: true }] }).encounter.hexes).toBeUndefined()
+  })
+  it.each([1, 2])('Widdershins gives only the marked enemy the level %i benefit, no second fire', level => {
+    const battle = prepare(level, 'burn')
+    battle.encounter.enemies[0] = igniteLeagueSpell(battle.encounter.enemies[0], 1, 6)
+    const pending = ready(battle, 'burn', [4], { mode: 'effect' })
+    const marked = restore(advanceLeagueBattle(pending, { kind: 'cast-apply', hex: 4 })!)
+    expect(marked.lastCast?.conditions).toMatchObject([{ target: 4, die: 6 }])
+    expect(leagueBurns(marked.encounter.enemies[0].effects)).toMatchObject([{ die: 6, burnSource: 1 }])
+    expect(planHitDice('hold', marked.encounter, [4], level, 1).limit).toBe(level === 2 ? 4 : 2)
+    expect(planHitDice('hold', marked.encounter, [5], level, 1).limit).toBe(level + 1)
+    const die = leagueDice(marked.random).roll([{ sides: 6, count: 1 }]).groups[0].dice[0][0]
+    const turn = advanceLeagueBattle(marked, { kind: 'end-turn' })!
+    expect(turn.lastEnemyBurn?.hits).toEqual([{ enemy: 4, damage: die + Number(level === 2) }])
   })
 })

@@ -404,7 +404,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [actors, encounter.columns, diorama, active?.id, visualTokens])
   const floorArt = useMemo(() => floor(encounter.columns, encounter.rows, !!surroundings, !!encounter.underlay),
     [floor, encounter.columns, encounter.rows, surroundings, encounter.underlay])
-  const {targets: hexed, casters: hexCasters} = useMemo(() => hexStatuses(encounter, heroes), [encounter, heroes])
+  const {targets: hexed, casters: hexCasters} = useMemo(() => {
+    if (!previewOnly) return hexStatuses(encounter, heroes)
+    // Only explicit League targets on the visible board, never sheet text.
+    return hexStatuses(encounter, heroes.filter(hero => encounter.hexes?.some(h => h.heroId === hero.id)),
+      token => token.publication?.visible !== false && token.publication?.showEffects !== false &&
+        !concealedCells?.some(cell => cell.x === token.x && cell.y === token.y))
+  }, [encounter, heroes, previewOnly, concealedCells])
   const attachments = useMemo(() => {
     const links = actorAttachments(encounter, heroes)
     for (const token of encounter.tokens) if (links.has(token.id) && !token.heroId && !mapProfiles.get(token.id) && !npcPortraits?.has(token.id) && !encounter.enemies.find(e=>e.id===token.enemyId)?.civilian) links.delete(token.id)
@@ -453,13 +459,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         burning:visibleState && states.includes('burning'),
         marked:visibleState && !!enemy && encounter.tokens.some(owner => !!owner.heroId &&
           (previewOnly ? hunterMarks?.[owner.heroId] : owner.markedEnemy) === enemy.id && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
-        hexed:visibleState && !previewOnly && hexed.has(token.id),
+        hexed:visibleState && (!previewOnly || projected) && hexed.has(token.id),
         frostburn:visibleState && participant?.effects?.some(effect=>effect.frostburn),
         warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
         focus:visibleState ? hero?.mapMagic?.focus : undefined,
         auras:hero && visibleState && (!previewOnly || token.publication?.showEffects!==false) ? activeAuras(token) : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
-        hexCaster: !form && !previewOnly && hexCasters.has(token.id),
+        hexCaster: !form && (!previewOnly || projected && visibleState) && hexCasters.has(token.id),
         breathReady: !form && (!previewOnly || projected && visibleState && token.publication?.showEffects !== false)
           && hero?.hp !== 0 && !states.includes('invisible') &&
           !!hero?.combat?.breathPrepared && !!sprite && 'portrait' in sprite && sprite.portrait?.ancestry === 'draken',

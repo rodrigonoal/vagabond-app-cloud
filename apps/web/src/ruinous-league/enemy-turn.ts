@@ -47,6 +47,13 @@ function opposition(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[
   return { token, targets, occupants }
 }
 
+export function enemyPassReason(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[]) {
+  if (gmImmobile(enemy.conditions)) return 'immobile' as const
+  const side = opposition(board, enemy, heroes)
+  if (side && !side.targets.length && side.occupants.length) return 'unseen' as const
+  if (side && !side.occupants.length && enemy.conditions.includes('charmed')) return 'charmed' as const
+}
+
 function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[],
   route?: GmRouteRequest & { mode: GmMovementMode }) {
   const movement = leagueParticipantMovement(board, token, undefined, enemy)

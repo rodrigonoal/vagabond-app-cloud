@@ -1,3 +1,6 @@
+import { existingSpellFire } from './combat-conditions'
+import { hexLimit } from '@vagabond/domain/hex'
+import { canHex, hexChoicesForCast } from './hero-hex'
 import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { fearSources } from './spell-fear'
 import { tempoFeet } from './spell-tempo'
@@ -162,7 +165,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const targetIds = water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
   const bolts = missile ? targetIds.map(id => targetIds.length === 1 ? damageSteps + 1 : Math.min(allocations[id] ?? 1, damageSteps + 1)) : undefined
-  const budget = limited ? planHitDice(limited, battle.encounter, targetIds, sheet.level + damageSteps) : undefined
+  const marked = battle.encounter.hexes?.find(row => row.heroId === hero.id)
+  const hexSpells = marked?.spells ?? battle.awayHexes?.find(row => row.hero === hero.id)?.spells.map(e => e.spell)
+  const hexFull = hexSpells && hexSpells.length >= hexLimit(sheet.level) && !hexSpells.includes(spell.entry.id)
+  const budget = limited ? planHitDice(limited, battle.encounter, targetIds, sheet.level + damageSteps, sheet.level >= 2 ? hero.id : undefined) : undefined
   const hd = t('DV', 'HD')
   function hitDiceLabel(id: number) {
     const value = targetHitDice(limited!, targets.find(enemy => enemy.id === id))
@@ -294,6 +300,13 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const position = moveToCast ?? undefined
   const review = <div className="league-cast-review">
     <ConditionRelief spell={spell.entry.id} />
+    {sheet.heroClass?.id === 'witch' && canHex(spell.entry.id) && request.mode !== 'damage' && !selectAlly &&
+      <small>{hexFull ? sheet.level >= 4 ? t('Maldição no limite. Encerre um efeito antes de conjurar para manter outro.',
+        'Hex at capacity. End an effect before casting to keep a different one.')
+        : t('Maldição no limite. Escolha outro inimigo ou encerre o efeito antes de conjurar.',
+          'Hex at capacity. Choose another enemy or end the effect before casting.')
+        : t('Maldição · Após o sucesso, escolha um inimigo para manter o efeito sem Concentração.',
+        'Hex · After a success, choose one enemy to keep the effect without Focus.')}</small>}
     {profile?.kind === 'damage' && profile.damage && profile.targets.some(({ kind, id }) =>
       kind !== 'ice' && charmsTarget(battle, hero.id, id, kind === 'hero')) &&
       <strong>{t('Causar dano desfaz seu encanto.', 'Dealing damage breaks your Charm.')}</strong>}
@@ -623,6 +636,9 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   if (battle.pending?.kind !== 'cast') return null
   const { cast } = battle.pending
   const breath = cast.request.breath
+  const hexes = hexChoicesForCast(battle, cast)
+  const prior = battle.encounter.hexes?.find(row => row.heroId === cast.hero.id)
+  const otherRoom = battle.awayHexes?.some(row => row.hero === cast.hero.id)
   const profile = leagueSpellResolutionProfile(cast)
   if (!profile) return null
   const luck = profile.resources.luck ?? 0
@@ -632,7 +648,13 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
   const maintainingCold = maintained && maintained.spell === 'frostburn' ? maintained : undefined
   const hold = cast.request.spell === 'hold'
   const budget = usesHitDice(cast.request.spell)
-    ? planHitDice(cast.request.spell, cast.encounter, cast.request.targets, profile.sheet.level + (cast.request.effectSteps ?? 0)) : undefined
+    ? planHitDice(cast.request.spell, cast.encounter, cast.request.targets, profile.sheet.level + (cast.request.effectSteps ?? 0), profile.sheet.level >= 2 ? cast.hero.id : undefined) : undefined
+  const fires = profile.kind === 'damage' && cast.request.spell === 'burn' && profile.mode !== 'damage'
+    ? profile.targets.flatMap(target => {
+      if (target.kind !== 'enemy' || !targets.some(enemy => enemy.id === target.id)) return []
+      const fire = existingSpellFire(cast.encounter, target.id, cast.hero.id)
+      return fire ? ['#' + target.id + ' · d' + (fire.die === 6 || cast.benefit === 'effect' ? 6 : 4)] : []
+    }) : []
   const edge = profile.kind === 'restoration' ? 0 : profile.edgeBalance + Number(!!cast.valor)
   return <section className="league-combat-controls league-decision" aria-label={breath ? t('Sopro pendente', 'Pending breath') : t('Conjuração pendente', 'Pending Cast')}>
     <div className="league-decision-heading">
@@ -646,7 +668,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
         {profile.damage && `${profile.damage.count}d${profile.damage.sides}`}{breath && '!'}{cast.blessed && t(' · Bênção +d4', ' · Bless +d4')}
         {profile.push ? t('Empurrão de até ', 'Push up to ') + gmFormatMovement(profile.push, language === 'en')
           : (profile.mode !== 'damage' || maintainingZap || maintainingCold || cast.maintenance && cast.request.spell === 'leech') && <>{profile.damage && ' + '}{cast.request.spell === 'burn'
-          ? t('Em Chamas', 'Burning') + (cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
+          ? t('Em Chamas', 'Burning') + (fires.length === profile.targets.length ? '' : cast.benefit === 'effect' ? ' Cd6' : ' Cd4')
           : cast.request.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
           : cast.request.spell === 'frostburn' ? cast.benefit === 'effect' || maintainingCold?.intense
             ? t('Em chamas d6', 'Burning d6') : t('Em chamas d4 · −4 m', 'Burning d4 · −10 ft')
@@ -657,6 +679,7 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : cast.request.spell === 'guide' ? t('Vantagem nos testes de visão', 'Favor on sight-based Checks')
           : cast.request.water === 'freeze' ? t('Congelar água', 'Freeze water') : t('Efeito', 'Effect')}</>}
       </small>}
+      {fires.length > 0 && <small>{t('Uma chama por conjurador. Vale o maior dado.', 'One fire per caster. Keep the larger die.')} {fires.join(', ')}</small>}
       {budget && budget.total > budget.limit && <p className="warning">{t('Exige crítico', 'Crit required')} · {cast.request.targets
         .filter(id => !budget.affected(false).includes(id)).map(id => '#' + id).join(', ')}</p>}
       {cast.request.spell === 'tempo' && <small>{t('Velocidade ', 'Speed ')}{cast.request.faster ? '+' : '−'}
@@ -686,7 +709,16 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
     </div>}
     <div className="league-party-actions">
       {cast.outcome ? <>
-        <Button variant="contained" onClick={() => submit({ kind: 'cast-apply' })}>{breath ? t('Aplicar sopro', 'Apply breath') : t('Aplicar Conjuração', 'Apply Cast')}</Button>
+        {hexes.length > 0 && <>
+          <small>{t('Maldição · Efeito contínuo sem Concentração.', 'Hex · Continual effect without Focus.')}
+            {(otherRoom || prior && hexes.some(id => id !== prior.enemyId)) && (profile.sheet.level >= 4
+              ? t(' Trocar de alvo transfere os efeitos anteriores.', ' Switching targets transfers earlier effects.')
+              : t(' Trocar de alvo encerra a Maldição anterior.', ' Switching targets ends the previous Hex.'))}</small>
+          {hexes.map(id => <Button key={id} variant="contained" onClick={() => submit({ kind: 'cast-apply', hex: id })}>
+            {t('Amaldiçoar', 'Hex')} #{id} · {targets.find(enemy => enemy.id === id)?.name}</Button>)}
+        </>}
+        <Button variant={hexes.length ? 'outlined' : 'contained'} onClick={() => submit({ kind: 'cast-apply' })}>{hexes.length
+          ? t('Aplicar sem Maldição', 'Apply without Hex') : breath ? t('Aplicar sopro', 'Apply breath') : t('Aplicar Conjuração', 'Apply Cast')}</Button>
         {!!luck && cast.damage && <DamageRerolls roll={cast.damage}
           reroll={face => submit({ kind: 'cast-reroll-damage', ...face })} />}
         {!cast.check && !cast.damage && <Button onClick={() => submit({ kind: 'cast-cancel' })}>{breath ? t('Cancelar sopro', 'Cancel breath') : t('Cancelar Conjuração', 'Cancel Cast')}</Button>}

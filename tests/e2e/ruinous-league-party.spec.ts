@@ -4035,6 +4035,52 @@ test.describe('opções por toque', () => {
     await expect(button('Rerrolar d4 · 1 Sorte')).toHaveCount(0)
   })
 
+  test('Maldição persiste sem Concentração e transfere os dois efeitos no nível 4', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices = { ...hero.choices, heroClass: 'witch', progress: advancedPlayClass('wizard', 4).progress,
+      perks: { ...hero.choices.perks, 'class-witch': { id: 'familiar' } },
+      spells: { ...hero.choices.spells, 'class-1': 'color', 'class-2': 'confuse' } }
+    const { encounter } = save.battle
+    encounter.enemies.push({ ...encounter.enemies[0], id: 5, name: 'Vigia' })
+    encounter.tokens.push({ ...encounter.tokens[1], id: 5, enemyId: 5, name: 'Vigia', x: 1, y: 2 })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const roll = async () => {
+      await button('Preparar Conjuração').tap()
+      await button('Rolar Conjuração').tap()
+      await button('Confirmar teste').tap()
+      await expect(button('Aplicar sem Maldição')).toBeVisible()
+    }
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Entrega' }).selectOption('remote')
+    await setup.getByRole('checkbox', { name: /Vigia/ }).tap()
+    await roll()
+    await button('Amaldiçoar #4 · Sentinela').tap()
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('#4, #5 · Turno sem ataque · Nenhum alvo percebido.', { exact: true })).toBeInViewport()
+    await expect(page.getByText('Maldição · #4 · Rajada Cromática', { exact: true })).toBeVisible()
+    await page.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption('5')
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Feitiço', exact: true }).selectOption('confuse')
+    await roll()
+    await page.reload()
+    await expect(page.getByText(/Trocar de alvo transfere/)).toBeInViewport()
+    await button('Amaldiçoar #5 · Vigia').tap()
+    await page.reload()
+    await expect(page.getByText('Maldição · #5 · Rajada Cromática, Confusão', { exact: true })).toBeInViewport()
+    await button('Encerrar · Confusão').tap()
+    await expect(page.getByText('Maldição · #5 · Rajada Cromática', { exact: true })).toBeInViewport()
+    await button('Encerrar Maldição').tap()
+    await expect(button('Encerrar Maldição')).toHaveCount(0)
+  })
+
   test('Sopro prepara no primeiro turno, avisa sobre Iara e consome apenas o Movimento após recarregar', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const heroes = [...save.heroes, { id: 2, choices: leagueReferenceParty()[1] }]

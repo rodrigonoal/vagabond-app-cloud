@@ -1,3 +1,4 @@
+import { existingSpellFire } from './combat-conditions'
 import { rollBlessedSave } from './spell-bless'
 import { fearSources } from './spell-fear'
 import { gmBreath } from '@vagabond/domain/gm-breath'
@@ -62,7 +63,7 @@ type CastBenefit = 'luck' | 'damage' | 'effect'
 type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'berserk' | 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'charmed' | 'frightened' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
-export type SpellReceipt = { breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
+export type SpellReceipt = { hex?: number; breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
   tempo?: { feet: number; recipients: SpellRecipient[] }; continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
@@ -281,7 +282,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   }
   const effectOnly = tempo || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
   if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
-  if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0)).valid) return
+  if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0), sheet.level >= 2 ? hero.id : undefined).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
   const targets = spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
   if (!targets || active.has('charmed') && (!pushing || targets.some(({ kind }) => kind === 'enemy'))) return
@@ -568,7 +569,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const impacts = spellImpacts(state, profile)
   const guide = state.request.spell === 'guide'
   const limited = usesHitDice(state.request.spell)
-    ? planHitDice(state.request.spell, state.encounter, state.request.targets, sheet.level + (state.request.effectSteps ?? 0))
+    ? planHitDice(state.request.spell, state.encounter, state.request.targets, sheet.level + (state.request.effectSteps ?? 0), sheet.level >= 2 ? state.hero.id : undefined)
       .affected(state.benefit === 'effect', impacts.filter(hit => hit.affected).map(hit => hit.target))
     : undefined
   const asleep = state.request.spell === 'sleep' ? limited : undefined
@@ -603,7 +604,9 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
         ? { type: 'hero' as const, id: target, name: '', participant: hero && leagueCombatHero(hero), form: gmHeroForm(state.encounter, target) }
         : { type: 'creature' as const, id: target, name: '', participant: state.encounter.enemies.find(({ id }) => id === target) }
       if (!gmRecipientImmune(recipient, condition)) {
-        conditions.push(condition === 'burning' ? { target, kind, condition, die: criticalEffect ? 6 : 4,
+        const strongFire = kind === 'enemy' && state.request.spell === 'burn' &&
+          existingSpellFire(state.encounter, target, state.hero.id)?.die === 6
+        conditions.push(condition === 'burning' ? { target, kind, condition, die: criticalEffect || strongFire ? 6 : 4,
           ...(state.request.spell === 'frostburn' && { frostburn: true }) } : { target, kind, condition })
       }
     }

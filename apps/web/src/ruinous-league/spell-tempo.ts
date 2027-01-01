@@ -31,7 +31,7 @@ export function syncTempo(prior: GmTimedEffect[], focus: LeagueFocus, round: num
 export function tempoChange(effects: GmTimedEffect[] = []) {
   let fast = 0, slow = 0
   for (const effect of effects) {
-    if (!effect.name.startsWith('tempo:') && !effect.name.startsWith('tempo-focus:')) continue
+    if (!effect.name.startsWith('tempo:') && !effect.name.startsWith('tempo-focus:') && !effect.name.startsWith('hex-tempo:')) continue
     const feet = Number(effect.name.split(':')[2])
     if (!validTempo(feet)) continue
     fast = Math.max(fast, feet)

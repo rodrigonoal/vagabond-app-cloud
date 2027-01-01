@@ -9,6 +9,7 @@ export function guided(board: GmEncounter, enemy: number, ally?: number) {
   const effects = board.enemies.find(entry => entry.id === enemy)?.effects
   return !!effects?.some(({ name }) => {
     const [spell, source, perk] = name.split(':')
+    if (spell === 'hex-guide') return ally === undefined || perk === '1' && Number(source) !== ally
     return spell === 'guide' && (ally === undefined || perk === 'unfailing' && Number(source) !== ally)
   }) && !leagueEnemyInAntimagic(board, enemy)
 }

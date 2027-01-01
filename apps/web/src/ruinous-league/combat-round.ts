@@ -1,3 +1,4 @@
+import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { recordTempo } from './spell-tempo'
 import { applyAge, leechThroughRound } from './spell-leech'
@@ -58,7 +59,7 @@ import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
 import type { EnemyExchange } from './enemy-defense'
 import type { CombatAccomplishment } from './expedition-xp'
-import { applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove } from './enemy-turn'
+import { enemyPassReason, applyLeagueEnemyMove, planLeagueEnemyTurn, planLeagueMidlineRetreat, planLeaguePursuitMove } from './enemy-turn'
 import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueEquippedWeapons, leagueSecondWeapon, leagueShotBlock, rerollLeagueWeaponDamage, rollLeagueWeaponCheck } from './hero-attack'
 import type { AttackRequest, LeagueWeaponAttack, ThrownWeapon } from './hero-attack'
 import { leagueSpellResolutionProfile, acceptLeagueSpellCheck, applyLeagueSpellCast, beginLeagueSpellCast, rerollLeagueSpellDamage, rollLeagueSpellCheck } from './hero-spell'
@@ -85,7 +86,7 @@ type Pending =
   | { kind: 'surprise'; heroes: number[]; check?: QuickDiceResult }
   | { kind: 'escape'; blessing?: number; hero: number; save: EscapeSave; check: QuickDiceResult }
   | { kind: 'weapon'; attack: LeagueWeaponAttack; resume?: EnemyExchange }
-  | { kind: 'cast'; cast: LeagueSpellCast; resume?: EnemyExchange; warding?: CastWard }
+  | { kind: 'cast'; cast: LeagueSpellCast; resume?: EnemyExchange; warding?: CastWard; hex?: number }
   | { kind: 'defense'; exchange: EnemyExchange }
   | { kind: 'context'; enemy: number; action: string }
   | { kind: 'ward-focus' }
@@ -99,6 +100,7 @@ type EnemyBurnLog = { round: number; hits: { enemy: number; damage: number }[]; 
 export type LeagueBattle = {
   encounter: GmEncounter; heroes: PartyHero[]; random: number
   phase: 'surprise' | 'heroes' | 'enemies' | 'victory' | 'defeat' | 'withdrawn'
+  awayHexes?: AwayHex[]
   breathRounds?: Record<number, number>
   effects: Record<number, GmTimedEffect[]>; skippedMoves: number[]; damagedGroups?: string[]; priorCasualties?: number[]; surrendered?: number[]; pending?: Pending
   checkMarks?: CombatAccomplishment[]
@@ -121,6 +123,7 @@ export type LeagueBattle = {
   wards?: LeagueWard[]
   lastBurn?: StatusDamageLog
   lastEnemyBurn?: EnemyBurnLog
+  passedEnemies?: { enemy: number; reason: NonNullable<ReturnType<typeof enemyPassReason>> }[]
   shakenAwake?: { by: number; target: number }[]
   lastReinforcements?: { round: number; rolls: ReinforcementRoll[] }
   lastSickness?: StatusDamageLog
@@ -174,7 +177,8 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'cast-cancel' }
   | { kind: 'cast-accept'; benefit?: Parameters<typeof acceptLeagueSpellCheck>[1] }
   | { kind: 'cast-reroll-damage'; group: number; die: number; face: number }
-  | { kind: 'cast-apply' }
+  | { kind: 'cast-apply'; hex?: number }
+  | { kind: 'end-hex'; hero: number; spell?: string }
   | { kind: 'dismiss-continual'; name: string }
   | { kind: 'drop-focus'; hero: number; spell: string }
   | { kind: 'ward-upkeep'; caster: number; maintain: boolean }
@@ -780,7 +784,9 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   let board = encounter
   for (const enemy of [...encounter.enemies].sort((a, b) => a.id - b.id)) {
     if (enemy.hp <= 0 || !hostile(encounter, enemy) || !leagueBurns(enemy.effects).length && !enemy.effects?.some(effect => effect.frostburn)) continue
-    const { actor, damage, casters } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id))
+    const { actor, damage, casters } = startLeagueBurnTurn(enemy, dice, leagueEnemyInAntimagic(board, enemy.id), enemy.effects,
+      caster => Number(board.hexes?.some(row => row.heroId === caster && row.enemyId === enemy.id) === true &&
+        state.heroes.some(hero => hero.id === caster && deriveCharacter(hero.choices).level >= 2)))
     for (const caster of casters) burned.push({ caster, target: enemy.id })
     board = patchGmEnemy(board, enemy.id, () => resolveEnemyDeath(enemy, damage ? wakeSleeper(actor) : actor, 'fire'))
     if (damage > 0) hits.push({ enemy: enemy.id, damage })
@@ -799,7 +805,7 @@ function beginEnemyTurn(state: LeagueBattle): LeagueBattle {
   const turn: LeagueBattle = { ...state, heroes, encounter: board, phase: 'enemies', random: dice.state, sneakUsed: undefined, secondWeapons: undefined,
     rageAttacks: undefined, rageDamage: undefined,
     lastReinforcements: rolls.length ? { round: encounter.time.round, rolls } : undefined,
-    shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
+    passedEnemies: undefined, shakenAwake: undefined, lastEnemyBurn: hits.length ? { round: encounter.time.round, hits } : undefined }
   return advanceEnemies(hits.length ? resolveMorale(breakCharms(turn, burned)) : turn)
 }
 
@@ -849,11 +855,13 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
     if (plan.kind === 'context' && enemy.id !== replanningEnemy) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.action.id } }
     const move = plan.kind === 'move' ? plan.to : plan.kind === 'context' ? planLeaguePursuitMove(encounter, enemy, heroes) : undefined
     const ally = !douse && (plan.kind === 'move' || plan.kind === 'pass') ? sleepingAlly(encounter, enemy) : undefined
+    const reason = !ally && !douse && plan.kind === 'pass' && enemyPassReason(encounter, enemy, heroes)
     const moved = ally ? patchGmEnemy(encounter, ally.id, wakeSleeper)
       : douse ? patchGmEnemy(encounter, enemy.id, (actor) => douseLeagueBurns(actor, antimagic))
       : move?.mode ? applyLeagueEnemyMove(encounter, enemy, heroes, move.point, move.mode) : aimLeagueAntimagic(encounter, heroes, enemy.id)
     const last = state.lastEnemyBurn
     state = { ...state, encounter: markActed(moved, 'enemyIds', enemy.id),
+      ...(reason && { passedEnemies: [...state.passedEnemies ?? [], { enemy: enemy.id, reason }] }),
       ...(ally && { shakenAwake: [...state.shakenAwake ?? [], { by: enemy.id, target: ally.id }] }),
       ...(douse && { lastEnemyBurn: { round: encounter.time.round, hits: last?.hits ?? [], doused: [...last?.doused ?? [], enemy.id] } }) }
     if (enemy.id !== replanningEnemy && state.holds?.length) {
@@ -1009,7 +1017,10 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     })
   }
   let board = applied.encounter
-  const tempo = receipt && 'mana' in receipt && receipt.tempo?.recipients.length ? receipt.tempo : undefined
+  const hex = receipt && 'mana' in receipt ? receipt.hex : undefined
+  const ordinary = (entry: { kind: string; target: number }) => entry.kind === 'hero' || entry.target !== hex
+  const speed = receipt && 'mana' in receipt && receipt.tempo
+  const tempo = speed && speed.recipients.some(ordinary) ? { ...speed, recipients: speed.recipients.filter(ordinary) } : undefined
   if (tempo && 'spell' in applied.request) {
     if (focused) focus = startLeagueFocus(focus, applied.hero, { ...upkeep, spell: 'tempo', feet: tempo.feet,
       source: applied.request.source,
@@ -1021,24 +1032,25 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     }
   }
   const drained = receipt && 'mana' in receipt && spell === 'leech' ? receipt.damage.filter(hit => hit.drained !== undefined) : []
-  const focusLeech = focused && drained.length > 0
+  const sustained = drained.filter(hit => hit.kind === 'hero' || hit.target !== hex)
+  const focusLeech = focused && sustained.length > 0
   for (const { target, aged, kind } of drained) {
     const bind = !focused && 'spell' in applied.request && applied.request.mode !== 'damage'
     if (kind === 'hero') {
       if (bind) effects[target] = leechThroughRound(effects[target], id)
       if (aged) resolvedHeroes = resolvedHeroes.map(hero => hero.id === target ? { ...hero, ageing: applyAge(hero.ageing, aged) } : hero)
     } else board = patchGmEnemy(board, target, enemy => {
-      const current = bind && enemy.hp ? leechThroughRound(enemy.effects, id) : enemy.effects
+      const current = bind && enemy.hp && target !== hex ? leechThroughRound(enemy.effects, id) : enemy.effects
       return { ...enemy, effects: aged ? applyAge(current, aged) : current }
     })
   }
   if (focusLeech && 'spell' in applied.request) {
     focus = startLeagueFocus(focus, applied.hero, { spell: 'leech', source: applied.request.source,
       paidThrough: board.time.round, ...(applied.request.mode === 'both' && { damage: true }),
-      targets: drained.filter(hit => hit.kind === 'hero').map(hit => hit.target),
-      enemies: drained.filter(hit => !hit.kind).map(hit => hit.target) })
+      targets: sustained.filter(hit => hit.kind === 'hero').map(hit => hit.target),
+      enemies: sustained.filter(hit => !hit.kind).map(hit => hit.target) })
   }
-  const appliedConditions = receipt && 'conditions' in receipt ? receipt.conditions : undefined
+  const appliedConditions = receipt && 'conditions' in receipt ? receipt.conditions?.filter(ordinary) : undefined
   const continual = receipt && 'mana' in receipt && receipt.continual
   const focusStatus = conditionFocus(spell) && focused && !continual && !!appliedConditions?.length
   if (focusStatus && 'spell' in applied.request) {
@@ -1070,7 +1082,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       })
     }
   }
-  const guide = receipt && 'mana' in receipt && receipt.guided?.length ? receipt : undefined
+  const guide = receipt && 'mana' in receipt && receipt.guided?.some(target => target !== hex) ? { ...receipt, guided: receipt.guided.filter(target => target !== hex) } : undefined
   const focusGuide = !!guide && focused && guide.guideRounds === 1
   if (guide?.guided && 'spell' in applied.request) {
     if (focusGuide) {
@@ -1082,7 +1094,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
       }))
     }
   }
-  const slowed = receipt && 'mana' in receipt ? receipt.slowed : undefined
+  const slowed = receipt && 'mana' in receipt ? receipt.slowed?.filter(ordinary) : undefined
   const focusFreeze = focused && spell === 'freeze' && receipt && 'mana' in receipt && (slowed?.length || receipt.water?.operation === 'freeze')
   if (focusFreeze && 'spell' in applied.request) {
     const previous = new Set(state.encounter.tokens.map(({ id }) => id))
@@ -1310,7 +1322,8 @@ function resolveCastWard(state: LeagueBattle, pending: Extract<Pending, { kind: 
   } else return
   const next = nextLeagueCastWard(cast, wards, resolved)
   if (next) return { ...updated, pending: { ...pending, cast, warding: next } }
-  const applied = applyLeagueSpellCast(cast, resolved, updated)
+  const result = applyLeagueSpellCast(cast, resolved, updated)
+  const applied = result && pending.hex !== undefined ? bindHex(result, pending.hex, updated.awayHexes) : result
   return applied && finishHeroAction(updated, applied, pending.resume)
 }
 
@@ -1333,6 +1346,23 @@ export function canResumeLeagueEnemyTurn(state: Pick<LeagueBattle, 'phase' | 'en
 }
 
 export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  const result = resolveCommand(state, command)
+  return result && (result.encounter.hexes || result.awayHexes) ? syncHexes(result) : result
+}
+
+function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
+  if (command.kind === 'end-hex') {
+    if (state.pending || state.phase !== 'heroes') return
+    const encounter = endHex(state.encounter, command.hero, command.spell)
+    const row = state.awayHexes?.find(entry => entry.hero === command.hero)
+    if (encounter === state.encounter && (!row || command.spell && !row.spells.some(e => e.spell === command.spell))) return
+    const away = state.awayHexes?.flatMap(entry => {
+      if (entry !== row) return [entry]
+      const spells = command.spell ? entry.spells.filter(e => e.spell !== command.spell) : []
+      return spells.length ? [{ ...entry, spells }] : []
+    })
+    return { ...state, encounter, awayHexes: away?.length ? away : undefined }
+  }
   if (command.kind === 'sticky-roll' || command.kind === 'sticky-accept') {
     if (state.pending?.kind !== 'sticky') return
     const updated = advanceSticky(state, command)
@@ -1585,9 +1615,12 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
       return cast.check || cast.damage ? undefined : { ...state, pending: resume && { kind: 'defense', exchange: resume } }
     }
     if (command.kind === 'cast-apply') {
+      const { hex } = command
+      if (hex !== undefined && !hexChoicesForCast(state, cast).includes(hex)) return
       const warding = nextLeagueCastWard(cast, leagueBattleWards(state), [])
-      if (warding) return { ...state, pending: { ...pending, warding } }
-      const applied = applyLeagueSpellCast(cast, [], state)
+      if (warding) return { ...state, pending: { ...pending, warding, hex } }
+      const result = applyLeagueSpellCast(cast, [], state)
+      const applied = result && hex !== undefined ? bindHex(result, hex, state.awayHexes) : result
       return applied && finishHeroAction(state, applied, resume)
     }
     const next = command.kind === 'cast-roll' ? rollLeagueSpellCheck(cast, command.choice)

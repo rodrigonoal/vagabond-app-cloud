@@ -40,7 +40,8 @@ export function endFearTurn(state: LeagueBattle, enemyId?: number): LeagueBattle
   function check<T extends GmHero | GmEnemy>(actor: T) {
     const canSense = (id: number) => senses(state, actor, heroSide ? 'hero' : 'enemy', encounter.tokens.find(t => t.id === id))
     for (const effect of actor.effects ?? []) {
-      if (!effect.name.startsWith('continual:fear:') || canSense(Number(effect.name.split(':')[3]))) continue
+      const index = effect.name.startsWith('continual:fear:') ? 3 : effect.name.startsWith('hex-fear:') ? 2 : 0
+      if (!index || canSense(Number(effect.name.split(':')[index]))) continue
       actor = gmFinishEffect(actor, effect, undefined, true)
       changed = true
     }

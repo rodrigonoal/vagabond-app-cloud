@@ -24,7 +24,7 @@ export function leechThroughRound(effects: GmTimedEffect[] = [], caster: number)
 
 export function leechActive(battle: Pick<LeagueBattle, 'focus' | 'effects' | 'encounter'>, caster: number, target: number, hero = false) {
   const effects = hero ? battle.effects[target] : battle.encounter.enemies.find(enemy => enemy.id === target)?.effects
-  return effects?.some(effect => effect.name === 'leech:' + caster) || battle.focus?.[caster]?.some(effect =>
+  return effects?.some(effect => effect.name === 'leech:' + caster || effect.name.startsWith('hex-leech:' + caster + ':')) || battle.focus?.[caster]?.some(effect =>
     effect.spell === 'leech' && effect.paidThrough === battle.encounter.time.round && (hero ? effect.targets : effect.enemies).includes(target))
 }
 

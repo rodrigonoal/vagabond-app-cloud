@@ -1,3 +1,5 @@
+import { hexLimit } from '@vagabond/domain/hex'
+import { activeHexSpells, canHex, validHexSpell, type HexSpell } from './hero-hex'
 import { leagueBlessed } from './spell-bless'
 import { leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
 import { validTempo } from './spell-tempo'
@@ -168,6 +170,7 @@ function attackLog(value: unknown) {
 
 function castLog(value: unknown) {
   return record(value) && integer(value.mana, 0) && integer(value.hp, 0) && integer(value.refund, 0, value.mana)
+    && optional(value.hex, id => integer(id, 1))
     && optional(value.breath, breath => record(breath) && (breath.cost === 'action' || breath.cost === 'move')
       && (breath.save === 'will' || breath.save === 'fortitude') && !value.mana && !value.hp && !value.antimagic)
     && optional(value.antimagic, (flag) => flag === true && value.mark === 'failed')
@@ -303,6 +306,19 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
   if (encounter.tokens.some(({ waterUntilRound, spellIce }) => {
     const expires = waterUntilRound ?? spellIce?.untilRound
     return expires !== undefined && (expires !== encounter.time.round || value.phase !== 'heroes' && value.phase !== 'enemies')
+  })) return
+  const away = value.awayHexes
+  if (away !== undefined && (!Array.isArray(away) || away.length > heroes.length || !away.every(entry => {
+    if (!record(entry) || !Array.isArray(entry.spells) || !entry.spells.length) return false
+    const hero = heroes.find(h => h.id === entry.hero)
+    return hero?.choices.heroClass === 'witch' && entry.spells.length <= hexLimit(deriveCharacter(hero.choices).level)
+      && entry.spells.every(effect => record(effect) && typeof effect.spell === 'string' && validHexSpell(effect as HexSpell))
+  }))) return
+  if (encounter.hexes?.some(row => {
+    const hero = heroes.find(h => h.id === row.heroId)
+    return !hero || hero.choices.heroClass !== 'witch' || row.spells.length > hexLimit(deriveCharacter(hero.choices).level)
+      || !row.spells.length || new Set(row.spells).size !== row.spells.length
+      || activeHexSpells(encounter, row.heroId).filter(validHexSpell).length !== row.spells.length
   })) return
   const breathRounds = value.breathRounds
   if (breathRounds !== undefined && (!record(breathRounds) || !Object.entries(breathRounds).every(([key, round]) =>
@@ -450,6 +466,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
       && enemies.every((id) => integer(id, 1) && neutralEnemies.has(id) && encounter.enemies.some((enemy) => enemy.id === id)))
     || !optional(value.checkMarks, combatMarks)
+    || !optional(value.passedEnemies, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
+      && entries.every(entry => record(entry) && enemyId(entry.enemy) && ['unseen', 'immobile', 'charmed'].some(r => entry.reason === r)))
     || !optional(value.shakenAwake, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.by) && enemyId(entry.target) && entry.by !== entry.target))
     || !optional(value.lastBurn, statusDamage) || !optional(value.lastEnemyBurn, enemyBurn) || !optional(value.lastSickness, statusDamage)
@@ -663,6 +681,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           && optional(item.reduction, wardReduction))
         && (warding.ward === true || record(warding.ward) && heroId(warding.ward.caster)
           && integer(warding.ward.mana, 1, quickDiceCountLimit) && checkRoll(warding.ward.check)))) return
+      if (pending.hex !== undefined && (pending.kind !== 'cast' || !pending.warding || typeof request.spell !== 'string'
+        || !canHex(request.spell) || !encounter.enemies.some(enemy => enemy.id === pending.hex))) return
       const second = record(secondWeapons) && secondWeapons[String(attacker)]
       if (second && (pending.kind !== 'weapon' || request.weapon !== second || attack.reaction !== true)) return
       if (value.phase === 'heroes') {

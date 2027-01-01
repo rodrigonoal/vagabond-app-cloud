@@ -1,7 +1,7 @@
 import { ageBonus } from './spell-leech'
 import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { isLeaguePushSpell } from './spell-push'
-import { sleepRounds } from './spell-sleep'
+import { hexSleep, sleepRounds } from './spell-sleep'
 import { leagueBlessed } from './spell-bless'
 import { charmsTarget, continualSpells, sustainedDamage, isAffliction } from './spell-affliction'
 import { guided } from './spell-guide'
@@ -68,6 +68,7 @@ import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, l
 import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueBreath, type BreathAim } from './LeagueBreath'
+import { hexChoicesForCast } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { LeagueSpellResolution, LeagueSpellSetup, type SpellPicker, type SpellPreview } from './LeagueSpellControls'
 import { leagueWardOptions } from './spell-ward'
@@ -569,7 +570,7 @@ function SpellResult({ result, heroes, map }: {
       : map.tokens.some(token => token.enemyId === target) ? ['#' + target] : [])
     return <p role="status">{names.length ? names.join(', ') + t(' · Velocidade ', ' · Speed ')
       + (feet > 0 ? '+' : '−') + gmFormatMovement(Math.abs(feet), language === 'en')
-      + (result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))
+      + (result.hex ? t(' · Maldição em #', ' · Hex on #') + result.hex : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))
       : t('Sem alvo visível afetado', 'No visible target affected')} · {result.mana - result.refund} Mana</p>
   }
   if (result.blessed) return <p role="status">{t('Bênção · +d4 nas Resistências', 'Bless · +d4 to Saves')} · {result.blessed
@@ -585,7 +586,7 @@ function SpellResult({ result, heroes, map }: {
   }
   if (result.asleep) {
     return <div role="status">{result.damage.map(({ target }) => map.tokens.some(token => token.enemyId === target)
-      && <p key={target}>#{target} · {result.asleep?.includes(target) ? t('Adormeceu por 1 minuto', 'Fell asleep for 1 minute')
+      && <p key={target}>#{target} · {target === result.hex ? t('Sono contínuo', 'Continual Sleep') : result.asleep?.includes(target) ? t('Adormeceu por 1 minuto', 'Fell asleep for 1 minute')
         : t('Continuou acordado', 'Stayed awake')}</p>)}
       <small>{result.mana - result.refund} Mana</small></div>
   }
@@ -593,7 +594,7 @@ function SpellResult({ result, heroes, map }: {
     const visible = result.guided.filter(id => map.tokens.some(token => token.enemyId === id))
     return <p role="status">{t('Marca mística', 'Guide')} · {visible.length
       ? visible.map(id => '#' + id).join(', ') + t(' · Vantagem nos testes de visão', ' · Favor on sight-based Checks')
-        + (result.concentrated ? t(' · Concentração', ' · Focus') : result.guideRounds === 6 ? t(' · 1 minuto', ' · 1 minute')
+        + (result.hex ? t(' · Maldição em #', ' · Hex on #') + result.hex : result.concentrated ? t(' · Concentração', ' · Focus') : result.guideRounds === 6 ? t(' · 1 minuto', ' · 1 minute')
           : t(' · até o fim da rodada', ' · through this round'))
       : t('Sem alvo visível afetado', 'No visible target affected')}</p>
   }
@@ -629,11 +630,13 @@ function SpellResult({ result, heroes, map }: {
     </div>)}
     {conditions?.map(effect => <p key={`${effect.kind}-${effect.target}-${effect.condition}`}>
       {(effect.kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === effect.target)?.name} · {statusRules[effect.condition][language].name}
-      {effect.condition === 'burning' && !effect.frostburn && ` · Cd${effect.die}`}
+      {effect.condition === 'burning' && !effect.frostburn && (effect.kind === 'enemy' && result.hex === effect.target
+        ? ' · d' + effect.die + t(' · Maldição contínua', ' · Continual Hex') : ' · Cd' + effect.die)}
       {effect.condition === 'burning' && effect.frostburn && (effect.die === 4 ? t(' · d4 · −4 m', ' · d4 · −10 ft') : ' · d6')}
       {(effect.condition === 'burning' ? effect.frostburn : ['berserk', 'blinded', 'charmed', 'frightened', 'confused', 'paralyzed', 'dazed'].includes(effect.condition)) && (
         !(effect.kind === 'enemy' ? map.enemies : heroes).find(actor => actor.id === effect.target)?.conditions.includes(effect.condition)
           ? t(' · efeito encerrado', ' · effect ended')
+          : effect.kind === 'enemy' && result.hex === effect.target ? t(' · Maldição contínua', ' · Continual Hex')
           : result.continual ? t(' · contínuo', ' · continual') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round'))}
     </p>)}
   </div>
@@ -1099,7 +1102,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
         next = advanceLeagueBattle(next, { kind: 'cast-accept' }) ?? next
       }
     }
-    if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast'
+    if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && !hexChoicesForCast(next, next.pending.cast).length
       && (next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
@@ -1429,6 +1432,14 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           && battle.encounter.time.round === 1 && !battle.pending && !battle.encounter.acted?.heroIds.length && !battle.lastDoor &&
           <LeagueDoorImpact door={room.lastDoor} roll={room.lastEncounterRoll}
             hp={map.tokens.find(token => token.id === room.lastDoor?.door)?.doorDurability?.hp} />}
+        {heroTurn && !battle.encounter.acted?.heroIds.length && battle.passedEnemies && (['unseen', 'immobile', 'charmed'] as const).map(reason => {
+          const ids = battle.passedEnemies?.filter(row => row.reason === reason && map.tokens.some(token =>
+            token.enemyId === row.enemy && token.publication?.visible !== false)).map(row => '#' + row.enemy)
+          return ids?.length ? <small key={reason} role="status">{ids.join(', ')} · {reason === 'unseen'
+            ? t('Turno sem ataque · Nenhum alvo percebido.', 'No attack this turn · No target detected.')
+            : reason === 'charmed' ? t('Sem alvo após o encanto.', 'No target after Charm.')
+            : t('Sem ação por condição.', 'Unable to act due to a condition.')}</small> : null
+        })}
         {showMorale && moraleLog}
         {(battle.phase === 'victory' || battle.phase === 'withdrawn') && <Button variant="contained" onClick={leave}>
           {leaveLabel}</Button>}
@@ -1446,6 +1457,19 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           : <p role="status">{t('Sopro preparado. A partir do próximo turno, use 1 Ação ou abra mão do Movimento.',
             'Breath prepared. From your next turn, spend 1 Action or skip your Move.')}</p>)}
         {outOfActions && endTurn}
+        {heroTurn && hero && [...battle.encounter.hexes ?? [], ...battle.awayHexes?.map(entry => ({
+          heroId: entry.hero, enemyId: null, spells: entry.spells.map(effect => effect.spell),
+        })) ?? []].filter(row => row.heroId === hero.id).map(row => {
+          const enemy = targets.find(e => e.id === row.enemyId)
+          const labels = row.spells.map(id => spellById.has(id) ? displayName(language, spellById.get(id)!) : id)
+          return <div key={row.heroId} className="league-party-actions">
+            <strong>{t('Maldição', 'Hex')} · {enemy ? '#' + enemy.id : t('Fora de vista', 'Out of sight')} · {labels.join(', ')}</strong>
+            {row.spells.length > 1 && row.spells.map((spell, index) => <Button key={spell}
+              onClick={() => submit({ kind: 'end-hex', hero: hero.id, spell })}>{t('Encerrar', 'End')} · {labels[index]}</Button>)}
+            <Button onClick={() => submit({ kind: 'end-hex', hero: hero.id })}>{t('Encerrar Maldição', 'End Hex')}</Button>
+            {(hero.level ?? 1) >= 2 && <small>{t('+1 nível e +1 dano dos efeitos de feitiços contra o alvo.', '+1 level and +1 spell effect damage against the target.')}</small>}
+          </div>
+        })}
         {heroTurn && continualSpells(battle).map(({ spell, caster, name }) => {
           const title = displayName(language, spellById.get(spell)!)
           const source = heroes.find(hero => hero.id === caster)?.name
@@ -1595,7 +1619,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {t('Distância', 'Distance')} {gmFormatMovement(gmActionDistance(marker, destination), english)}{weapon.rangeFeet != null && <> · {t('Alcance', 'Reach')} {gmFormatMovement(weapon.rangeFeet, english)}</>}
               </small>}
               {target && !attackDoor && !attackSurface && sleepRounds(target) > 0 && <small>
-                {t('Sono', 'Sleep')} · {sleepRounds(target) === 1 ? t('1 rodada', '1 Round')
+                {t('Sono', 'Sleep')} · {hexSleep(target) ? t('Maldição contínua', 'Continual Hex') : sleepRounds(target) === 1 ? t('1 rodada', '1 Round')
                   : sleepRounds(target) + t(' rodadas', ' Rounds')}{t(' · Dano acorda o alvo.', ' · Damage wakes the target.')}
               </small>}
               {target && !attackDoor && !attackSurface && guided(battle.encounter, target.id) && <small>

@@ -1,4 +1,5 @@
-import { sleepRounds, wakeSleeper } from './spell-sleep'
+import type { GmEncounter } from '@vagabond/domain/gm-table'
+import { wakeSleeper } from './spell-sleep'
 import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmCountdownFace, GmEnemy, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
@@ -26,8 +27,8 @@ export function expireLeagueCombatConditions(state: LeagueBattle): LeagueBattle 
   })
   // A scene outside the encounter always outlasts the minute of Sleep.
   const { encounter } = state
-  return { ...state, effects, heroes, encounter: encounter.enemies.some(sleepRounds)
-    ? { ...encounter, enemies: encounter.enemies.map(wakeSleeper) } : encounter }
+  return { ...state, effects, heroes, encounter: encounter.enemies.some(e => e.effects?.some(effect => effect.name === 'sleep'))
+    ? { ...encounter, enemies: encounter.enemies.map(enemy => wakeSleeper(enemy, true)) } : encounter }
 }
 
 export function recordLeagueFreeze(effects: GmTimedEffect[] = [], name: 'freeze' | 'freeze-focus' | 'frostburn-slow' = 'freeze'): GmTimedEffect[] {
@@ -44,6 +45,10 @@ export function recordLeagueRoundCondition<T extends GmHero | GmEnemy>(actor: T,
     effects: [...effects, { id: nextGmId(effects), condition, name, timing: 'round', remaining: name === 'sleep' ? 6 : 1, endsCondition }] }
 }
 
+export function existingSpellFire(board: GmEncounter, target: number, caster: number) {
+  return board.enemies.find(enemy => enemy.id === target)?.effects?.find(e => e.burnCaster && e.burnSource === caster)
+}
+
 export function recordLeagueBurn<T extends GmHero | GmEnemy>(hero: T, prior: readonly GmTimedEffect[], source: number, die: GmCountdownFace, caster?: true): T {
   const effects = hero.effects ?? []
   const existing = effects.find(({ burnSource, burnCaster }) => burnSource === source && burnCaster === caster)
@@ -52,7 +57,7 @@ export function recordLeagueBurn<T extends GmHero | GmEnemy>(hero: T, prior: rea
   if (!existing) return { ...hero, effects: effects.map((effect) => effect === added
     ? { ...effect, burnSource: source, ...(caster && { burnCaster: caster }), timing: 'turn-start' } : effect) }
   return { ...hero, effects: effects.filter((effect) => effect !== added).map((effect) => effect === existing && (effect.die ?? 0) < die
-    ? { ...effect, die, lastRoll: undefined } : effect) }
+    ? { ...effect, die, lastRoll: undefined, ...(effect.name.startsWith('hex-burn:') && { name: 'hex-burn:' + source + ':' + die }) } : effect) }
 }
 
 export function igniteLeagueSpell<T extends GmHero | GmEnemy>(actor: T, caster: number, die: 4 | 6): T {
@@ -87,7 +92,7 @@ export function syncFrostburn<T extends GmHero | GmEnemy>(actor: T, active?: Map
 }
 
 export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: ReturnType<typeof leagueDice>, suppressMagic = false,
-  cold = hero.effects) {
+  cold = hero.effects, bonus = (_caster: number) => 0) {
   let actor = hero
   let damage = 0
   const enemySources: number[] = []
@@ -96,8 +101,9 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
     if (!actor.hp || !effect.die) break
     const face = dice.roll([{ sides: effect.die, count: 1 }]).groups[0].dice[0][0]
     const hp = actor.hp
-    const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, face)
-    actor = { ...gmFinishEffect(actor, effect, face), hp: hp - lost }
+    const lost = suppressMagic && effect.burnCaster ? 0 : Math.min(hp, face + (effect.burnCaster ? bonus(effect.burnSource!) : 0))
+    // Hex changes the duration, but the victim can still extinguish the flames.
+    actor = { ...(effect.name.startsWith('hex-burn:') ? actor : gmFinishEffect(actor, effect, face)), hp: hp - lost }
     if (lost && effect.burnCaster && effect.burnSource) casters.push(effect.burnSource)
     if (lost && !effect.burnCaster && effect.burnSource !== undefined) enemySources.push(effect.burnSource)
     damage += lost
@@ -111,7 +117,7 @@ export function startLeagueBurnTurn<T extends GmHero | GmEnemy>(hero: T, dice: R
     }
     for (const [caster, sides] of sources) {
       if (!actor.hp) break
-      const lost = Math.min(actor.hp, dice.roll([{ sides, count: 1 }]).groups[0].dice[0][0])
+      const lost = Math.min(actor.hp, dice.roll([{ sides, count: 1 }]).groups[0].dice[0][0] + bonus(caster))
       if (lost) casters.push(caster)
       damage += lost
       actor = { ...actor, hp: actor.hp - lost }

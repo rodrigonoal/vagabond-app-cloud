@@ -1,3 +1,4 @@
+import { awayHexes, endHex } from './hero-hex'
 import { recordLeagueTravel } from './league-travel'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
@@ -572,6 +573,7 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
     return mark?.room === encounter.id && mark.day === (exploration.cycle?.day ?? 0)
       && encounter.enemies.some(({ id, hp }) => id === mark.enemy && hp > 0) ? [[hero.id, mark.enemy]] : []
   }))
+  if (started) Object.assign(started, awayHexes(started.encounter, completed.rooms))
   const contact = started && generated?.result.result === 'encounter' && !generated.finale ? beginLeagueContact(started) : started
   const battle = contact && (Object.keys(marks).length ? { ...contact, hunterMarks: marks } : contact)
   return { ...party, exploration: { ...updateExplorationEncounter(completed, encounter, party.heroes), random: battle ? battle.random : random,
@@ -627,6 +629,7 @@ function openContainerAmbush(party: PartySave, hero: number, container: Explorat
     token.door === 'open' && (isLeagueExteriorDoor(exploration, token.id) || leaguePassage(exploration, token.id))
       ? { ...token, mapRole: 'start' } : token) }, party.heroes, exploration.random)
   if (!battle) return
+  Object.assign(battle, awayHexes(battle.encounter, exploration.rooms))
   const consumed = { ...exploration, lastEncounterRoll: undefined, containers: exploration.containers?.filter((entry) => entry !== container),
     searchables: exploration.searchables?.filter(({ room, token }) => room !== container.room || token !== container.token) }
   return { ...party, battle, heroes: battle.heroes, exploration: updateExplorationEncounter(consumed, unmasked.encounter, battle.heroes) }
@@ -853,6 +856,7 @@ function resolveExplorationNoise(party: PartySave, anchor: number): PartySave {
   if (!roll) return party
   const random = authored?.random ?? dice.state
   const battle = roll.result.result === 'encounter' && beginLeagueBattle(roll.encounter, heroes, random)
+  if (battle) Object.assign(battle, awayHexes(battle.encounter, exploration.rooms))
   return { ...party, ...(battle && { battle, heroes: battle.heroes }),
     exploration: { ...updateExplorationEncounter(exploration, roll.encounter, heroes), random,
       finale: generated?.finale ?? exploration.finale, lastEncounterRoll: { ...roll.result, noise: true } } }
@@ -875,6 +879,17 @@ function recordDungeonConclusion(party: PartySave, battle: LeagueBattle): PartyS
 }
 
 export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): PartySave {
+  // A new Hex or the Witch's death releases their former target in another room.
+  const prior = party.battle?.awayHexes
+  if (party.exploration && prior?.length) {
+    const ended = prior.flatMap(({ hero, spells }) => {
+      const current = battle.awayHexes?.find(row => row.hero === hero)
+      return spells.filter(entry => !current?.spells.some(e => e.spell === entry.spell)).map(entry => ({ hero, spell: entry.spell }))
+    })
+    if (ended.length) party = { ...party, exploration: { ...party.exploration,
+      rooms: party.exploration.rooms.map(room => room.id === battle.encounter.id ? room :
+        ended.reduce((board, entry) => endHex(board, entry.hero, entry.spell), room)) } }
+  }
   const inside = party.exploration && !party.exploration.outside
   const heroes = inside ? battle.heroes.map((hero) => {
     const mark = battle.hunterMarks?.[hero.id]

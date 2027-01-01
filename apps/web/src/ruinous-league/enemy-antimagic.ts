@@ -93,7 +93,8 @@ export function leagueEnemyInAntimagic(board: GmEncounter, enemyId: number) {
 
 export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
   const actor = hero ?? enemy
-  const tempo = tempoChange(actor?.effects)
+  const cold = actor?.effects?.some(e => e.name.startsWith('hex-freeze:') || e.name.startsWith('hex-frostburn:') && e.name.endsWith(':4'))
+  const tempo = tempoChange(actor?.effects) - (cold && !actor?.effects?.some(e => e.speedPenalty) ? 10 : 0)
   if (!tempo && !actor?.effects?.some(({ name }) => name === 'freeze' || name === 'freeze-focus' || name === 'frostburn-slow') || !token || !tokenInAntimagic(board, token)) {
     return gmParticipantMovement(token, hero, enemy, form, tempo)
   }

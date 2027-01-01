@@ -111,6 +111,7 @@ export function recordLeagueInk(
       attacker,
       targets: [target.id],
       damageType,
+      ...(entry.kind !== 'hero' && receipt.hex === entry.target && { cues: ['hex'] }),
       ...(entry.hpLost && entry.drained !== undefined && { drain: entry.drained ? 'return' as const : 'loss' as const }),
       ...(entry.hpLost && entry.kind === 'hero' && updated.heroes.some(h => h.id === entry.target && h.fallen) && { cues: ['down'] }),
       ...(entry.hpLost && entry.kind !== 'hero' && updated.encounter.enemies.some(e => e.id === entry.target && e.remains) && { cues: ['defeat'] }),
