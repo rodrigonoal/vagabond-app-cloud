@@ -62,7 +62,7 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Missing combat path | 9 | amplify · animate · babble · dispel · mirage · morph · mute · speak · truth |
 | Condition (creatures) | 5 | apoplex · charm · color · confuse · fear |
 | Push and water | 1 | aqua |
-| Command allies | 2 | beast · raise |
+| Command allies | 3 | beast · raise · hand |
 | Support | 7 | bless · blink · cure · fade · hymn · life · ward |
 | Damage or destroy gear | 1 | disintegrate |
 | Inventory | 4 | enchant · forge · junk · mend |
@@ -81,7 +81,6 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Speed (willing or unwilling) | 1 | tempo |
 | Damage and terrain | 1 | terraform |
 | Prevent healing (creatures) | 1 | doom |
-| Damage only | 1 | hand |
 
 ## Beast and Raise
 

@@ -1267,6 +1267,56 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(dismissed.focus).toBeUndefined()
   })
 
+  it('Hand · an area must hold the whole mount, costs mount and command separately, carries and releases the rider', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hand' }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'hand', mode: 'effect', delivery: 'sphere', targets: [], source: 0, effectSteps: 0, damageSteps: 0, tap: 0,
+      focus: true, summons: ['large'], aim: { x: 1, y: 2 } } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    expect(leagueSpellProfile(encounter, hero, { ...request, delivery: 'cube', areaSteps: 1 })).toBeUndefined()
+    expect(leagueSpellProfile(encounter, hero, { ...request, delivery: 'touch' })).toBeUndefined()
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    const being = active.lastCast!.summons!.ids[0]
+    const mount = { kind: 'ride-being', hero: 1, being, cost: 'move' } as const
+    expect(active.lastCast?.mana).toBe(2)
+    expect(advanceLeagueBattle(active, { ...mount, cost: 'action' })).toBeUndefined()
+    const riding = restore(advanceLeagueBattle(active, mount)!)
+    expect(riding.encounter.enemies.at(-1)?.conjured?.rider).toBe(1)
+    expect(advanceLeagueBattle(riding, { kind: 'command-beings', hero: 1, cost: 'move' })).toBeUndefined()
+    const second = restore(advanceLeagueBattle(riding, { kind: 'end-turn' })!)
+    const paid = restore(advanceLeagueBattle(second, { kind: 'command-beings', hero: 1, cost: 'action' })!)
+    const fly = { kind: 'move-being', mode: 'fly', hero: 1, being, destination: { x: 2, y: 4 } } as const
+    expect(advanceLeagueBattle(paid, { ...fly, destination: { x: 10, y: 3 } })).toBeUndefined()
+    const moved = restore(advanceLeagueBattle(paid, fly)!)
+    expect(moved.encounter.tokens.find(t => t.heroId === 1)).toMatchObject(fly.destination)
+    expect(moved.encounter.tokens.find(t => t.enemyId === being)).toMatchObject(fly.destination)
+    const released = restore(advanceLeagueBattle(moved, { kind: 'drop-focus', spell: 'hand', hero: 1 })!)
+    expect(released.encounter.tokens.some(t => t.enemyId === being)).toBe(false)
+    expect(released.encounter.tokens.find(t => t.heroId === 1)).toMatchObject(fly.destination)
+  })
+
+  it('Hand · Both restores its actual Check, applies damage and materializes two independent small hands once', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hand' }
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'hand', mode: 'both', delivery: 'touch', targets: [4], source: 0, effectSteps: 1, damageSteps: 0, tap: 0,
+      summons: ['small', 'small'] } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    expect(advanceLeagueBattle(ready, { kind: 'cast-apply' })).toBeUndefined()
+    const rolled = restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(active.lastCast?.damage[0].target).toBe(4)
+    expect(active.lastCast?.summons?.ids).toHaveLength(2)
+    expect(active.lastCast?.mana).toBe(2)
+    expect(advanceLeagueBattle(active, { kind: 'cast-apply' })).toBeUndefined()
+    expect(advanceLeagueBattle(active, { kind: 'ride-being', hero: 1, being: active.lastCast!.summons!.ids[0], cost: 'move' })).toBeUndefined()
+  })
+
   it('Beast · two bodies, one control cost, movement, Cast attacks, one Mana per extra Action, reload and release', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'beast' }

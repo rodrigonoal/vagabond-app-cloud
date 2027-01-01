@@ -23,7 +23,7 @@ import type { GmTimedEffect } from '@vagabond/domain/gm-table'
 import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { syncFrostburn, recordLeagueFreeze, recordLeagueRoundCondition } from './combat-conditions'
 
-type ProtectionFocus = { spell: 'beast' | 'raise' | 'forge' | 'enchant' | 'polymorph' | 'bless' | 'cure' | 'hymn' | 'fade'; targets: number[]; paidThrough?: number; aura?: boolean }
+type ProtectionFocus = { spell: 'beast' | 'raise' | 'hand' | 'forge' | 'enchant' | 'polymorph' | 'bless' | 'cure' | 'hymn' | 'fade'; targets: number[]; paidThrough?: number; aura?: boolean }
 export type LifeFocus = { spell: 'life'; targets: number[]; healing?: QuickDiceResult }
 export type WardFocus = { spell: 'ward'; aura?: boolean; source: number; targets: number[]; paidThrough: number }
 export type FreezeFocus = { spell: 'freeze'; source: number; targets: number[]; enemies: number[]; ice: number[]; paidThrough: number; damage?: true }
@@ -40,7 +40,7 @@ type ShrinkFocus = Omit<TempoFocus, 'spell' | 'feet'> & { spell: 'shrink' }
 type ActiveFocus = RustFocus | import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {

@@ -1506,7 +1506,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const entry = linked(token)
     const form = gmHeroForm(encounter, token.heroId)
     const symbol = form ? 'paw' : entry?.symbol ?? token.symbol
-    const Icon = icons[symbol]
+    const summoned = token.enemyId === undefined ? undefined : enemiesById.get(token.enemyId)?.conjured
+    const Icon = summoned?.spell === 'hand' ? Hand : icons[symbol]
     const point = previewById?.get(token.id) ?? token
     const center = centerOf(point)
     const width = token.width ?? 1
@@ -1545,6 +1546,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const groundWeapon = previewProjection && token.kind === 'object' && token.symbol === 'sword' && !hasSprite
     const underHero = previewProjection && (token.scenery === 'chest' || groundWeapon) && stack.some(other => other.heroId !== undefined)
     const stackCount = paving || projected && remains ? 0 : stack.filter(item =>
+      !(summoned?.rider && summoned.rider === item.heroId || token.heroId && item.enemyId &&
+        enemiesById.get(item.enemyId)?.conjured?.rider === token.heroId) &&
       (!projected || !item.leyline && (item.enemyId === undefined || enemiesById.get(item.enemyId)?.hp !== 0)) &&
       !item.surface && !item.scenery && item.mapRole !== 'opening' && item.door !== 'open').length
     const zero = !remains && entry?.hp === 0
@@ -1579,6 +1582,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       data-rage={native && rage || undefined}
       data-structure={structure?.type} data-prop={prop && token.scenery} data-paving={paving}
       data-frostburn={showStates && entry?.effects?.some(e=>e.frostburn) || undefined} data-fallen={remains || undefined} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-idle-stop={idleBlocked(states,entry?.hp)||undefined} data-airborne={gmFlying(token.movementMode,profile)||contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor || undefined} data-facing={facing} aria-description={description || undefined}
+      data-summon={summoned?.spell} data-mounted={summoned?.rider || undefined}
       data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
       data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
       data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}

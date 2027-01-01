@@ -88,7 +88,7 @@ export type GmEnemy = {
   reinforcementTable?: string[]
   effects?: GmTimedEffect[]
   winter?: { occupied?: boolean; covered?: boolean; sunlight?: boolean; arms?: number[]; song?: boolean; darkness?: boolean; ink?: boolean }
-  conjured?: { caster: number; source: number; difficulty: number; spell: 'beast' | 'raise'; round?: number; commanded?: number; moved?: number; acted?: number; dealtDamage?: number }
+  conjured?: { caster: number; source: number; difficulty: number; spell: 'beast' | 'raise' | 'hand'; rider?: number; round?: number; commanded?: number; moved?: number; acted?: number; dealtDamage?: number }
   raisedBy?: number
   morphed?: Pick<GmEnemy, 'profileId' | 'variant' | 'armor' | 'goblinRole' | 'split' | 'attacks'> & { marker?: GmDruidMarker }
   moraleLeader?: boolean
@@ -549,7 +549,7 @@ const enemy = (value: unknown): value is GmEnemy => record(value) && id(value.id
     optional(form.split,flag=>flag===true&&form.profileId==='ochre-jelly') &&
     optional(form.marker,marker=>record(marker)&&token({...marker,id:1,name:'',kind:'enemy',color:'red',symbol:'skull',x:0,y:0}))) &&
   optional(value.conjured, c => record(c) && id(c.caster) && signed(c.difficulty) && integer(c.source)
-    && (c.spell === 'beast' || c.spell === 'raise') && value.kind === 'npc' && optional(c.round, integer)
+    && (c.spell === 'beast' || c.spell === 'raise' || c.spell === 'hand') && optional(c.rider, id) && value.kind === 'npc' && optional(c.round, integer)
     && optional(c.acted, integer) && optional(c.moved, integer) && optional(c.commanded, integer) && optional(c.dealtDamage, integer)) &&
   optional(value.raisedBy, id) && text(value.attacks, gmLimits.description) && conditions(value.conditions) && optional(value.notes, (item) => text(item, gmLimits.description)) &&
   optional(value.kind, (kind) => kind === 'enemy' || kind === 'npc') && optional(value.color, (item) => contains(tokenColors, item)) &&

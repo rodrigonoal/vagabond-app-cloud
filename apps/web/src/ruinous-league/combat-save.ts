@@ -8,7 +8,7 @@ import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from '.
 import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { isGlow } from './spell-radiance'
 import { launching } from './spell-kinesis'
-import { summonsBeing, syncSummons } from './spell-summon'
+import { castBeing, summonsBeing, syncSummons } from './spell-summon'
 import { syncForgedGear } from './spell-forge'
 import { syncEnchantedGear, gearSpell, validPieces } from './spell-items'
 import { earthPoint, validEarth } from './spell-earth'
@@ -718,7 +718,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.ammunition, (item) => typeof item === 'string')) return
       } else if (typeof request.spell !== 'string' || request.delivery !== 'touch' && request.delivery !== 'remote' && !isAreaDelivery(request.delivery)
         || !Array.isArray(request.targets) || (water && !combinedFreeze ? request.targets.length > 0
-          : !summonsBeing(request.spell) && request.spell !== 'portal' && !(request.spell === 'terraform' && request.mode === 'effect') && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
+          : !castBeing(request.spell, request.mode) && request.spell !== 'portal' && !(request.spell === 'terraform' && request.mode === 'effect') && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
         || request.targets.length + iceTargets.length > (request.delivery === 'touch' ? 1 : combinedFreeze && request.delivery === 'remote' ? 19 : 20)
         || !optional(request.iceTargets, (targets) => Array.isArray(targets) && targets.length > 0
           && leagueCastDamagesIce(request.spell, request.mode) && !water
@@ -747,7 +747,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.hostile, flag => request.spell === 'polymorph' && flag === true)
         || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
         || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
-        || !optional(request.effectSteps, (steps) => (summonsBeing(request.spell) || throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
+        || !optional(request.effectSteps, (steps) => (castBeing(request.spell, request.mode) || throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -801,9 +801,12 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       } else if (request.bolts !== undefined) return
       if (pending.kind === 'cast' && (request.spell === 'portal'
         ? attack.check || attack.outcome !== 'pass' : request.portal !== undefined)) return
-      if (pending.kind === 'cast' && (summonsBeing(request.spell)
-        ? !Array.isArray(request.summons) || attack.check || attack.outcome !== 'pass' : request.summons !== undefined)) return
-      const emptyField = pending.kind === 'cast' && (summonsBeing(request.spell) || isSpellField(request.spell) || (request.spell === 'terraform' || request.spell === 'rust' && !request.willing) && request.mode === 'effect') && !attack.check && attack.outcome === 'pass'
+      const summoning = castBeing(request.spell, request.mode)
+      if (pending.kind === 'cast' && (summoning ? !Array.isArray(request.summons) ||
+        request.mode !== 'both' && (attack.check || attack.outcome !== 'pass') ||
+        !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, heroes)?.available
+        : request.summons !== undefined)) return
+      const emptyField = pending.kind === 'cast' && (summoning && request.mode !== 'both' || isSpellField(request.spell) || (request.spell === 'terraform' || request.spell === 'rust' && !request.willing) && request.mode === 'effect') && !attack.check && attack.outcome === 'pass'
       if (emptyField) {
         const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
           attack.reaction === true ? true : undefined, attack.allies as PartyHero[] | undefined)

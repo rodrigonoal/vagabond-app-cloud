@@ -5,8 +5,8 @@ import { gmActionCellDistance } from '@vagabond/domain/gm-action-range'
 import { addProfileEnemies } from '@vagabond/domain/gm-enemy-factory'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
-import { gmCreatureFootprint, gmFitFootprint } from '@vagabond/domain/gm-size'
-import { canPlaceToken, gmInitialMovement, gmLimits, linkedToken, nextGmId, type GmEncounter, type GmToken } from '@vagabond/domain/gm-table'
+import { gmCreatureFootprint, gmSizeFootprint, gmFitFootprint } from '@vagabond/domain/gm-size'
+import { canPlaceToken, gmInitialMovement, gmLimits, gmSizes, linkedToken, nextGmId, type GmEncounter, type GmToken } from '@vagabond/domain/gm-table'
 import { profilesForCreature } from '@vagabond/domain/play-creatures'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import type { LeagueBattle } from './combat-round'
@@ -15,8 +15,14 @@ import { nearestLeagueEnemyMarker } from './enemy-placement'
 import type { CastRequest } from './hero-spell'
 import { isAreaDelivery, leagueAreaPredicate } from './spell-area'
 
-export const summonsBeing = (spell: unknown): spell is 'beast' | 'raise' => spell === 'beast' || spell === 'raise'
-export type SummonReceipt = { spell: 'beast' | 'raise'; ids: number[] }
+type BeingSpell = NonNullable<GmEncounter['enemies'][number]['conjured']>['spell']
+export const summonsBeing = (spell: unknown): spell is BeingSpell => spell === 'beast' || spell === 'raise' || spell === 'hand'
+export const castBeing = (spell: unknown, mode: unknown) => summonsBeing(spell) && (spell !== 'hand' || mode === 'effect' || mode === 'both')
+export type SummonReceipt = { spell: BeingSpell; ids: number[] }
+export const objectHP = [1, 4, 16, 50, 200, 1000]
+const hands = gmSizes.map((key, index) => ({ key, profile: '', variant: 0, name: 'Mão · ' +
+  ['Pequena', 'Média', 'Grande', 'Enorme', 'Gigante', 'Colossal'][index],
+  original: 'Hand · ' + key, hp: objectHP[index], hd: 1, corpse: undefined }))
 
 const beasts = profilesForCreature('beasts', 30).map(p => ({
   key: p.id, profile: p.id.startsWith('dog-') ? 'dog' : p.id, variant: Number(p.id === 'dog-medium'),
@@ -24,6 +30,7 @@ const beasts = profilesForCreature('beasts', 30).map(p => ({
 })).sort((a, b) => a.hd - b.hd || a.name.localeCompare(b.name))
 
 export function summonOptions(board: GmEncounter, spell: string) {
+  if (spell === 'hand') return hands
   if (spell === 'beast') return beasts
   return board.enemies.flatMap(body => {
     const profile = body.profileId && gmReferenceProfileById.get(body.profileId)
@@ -40,13 +47,14 @@ export function summonPlan(board: GmEncounter, caster: number, draft: CastReques
   const { spell, summons, delivery } = draft
   const actor = linkedToken(board, { type: 'hero', id: caster })
   if (!summonsBeing(spell) || !actor || !Array.isArray(summons) || !summons.length || summons.length > 22 ||
-    draft.targets.length || leagueHeroInAntimagic(board, caster) ||
+    draft.targets.length && !(spell === 'hand' && draft.mode === 'both') || leagueHeroInAntimagic(board, caster) ||
     board.enemies.some(e => e.conjured?.caster === caster && e.conjured.spell === spell)) return
   const origins = gmFootprintCells(actor)
   const visible = gmSquareVisibility(leagueCombatTerrain(board))
   const suppressed = leagueAntimagicCoverage(board)
   const area = isAreaDelivery(delivery) ? leagueAreaPredicate(board, actor, draft) : undefined
-  const center = draft.aim ?? actor
+  const struck = spell === 'hand' && draft.mode === 'both' && !area && board.tokens.find(t => t.enemyId === draft.targets[0])
+  const center = struck || draft.aim || actor
   const inReach = (p: typeof origins[number]) => (delivery !== 'touch' || gmActionCellDistance(origins, p) <= rangeLimits.close)
     && origins.some(c => visible(c, p))
   if (isAreaDelivery(delivery) ? !area : draft.areaSteps || draft.lineWidthSteps || draft.lineHeightSteps ||
@@ -58,7 +66,7 @@ export function summonPlan(board: GmEncounter, caster: number, draft: CastReques
   let hd = 0
   for (const key of summons) {
     const choice = options.find(o => o.key === key)
-    if (!choice || (hd += choice.hd) > level + (draft.effectSteps ?? 0)) return
+    if (!choice || (hd += choice.hd) > (spell === 'hand' ? 1 : level) + (draft.effectSteps ?? 0)) return
     const conjured = { caster, spell, difficulty, source: draft.source, round: draft.focus ? undefined : board.time.round } as const
     if (choice.corpse) {
       const body = encounter.enemies.find(e => e.id === choice.corpse)
@@ -70,6 +78,22 @@ export function summonPlan(board: GmEncounter, caster: number, draft: CastReques
       encounter = { ...encounter, enemies: encounter.enemies.map(e => e !== body ? e : { ...e, hp: e.maxHp, remains: undefined,
         conditions: [], effects: undefined, kind: 'npc', undead: true, raisedBy: caster, conjured }),
         tokens: encounter.tokens.map(t => t !== marker ? t : { ...t, kind: 'npc', side: 'party' }) }
+      continue
+    }
+    if (spell === 'hand') {
+      const size = gmSizes.find(s => s === key)
+      if (!size || !area && size !== 'small' || encounter.tokens.length >= gmLimits.tokens || encounter.enemies.length >= gmLimits.enemies) return
+      const id = nextGmId([...encounter.enemies, ...encounter.heroIds.map(hero => ({ id: hero }))])
+      const name = choice.name
+      const token: GmToken = { id: nextGmId(encounter.tokens), enemyId: id, name, x: 0, y: 0,
+        ...gmSizeFootprint(size), size, kind: 'npc', movementMode: 'fly', speeds: { fly: 30 }, side: 'party', color: 'cyan', symbol: 'wind' }
+      const marker = nearestLeagueEnemyMarker(encounter, { ...actor, x: center.x, y: center.y, width: 1, height: 1 }, token,
+        candidate => gmFootprintCells(candidate).every(p => !suppressed?.(p) && (area ? area(p) : visible(center, p))))
+      if (!marker) return
+      ids.push(id)
+      cells.push(...gmFootprintCells(marker))
+      encounter = { ...encounter, tokens: [...encounter.tokens, marker], enemies: [...encounter.enemies, { id, name, kind: 'npc',
+        color: 'cyan', symbol: 'wind', conditions: [], morale: null, hp: choice.hp, maxHp: choice.hp, attacks: '', armor: 0, conjured }] }
       continue
     }
     const roster = addProfileEnemies(encounter, choice.profile, choice.name, 1, choice.variant, { ally: true })
@@ -119,7 +143,19 @@ export function checkBeastMorale(state: LeagueBattle, endOfRound = false) {
 }
 
 export function syncSummons(state: LeagueBattle): LeagueBattle {
-  const { encounter, phase } = state
+  let { encounter } = state
+  const { phase } = state
+  for (const mount of encounter.enemies) {
+    const rider = mount.conjured?.rider
+    if (!rider) continue
+    const a = linkedToken(encounter, { type: 'hero', id: rider })
+    const b = linkedToken(encounter, { type: 'creature', id: mount.id })
+    if (!a || !b || a.x !== b.x || a.y !== b.y || !state.heroes.some(h => h.id === rider && !h.fallen)) {
+      encounter = { ...encounter, enemies: encounter.enemies.map(e => e !== mount ? e :
+        { ...mount, conjured: { ...mount.conjured!, rider: undefined } }) }
+    }
+  }
+  if (state.encounter !== encounter) state = { ...state, encounter }
   const ended = encounter.enemies.filter(({ hp, conjured: c }) => c && (!hp ||
     phase !== 'heroes' && phase !== 'enemies' || !state.heroes.some(h => h.id === c.caster && !h.fallen)
     || (c.round !== undefined ? c.round !== encounter.time.round : !state.focus?.[c.caster]?.some(f => f.spell === c.spell))))

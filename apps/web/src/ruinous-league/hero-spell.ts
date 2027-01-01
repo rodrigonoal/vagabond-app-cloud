@@ -5,7 +5,7 @@ import { rollBlessedSave } from './spell-bless'
 import { fearSources } from './spell-fear'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
-import { summonsBeing, summonPlan, type SummonReceipt } from './spell-summon'
+import { castBeing, summonsBeing, summonPlan, type SummonReceipt } from './spell-summon'
 import { portalPlan, type PortalAim } from './spell-portal'
 import { castField, fieldFootprint, disperseGas, fogHindersCast, isSpellField, isHazardousGround, type FieldReceipt } from './spell-field'
 import { doomActive } from './spell-doom'
@@ -118,7 +118,7 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
 
 export const leagueSpellHasCriticalEffect = (spell: string) => spell === 'shrink' || spell === 'light' || elementalCondition(spell) || spell === 'adhere' || isHazardousGround(spell) || spell === 'gas' || spell === 'doom' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
 export const isLeagueMissile = (spell: unknown, mode: unknown) => spell === 'missile' && mode === 'both'
-export const supportsLeagueSpellModes = (spell: string) => spell === 'rust' || spell === 'kinesis' || spell === 'disintegrate' || spell === 'terraform' || spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || sustainedDamage(spell) || spell === 'burn'
+export const supportsLeagueSpellModes = (spell: string) => spell === 'hand' || spell === 'rust' || spell === 'kinesis' || spell === 'disintegrate' || spell === 'terraform' || spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || sustainedDamage(spell) || spell === 'burn'
 export const supportsLeagueSpellMode = (spell: string, mode: unknown) => supportsLeagueSpellModes(spell)
   && (mode === 'damage' || mode === 'effect' && spell !== 'missile' || mode === 'both' && spell !== 'disintegrate' && spell !== 'enflesh')
 export const leagueCastDamagesIce = (spell: unknown, mode: unknown) =>
@@ -226,7 +226,9 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   const pushing = isLeaguePushSpell(request.spell)
   const { pushSizeSteps, pushDistanceSteps, pushLength, pushAllies } = request
   if (request.spell === 'fear' ? !fearSources(encounter).some(token => token.id === request.fearOf) : request.fearOf !== undefined) return
-  const summoning = summonsBeing(request.spell)
+  const summoning = castBeing(request.spell, request.mode)
+  const summonOnly = summoning && request.mode !== 'both'
+  if (request.spell === 'hand' && request.focus && !summoning) return
   if (summoning !== !!request.summons) return
   const throwing = launching(request.spell, request.mode)
   if (throwing ? !request.destination || request.targets.length !== 1 : request.destination !== undefined) return
@@ -344,13 +346,13 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (request.spell === 'portal' ? !portal : request.portal !== undefined) return
   const summons = summoning ? summonPlan(encounter, hero.id, request, sheet.level, source.difficulty) : undefined
   if (summoning && !summons) return
-  const effectOnly = summoning || request.spell === 'shrink' || request.spell === 'shade' || !!portal || morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
+  const effectOnly = summonOnly || request.spell === 'shrink' || request.spell === 'shade' || !!portal || morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
   if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
   if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0), sheet.level >= 2 ? hero.id : undefined).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
   if (isSpellField(request.spell) && request.mode && request.mode !== 'damage' &&
     (leagueHeroInAntimagic(encounter, hero.id) || (encounter.spellZones?.length ?? 0) >= gmLimits.overlays || !fieldFootprint(encounter, hero.id, request).length)) return
-  const targets = summoning || portal || emptyGround ? [] : spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
+  const targets = summonOnly || portal || emptyGround ? [] : spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
   if (!targets || active.has('charmed') && (!pushing || targets.some(({ kind }) => kind === 'enemy'))) return
   const rust = rusting && rustPlan(encounter, [hero, ...allies.filter(h => h.id !== hero.id)], {
     targets: targets.filter(t => t.kind === 'hero').map(t => t.id), enemies: targets.filter(t => t.kind === 'enemy').map(t => t.id),
@@ -375,7 +377,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   }
   const mode = pushing || effectOnly ? 'effect' : request.mode ?? 'damage'
   const estimate = estimateSpell(sheet, { spellId: request.spell, delivery: request.delivery, mode,
-    deliverySteps: request.delivery === 'remote' ? launch ? 0 : targets.length - Number(!summoning && !combined && !portal && !emptyGround) : request.areaSteps,
+    deliverySteps: request.delivery === 'remote' ? launch ? 0 : targets.length - Number(!summonOnly && !combined && !portal && !emptyGround) : request.areaSteps,
     lineWidthSteps: request.lineWidthSteps, lineHeightSteps: request.lineHeightSteps,
     damageSteps: request.damageSteps, hpPayment: request.tap, elvenDiscount: !!source.discount,
     ...(request.spell === 'gust' ? { effectSteps: pushDistanceSteps } : { effectSteps: request.effectSteps ?? pushSizeSteps, pushDistanceSteps }),
@@ -775,7 +777,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   const dispersed = state.request.spell === 'gust' && state.outcome !== 'fail'
     ? disperseGas(board, fieldFootprint(state.encounter, state.hero.id, state.request)) : board
   const cleared = dispersed !== board
-  const summons = 'summons' in profile && profile.summons || undefined
+  const summons = 'summons' in profile && profile.summons && state.outcome !== 'fail' ? profile.summons : undefined
   board = summons?.encounter ?? cloud?.encounter ?? dispersed
   const element = 'move' in profile ? profile.move.element : state.request.breath ? sheet.draconicElement || undefined : gmSpellDamageType(state.request.spell)
   let encounter = hits.reduce((current, { target, hpLost, kind }) => kind === 'hero' ? current

@@ -59,8 +59,9 @@ export function movementPositions(board: GmEncounter, token: GmToken, enemy: GmE
   const movement = leagueParticipantMovement(board, token, undefined, enemy)
   const modes = token.movement?.spent || movement.prone ? [movement.movementMode] : movement.modes
   const occupyBeings = gmReferenceProfileById.get(enemy.profileId ?? '')?.actions.some((rule) => /^Amorphous:/i.test(rule))
-  const terrain = leagueCombatTerrain(enemy.profileId === 'spider-giant'
-    ? { ...board, tokens: board.tokens.filter(({ spiderWeb }) => !spiderWeb) } : board)
+  const rider = enemy.conjured?.rider
+  const terrain = leagueCombatTerrain(enemy.profileId === 'spider-giant' || rider
+    ? { ...board, tokens: board.tokens.filter(t => !(rider && rider === t.heroId || enemy.profileId === 'spider-giant' && t.spiderWeb)) } : board)
   return modes.flatMap((mode): Position[] => {
     if (!mode) return []
     const option = leagueParticipantMovement(board, { ...token, movementMode: mode }, undefined, enemy)
@@ -215,7 +216,9 @@ export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes:
   const movement = token.movement?.enabled ? token.movement : newGmMovement(token)
   const moved = { ...gmMoveTo(token, move.point, hasVerticalPoses(enemy.profileId)), movementMode: mode,
     movement: { ...movement, spent: movement.spent + move.cost } }
-  const result = aimLeagueAntimagic({ ...board, tokens: board.tokens.map((entry) => entry.id === token.id ? moved : entry) }, heroes, enemy.id)
+  const rider = enemy.conjured?.rider
+  const result = aimLeagueAntimagic({ ...board, tokens: board.tokens.map((entry) => entry.id === token.id ? moved
+    : rider && entry.heroId === rider ? gmMoveTo(entry, move.point) : entry) }, heroes, enemy.id)
   recordLeagueTravel(token, result.tokens.find(entry => entry.id === token.id)!, route)
   return result
 }

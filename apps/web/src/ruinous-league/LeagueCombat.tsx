@@ -643,7 +643,8 @@ function SpellResult({ result, heroes, map }: {
   if (!result.beastArea && result.mark === 'failed') return <p role="status">{result.antimagic ? t('Falha por antimagia', 'Failed in antimagic')
     : t('Conjuração falhou', 'Cast failed')} · {result.mana - result.refund} Mana
     {result.hp > 0 && t(` · −${result.hp} PV máximos até o Descanso`, ` · −${result.hp} maximum HP until Rest`)}</p>
-  if (result.summons) return <p role="status">{result.summons.ids.map(id =>
+  if (result.summons) return <p role="status">{result.damage.map(hit =>
+    <span key={hit.target}>#{hit.target} · −{hit.hpLost} {t('PV', 'HP')} · </span>)}{result.summons.ids.map(id =>
     map.enemies.find(e => e.id === id)?.name ?? '#' + id).join(', ')} · {result.mana - result.refund} Mana
     {' · '}{result.concentrated ? t('Concentração', 'Focus') : t('Nesta rodada', 'This Round')}</p>
   if (result.gear) {
@@ -1856,6 +1857,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             onChange={event => { setBeingId(Number(event.target.value)); setMovingBeing(undefined) }}>
             {companions.map(e => <option key={e.id} value={e.id}>#{e.id} · {e.name} · {e.hp}/{e.maxHp}</option>)}
           </select>}
+          {companion.conjured?.rider && <small>{t('Montado', 'Mounted')} · {heroes.find(h => h.id === companion.conjured?.rider)?.name}
+            {t(' · Mova o herói para descer.', ' · Move the hero to dismount.')}</small>}
+          {!companion.conjured?.rider && (['move', 'action'] as const).map(cost => {
+            const command = { kind: 'ride-being', hero: hero.id, being: companion.id, cost } as const
+            return advanceLeagueBattle(battle, command) && <Button key={cost} onClick={() => submit(command)}>
+              {t('Montar', 'Mount')} · {cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}</Button>
+          })}
           {!order ? <small>{t('Sem condições de agir.', 'Cannot act.')}</small> : !order.ready ? <>
             <small>{t('Todas podem se mover. Cada Ação após a primeira custa 1 Mana.', 'All may move. Each Action after the first costs 1 Mana.')}</small>
             <div className="league-party-actions">{(['move', 'action'] as const).map(cost => {

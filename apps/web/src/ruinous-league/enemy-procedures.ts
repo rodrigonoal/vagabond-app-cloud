@@ -6,6 +6,10 @@ import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import type { GmEnemy } from '@vagabond/domain/gm-table'
 
 export function leagueEnemyActions(enemy?: GmEnemy) {
+  if (enemy?.conjured?.spell === 'hand') return [{
+    id: 'unarmed', names: ['Desarmado', 'Unarmed'], kind: 'melee', header: 'Unarmed [Melee Attack]',
+    range: { feet: 5 }, save: 'reflex', procedure: '1',
+  } satisfies GmTacticalAction]
   const actions = gmCreatureActions(enemy)
   // Keep the original melee action ID for a saved defense. Both dagger
   // attacks use one object. Once it breaks only an unarmed strike remains.

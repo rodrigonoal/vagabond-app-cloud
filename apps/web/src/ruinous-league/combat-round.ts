@@ -33,7 +33,7 @@ import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmMapSemantic } from '@vagabond/domain/gm-map-semantics'
 import { gmBlink, gmTeleportLanding, gmImmobile, gmMovementCells, newGmMovement } from '@vagabond/domain/gm-movement'
-import { gmAttackFlank, gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmAttackFlank, gmTokenSide, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmAddTimedCondition, gmCountdownFace, gmFinishEffect, gmMoraleStatus, gmRecordMorale, gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
 import { gmLimits, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmEnemy, GmHero, GmMovementMode, GmTimedEffect, GmToken } from '@vagabond/domain/gm-table'
@@ -169,6 +169,7 @@ export type LeagueBattleCommand = BeingOrder | PortalCommand | EscapeCommand | S
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | ReadScroll
+  | { kind: 'ride-being'; being: number; hero: number; cost: 'action' | 'move' }
   | { kind: 'command-beings'; hero: number; cost: 'action' | 'move' }
   | { kind: 'collect-forge'; hero: number; token: number; cost: 'action' | 'move' }
   | ({ kind: 'hand-change'; cost: 'action' | 'move' } & HandChange)
@@ -1845,7 +1846,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     const next = orderBeing(state, leagueBattleHeroes(state), command)
     return next && command.kind === 'strike-being' ? resolveMorale(next) : next
   }
-  if (command.kind === 'command-beings' || command.kind === 'hand-change' || command.kind === 'collect-forge') {
+  if (command.kind === 'ride-being' || command.kind === 'command-beings' || command.kind === 'hand-change' || command.kind === 'collect-forge') {
     if (state.phase !== 'heroes' || pending) return
     const member = state.heroes.find(({ id }) => id === command.hero)
     const hero = leagueBattleHeroes(state).find(({ id }) => id === command.hero)
@@ -1855,6 +1856,20 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     if ((command.cost === 'action' || dazed) && usedAction) return
     const spent = command.cost === 'move' ? heroMove(state, { kind: 'skip-move', hero: hero.id }) : state
     if (!spent) return
+    if (command.kind === 'ride-being') {
+      const board = command.cost === 'action' || dazed ? markActed(spent.encounter, 'heroIds', hero.id) : spent.encounter
+      const mount = board.enemies.find(e => e.id === command.being)
+      const beast = linkedToken(board, { type: 'creature', id: command.being })
+      const rider = linkedToken(board, { type: 'hero', id: hero.id })
+      if (!mount?.conjured || mount.conjured.rider || !mount.hp || !beast || !rider || beast.grapple || rider.grapple ||
+        board.enemies.some(e => e.conjured?.rider === hero.id) || hero.conditions.includes('restrained') ||
+        gmImmobile(mount.conditions) || leagueEnemyInAntimagic(board, mount.id) ||
+        leagueShotBlock(leagueCombatTerrain(board), rider, beast, rangeLimits.close) ||
+        gmTokenSize(beast, board.enemies, [hero]) <= gmTokenSize(rider, board.enemies, [hero])) return
+      return { ...spent, encounter: { ...board, enemies: board.enemies.map(e => e !== mount ? e :
+        { ...e, conjured: { ...mount.conjured!, rider: hero.id } }), tokens: board.tokens.map(t =>
+          t !== rider ? t : gmMoveTo(t, { x: beast.x, y: beast.y })) } }
+    }
     if (command.kind === 'command-beings') {
       const group = summonedGroup(state, command.hero)
       const round = state.encounter.time.round

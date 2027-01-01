@@ -117,6 +117,44 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+test('Mão · prevê espaço no mapa, monta e conserva o cavaleiro visível ao recarregar', async ({ page }) => {
+  await page.setViewportSize({ width: 1060, height: 720 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'hand' }
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  const grid = page.locator('.gm-grid')
+  const select = (name: string) => page.getByRole('combobox', { name })
+  await select('Feitiço').selectOption('hand')
+  await select('Modo de Conjuração').selectOption('effect')
+  await select('Entrega').selectOption('cube')
+  await select('Criatura 1').selectOption('large')
+  await clickLeagueCell(grid, 1.5, 2.5)
+  await expect(page.getByText(/mínimo de 4 casas/)).toBeVisible()
+  await select('Entrega').selectOption('sphere')
+  await expect(select('Criatura 1')).toHaveValue('large')
+  await clickLeagueCell(grid, 1.5, 2.5)
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await button('Preparar Conjuração').click()
+  await button('Montar · Movimento').click()
+  const mount = grid.locator('[data-summon=hand][data-mounted]')
+  await expect(mount).toBeVisible()
+  await page.reload()
+  await expect(mount.locator('svg.lucide-hand')).toBeVisible()
+  await expect(mount.locator('.gm-stack')).toHaveCount(0)
+  await expect(button('Comandar · Movimento')).toBeDisabled()
+  await button('Encerrar Concentração · Mão Mágica').click()
+  await expect(mount).toHaveCount(0)
+})
+
 test('Invocar · comanda depois de reabrir, mantém o custo e devolve o mapa ao encerrar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const save = savedCombatFixture('wizard')
