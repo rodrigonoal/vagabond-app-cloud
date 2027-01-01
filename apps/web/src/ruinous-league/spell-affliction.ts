@@ -26,7 +26,7 @@ export const conditionFocus = (spell: unknown): spell is Affliction | 'hold' | '
   isAffliction(spell) || spell === 'hold' || elementalCondition(spell)
 export const focusedConditions = { ...afflictions, 'doom-critical': 'vulnerable', hold: 'paralyzed', zap: 'dazed', 'zap-critical': 'paralyzed' } as const
 export const isFocusedCondition = (effect: GmTimedEffect) =>
-  effect.name.startsWith('charm-focus:') || effect.name.startsWith('frostburn-focus:') || effect.name.endsWith('-focus') && Object.hasOwn(focusedConditions, effect.name.slice(0, -6))
+  effect.name === 'doom-focus' || effect.name.startsWith('charm-focus:') || effect.name.startsWith('frostburn-focus:') || effect.name.endsWith('-focus') && Object.hasOwn(focusedConditions, effect.name.slice(0, -6))
 
 export function applyContinual<T extends GmHero | GmEnemy>(actor: T, spell: Affliction, caster: number, fearOf?: number): T {
   if (spell === 'charm') return charm(actor, caster, 'continual')

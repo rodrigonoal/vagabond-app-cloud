@@ -998,6 +998,10 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(enemyDoomed(active.encounter, 4)).toBe(true)
     expect(enemyDoomed(active.encounter, 5)).toBe(false)
     expect(active.encounter.enemies[0].conditions.includes('vulnerable')).toBe(critical)
+    if (!critical) {
+      const dropped = advanceLeagueBattle(active, { kind: 'drop-focus', hero: 1, spell: 'doom' })!
+      expect(enemyDoomed(dropped.encounter, 4)).toBe(false)
+    }
     const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
     if (duration === 'round') {
       expect(enemyDoomed(next.encounter, 4)).toBe(false)
