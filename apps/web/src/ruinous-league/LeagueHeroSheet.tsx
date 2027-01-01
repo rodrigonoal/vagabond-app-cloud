@@ -138,8 +138,8 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
         <div key={id}><dt>{language === 'en' ? englishSkills[id] : name}</dt><dd>{difficulty ?? '—'}</dd></div>)}</dl>
     </details>
     <details onToggle={showSection}><summary>{t('Carga', 'Carried gear')} · {sheet.gear.occupied ?? '—'}/{sheet.gear.capacity ?? '—'}</summary>
-      {carried.length ? <ul>{carried.map(({ key, item, carried, metal }) => <li key={key}>
-        {displayName(language, item)}{metal && ` · ${displayName(language, metal)}`} ×{carried}
+      {carried.length ? <ul>{carried.map(({ key, item, carried, metal, carriedMaterials }) => <li key={key}>
+        {displayName(language, item)}{metal && ` · ${displayName(language, metal)}`} ×{carried}{carriedMaterials !== undefined && ' · ' + money(carriedMaterials, language === 'en')}
       </li>)}</ul> : <p>{t('Nenhum item na carga.', 'No carried items.')}</p>}
     </details>
   </PlayDialog>

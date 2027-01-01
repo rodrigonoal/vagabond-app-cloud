@@ -74,6 +74,36 @@ function savedCombatFixture(klass: 'vanguard' | 'wizard' = 'vanguard') {
   return { version: 1, heroes: [hero], elapsedShifts: 2, distanceFromTown: 8, battle }
 }
 
+test('Desfazer · mantém a cópia ao ampliar e mostra a prata nos materiais após reabrir', async ({ page }) => {
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'junk' }
+  hero.choices.purchases = [{ id: 'dagger', quantity: 1 }, { id: 'rope', quantity: 2 }]
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('junk')
+  await page.getByRole('radio', { name: 'Corda #2' }).check()
+  await expect(page.getByText('Lia · Corda #2 → Materiais · 1 p')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Limite por item' }).selectOption('1')
+  await expect(page.getByRole('checkbox', { name: 'Corda #2' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Corda #1' })).not.toBeChecked()
+  await expect(page.getByText('Lia · Corda #2 → Materiais · 6 p')).toBeVisible()
+  await page.getByRole('button', { name: 'Desfazer · 1 Ação' }).click()
+  await expect(page.getByText('Lia · Desfazer · Corda #2 → Materiais · 6 p · 1 Mana')).toBeInViewport()
+  await page.reload()
+  await page.getByRole('button', { name: 'Ficha do herói', exact: true }).click()
+  await page.getByText('Carga · 3/14').click()
+  await expect(page.getByText('Corda ×1')).toBeVisible()
+  await expect(page.getByText('Adaga ×1')).toBeVisible()
+  await expect(page.getByText('Materiais de Fabricação ×1 · 6 p')).toBeVisible()
+})
+
 test('Geocinese · limpar, manter e mover um cubo pela cena sem gastar outra Ação', async ({ page }) => {
   await page.setViewportSize({ width: 1060, height: 720 })
   const save = savedCombatFixture('wizard')

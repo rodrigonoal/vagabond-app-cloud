@@ -58,7 +58,7 @@ import { endLeagueRage, leagueFeature, leagueVirtuoso, startLeagueRage } from '.
 import { recordLeagueBlink, recordLeagueInk, recordLeagueLanding, recordLeagueRevival } from './combat-ink'
 import { prepareLeagueImbue } from './hero-imbue'
 import type { EscapeCommand, EscapeSave, StickyCommand } from './combat-restraints'
-import { applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
+import { leaveBrokenGear, applyLeagueRustTouch, corrodeLeagueDefense } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
 import { gmEnemyActionAvailable } from '@vagabond/domain/gm-opposition'
 import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
@@ -1011,6 +1011,8 @@ function recordExchange(state: LeagueBattle, resolution: EnemyExchange, hit?: No
     corrosion = contact.rolls
     return contact.hero
   })
+  if (corrosion.length && hit?.target?.type === 'hero')
+    resolution = { ...resolution, encounter: leaveBrokenGear(resolution.encounter, hit.target.id, corrosion) }
   if (corrosion.length && resolution.last) resolution = { ...resolution, random: dice.state, last: { ...resolution.last, corrosion } }
   const effects = Object.fromEntries(resolution.heroes.map(({ id, effects }) => [id, effects ?? []]))
   const resolvedState = { ...state, effects, encounter: resolution.encounter }

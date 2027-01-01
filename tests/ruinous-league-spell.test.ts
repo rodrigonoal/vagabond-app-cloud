@@ -1,3 +1,5 @@
+import { itemSpellOptions, planGearSpell } from '../apps/web/src/ruinous-league/spell-items'
+import { coin } from '@vagabond/domain/choices'
 import { shadeCells, shadeRisk, moonExposure, withGlow } from '../apps/web/src/ruinous-league/spell-radiance'
 import { halfCovered, disperseGas, fogHindersCast, fieldFootprint, fieldOccupants, syncSpellFields } from '../apps/web/src/ruinous-league/spell-field'
 import { enemyDoomed } from '../apps/web/src/ruinous-league/spell-doom'
@@ -1088,6 +1090,80 @@ describe('conjuração direta da Liga Ruinosa', () => {
     const released = restore(advanceLeagueBattle(lifted, { kind: 'drop-focus', hero: 1, spell: 'terraform' })!)
     expect(released.encounter.relief).toEqual(moved.encounter.relief)
     expect(released.focus).toBeUndefined()
+  })
+
+  it('Junk · quotes individual copies, spends Mana once, preserves the other rope and rejects repeats', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'junk' }
+    hero.choices.purchases = [{ id: 'dagger', quantity: 1 }, { id: 'rope', quantity: 2 }]
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'junk', delivery: 'touch', targets: [1], source: 0, effectSteps: 1, damageSteps: 0, tap: 0,
+      gear: { owner: 1, items: ['rope:2'] } } satisfies CastRequest
+    const cast = (items: string[], effectSteps = 1) => advanceLeagueBattle(state, { kind: 'cast', hero: 1,
+      request: { ...request, effectSteps, gear: { owner: 1, items } } })
+    expect(cast(['rope:1', 'rope:1'])).toBeUndefined()
+    expect(cast(['rope:3'])).toBeUndefined()
+    expect(cast(['rope:1', 'rope:2'], 0)).toBeUndefined()
+    const pair = advanceLeagueBattle(cast(['rope:1', 'rope:2'])!, { kind: 'cast-apply' })!
+    expect(pair.lastCast?.gear).toMatchObject({ silver: 6, copies: [2, 1] })
+    const ready = cast(['rope:2'])!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const after = restore(advanceLeagueBattle(restore(ready), { kind: 'cast-apply' })!)
+    expect(after.lastCast).toMatchObject({ mana: 1, gear: { silver: 6, owner: 1, items: ['rope'], copies: [2] } })
+    expect(after.random).toBe(state.random)
+    expect(after.encounter.acted?.heroIds).toContain(1)
+    const { choices } = after.heroes[0]
+    const sheet = deriveCharacter(choices)
+    expect(currentResources(sheet, choices.tracking).mana).toBe(currentResources(deriveCharacter(hero.choices), hero.choices.tracking).mana! - 1)
+    expect(sheet.gear.lines.find(l => l.key === 'rope')?.carried).toBe(1)
+    expect(sheet.gear.lines.find(l => l.item.id === 'materials')?.carriedMaterials).toBe(coin.silver * 6)
+    expect(advanceLeagueBattle(after, { kind: 'cast-apply' })).toBeUndefined()
+    expect(planGearSpell(encounter, after.heroes[0], after.heroes, request)).toBeUndefined()
+    expect(deriveCharacter(hero.choices).gear.lines.find(l => l.key === 'rope')?.carried).toBe(2)
+  })
+
+  it('Mend · broken metal on the same square is restored once, invalid components cannot enter the pack', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'mend' }
+    encounter.tokens.push({ id: 8, name: 'Fragmentos', x: 1, y: 1, kind: 'object', color: 'steel', symbol: 'sword', pieces: { item: 'dagger' } })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'mend', delivery: 'touch', targets: [1], source: 0, effectSteps: 0, damageSteps: 0, tap: 0,
+      gear: { owner: 1, items: ['pieces:8'] } } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const ready = advanceLeagueBattle(restore(state), { kind: 'cast', hero: 1, request })!
+    const active = restore(advanceLeagueBattle(restore(ready), { kind: 'cast-apply' })!)
+    expect(active.encounter.tokens.some(t => t.id === 8)).toBe(false)
+    expect(active.lastCast?.gear).toMatchObject({ items: ['dagger'], copies: [0] })
+    expect(deriveCharacter(active.heroes[0].choices).gear.lines.find(l => l.key === 'dagger')?.carried).toBe(1)
+    expect(planGearSpell(active.encounter, active.heroes[0], active.heroes, request)).toBeUndefined()
+    const broken = structuredClone(state)
+    const pieces = broken.encounter.tokens.find(t => t.id === 8)!
+    pieces.x = 2
+    expect(planGearSpell(broken.encounter, hero, [hero], request)).toBeUndefined()
+    pieces.x = 1
+    pieces.pieces = { item: 'materials' }
+    expect(restore(broken)).toBeUndefined()
+    expect(itemSpellOptions(broken.encounter, hero, 'mend')).toHaveLength(0)
+  })
+
+  it('Disintegrate · keeps metal safe, destroys only the chosen ally’s rope, never refunds the caster', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'disintegrate' }
+    const ally = { ...fixture().hero, id: 2 }
+    ally.choices.purchases = [{ id: 'dagger', quantity: 1 }, { id: 'rope', quantity: 1 }]
+    encounter.heroIds.push(2)
+    encounter.tokens.push({ ...encounter.tokens[0], heroId: 2, id: 7, y: 2 })
+    const request = { spell: 'disintegrate', mode: 'effect', delivery: 'touch', targets: [2], source: 0, effectSteps: 1,
+      damageSteps: 0, tap: 0, gear: { owner: 2, items: ['rope:1'] } } satisfies CastRequest
+    const state = beginLeagueBattle(encounter, [hero, ally], 10492)!
+    expect(planGearSpell(encounter, hero, [hero, ally], { ...request, gear: { owner: 2, items: ['dagger:1'] } })).toBeUndefined()
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const after = advanceLeagueBattle(ready, { kind: 'cast-apply' })!
+    expect(after.lastCast?.gear).toMatchObject({ items: ['rope'], owner: 2 })
+    const pack = deriveCharacter(after.heroes.find(h => h.id === 2)!.choices).gear
+    expect(pack.lines.find(l => l.key === 'rope')?.carried ?? 0).toBe(0)
+    expect(pack.lines.find(l => l.key === 'dagger')?.carried).toBe(1)
+    expect(after.lastCast?.mana).toBe(1)
   })
 
   it('Terraform · Both applies blunt damage and creates actual difficult ground under the target', () => {

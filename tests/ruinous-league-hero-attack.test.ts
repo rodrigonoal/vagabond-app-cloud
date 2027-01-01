@@ -161,6 +161,8 @@ describe('ataques de herói da Liga Ruinosa', () => {
     const ready = acceptLeagueWeaponCheck(rollLeagueWeaponCheck(attack, 'roll')!, 'luck')!
     const applied = applyLeagueWeaponAttack(ready)!
     expect(applied.receipt?.corrosion).toEqual([{ item: 'longsword', face: 1, broken: true }])
+    const carrier = encounter.tokens.find(t => t.heroId === hero.id)!
+    expect(applied.encounter.tokens.filter(t => t.pieces)).toMatchObject([{ x: carrier.x, y: carrier.y, pieces: { item: 'longsword' } }])
     expect(applied.hero.choices.weapons).toEqual([])
     expect(deriveCharacter(applied.hero.choices).gear.lines.find(({ key }) => key === 'longsword')?.carried).toBe(1)
     expect(applyLeagueWeaponAttack(applied)).toBeUndefined()

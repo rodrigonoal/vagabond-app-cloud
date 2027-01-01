@@ -3,7 +3,7 @@ import type { GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 
 const objects = new Map([
-  ['Cascalho', 'Gravel'], ['Escada para o exterior', 'Stairs to the surface'], ['Linha de energia', 'Leyline'],
+  ['Fragmentos', 'Fragments'], ['Cascalho', 'Gravel'], ['Escada para o exterior', 'Stairs to the surface'], ['Linha de energia', 'Leyline'],
   ['Mercador', 'Merchant'], ['Mercadorias no chão', 'Abandoned wares'], ['Recipiente', 'Container'],
   ['Armadilha', 'Trap'], ['Água', 'Water'], ['Gelo', 'Ice'], ['Teia', 'Web'],
 ])

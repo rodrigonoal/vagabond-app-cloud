@@ -1,3 +1,4 @@
+import { money, coin } from '@vagabond/domain/choices'
 import { beastArea, beastAreaLabel, gasAttack, shockAttack } from './beast-area'
 import { beastMove, beastMoveText } from './beast-strike'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
@@ -12,6 +13,7 @@ import { focusCost, paragonDiscount } from '@vagabond/domain/spell-calculator'
 import { fearSources } from './spell-fear'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { isGlow, shadeRisk } from './spell-radiance'
+import { gearSpell, itemSpellOptions, scrapSilver } from './spell-items'
 import { fitsDelivery } from './spell-shrink'
 import { tempoFeet, liftFeet } from './spell-tempo'
 import { disperseGas, fieldFootprint, halfCovered, isSpellField, isHazardousGround } from './spell-field'
@@ -105,6 +107,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const t = useT()
   const language = useLanguage()
   const panel = useRef<HTMLDetailsElement>(null)
+  const [items, setItems] = useState<string[]>([])
   const [earth, setEarth] = useState<EarthCommand>({ operation: 'rough' })
   const [gates, setGates] = useState<{ first?: GmPoint; exit?: GmPoint; aimFirst?: boolean }>({})
   const [side, setSide] = useState(1)
@@ -144,6 +147,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const spell = spells.find(({ entry }) => entry.id === id)
     ?? spells.find(({ entry }) => entry.id !== 'life' || leagueRecentDeaths(battle, battle.heroes).length) ?? spells[0]
   if (!spell) return null
+  const itemSpell = gearSpell(spell.entry.id, mode)
   const morph = spell.entry.id === 'polymorph'
   const feral = sheet.features.some(f => f.id === 'feral-shift')
   const forms = morph ? polymorphFormsAt(sheet.level, feral, damageSteps)
@@ -201,6 +205,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const selectedAlly = candidates.find(({ id }) => id === chosen?.[0])
   const singleTarget = selectAlly ? selectedAlly ?? (allyCast && chosen?.length ? undefined : candidates[0])
     : candidates.find(({ id }) => id === selected) ?? candidates[0]
+  const owner = itemSpell && battle.heroes.find(h => h.id === singleTarget?.id)
+  const options = itemSpell && owner ? itemSpellOptions(battle.encounter, owner, itemSpell) : []
+  const selectedItems = options.filter(o => items.includes(owner?.id + '/' + o.id) && o.slots <= damageSteps + 1)
   const checked = chosen?.filter((id) => candidates.some((target) => target.id === id))
   const aim = area ? leagueSpellArea(battle.encounter, hero.id, geometry, fire) : undefined
   const portal = spell.entry.id === 'portal'
@@ -222,7 +229,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     ? chosenIce.filter((id) => ice.some((token) => token.id === id)) : []
   const underFoot = groundPick && geometry.aim ? battle.encounter.tokens.find(t => t.enemyId && t.publication?.visible !== false
     && gmFootprintCells(t).some(p => p.x === geometry.aim!.x && p.y === geometry.aim!.y)) : undefined
-  const targetIds = groundPick ? underFoot?.enemyId ? [underFoot.enemyId] : [] : portal || water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
+  const targetIds = owner ? !area || delivery === 'aura' ? [owner.id] : [] : groundPick ? underFoot?.enemyId ? [underFoot.enemyId] : [] : portal || water && !waterAndDamage || touchIce ? [] : selectiveArea ? (checked ?? []).filter((id) => eligible.some((target) => target.id === id))
     : area ? [] : delivery === 'remote' && checked ? checked : singleTarget ? [singleTarget.id] : []
   const bolts = missile ? targetIds.map(id => targetIds.length === 1 ? damageSteps + 1 : Math.min(allocations[id] ?? 1, damageSteps + 1)) : undefined
   const marked = battle.encounter.hexes?.find(row => row.heroId === hero.id)
@@ -242,9 +249,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (value === 'immune') return hold ? t('Imune a Paralisia', 'Immune to Paralysis') : t('Imune a Sono', 'Immune to Sleep')
     return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
   }
-  const request = { ...geometry, ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: shade || morph || tempo || restorative || aqua || gust || guidance || doom || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const request = { ...geometry, ...(owner && { gear: { owner: owner.id, items: selectedItems.map(o => o.id) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: shade || morph || tempo || restorative || aqua || gust || guidance || doom || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
-    ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((morph || tempo && !shrink || limited) && { effectSteps: damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
+    ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { ...(aqua && { pushSizeSteps }), pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
@@ -304,8 +311,20 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }
   const upkeep = (tempo || hostile) && profile && profile.kind !== 'water' ? focusCost(spell.entry.id, profile.targets.length, hostile || !allyCast,
     delivery === 'aura' ? paragonDiscount(sheet.heroClass?.id, sheet.level) : 0) : 0
+  const previousGear = owner && (owner.id === hero.id ? sheet : deriveCharacter(owner.choices)).gear
+  const nextGear = profile?.kind === 'restoration' && profile.gear && deriveCharacter(profile.gear.owner.choices).gear
+  const itemName = (o: typeof options[number]) => displayName(language, o.item)
+    + (o.metal ? ' · ' + displayName(language, o.metal) : '') + (o.pieces ? t(' · fragmentos', ' · fragments') : ' #' + o.copy)
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
   function castBlock() {
+    if (itemSpell && !profile) {
+      if (!owner) return t('Selecione um aliado ao alcance.', 'Select a party member within reach.')
+      if (!options.length) return itemSpell === 'mend'
+        ? t('Sem equipamento danificado. Fique sobre os fragmentos para remontar um item.', 'No worn gear to repair. Stand on the fragments to reassemble an item.')
+        : t('Sem item elegível. Relíquias são protegidas.', 'No eligible item. Relics are protected.')
+      if (!selectedItems.length) return t('Selecione o item. Amplie para afetar itens maiores.', 'Select an item. Upcast to affect larger items.')
+      return t('Confira a capacidade e os equipamentos em uso.', 'Check capacity and equipped gear.')
+    }
     if (shaping && !profile) {
       if (groundPick && !geometry.aim) return t('Marque o chão no mapa.', 'Choose ground on the map.')
       if (dig) return !earth.to ? t('Marque o destino livre no mapa.', 'Mark an open destination on the map.')
@@ -437,6 +456,11 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       return action.names[language === 'en' ? 1 : 0] + (damage != null ? ' ' + damage : '') + (rider ? ' · ' + rider : '')
     })
   const review = <div className="league-cast-review">
+    {owner && selectedItems.length > 0 && <strong>{owner.choices.name} · {selectedItems.map(itemName).join(', ')}
+      {itemSpell === 'junk' ? t(' → Materiais · ', ' → Materials · ') + money(coin.silver * scrapSilver(damageSteps), language === 'en')
+        : itemSpell === 'mend' ? t(' → consertar', ' → repair') : t(' → destruir', ' → destroy')}</strong>}
+    {previousGear && nextGear && <small>{t('Carga', 'Carried gear')} · {previousGear.occupied}/{previousGear.capacity} → {nextGear.occupied}/{nextGear.capacity}</small>}
+    {itemSpell !== 'mend' && selectedItems.some(o => o.equipped) && <small className="warning">{t('Isso destrói equipamento em uso.', 'This destroys equipped gear.')}</small>}
     {shaping && profile?.kind === 'damage' && 'earth' in profile && profile.earth && <strong>
       {earth.operation === 'rough' ? t('Criar terreno difícil', 'Make Difficult Terrain')
         : dig ? t('Escavar', 'Excavate') : t('Limpar terreno', 'Clear terrain')}
@@ -548,7 +572,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         }
       }}>{t('Voltar ao movimento', 'Back to movement')}</Button>}
     <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
-      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{shaping && profile?.kind === 'damage' && !profile.targets.length
+      onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{itemSpell
+        ? displayName(language, spell.entry) + t(' · 1 Ação', ' · 1 Action') : shaping && profile?.kind === 'damage' && !profile.targets.length
         ? t('Remodelar · 1 Ação', 'Reshape · 1 Action') : form && !hostile
         ? t('Transformar', 'Transform') + ' · ' + displayName(language, form) : allyCast
         ? t('Conjurar', 'Cast') + ' · ' + (candidates.filter(entry => targetIds.includes(entry.id)).map(entry => entry.name).join(', ') || '—')
@@ -632,7 +657,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
         if (event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
-        setGates({}); setSide(1); setEarth({ operation: 'rough' })
+        setGates({}); setSide(1); setItems([]); setEarth({ operation: 'rough' })
         setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setSlimeSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         if (geometry.water || spell.entry.id === 'terraform' || portal || event.target.value === 'portal') setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -718,11 +743,28 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         }}>
           <option value="damage">{t('Dano', 'Damage')}</option>
           {spell.entry.id !== 'missile' && <option value="effect">{spell.entry.id === 'enflesh' ? t('Remover petrificação', 'End petrification') : t('Efeito', 'Effect')}</option>}
-          {spell.entry.id !== 'enflesh' && <option value="both">{t('Ambos · +1 Mana', 'Both · +1 Mana')}</option>}
+          {spell.entry.id !== 'disintegrate' && spell.entry.id !== 'enflesh' && <option value="both">{t('Ambos · +1 Mana', 'Both · +1 Mana')}</option>}
           {freezing && <option value="freeze-water">{t('Congelar água', 'Freeze water')}</option>}
           {freezing && delivery !== 'touch' && <option value="freeze-water-both">{t('Dano e congelar água · +1 Mana', 'Damage and freeze water · +1 Mana')}</option>}
         </select>
       </label>}
+      {itemSpell && <>
+        {candidates.length > 1 && <label className="field">{t('Portador', 'Carrier')}
+          <select value={owner?.id ?? ''} onChange={event => { setChosen([Number(event.target.value)]); setItems([]) }}>
+            {candidates.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </select>
+        </label>}
+        <label className="field">{t('Limite por item', 'Limit per item')}
+          <select value={damageSteps} onChange={event => {
+            const steps = Number(event.target.value)
+            setDamageSteps(steps)
+            setItems(items.filter(key => options.some(o => owner?.id + '/' + o.id === key && o.slots <= steps + 1)).slice(0, steps + 1))
+          }}>
+            {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step + 1}
+              {step ? t(' espaços', ' slots') : t(' espaço', ' slot')} · +{step} Mana</option>)}
+          </select>
+        </label>
+      </>}
       {shaping && <label className="field">{t('Terreno', 'Terrain')}
         <select value={earth.operation} onChange={event => setEarth({ operation: event.target.value as EarthCommand['operation'] })}>
           <option value="rough">{t('Criar terreno difícil', 'Make Difficult Terrain')}</option>
@@ -829,12 +871,24 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {shade && <p className="quiet">{t('Apaga luzes comuns. Quem estiver na escuridão sem sentidos especiais fica Cego, inclusive aliados.',
       'Ordinary lights go out. Anyone in the darkness without special senses is Blinded, including allies.')}</p>}
     {allyCast && glow && !quickTouch && focusControl}
+    {owner && options.length > 0 && <fieldset className="league-foragers">
+      <legend>{owner.choices.name} · {itemSpell === 'junk' ? t('Até ', 'Up to ') + (damageSteps + 1) : t('Um item', 'One item')}</legend>
+      {options.map(o => {
+        const key = owner.id + '/' + o.id
+        const multiple = itemSpell === 'junk' && damageSteps > 0
+        return <label key={key} className="check-field"><input type={multiple ? 'checkbox' : 'radio'}
+          checked={items.includes(key)} disabled={o.slots > damageSteps + 1 || multiple && !items.includes(key) && selectedItems.length >= damageSteps + 1}
+          onChange={() => setItems(multiple ? items.includes(key) ? items.filter(k => k !== key) : [...items, key] : [key])} />
+          {itemName(o)}
+          {o.equipped && t(' · equipado', ' · equipped')}{o.slots > damageSteps + 1 && t(' · espaços ', ' · slots ') + o.slots}</label>
+      })}
+    </fieldset>}
     {shaping && <small>{groundPick && t('Escolha o solo no mapa. ', 'Choose ground on the map. ')}
       {dig ? t('Mova cubos de terra para espaços vazios próximos.', 'Move cubes of earth to open spaces within Near.')
         : t('Só terra e pedra soltas a alcance imediato.', 'Only loose earth and stone within Close.')}
       {geometry.aim && ' · ' + portalLabel(geometry.aim)}{earth.to && ' → ' + portalLabel(earth.to)}
     </small>}
-    {selectMode && !shaping && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
+    {selectMode && !itemSpell && !shaping && !missile && !enflesh && !water && mode !== 'damage' && <p className="quiet">{spell.entry.id === 'freeze'
       ? focus ? t('Reduz a Velocidade em 4 m enquanto você mantiver a Concentração.', 'Reduces Speed by 10 ft while you maintain Focus.')
         : t('Reduz a Velocidade em 4 m até o fim da rodada.', 'Reduces Speed by 10 ft until the end of the Round.')
       : slime
@@ -923,7 +977,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {deaths && !deaths.length && <p className="quiet">{t('Reviver exige um herói que tenha caído desde o fim do turno anterior dos heróis.',
       'Life needs a Hero who fell since the end of the last Heroes’ Turn.')}</p>}
     {petrified?.length === 0 && <p className="quiet">{t('Nenhum herói está petrificado.', 'No Hero is petrified.')}</p>}
-    {!groundPick && !portal && !quickTouch && (!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
+    {!itemSpell && !groundPick && !portal && !quickTouch && (!water || waterAndDamage) && (multi ? <fieldset className="league-foragers">
       <legend>{t('Alvos', 'Targets')}</legend>
       {eligible.map(({ id, name }) => <label key={id} className="check-field"><input type="checkbox" checked={targetIds.includes(id)}
         onChange={(event) => setChosen(event.target.checked ? [...targetIds, id] : targetIds.filter((target) => target !== id))} />{!selectAlly && <span aria-hidden="true">#{id} · </span>}{name}{limited && ' · ' + hitDiceLabel(id)}</label>)}
@@ -1120,6 +1174,7 @@ function ConditionRelief({ spell }: { spell: string }) {
 }
 
 function castCheckLabel(profile: NonNullable<ReturnType<typeof leagueSpellResolutionProfile>>, t: ReturnType<typeof useT>) {
+  if (profile.kind === 'restoration' && profile.gear) return t('Sem teste', 'No Check')
   if ('move' in profile) {
     const skill = profile.sheet.skillList.find(s => s.id === profile.source.id)!
     return t(skill.name, englishSkills[skill.id]) + ' ' + skill.difficulty

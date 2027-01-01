@@ -34,7 +34,7 @@ import { splitLeagueJelly } from './enemy-division'
 import { inFog } from './spell-field'
 import { leagueCombatHero } from './combat-hero'
 import { leagueCombatTerrain, leagueDifficultFooting, leagueHeroInAntimagic } from './enemy-antimagic'
-import { corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion'
+import { leaveBrokenGear, corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
 import { validExpeditionStock } from './expedition-stock'
 import { guided } from './spell-guide'
@@ -396,7 +396,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
   const landed = !split && passed && hp && move && (move !== 'two-claws' || state.comboBonus === 'claws')
     && !state.request.ice && !state.request.door && !state.request.web
     ? landBeastMove(board, hero.id, foe.id, move, profile.attack.rangeFeet ?? 5, margin ?? 0) : undefined
-  const encounter = landed?.board ?? split ?? board
+  let encounter = landed?.board ?? split ?? board
   let beast = landed?.result
   let updatedHero = ammo ? { ...hero, choices: { ...hero.choices, ...ammo.patch } } : hero
   if (passed && !doomed && move === 'leech' && foe.hp > hp) {
@@ -421,6 +421,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
   const dice = leagueDice(state.random)
   const corrosion = passed && profile.meleeContact && leagueCorrodesOnContact(foe.profileId)
     ? corrodeLeagueWeapon(updatedHero, state.request.weapon, dice) : undefined
+  if (corrosion) encounter = leaveBrokenGear(encounter, hero.id, corrosion.rolls)
   return { ...state, hero: corrosion?.hero ?? updatedHero, random: dice.state,
     encounter: state.reaction ? encounter : { ...encounter, acted: {
       heroIds: [...encounter.acted?.heroIds ?? [], hero.id], enemyIds: encounter.acted?.enemyIds ?? [],

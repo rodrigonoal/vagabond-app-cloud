@@ -3,13 +3,29 @@ import { deriveCharacter } from '@vagabond/domain/character'
 import { itemById } from '@vagabond/domain/gear'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
+import { nextGmId, gmLimits, type GmEncounter, type GmToken } from '@vagabond/domain/gm-table'
 import type { GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
 import type { leagueDice } from './league-dice'
 import type { PartyHero } from './party-save'
 
 type Contact = { key: string; copy: number }
 export type RustContact = Contact & { item: string }
-export type CorrosionRoll = { item: string; face: number; broken: boolean }
+export type CorrosionRoll = { item: string; metal?: string; face: number; broken: boolean }
+
+// Broken pieces stay on the floor. They cannot be sold, equipped, or
+// repaired twice. Mend can reassemble them before the party moves on.
+export function leaveBrokenGear(board: GmEncounter, hero: number, rolls: CorrosionRoll[]) {
+  const carrier = board.tokens.find(t => t.heroId === hero)
+  if (!carrier || !rolls.some(r => r.broken)) return board
+  const tokens = [...board.tokens]
+  for (const { item, metal, broken } of rolls) {
+    if (!broken || tokens.length >= gmLimits.tokens) continue
+    const token: GmToken = { id: nextGmId(tokens), x: carrier.x, y: carrier.y, kind: 'object', color: 'steel',
+      symbol: 'sword', name: 'Fragmentos', pieces: { item, metal } }
+    tokens.push(token)
+  }
+  return { ...board, tokens }
+}
 
 export function leagueCorrodesOnContact(profileId?: string) {
   return gmReferenceProfileById.get(profileId ?? '')?.actions.some((rule) => /^(?:Corroding|Rust Touch):/i.test(rule))
@@ -36,7 +52,7 @@ function corrodeGear(hero: PartyHero, contacts: Contact[], dice: ReturnType<type
       const worn = sheet.gear.wornArmor === change.line && sheet.gear.wornArmorCopy === copy
       hero = { ...hero, choices: { ...hero.choices, ...change.patch, ...(worn && { armor: '' }) } }
     }
-    rolls.push({ item: change.line.item.id, face, broken: face === 1 })
+    rolls.push({ item: change.line.item.id, ...(face === 1 && change.line.metal && { metal: change.line.metal.id }), face, broken: face === 1 })
   }
   return { hero, rolls }
 }

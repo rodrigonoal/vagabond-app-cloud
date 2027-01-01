@@ -7,6 +7,7 @@ import { leagueBlessed } from './spell-bless'
 import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from './hero-spell'
 import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { isGlow } from './spell-radiance'
+import { gearSpell, validPieces } from './spell-items'
 import { earthPoint, validEarth } from './spell-earth'
 import { validTempo, validLift } from './spell-tempo'
 import { usesHitDice } from './spell-hd'
@@ -14,7 +15,7 @@ import { leagueEquippedWeapons } from './hero-attack'
 import { skillIds } from '@vagabond/domain/choices'
 import { virtuosoBenefits } from '@vagabond/domain/sheet-tracking'
 import { deriveCharacter } from '@vagabond/domain/character'
-import { itemById } from '@vagabond/domain/gear'
+import { itemById, metalById } from '@vagabond/domain/gear'
 import { spellConcentrationLimit } from '@vagabond/domain/concentration'
 import { feetPerSquare } from '@vagabond/domain/distance'
 import { gmCreatureActions } from '@vagabond/domain/gm-action-range'
@@ -254,6 +255,13 @@ function castLog(value: unknown, board: GmEncounter) {
     && optional(value.cloud, cloud => record(cloud) && isSpellField(cloud.spell) && integer(cloud.zone, 1)
       && optional(cloud.critical, flag => flag === true && isHazardousGround(cloud.spell))
       && integer(cloud.cells, 1, gmLimits.maxGrid ** 2) && optional(cloud.hour, flag => cloud.spell === 'gas' && flag === true))
+    && optional(value.gear, g => record(g) && integer(g.owner, 1) && typeof g.spell === 'string' && !!gearSpell(g.spell, 'effect')
+      && (g.spell === 'junk' ? integer(g.silver, 1, 91) : g.silver === undefined)
+      && Array.isArray(g.items) && Array.isArray(g.copies) && Array.isArray(g.metals)
+      && g.copies.length === g.items.length && g.metals.length === g.items.length
+      && g.copies.every(n => integer(n, g.spell === 'mend' ? 0 : 1))
+      && g.metals.every(id => typeof id === 'string' && (!id || metalById.has(id)))
+      && g.items.length > 0 && g.items.length <= 19 && g.items.every(id => typeof id === 'string' && itemById.has(id)))
     && optional(value.earth, e => record(e) && validEarth(e, board) && Array.isArray(e.cells)
       && e.cells.length > 0 && e.cells.length <= board.rows * board.columns && e.cells.every(p => earthPoint(p, board)))
     && optional(value.shrinkCountdown, flag => flag === true && Array.isArray(value.shrunk))
@@ -530,6 +538,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       && checkRoll(performance.roll) && bool(performance.passed))
     || !optional(value.thrownWeapons, (drops) => Array.isArray(drops) && drops.length <= gmLimits.tokens && drops.every(thrownWeapon)
       && drops.every(({ x, y }) => x < encounter.columns && y < encounter.rows))
+    || encounter.tokens.some(({ pieces }) => pieces && !validPieces(pieces))
     || encounter.tokens.some(({ spiderWeb }) => spiderWeb && (spiderWeb.enemy !== undefined ? !enemyId(spiderWeb.enemy) : !heroId(spiderWeb.hero)))
     || encounter.enemies.some(enemy => enemy.effects?.some(effect => effect.webSource !== undefined
       && !encounter.tokens.some(token => token.id === effect.webSource && token.spiderWeb?.enemy === enemy.id)))
@@ -720,7 +729,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.hostile, flag => request.spell === 'polymorph' && flag === true)
         || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
         || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
-        || !optional(request.effectSteps, (steps) => (request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
+        || !optional(request.effectSteps, (steps) => (typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -737,6 +746,11 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       if (attack.displacement !== undefined && (!integer(attack.displacement, 1, 4) || !attack.check
         || (pending.kind === 'weapon' ? attackIce || attackDoor || attackWeb || !displacedTarget(encounter, Number(request.target))
           : !displacedCast(encounter, request as CastRequest)))) return
+      if (pending.kind === 'cast' && typeof request.spell === 'string' && gearSpell(request.spell, request.mode)
+        ? !record(request.gear) || !heroId(request.gear.owner) || !Array.isArray(request.gear.items) || request.gear.items.length > 19
+          || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
+            attack.reaction === true ? true : undefined, heroes)?.available
+        : request.gear !== undefined) return
       if (request.spell === 'polymorph' && (!Array.isArray(attack.allies) || !leagueSpellProfile(encounter,
         readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, attack.allies as PartyHero[])?.available)) return
       if (enflesh) {
