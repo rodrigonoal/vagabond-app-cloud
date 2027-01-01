@@ -4520,6 +4520,15 @@ test('vira o herói, faz uma Pausa e recupera a adaga de um Ataque Furtivo na Li
   const returned = await saved()
   expect(deriveCharacter(returned.heroes[0].choices).gear.lines.find(({ item }) => item.id === 'dagger')?.carried).toBe(1)
   expect(returned.expedition.marks).not.toContain('treasure')
+  const pickup = page.getByRole('region', { name: 'Armas arremessadas' })
+  await expect(pickup).toContainText('Total ×1')
+  await expect(pickup).not.toContainText('Recipiente vazio')
+  await pickup.getByRole('button', { name: 'Equipar · Mão direita · Grátis' }).click()
+  await expect(pickup.getByRole('status')).toContainText('Mão direita')
+  const equipped = await saved()
+  expect(equipped.heroes[0].choices.weapons).toContainEqual(expect.objectContaining({ item: 'dagger', hand: 'right' }))
+  expect(equipped.exploration.scenes).toBe(returned.exploration.scenes)
+  expect(equipped.exploration.progress).toBe(returned.exploration.progress)
 })
 
 test('prepara o Imbuir contínuo do Paladino e mostra a dificuldade até resolver o ataque offline', async ({ page, context }) => {

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { deriveCharacter } from '@vagabond/domain/character'
+import { handChoices, handIds, handLoadout } from '@vagabond/domain/gear-actions'
+import { changeLeagueHand, type HandChange } from './hero-hands'
 import { money } from '@vagabond/domain/choices'
 import { leagueScrollId, itemById, metalById } from '@vagabond/domain/gear'
 import type { GmToken } from '@vagabond/domain/gm-table'
@@ -29,18 +31,26 @@ export function ContainerSearch({ party, container, hero, submit }: {
   </Button>
 }
 
-export function LeagueContainer({ party, container, marker, hero, submit, openHeroSheet }: {
+export function LeagueContainer({ party, container, marker, hero, submit, openHeroSheet, chooseHero, equip }: {
   party: PartySave; container: ExplorationContainer; marker: GmToken; hero: number; submit: (command: ContainerCommand) => boolean
   openHeroSheet?: () => void
+  chooseHero: (id: number) => void
+  equip: (change: HandChange) => boolean
 }) {
   const t = useT()
   const language = useLanguage()
-  const [received, setReceived] = useState<{ name: string; coins: number; balance: number } | { name: string; item: string; quantity: number }>()
+  const [received, setReceived] = useState<{ name: string; coins: number; balance: number } | {
+    name: string; item: string; key: string; quantity: number; equipped?: string
+  }>()
   const [picked, setPicked] = useState('')
   const [quantity, setQuantity] = useState(1)
   const recipient = containerRecipient(party, container.token, hero)
   const handBlocked = !recipient && (explorationActorAt(party, container.token, hero)?.sheet.gear.hands ?? 0) >= 2
   const item = container.items.find((entry) => stockItemKey(entry) === picked) ?? container.items[0]
+  const stock = received && 'key' in received ? received : undefined
+  const gear = recipient?.sheet.gear
+  const held = stock && gear?.lines.find(line => line.key === stock.key)
+  const hands = gear && recipient && handLoadout(recipient.hero.choices, gear)
   const validQuantity = item && Number.isSafeInteger(quantity) && quantity > 0 && quantity <= item.quantity
   const receipt = item && validQuantity && recipient
     ? planInventoryReceipt(recipient.hero.choices, recipient.sheet, { ...item, quantity }) : undefined
@@ -51,15 +61,39 @@ export function LeagueContainer({ party, container, marker, hero, submit, openHe
   const empty = !container.coins && !container.items.length && !container.unresolved?.length
   const balance = recipient && currentResources(recipient.sheet, recipient.hero.choices.tracking).currency
   const format = (amount: number) => money(amount, language === 'en')
+  const nearby = (!recipient || error) && (!container.opened || !empty)
+    ? party.heroes.flatMap(member => {
+      if (member.id === hero) return []
+      const other = containerRecipient(party, container.token, member.id)
+      if (!other) return []
+      if (container.opened && item && validQuantity && !container.coins &&
+        planInventoryReceipt(member.choices, other.sheet, { ...item, quantity }).error) return []
+      return [other]
+    }) : []
   const name = marker.name.trim() || t('Recipiente', 'Container')
 
   return <section className="league-combat-controls league-cache" aria-label={name}>
-    <h3>{name}</h3>
+    <h3>{name} · {marker.x + 1}, {marker.y + 1}</h3>
     {received && <p role="status" className="league-receipt">
       <strong>{received.name}</strong> · {'coins' in received
         ? <>+{format(received.coins)} · {t('Saldo', 'Balance')} {format(received.balance)}</>
-        : <>+{received.quantity} {received.item}</>}
+        : <>+{received.quantity} {received.item}
+          {held && <> · {t('Total', 'Total')} ×{held.carried}</>}
+          {gear && <> · {t('Carga', 'Load')} {gear.occupied}/{gear.capacity}</>}
+          {received.equipped && <> · {received.equipped}</>}
+        </>}
     </p>}
+    {stock && !stock.equipped && container.recovery && hands && recipient && gear && <div className="league-party-actions">
+      {handIds.map(hand => {
+        if (hands[hand]) return null
+        const weapon = handChoices(gear, hands, hand, stock.key).find(option => option.kind === 'weapon' && option.hands === 1)
+        if (!weapon || !changeLeagueHand(recipient.hero, hand, weapon.id)) return null
+        const label = hand === 'left' ? t('Mão esquerda', 'Left hand') : t('Mão direita', 'Right hand')
+        return <Button key={hand} variant="outlined" onClick={() => {
+          if (equip({ hero, hand, item: weapon.id })) setReceived({ ...stock, equipped: label })
+        }}>{t('Equipar', 'Equip')} · {label} · {t('Grátis', 'Free')}</Button>
+      })}
+    </div>}
     {item?.id === leagueScrollId && container.opened && <p>{t('Arma +1 · Use na Ficha do herói ou no equipamento em Llerirell.',
       'Weapon +1 · Use on the Hero sheet or in Equipment in Llerirell.')}</p>}
     {!recipient && (!container.opened || !empty) && <p className="quiet">{t('O herói precisa estar ao alcance e ter uma mão livre.',
@@ -67,10 +101,15 @@ export function LeagueContainer({ party, container, marker, hero, submit, openHe
     {(!container.opened || !empty) && handBlocked && openHeroSheet && <Button variant="outlined" aria-haspopup="dialog" onClick={openHeroSheet}>
       {t('Liberar uma mão', 'Free a hand')}
     </Button>}
+    {!!nearby.length && <div className="league-party-actions">
+      {nearby.map(other => <Button key={other.hero.id} variant="outlined" onClick={() => chooseHero(other.hero.id)}>
+        {t('Ao alcance', 'In reach')} · {other.hero.choices.name} · {t('Carga', 'Load')} {other.sheet.gear.occupied}/{other.sheet.gear.capacity}
+      </Button>)}
+    </div>}
     {!container.opened ? <Button variant="contained" disabled={!recipient} onClick={() =>
       submit({ kind: 'container-open', hero, token: container.token })}>{container.searched && container.trap
         ? t('Abrir mesmo assim', 'Open anyway') : t('Abrir recipiente', 'Open container')}</Button>
-      : empty ? <p role="status">{t('Recipiente vazio.', 'Empty container.')}</p> : <>
+      : empty ? container.recovery ? null : <p role="status">{t('Recipiente vazio.', 'Empty container.')}</p> : <>
         {!!container.unresolved?.length && <p role="status">
           {t('Achados ainda indisponíveis no inventário', 'Finds not yet available in the inventory')} · {container.unresolved.join(', ')}
         </p>}
@@ -106,10 +145,11 @@ export function LeagueContainer({ party, container, marker, hero, submit, openHe
           </div>
           {recipient && <p className="quiet" role="status">{recipient.hero.choices.name} · {t('Carga', 'Load')} {recipient.sheet.gear.occupied ?? '—'}
             {projected && projected.occupied !== recipient.sheet.gear.occupied && ` → ${projected.occupied ?? '—'}`} / {recipient.sheet.gear.capacity ?? '—'}</p>}
+          {validQuantity && <small>{t('Restam no local', 'Left here')} · {item.quantity - quantity}</small>}
           {error && <p className="quiet" role="status">{error}</p>}
           <Button variant="contained" disabled={!receipt || !!receipt.error} onClick={() => {
             if (recipient && submit({ kind: 'container-item', hero, token: container.token, item: stockItemKey(item), quantity })) {
-              setReceived({ name: recipient.hero.choices.name, item: displayName(language, itemById.get(item.id)!), quantity })
+              setReceived({ name: recipient.hero.choices.name, item: displayName(language, itemById.get(item.id)!), key: stockItemKey(item), quantity })
               setQuantity(1)
             }
           }}>{t('Recolher item', 'Take item')}</Button>

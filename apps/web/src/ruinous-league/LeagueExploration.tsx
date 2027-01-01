@@ -66,6 +66,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const [doorWeapon, setDoorWeapon] = useState<string>()
   const chooseNavigator = (id: number) => {
     setReequipped(undefined)
+    if (container?.opened && !container.coins && !container.items.length && !container.unresolved?.length) setSelected(undefined)
     setNavigator(id)
     setSearch(undefined)
     setDoorWeapon(undefined)
@@ -143,8 +144,8 @@ export default function LeagueExploration({ exploration, party, save }: {
   const merchant = object && explorationMerchant(party, object.id)
   const finds = encounter.tokens.filter(({ id }) => {
     const stored = explorationContainer(party, id)
-    return id !== merchant?.token && !!explorationMerchant(party, id) || !!stored && !depleted(id) && (selected === id || !stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
-  })
+    return id !== merchant?.token && !!explorationMerchant(party, id) || !!stored && !depleted(id) && (!stored.opened || !!stored.coins || !!stored.items.length || !!stored.unresolved?.length)
+  }).sort((a, b) => a.y - b.y || a.x - b.x)
   const disarming = exploration.check?.disarm
   const disarmAvailable = container?.searched && container.trap?.disarm === 'lockpick'
   const gate = object?.door ? object
@@ -179,7 +180,7 @@ export default function LeagueExploration({ exploration, party, save }: {
     if (!updated || !save(updated)) return false
     setBlockedGate(undefined)
     setReequipped(undefined)
-    if (command.kind === 'travel-room' || selected && depleted(selected)) setSelected(undefined)
+    if (command.kind === 'travel-room' || command.kind !== 'hand-change' && selected && depleted(selected)) setSelected(undefined)
     if (search) setSearch(undefined)
     if (exploration.trap?.floor && command.kind === 'trap-resolve') setNavigator(exploration.trap.hero)
     if (pendingContainer !== undefined) {
@@ -219,8 +220,10 @@ export default function LeagueExploration({ exploration, party, save }: {
         'Approach from the edge. Stepping on the mark can trigger a trap.')}</p>}
     </section>}
     {!!finds.length && <section className="league-combat-controls" aria-label={t('Achados da sala', 'Room finds')}>
-      <div className="league-party-actions">{finds.map(({ id, name }) => <Button key={id} variant="outlined" size="small"
-        aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => { setSearch(undefined); setSelected(id) }}>{name}</Button>)}</div>
+      <div className="league-party-actions">{finds.map(({ id, name, x, y }) => <Button key={id} variant="outlined" size="small"
+        aria-pressed={selected === id} disabled={pendingHero !== undefined} onClick={() => { setSearch(undefined); setSelected(id) }}>{name}
+          {finds.some(other => other.name === name && other.id !== id) && ` · ${x + 1}, ${y + 1}`}
+        </Button>)}</div>
     </section>}
     {exploration.respiteRooms?.includes(exploration.current) && <p role="status">{t('Sala de Pausa', 'Respite room')}</p>}
     {pendingHero === undefined && !search && <PassageList room={exploration}
@@ -320,7 +323,8 @@ export default function LeagueExploration({ exploration, party, save }: {
               const restored = returnFromDungeonDefeat(party)
               if (restored) save(restored)
             }}>{t('Avançar até o amanhecer', 'Advance to dawn')}</Button>}
-          {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id} party={party} container={container} marker={object}
+          {container && !container.locked && !exploration.trap && !disarming && object && active && <LeagueContainer key={object.id + '-' + active.id} chooseHero={chooseNavigator}
+            equip={change => submit({ kind: 'hand-change', ...change })} party={party} container={container} marker={object}
             hero={active.id} submit={submit} openHeroSheet={openHeroSheet} />}
           {exploration.lastDoor?.noise && pendingHero === undefined && gate?.id === exploration.lastDoor.door &&
             <LeagueDoorImpact door={exploration.lastDoor} hp={gate.doorDurability?.hp} roll={exploration.lastEncounterRoll} />}
@@ -353,7 +357,7 @@ export default function LeagueExploration({ exploration, party, save }: {
                 {t('Arrombar porta · 1 Cena', 'Break door · 1 Scene')}
               </Button>
             </>}
-            travel={crossing ? { exterior, ready: !arriving && !!atGate, cross: () => { submit(crossing) } } : undefined}
+            travel={crossing ? { exterior, secondary: !object && !exterior && encounter.tokens.some(token => token.door && token.id !== gate?.id), ready: !arriving && !!atGate, cross: () => { submit(crossing) } } : undefined}
             submit={(command) => {
               if (command.kind === 'move') return submit({ kind: 'explore-move', hero: command.hero, point: command.point })
               if (command.kind === 'door-open' || command.kind === 'door-pick' || command.kind === 'door-roll'

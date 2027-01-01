@@ -167,7 +167,7 @@ function SurpriseControls({ battle, submit }: { battle: LeagueBattle; submit: Su
 
 export function DoorControls({ battle, selected, hero, mode, canStep, submit, travel, exploring, container, openHeroSheet, breakDoor, preview, approach, openWithSwap }: {
   battle: LeagueBattle; selected?: GmToken; hero?: number; mode: GmMovementMode; canStep: boolean; submit: Submit
-  travel?: { ready: boolean; cross: () => void; exterior?: boolean }
+  travel?: { secondary?: boolean; ready: boolean; cross: () => void; exterior?: boolean }
   exploring?: true
   container?: 'lock' | 'disarm'
   openHeroSheet?: () => void
@@ -217,7 +217,7 @@ export function DoorControls({ battle, selected, hero, mode, canStep, submit, tr
         </>}
       </div>
     </> : marker.door === 'open' ? <div className="league-party-actions">
-      {travel && <Button variant="contained" disabled={!travel.ready} onClick={travel.cross}>{travel.exterior
+      {travel && <Button variant={travel.secondary ? 'outlined' : 'contained'} disabled={!travel.ready} onClick={travel.cross}>{travel.exterior
         ? t('Sair para o exterior', 'Exit to the exterior') : t('Atravessar porta', 'Cross doorway')}</Button>}
       {!exploring && !approach && !travel?.ready && <Button disabled={!hero || !canStep} onClick={() => hero && submit({ kind: 'move', hero,
         point: { x: marker.x, y: marker.y }, mode })}>{t('Mover até a porta', 'Move to the doorway')}</Button>}

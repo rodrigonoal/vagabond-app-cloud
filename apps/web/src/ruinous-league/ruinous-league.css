@@ -274,6 +274,21 @@
   top: auto;
   bottom: calc(100% + var(--gm-cell) * .65);
 }
+.league-combat-layout .gm-grid[data-dense] button.gm-marker[data-ground-weapon] {
+  color: #ffda83;
+  background: #302333;
+  border: 1px solid #ffc95e;
+}
+.league-combat-layout .gm-grid[data-diorama] button.gm-marker[data-caption-side] > .gm-marker-caption {
+  inset: auto auto 15% calc(100% + 2px);
+  transform: none;
+}
+.league-combat-layout .gm-grid[data-diorama] button.gm-marker[data-caption-side=left] > .gm-marker-caption {
+  inset-inline: auto calc(100% + 2px);
+}
+.league-combat-layout .gm-grid[data-diorama] button.gm-marker[data-caption-crowded]:not(:focus-visible, :hover) > .gm-marker-caption {
+  visibility: hidden;
+}
 .league-combat-layout .gm-grid[data-dense] button.gm-marker:has(.gm-marker-health[data-estimate]):not([data-caption-above]) > .gm-marker-caption {
   top: calc(100% + clamp(6px, var(--gm-cell) * .1, 10px));
 }
