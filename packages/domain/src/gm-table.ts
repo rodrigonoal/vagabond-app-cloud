@@ -117,7 +117,7 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
-export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'water' | 'portal'; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
+export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'fog' | 'water' | 'portal'; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
   cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
@@ -664,7 +664,9 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.atmosphere,validAtmosphere)) return false
   if (!optional(value.weather,w=>record(w) && optional(w.publicShelter,bool) && optional(w.snow,bool) && optional(w.rain,bool) && optional(w.fog,bool) && optional(w.sheltered,validCells))) return false
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
-    record(zone) && id(zone.id) && id(zone.caster) && (zone.kind === 'gas' || zone.kind === 'water' ||
+    record(zone) && id(zone.id) && id(zone.caster) &&
+      optional(zone.scenes, n => zone.kind === 'gas' && zone.duration === 'hour' && integer(n, 1, 6)) &&
+      (zone.kind === 'fog' || zone.kind === 'gas' || zone.kind === 'water' ||
       zone.kind === 'portal' && Array.isArray(zone.cells) && zone.cells.length===2 && integer(zone.side,1,Math.min(columns,height)) &&
       zone.cells.every(cell=>record(cell) && integer(cell.x,0,columns-Number(zone.side)) && integer(cell.y,0,height-Number(zone.side))) &&
       (zone.duration==='focus' || zone.duration==='round')) &&

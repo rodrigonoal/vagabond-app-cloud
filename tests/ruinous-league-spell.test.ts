@@ -1,3 +1,4 @@
+import { disperseGas, fogHindersCast } from '../apps/web/src/ruinous-league/spell-cloud'
 import { enemyDoomed } from '../apps/web/src/ruinous-league/spell-doom'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { formAttacks, planEnemyForms } from '../apps/web/src/ruinous-league/spell-form'
@@ -976,6 +977,81 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(paid.pending).toBeUndefined()
     expect(paid.heroes[0].choices.tracking?.mana).toBe(1)
     for (const id of [1, 2]) expect(paid.effects[id]).toContainEqual(expect.objectContaining({ name: 'tempo-focus:1:5' }))
+  })
+
+  it.each(['gas', 'fog'] as const)('%s · removes the cloud after the round and leaves independent effects intact', spell => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed', 'vulnerable']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell, delivery: 'touch', targets: [4], mode: 'effect', source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(restore(rolled), { kind: 'cast-accept' })!
+    const applied = restore(advanceLeagueBattle(restore(accepted), { kind: 'cast-apply' })!)
+    expect(applied.lastCast?.mana).toBe(0)
+    expect(applied.encounter.spellZones).toMatchObject([{ kind: spell, duration: 'round', cells: [{ x: 2, y: 1 }] }])
+    const target = { kind: 'enemy', id: 4 }
+    expect(fogHindersCast(applied.encounter, 1, [target])).toBe(spell === 'fog')
+    expect(applied.encounter.enemies[0].conditions.includes('sickened')).toBe(spell === 'gas')
+    expect(applied.encounter.enemies[1].conditions).toEqual(['paralyzed', 'vulnerable'])
+    const next = restore(advanceLeagueBattle(applied, { kind: 'end-turn' })!)
+    expect(next.encounter.spellZones).toEqual([])
+    expect(next.encounter.enemies[0].conditions).toEqual(['paralyzed', 'vulnerable'])
+  })
+
+  it.each(['gas', 'fog'] as const)('%s · keeps an empty cube free of upkeep until the first unwilling entrant', spell => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell, delivery: 'cube', aim: { x: 8, y: 5 }, targets: [], mode: 'effect', focus: true, source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(active.pending).toBeUndefined()
+    const defense = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(defense.pending?.kind).toBe('defense')
+    if (defense.pending?.kind !== 'defense') return
+    const enemy = defense.pending.exchange.enemyId
+    const position = defense.encounter.tokens.find(t => t.enemyId === enemy)!
+    const cloud = active.encounter.spellZones![0]
+    cloud.cells = [{ x: position.x, y: position.y }]
+    const entered = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(entered.pending?.kind).toBe('freeze-focus')
+    const declined = restore(advanceLeagueBattle(entered, { kind: 'freeze-upkeep-decline', caster: 1 })!)
+    expect(declined.encounter.spellZones).toEqual([])
+    expect(declined.pending?.kind).toBe('defense')
+    expect(declined.encounter.enemies.some(e => e.conditions.includes('sickened'))).toBe(false)
+    const mana = entered.heroes[0].choices.tracking!.mana!
+    const rolled = restore(advanceLeagueBattle({ ...entered, random: 10492 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!)
+    const paid = restore(advanceLeagueBattle(rolled, { kind: 'freeze-upkeep-accept', caster: 1 })!)
+    expect(paid.pending?.kind).toBe('defense')
+    expect(paid.heroes[0].choices.tracking?.mana).toBe(mana - 1)
+    expect(paid.encounter.spellZones).toHaveLength(1)
+    if (paid.pending?.kind === 'defense') expect(paid.pending.exchange.random).toBe(paid.random)
+  })
+
+  it.each(['effect', 'both'] as const)('Gas · critical upkeep replaces Focus with one hour (%s)', mode => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'gas' }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell: 'gas', delivery: 'touch', targets: [4], mode, focus: true, source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    const ready = advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!
+    const rolled = advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(restore(rolled), { kind: 'cast-accept' })!
+    const apply = (battle: typeof state) => restore(advanceLeagueBattle(battle, { kind: 'cast-apply' })!)
+    const active = apply(restore(accepted))
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    const upkeep = restore(advanceLeagueBattle({ ...next, random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!)
+    const critical = restore(advanceLeagueBattle(upkeep, { kind: 'freeze-upkeep-accept', caster: 1, hour: true })!)
+    const paid = mode === 'both' ? apply(critical) : critical
+    expect(paid.encounter.spellZones).toMatchObject([{ kind: 'gas', duration: 'hour', scenes: 6 }])
+    expect(paid.focus).toBeUndefined()
+    expect(paid.encounter.enemies[0].conditions).toContain('sickened')
+    expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
   })
 
   it.each(['round', 'focus', 'upgrade'] as const)('Doom · %s preserves the healing restriction separately from Vulnerable', duration => {

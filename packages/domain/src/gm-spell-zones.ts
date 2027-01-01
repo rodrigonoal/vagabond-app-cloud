@@ -8,7 +8,7 @@ import { gmRecipientImmune, gmResolutionRecipients } from './gm-resolution'
 import { gmTokenSize } from './gm-size'
 import type { Strike } from './gm-offense'
 import { canPlaceToken, currentGmEncounter, currentGmSession, gmLimits, linkedToken, nextGmId, patchGmEncounter,
-  type GmCondition, type GmEncounter, type GmHero, type GmEnemy, type GmSpellZone, type GmTable } from './gm-table'
+  type GmToken, type GmCondition, type GmEncounter, type GmHero, type GmEnemy, type GmSpellZone, type GmTable } from './gm-table'
 
 const key = (p: GmPoint) => p.y * gmLimits.maxGrid + p.x
 const clean = ({x,y}: GmPoint) => ({x,y})
@@ -121,14 +121,21 @@ export function spellGround(board: GmEncounter, heroes: readonly GmHero[], strik
 export function syncSpellZones(table: GmTable): GmTable {
   const session = currentGmSession(table)
   const board = currentGmEncounter(session)
+  const { heroes, enemies } = gmGasOccupants(board, table.heroes)
+  const result = heroes.some((h,i)=>h!==table.heroes[i]) ? {...table,heroes} : table
+  return enemies.some((e,i)=>e!==board.enemies[i]) ? patchGmEncounter(result,session.id,board.id,b=>({...b,enemies})) : result
+}
+
+// Local play shares the union, immunity and condition ownership rules without a GM session.
+export function gmGasOccupants(board: GmEncounter, party: GmHero[], suppressed?: (token: GmToken) => boolean) {
   const gas = board.spellZones?.filter(z => z.kind === 'gas') ?? []
   const hasGas = (actor:GmHero|GmEnemy) => actor.effects?.some(e=>e.gasCloud)
-  if (!gas.length && !table.heroes.some(hasGas) && !board.enemies.some(hasGas)) return table
+  if (!gas.length && !party.some(hasGas) && !board.enemies.some(hasGas)) return { heroes: party, enemies: board.enemies }
   const cells = new Set(gas.flatMap(z=>z.cells.map(key)))
-  const targets = gmResolutionRecipients(board,table.heroes,-1)
+  const targets = gmResolutionRecipients(board,party,-1)
   const sync = <T extends GmHero | GmEnemy>(actor:T):T => {
     const target = targets.find(r=>r.type===('heroClass' in actor?'hero':'creature') && r.id===actor.id)
-    const inside = !!target?.token && actor.hp !== 0 && !gmRecipientImmune(target,'sickened') &&
+    const inside = !!target?.token && !suppressed?.(target.token) && actor.hp !== 0 && !gmRecipientImmune(target,'sickened') &&
       gmFootprintCells(target.token).some(p=>cells.has(key(p)))
     const prior = actor.effects?.filter(e=>e.gasCloud) ?? []
     const wanted: GmCondition[] = inside ? ['sickened', ...(!gmRecipientImmune(target!, 'vulnerable') ? ['vulnerable' as const] : [])] : []
@@ -144,7 +151,6 @@ export function syncSpellZones(table: GmTable): GmTable {
     return {...actor,conditions,effects}
   }
   const enemies = board.enemies.map(sync)
-  const heroes = table.heroes.map(sync)
-  const result = heroes.some((h,i)=>h!==table.heroes[i]) ? {...table,heroes} : table
-  return enemies.some((e,i)=>e!==board.enemies[i]) ? patchGmEncounter(result,session.id,board.id,b=>({...b,enemies})) : result
+  const heroes = party.map(sync)
+  return { heroes, enemies }
 }

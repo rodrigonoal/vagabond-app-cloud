@@ -6,11 +6,11 @@ import './gm-spell-zones.css'
 
 type Projection={pitch:number;shift:(p:GmPoint)=>number}
 export const FieldMist=memo(function FieldMist({cells,kind,pitch,shift}:Projection & {
-  cells:GmPoint[];kind:'gas'|'water'|'preview'
+  cells:GmPoint[];kind:'gas'|'fog'|'water'|'preview'
 }) {
   const shape=useMemo(()=>{
     if(!cells.length)return
-    const {mask,left,top,width,height}=fieldInk(cells,{pitch,shift},kind==='gas'?.34:0)
+    const {mask,left,top,width,height}=fieldInk(cells,{pitch,shift},kind==='gas' || kind==='fog' ? .34 : 0)
     return {left:gmMapCells(left),top:gmMapCells(top),width:gmMapCells(width),height:gmMapCells(height),
       maskImage:'url('+mask.toDataURL()+')',maskSize:'100% 100%'}
   },[cells,pitch,shift,kind])
@@ -19,14 +19,47 @@ export const FieldMist=memo(function FieldMist({cells,kind,pitch,shift}:Projecti
     data-cells={cells.length} style={shape}><i/></div>
 })
 
-export function GmSpellZones({ zones,pitch,shift }: Projection & {
-  zones?: readonly { kind: 'gas' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
+// The mist has a soft edge. A thin ground outline shows exactly which squares
+// affect a moving miniature, including gaps and steps between terraces.
+function CloudEdge({ cells, pitch, shift, kind }: Projection & { cells: GmPoint[]; kind: 'gas' | 'fog' }) {
+  const shape = useMemo(() => {
+    const at = (x: number, y: number) => x + ',' + y
+    const heights = new Map(cells.map(cell => [at(cell.x, cell.y), shift(cell)]))
+    const path = cells.map(({ x, y }) => {
+      const h = heights.get(at(x, y))!
+      const top = (y - h) * pitch
+      return (heights.get(at(x, y - 1)) !== h ? `M${x} ${top}h1` : '') +
+        (heights.get(at(x, y + 1)) !== h ? `M${x} ${top + pitch}h1` : '') +
+        (heights.get(at(x - 1, y)) !== h ? `M${x} ${top}v${pitch}` : '') +
+        (heights.get(at(x + 1, y)) !== h ? `M${x + 1} ${top}v${pitch}` : '')
+    }).join('')
+    return <svg className="gm-cloud-edge" data-cloud={kind} viewBox="0 0 1 1"
+      style={{width:gmMapCells(1),height:gmMapCells(1)}}>
+      <path d={path} vectorEffect="non-scaling-stroke" />
+    </svg>
+  }, [cells, pitch, shift, kind])
+  return shape
+}
+
+export function GmSpellZones({ zones,pitch,shift,concealed }: Projection & {
+  concealed?: readonly GmPoint[]
+  zones?: readonly { kind: 'gas' | 'fog' | 'water' | 'portal'; cells: GmPoint[]; side?:number }[]
 }) {
-  if (!zones?.length) return null
+  const visible = useMemo(() => {
+    if (!concealed?.length || !zones?.length) return zones
+    const hidden = new Set(concealed.map(p => p.x + ',' + p.y))
+    return zones.map(zone => {
+      const cells = zone.cells.filter(p => !hidden.has(p.x + ',' + p.y))
+      return cells.length === zone.cells.length ? zone : { ...zone, cells }
+    })
+  }, [zones, concealed])
+  if (!visible?.length) return null
   return <div className="gm-spell-zones" aria-hidden="true">
-    {zones.map(({kind,cells,side=1},index)=>kind==='portal' ? cells.map((cell,end)=>
+    {visible.map(({kind,cells,side=1},index)=>kind==='portal' ? cells.map((cell,end)=>
       <div key={`${index}-${end}`} className="gm-zone" data-zone="portal" style={{left:gmMapCells(cell.x),
         top:gmMapCells((cell.y-shift(cell))*pitch),width:gmMapCells(side),height:gmMapCells(side*pitch)}}/>) :
       <FieldMist kind={kind} key={index} cells={cells} pitch={pitch} shift={shift}/>)}
+    {visible.map(({kind,cells},index) => (kind === 'gas' || kind === 'fog') &&
+      <CloudEdge key={index} cells={cells} kind={kind} pitch={pitch} shift={shift} />)}
   </div>
 }

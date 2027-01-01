@@ -5,6 +5,7 @@ import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { isLeaguePushSpell } from './spell-push'
 import { hexSleep, sleepRounds } from './spell-sleep'
 import { leagueBlessed } from './spell-bless'
+import { PlayDialog } from '../sheet/PlayDialog'
 import { doomActive, enemyDoomed } from './spell-doom'
 import { charmsTarget, continualSpells, sustainedDamage, isAffliction } from './spell-affliction'
 import { guided } from './spell-guide'
@@ -312,7 +313,9 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     }),
   ]
   const spellName = upkeep.spell === 'doom' || upkeep.spell === 'polymorph' || upkeep.spell === 'tempo' || isAffliction(upkeep.spell) || sustainedDamage(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
-  const condition = upkeep.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
+  const condition = upkeep.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
+        : upkeep.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
+        : upkeep.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')
         : upkeep.spell === 'zap' ? upkeep.paralysis ? t('Paralisado', 'Paralyzed') : t('Atordoado', 'Dazed')
         : upkeep.spell === 'frostburn' ? upkeep.intense ? t('Em chamas d6', 'Burning d6') : t('Em chamas d4 · −4 m', 'Burning d4 · −10 ft')
         : t('Velocidade −4 m', 'Speed −10 ft')
@@ -322,6 +325,7 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     ? t('Manutenção de Marca mística', 'Guide upkeep') : t('Manutenção de Congelar', 'Freeze upkeep')}>
     <h3>{spellName ? t('Manter ', 'Maintain ') + spellName : hold ? t('Manter Imobilizar', 'Maintain Hold') : guide ? t('Manter Marca mística', 'Maintain Guide') : t('Manter Congelar', 'Maintain Freeze')}</h3>
     <p>{caster.name}{recipients.length > 0 && ' → ' + recipients.join(', ')} · {antimagic ? t('Falha por antimagia', 'Fails in antimagic') : `${t('Dificuldade', 'Difficulty')} ${difficulty}`}{displaced.length > 0 && t(' · Deslocamento −d4', ' · Displacement −d4')}</p>
+    {'waiting' in upkeep && upkeep.waiting && <small>{t('Primeira entrada na nuvem nesta rodada', 'First entry into the cloud this Round')}</small>}
     {upkeep.spell === 'doom' && <small>{t('Sem recuperação de PV', 'Cannot regain HP')}{upkeep.vulnerable && t(' · Vulnerável', ' · Vulnerable')}</small>}
     {upkeep.spell === 'tempo' && <small>{t('Velocidade', 'Speed')} {upkeep.feet > 0 ? '+' : '−'}{gmFormatMovement(Math.abs(upkeep.feet), language === 'en')}</small>}
     {!upkeep.damage && sustainedDamage(upkeep.spell) && <small>{condition}</small>}
@@ -353,6 +357,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
           {t('Duração contínua sem Concentração', 'Continual without Focus')}</Button>}
         {critical && guide && pass && <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, guideCrit: true })}>
           {t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')}</Button>}
+        {critical && upkeep.spell === 'gas' && pass &&
+          <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, hour: true })}>{t('1 hora sem Concentração', '1 hour without Focus')}</Button>}
         {critical && upkeep.spell === 'doom' && !upkeep.vulnerable && pass &&
           <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, vulnerable: true })}>{t('Tornar Vulnerável', 'Make Vulnerable')}</Button>}
         {critical && upkeep.spell === 'frostburn' && !upkeep.intense && pass &&
@@ -616,7 +622,7 @@ function SpellResult({ result, heroes, map }: {
     .map(id => heroes.find(hero => hero.id === id)?.name).filter(Boolean).join(', ')} · {result.mana} Mana</p>
   if (result.pushed) {
     const visible = result.pushed.filter(({ target, kind }) => kind === 'hero' || linkedToken(map, { type: 'creature', id: target }))
-    return <div role="status">{visible.length ? visible.map(({ target, kind, feet }) => <p key={kind + target}>
+    return <div role="status">{result.dispersed && <p>{t('Gás dispersado', 'Gas dispersed')}</p>}{visible.length ? visible.map(({ target, kind, feet }) => <p key={kind + target}>
       {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}
       {t(' · Empurrão de ', ' · Pushed ')}{gmFormatMovement(feet, language === 'en')}
     </p>) : t('Nenhum alvo foi deslocado.', 'No target was moved.')}<small>{result.mana - result.refund} Mana</small></div>
@@ -641,7 +647,7 @@ function SpellResult({ result, heroes, map }: {
   result.damage.forEach(({ target, kind, immune, hpLost, defeated }, index) => {
     const label = kind === 'hero' ? heroes.find(hero => hero.id === target)?.name
       : map.tokens.some(token => token.enemyId === target) ? `#${target}` : undefined
-    if (!label) return
+    if (!label || result.cloud && !result.damageSummary && !immune) return
     if (!immune && !hpLost && !result.damageSummary && result.conditions?.some(effect =>
       effect.kind === (kind ?? 'enemy') && effect.target === target)) return
     const outcome = (immune ? t('Imune', 'Immune') : t(`${hpLost} de dano`, `${hpLost} damage`))
@@ -651,8 +657,12 @@ function SpellResult({ result, heroes, map }: {
     else groups.set(key, { labels: [label], outcome, index })
   })
   const conditions = result.conditions?.filter(effect => effect.kind === 'hero' || map.tokens.some(token => token.enemyId === effect.target))
-  if (!groups.size && !conditions?.length) return null
+  if (!groups.size && !conditions?.length && !result.cloud) return null
   return <div role="status">
+    {result.cloud && <p>{result.cloud.spell === 'gas' ? t('Gás Tóxico', 'Gas') : t('Névoa', 'Fog')}
+      {' · '}{result.cloud.cells} {result.cloud.cells === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')}
+      {result.cloud.hour ? t(' · 1 hora', ' · 1 hour') : result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}
+      {' · '}{result.mana - result.refund}&nbsp;Mana</p>}
     {result.beastArea === gasAttack && result.mark === 'failed' && <p>{t('Falha · metade do dano', 'Miss · half damage')}</p>}
     {[...groups.values()].map(({ labels, outcome, index }) => <div key={index}>
       <p>{labels.join(', ')} · {outcome}{labels.length > 1 && !result.damage[index].immune && t(' por alvo', ' each')}
@@ -947,7 +957,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.pushed?.length || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.pushed?.length || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
@@ -1130,8 +1140,15 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     })
   const [focusResult, setFocusResult] = useState<string>()
   const [reroll, setReroll] = useState<ReturnType<typeof rerollReceipt>>()
-  const submit: Submit = (command) => {
+  const [hazard, setHazard] = useState<{ command: Extract<LeagueBattleCommand, { kind: 'move' | 'blink' }>; cost?: number; vulnerable: boolean }>()
+  const submit = (command: LeagueBattleCommand, confirmed = false): boolean => {
     let next = advanceLeagueBattle(battle, command)
+    if (!confirmed && next && (command.kind === 'move' || command.kind === 'blink') &&
+      !battle.effects[command.hero]?.some(effect => effect.gasCloud) && next.effects[command.hero]?.some(effect => effect.gasCloud)) {
+      const cost = command.kind === 'move' ? moves.find(p => p.x === command.point.x && p.y === command.point.y)?.cost : undefined
+      setHazard({ command, cost, vulnerable: next.effects[command.hero].some(effect => effect.gasCloud && effect.condition === 'vulnerable') })
+      return false
+    }
     // The preview already quotes the roll. When there is no Luck or Study
     // decision, stop only for critical benefits. Save one final state.
     if (command.kind === 'weapon' && directRoll && next?.pending?.kind === 'weapon') {
@@ -1181,7 +1198,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (prepared) next = advanceLeagueBattle(prepared, { kind: 'cast-apply' })
     if (!next || !save(next)) return false
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.cloud || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'blink') {
@@ -1332,7 +1349,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -1395,6 +1412,16 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const impactTarget = quick && strike ? linkedToken(map, { type: 'creature', id: strike.target })?.id : shot && (shot.ice || shot.door || shot.web ? shot.target
     : linkedToken(map, { type: 'creature', id: shot.target })?.id)
   return <>
+    {hazard && <PlayDialog open title={t('Gás Tóxico', 'Gas')} onClose={() => setHazard(undefined)}
+      footer={<>
+        <Button onClick={() => setHazard(undefined)}>{t('Cancelar', 'Cancel')}</Button>
+        <Button variant="contained" onClick={() => {
+          if (submit(hazard.command, true)) setHazard(undefined)
+        }}>{t('Entrar no gás', 'Enter gas')} · {hazard.cost ? gmFormatMovement(hazard.cost, english) : t('Movimento', 'Move')}</Button>
+      </>}>
+      <strong>{hero?.name} → {hazard.command.point.x + 1}, {hazard.command.point.y + 1}</strong>
+      <p>{t('Dentro da nuvem', 'Inside the cloud')} · {t('Enjoado', 'Sickened')}{hazard.vulnerable && t(' e Vulnerável', ' and Vulnerable')}</p>
+    </PlayDialog>}
     <header className="league-expedition-bar">
       <div className="league-room-line">
         <h2 id="league-combat-heading"><Swords size={19} aria-hidden="true" /> {battle.contact?.passage || canPassPeacefully(battle) || battle.contact && battle.encounter.time.round === 1 && !battle.encounter.acted?.heroIds.length
@@ -1752,6 +1779,8 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
                 {t('Sono', 'Sleep')} · {hexSleep(target) ? t('Maldição contínua', 'Continual Hex') : sleepRounds(target) === 1 ? t('1 rodada', '1 Round')
                   : sleepRounds(target) + t(' rodadas', ' Rounds')}{t(' · Dano acorda o alvo.', ' · Damage wakes the target.')}
               </small>}
+              {target && !attackDoor && !attackSurface && target.effects?.some(e => e.gasCloud) &&
+                <small>{t('Gás · ', 'Gas · ')}{target.effects.filter(e => e.gasCloud && e.condition).map(e => statusRules[e.condition!][language].name).join(' · ')}</small>}
               {target && !attackDoor && !attackSurface && enemyDoomed(battle.encounter, target.id) &&
                 <small>{t('Flagelo · Sem recuperação de PV', 'Doom · Cannot regain HP')}</small>}
               {target && !attackDoor && !attackSurface && guided(battle.encounter, target.id) && <small>

@@ -1,3 +1,4 @@
+import { inFog } from './spell-cloud'
 import { enemyDoomed } from './spell-doom'
 import { gmAttackDamageType } from '@vagabond/domain/gm-hero-combat'
 import { confirmedImpact } from '@vagabond/domain/gm-combat-effect'
@@ -109,7 +110,7 @@ function currentStrike(state: EnemyExchange, key: string) {
     draft.weakRoll ??= fixed
   }
   const preview = gmResolutionPreview(draft, action, enemy, target)
-  return { draft, enemy, action, target, hero, exposed, preview, choices, bind, rider,
+  return { draft, enemy, action, target, hero, exposed, fog: inFog(state.encounter, actor, target.token), preview, choices, bind, rider,
     unfailing: !!hero && guided(state.encounter, enemy.id, hero.id), fatigue: leagueStrikeFatigue(base),
     engulf: leagueEngulf(base), stoneCurse: leagueStoneCurse(base), petrifying: leaguePetrifyingStrike(base), spiderBite: leagueSpiderBite(base) }
 }
@@ -165,7 +166,7 @@ export function leagueGuardOptions(state: EnemyExchange, key: string, hero: Part
     const defender = strike.hero!.conditions
     const favorable = Number(strike.exposed || attacker.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
       || !ranged && attacker.includes('prone')) + Number(!!unseen)
-    const hindered = Number(strike.draft.flankingBonus && gmFlankVulnerable(strike.hero) || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused'))
+    const hindered = Number(strike.draft.flankingBonus && gmFlankVulnerable(strike.hero) || defender.includes('vulnerable') || attacker.includes('invisible')) + Number(defender.includes('confused')) + Number(strike.fog)
     const edge: QuickDiceEdge | undefined = favorable === hindered ? undefined : favorable > hindered ? 'favor' : 'hinder'
     const equipment = sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)
     return [{ weapon: attack.id, names: [attack.name, equipment?.line.item.original ?? attack.name], sides, stat,

@@ -2231,7 +2231,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           style={{ left: cells(cursor.x + (pendingObject.draft.width ?? 1) / 2), top: row(cursor.y-ground.shift(cursor) + (pendingObject.draft.height ?? 1) - .1),
             width: cells(gmScenery[pendingObject.draft.scenery].width), transform: 'translate(-50%, -100%)' }} />}
         {!native && !hex && <GmWeather weather={encounter.weather} columns={encounter.columns} rows={encounter.rows}/>}
-        {!hex && <GmSpellZones zones={encounter.spellZones} pitch={pitch} shift={ground.shift} />}
+        {!hex && <GmSpellZones zones={encounter.spellZones} concealed={concealedCells} pitch={pitch} shift={ground.shift} />}
         {tokenMarkers}
       </div>
     </div>

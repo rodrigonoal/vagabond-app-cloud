@@ -14,8 +14,15 @@
   transform:scale(.92,.8);
 }
 .gm-zone i { position:absolute; inset:0; }
+.gm-grid:not([data-diorama]) .gm-zone:is([data-zone=gas],[data-zone=fog]) { opacity:.44; }
 .gm-zone[data-zone=gas] {
   background: radial-gradient(ellipse at 42% 45%,#daff667f,#6887279c 42%,#46681634),#88b12382;
+}
+.gm-zone[data-zone=fog] {
+  background:radial-gradient(ellipse at 38% 42%,#edf6ffc7,#94aaca88 65%,#6783ad33);
+}
+.gm-zone[data-zone=fog] i {
+  background:radial-gradient(ellipse at 65% 58%,#fff9,transparent 46%);
 }
 .gm-zone[data-zone=water] { background:#2894c287; }
 .gm-zone[data-zone=gas] i {
@@ -74,7 +81,20 @@
   transform-origin:bottom;
   opacity:.76;
 }
-.gm-grid[data-diorama] .gm-zone[data-zone=gas],
+.gm-cloud-edge {
+  position:absolute;
+  left:0;
+  top:0;
+  overflow:visible;
+  fill:none;
+  stroke:#dcff72;
+  stroke-width:1.5px;
+  filter:drop-shadow(0 1px 1px #121500);
+}
+.gm-cloud-edge[data-cloud=fog] { stroke:#def4ff; }
+.gm-grid[data-diorama] .gm-zone[data-zone=gas] {
+  background:radial-gradient(ellipse,#d6ff464a,#55800757);
+}
 .gm-grid[data-diorama] .gm-zone[data-zone=water] {
   background:none;
 }

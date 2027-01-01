@@ -4464,6 +4464,95 @@ test.describe('opções por toque', () => {
     await expect(actor).toHaveAttribute('data-x', '9')
   })
 
+  for (const spell of ['gas', 'fog']) test(spell + ' · primeira entrada interrompe o disparo e retoma a defesa', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': spell }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+    await setup.getByRole('combobox', { name: 'Entrega' }).selectOption('cube')
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    const tap = async (x: number, y: number) => {
+      const box = (await grid.boundingBox())!
+      await page.touchscreen.tap(box.x + box.width * (x + .5) / 12, box.y + box.height * (y + .5) / 9)
+    }
+    await tap(5, 6)
+    await expect(setup.getByText('Área · 6, 7 · Vazia')).toBeInViewport()
+    await expect(button('Preparar Conjuração')).toBeInViewport({ ratio: 1 })
+    await button('Preparar Conjuração').tap()
+    await button('Aplicar Conjuração').tap()
+    const outline = grid.locator('[data-cloud=' + spell + ']')
+    await expect(outline).toHaveCount(1)
+    await button('Encerrar turno dos heróis').tap()
+    await expect(page.getByText('Primeira entrada na nuvem nesta rodada')).toBeInViewport()
+    await button('Manter · 1 Mana').tap()
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('2 / 4 Mana')
+    await button('Confirmar teste').tap()
+    await expect(button('Rolar Resistência')).toBeInViewport()
+    if (spell === 'gas') await expect(page.getByText(/Lia · Reflexo 8 · Vantagem/)).toBeInViewport()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    await button(spell === 'gas' ? 'Encerrar Gás Tóxico' : 'Encerrar Névoa').tap()
+    await expect(outline).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('2 / 4 Mana')
+  })
+
+  test('Gás Tóxico · recusar o risco conserva o movimento e sair remove os estados', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'gas' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+    await setup.getByRole('checkbox', { name: 'Manter Concentração' }).tap()
+    await button('Preparar Conjuração').tap()
+    await button('Rolar Conjuração').tap()
+    await button('Confirmar teste').tap()
+    await button('Encerrar turno dos heróis').tap()
+    await button('Rolar Resistência').tap()
+    await button('Confirmar Resistência').tap()
+    const grid = page.locator('.gm-grid')
+    const roster = page.getByRole('list', { name: 'PV dos heróis' })
+    await expect(roster).toContainText('Movimento 14 m')
+    const step = async (x: number) => {
+      const box = (await grid.boundingBox())!
+      await page.touchscreen.tap(box.x + box.width * (x + .5) / 12, box.y + box.height * 1.5 / 9)
+    }
+    await expect(page.getByText(/Última defesa/).first()).toBeVisible()
+    await step(2)
+    const warning = page.getByRole('dialog')
+    await expect(warning).toContainText('Enjoado e Vulnerável')
+    await warning.getByRole('button', { name: 'Cancelar' }).tap()
+    await expect(roster).toContainText('Movimento 14 m')
+    await step(2)
+    await button('Entrar no gás · 2 m').tap()
+    await expect(roster).toContainText('Movimento 12 m')
+    await page.reload()
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    await expect(roster).toContainText('Enjoado')
+    await step(1)
+    await expect(roster).toContainText('Movimento 10 m')
+    await expect(roster).not.toContainText('Enjoado')
+  })
+
   test('Flagelo mantém o bloqueio de cura no alvo até encerrar Concentração', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

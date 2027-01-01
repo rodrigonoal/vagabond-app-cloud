@@ -31,6 +31,7 @@ import type { CombatAccomplishment } from './expedition-xp'
 import { damageLeagueIce, leagueIceArmor } from './spell-water'
 import { damageLeagueDoor } from './doors'
 import { splitLeagueJelly } from './enemy-division'
+import { inFog } from './spell-cloud'
 import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
 import { corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
@@ -180,7 +181,7 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
     && gmFlankers(encounter, subject, []).length > 0
   const hinder = Number(exposed || active.has('vulnerable') || conditions.includes('invisible'))
     + Number(active.has('confused')) + Number(ranged && attack.closeHindered && close)
-    + Number(throwBand === 'hindered')
+    + Number(throwBand === 'hindered') + Number(inFog(encounter, actor, target))
 
   const ammo = attack.mechanics.ammunition
   const ammunition = ammo && (request.ammunition

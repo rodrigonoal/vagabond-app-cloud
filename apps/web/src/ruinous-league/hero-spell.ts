@@ -5,6 +5,7 @@ import { rollBlessedSave } from './spell-bless'
 import { fearSources } from './spell-fear'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { gmImmobile } from '@vagabond/domain/gm-movement'
+import { castCloud, cloudFootprint, disperseGas, fogHindersCast, isCloud, type CloudReceipt } from './spell-cloud'
 import { doomActive } from './spell-doom'
 import { tempoFeet } from './spell-tempo'
 import { leechActive } from './spell-leech'
@@ -29,7 +30,7 @@ import { gmSquareVisibility } from '@vagabond/domain/gm-movement'
 import { gmFootprintCenter, gmMovementDistance } from '@vagabond/domain/gm-path'
 import { gmHeroDamageDefense, gmRecipientImmune } from '@vagabond/domain/gm-resolution'
 import { gmOpposingTokens, gmTokenSize } from '@vagabond/domain/gm-size'
-import { linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
+import { gmLimits, linkedToken, patchGmEnemy } from '@vagabond/domain/gm-table'
 import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal, spellDamageDicePool } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult, QuickDieConfig } from '@vagabond/domain/quick-roll'
@@ -67,7 +68,7 @@ type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'vulnerable' | 'berserk' | 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'charmed' | 'frightened' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
 export type SpellReceipt = { beastArea?: string; forms?: number[]; enemyForms?: number[]; enemyBeast?: string; hex?: number; breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
-  doomed?: SpellRecipient[]; tempo?: { feet: number; recipients: SpellRecipient[] }; continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
+  cloud?: CloudReceipt; dispersed?: true; doomed?: SpellRecipient[]; tempo?: { feet: number; recipients: SpellRecipient[] }; continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
 export type LeagueSpellCast = {
@@ -98,7 +99,7 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (spell.damageBase) return 'Damage only'
 }
 
-export const leagueSpellHasCriticalEffect = (spell: string) => elementalCondition(spell) || spell === 'doom' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
+export const leagueSpellHasCriticalEffect = (spell: string) => elementalCondition(spell) || spell === 'gas' || spell === 'doom' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
 export const isLeagueMissile = (spell: unknown, mode: unknown) => spell === 'missile' && mode === 'both'
 export const supportsLeagueSpellModes = (spell: string) => spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || sustainedDamage(spell) || spell === 'burn'
 export const supportsLeagueSpellMode = (spell: string, mode: unknown) => supportsLeagueSpellModes(spell)
@@ -158,6 +159,7 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
       : !gmOpposingTokens(actor, token) || token.enemyId === undefined || !targets.includes(token.enemyId)))
   })
   const results = spellTokenTargets(encounter, hero, selected, damageType, allies, wardedAllies, pushing ? pushSizeLimit(request) : undefined)
+  if (shape?.cells.length && !selective && isCloud(request.spell) && request.mode === 'effect') return results
   return results.length && (!selective || results.length === count) ? results : undefined
 }
 
@@ -296,6 +298,8 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
   if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0), sheet.level >= 2 ? hero.id : undefined).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
+  if (isCloud(request.spell) && request.mode && request.mode !== 'damage' &&
+    (leagueHeroInAntimagic(encounter, hero.id) || (encounter.spellZones?.length ?? 0) >= gmLimits.overlays || !cloudFootprint(encounter, hero.id, request).length)) return
   const targets = spellTargets(encounter, hero, damageRequest, allies, wardedAllies)
   if (!targets || active.has('charmed') && (!pushing || targets.some(({ kind }) => kind === 'enemy'))) return
   if (morph) {
@@ -331,12 +335,12 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
     // The map orders targets by token. Preserve the player's allocation by ID.
     bolts = targets.map(({ id }) => allocation[request.targets.indexOf(id)])
   }
-  const sightFavor = !active.has('blinded') && targets.every(target => target.kind === 'enemy' && guided(encounter, target.id))
+  const sightFavor = !!targets.length && !active.has('blinded') && targets.every(target => target.kind === 'enemy' && guided(encounter, target.id))
   return { kind: 'damage' as const, sheet, targets, known, source, resources, cost, damage: estimate.damageDice, mode, ...(bolts && { bolts }),
     icePlan,
     antimagic: !targets.every(({ kind }) => kind === (pushing ? 'hero' : 'ice')) && leagueHeroInAntimagic(encounter, hero.id),
     ...(pushing && { push: (pushLength ?? 1 + (pushDistanceSteps ?? 0)) * feetPerSquare }),
-    edgeBalance: castingEdge + Number(sightFavor) - Number(active.has('blinded')
+    edgeBalance: castingEdge + Number(sightFavor) - Number(fogHindersCast(encounter, hero.id, targets)) - Number(active.has('blinded')
       || !isAreaDelivery(request.delivery) && targets.some(({ invisible }) => invisible)),
     frightened: active.has('frightened'),
     handsReady, prohibitingConditions, available: handsReady && !prohibitingConditions.length && !cost.exceedsLimit && !cost.exceedsPool && !cost.missingMana && !cost.missingHp,
@@ -355,7 +359,8 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
   if (profile.kind === 'damage') {
     if (profile.bolts) return profile.antimagic ? { ...cast, outcome: 'fail' }
       : rollLeagueSpellDamage({ ...cast, outcome: 'pass' }, profile, Infinity)
-    if (profile.targets.every(({ kind }) => kind === 'ice')) return rollLeagueSpellDamage({ ...cast, outcome: 'pass' }, profile, 0)
+    if (!profile.targets.length && isCloud(request.spell)) return { ...cast, outcome: 'pass' }
+    if (profile.targets.length && profile.targets.every(({ kind }) => kind === 'ice')) return rollLeagueSpellDamage({ ...cast, outcome: 'pass' }, profile, 0)
     return profile.push && profile.targets.every(({ kind }) => kind === 'hero') ? { ...cast, outcome: 'pass' } : cast
   }
   if (profile.kind === 'water') return profile.water.occupied ? cast : { ...cast, outcome: 'pass' }
@@ -481,7 +486,7 @@ export function acceptLeagueSpellCheck(state: LeagueSpellCast, benefit?: CastBen
   const profile = leagueSpellResolutionProfile(state)
   if (!profile || profile.kind === 'restoration' || !profile.available || !state.check || state.outcome || state.receipt
     || leagueSpellCritical(state) !== !!benefit) return
-  if (benefit === 'effect' && !(state.maintenance && elementalCondition(state.request.spell)) && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
+  if (benefit === 'effect' && !(state.maintenance && (elementalCondition(state.request.spell) || state.request.spell === 'gas')) && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
     || benefit === 'damage' && (profile.kind !== 'damage' || !profile.damage)) return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
   if (!hero) return
@@ -649,7 +654,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     if (affected && !immune && hp > hpLost && profile.mode !== 'damage' && state.request.spell === 'freeze' && !icePlan) slowed.push({ target, kind })
     if (kind === 'enemy' && limited?.includes(target)) conditions.push({ target, kind, condition: asleep ? 'unconscious' : 'paralyzed' })
     const shock = state.request.spell === shockAttack && checkTotal(state) - profile.source.difficulty! >= 5
-    if (!asleep && !guide && (!doomed || state.benefit === 'effect') && affected && !immune && hp > hpLost && (shock || profile.mode !== 'damage' && leagueSpellHasCriticalEffect(state.request.spell))) {
+    if (!asleep && !guide && !isCloud(state.request.spell) && (!doomed || state.benefit === 'effect') && affected && !immune && hp > hpLost && (shock || profile.mode !== 'damage' && leagueSpellHasCriticalEffect(state.request.spell))) {
       const criticalEffect = shock || state.benefit === 'effect'
       const condition = doomed ? 'vulnerable' : isAffliction(state.request.spell) ? afflictions[state.request.spell]
         : state.request.spell === 'burn' || state.request.spell === 'frostburn' ? 'burning' : criticalEffect ? 'paralyzed' : 'dazed'
@@ -682,6 +687,13 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     if (!transformed) return
     board = transformed
   }
+  const cloud = isCloud(state.request.spell) && profile.mode !== 'damage' && state.outcome !== 'fail'
+    ? castCloud(board, state.hero.id, state.request.spell, cloudFootprint(state.encounter, state.hero.id, state.request),
+      !!state.request.focus, state.request.spell === 'gas' && state.benefit === 'effect') : undefined
+  const dispersed = state.request.spell === 'gust' && state.outcome !== 'fail'
+    ? disperseGas(board, cloudFootprint(state.encounter, state.hero.id, state.request)) : board
+  const cleared = dispersed !== board
+  board = cloud?.encounter ?? dispersed
   const element = 'move' in profile ? profile.move.element : state.request.breath ? sheet.draconicElement || undefined : gmSpellDamageType(state.request.spell)
   let encounter = hits.reduce((current, { target, hpLost, kind }) => kind === 'hero' ? current
     : patchGmEnemy(current, target, (enemy) => resolveEnemyDeath(enemy, { ...(hpLost ? wakeSleeper(enemy) : enemy), hp: enemy.hp - hpLost }, element)), board)
@@ -696,7 +708,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     }
   }
   const refund = !state.maintenance && sheet.countPerk('quality-assurance') > 0 && !icePlan && !iceDamage.length && !conditions.length
-    && !changed.length && !doomed?.length && !tempo?.recipients.length && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost, drained }) => hpLost === 0 && drained === undefined) ? Math.floor(cost.mana / 2) : 0
+    && !cloud && !cleared && !changed.length && !doomed?.length && !tempo?.recipients.length && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost, drained }) => hpLost === 0 && drained === undefined) ? Math.floor(cost.mana / 2) : 0
   const paid = state.request.breath || 'move' in profile ? state.hero : paySpellCost(state.hero, resources, cost, refund)
   const takeDamage = (ally: PartyHero) => {
     const hit = hits.find(({ kind, target }) => kind === 'hero' && target === ally.id)
@@ -721,6 +733,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     receipt: { mana: state.maintenance ? 1 + state.request.damageSteps : cost.mana, hp: cost.hp, refund, damage: hits,
       ...(state.request.breath && { breath: state.request.breath }),
       ...('move' in profile && { beastArea: profile.move.id }),
+      ...(cloud && { cloud: cloud.receipt }), ...(cleared && { dispersed: true as const }),
       ...(doomed && { doomed }), ...(tempo && { tempo }),
       ...(enemyForms.length && { enemyForms, enemyBeast: state.request.beast }), ...(forms.length && { forms }),
       ...(asleep && { asleep }),

@@ -143,6 +143,23 @@ describe('projeção pública da Mesa', () => {
     expect(withoutBars.tokens[1]).not.toHaveProperty('health')
   })
 
+  it('shows both conditions from the same gas cloud once and respects private conditions', () => {
+    const { encounter, table, creature } = presentationFixture()
+    const marker = encounter.tokens[1]
+    marker.publication = undefined
+    creature.conditions = ['sickened', 'vulnerable']
+    creature.effects = creature.conditions.map((condition, i) => ({
+      id: i + 1, name: 'Gás Tóxico', timing: 'manual', condition, gasCloud: true,
+    }))
+    const project = () => projectGmScene({ encounter, heroes: table.heroes }, initialGmPresentationSettings, 'en')
+      .tokens.find(({ id }) => id === marker.id)
+    expect(project()?.conditions).toEqual(['sickened', 'vulnerable'])
+    expect(project()?.effects?.map(e => e.name)).toEqual(['Sickened', 'Vulnerable'])
+    marker.publication = { showConditions: false, showEffects: true }
+    expect(project()?.conditions).toBeUndefined()
+    expect(project()?.effects?.map(e => e.name)).toEqual(['Gas'])
+  })
+
   it('mostra PV, estados e efeitos por padrão nos inimigos visíveis e respeita as escolhas do marcador', () => {
     const { encounter, table, creature } = presentationFixture()
     const marker = encounter.tokens[1]

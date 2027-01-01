@@ -1,3 +1,4 @@
+import { cloudOccupants, isCloud, type CloudFocus } from './spell-cloud'
 import { recordDoom } from './spell-doom'
 import { syncTempo } from './spell-tempo'
 import { syncCharms, conditionFocus, focusedConditions, isFocusedCondition, type Affliction } from './spell-affliction'
@@ -32,10 +33,10 @@ type LeechFocus = { spell: 'leech'; source: number; enemies: number[]; targets: 
 type EnemyFormFocus = { spell: 'polymorph'; source: number; enemies: number[]; targets: number[]; paidThrough: number; aura?: boolean; damage?: never }
 type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: number[]; paidThrough: number; feet: number; aura?: boolean; damage?: never }
 type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
-type ActiveFocus = DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type ActiveFocus = CloudFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  isCloud(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -48,7 +49,7 @@ export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero
 export function updateLeaguePaidFocus(focus: LeagueFocus, caster: number, spell: Exclude<ActiveFocus['spell'], 'life'>, paidThrough?: number): LeagueFocus | undefined {
   const updated = { ...focus }
   const effects = updated[caster].flatMap<ActiveFocus>((effect) => effect.spell !== spell ? [effect]
-    : paidThrough !== undefined ? [{ ...effect, paidThrough }] : [])
+    : paidThrough !== undefined ? [{ ...effect, paidThrough, ...('zone' in effect && { waiting: undefined }) }] : [])
   if (effects.length) updated[caster] = effects
   else delete updated[caster]
   return Object.keys(updated).length ? updated : undefined
@@ -86,6 +87,8 @@ function leagueFreezeFocuses(focus: LeagueFocus | undefined) {
 export function hostileUpkeep(focus: LeagueFocus | undefined, round: number) {
   for (const [caster, entries] of Object.entries(focus ?? {})) {
     for (const effect of entries) {
+      if ('zone' in effect && effect.waiting && (effect.enemies.length || effect.targets.some(id => id !== Number(caster))))
+        return { ...effect, caster: Number(caster), damage: undefined }
       if ('enemies' in effect && (effect.spell !== 'tempo' || effect.enemies.length) && effect.paidThrough < round) return { ...effect, caster: Number(caster) }
     }
   }
@@ -133,6 +136,16 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
     const caster = Number(id)
     const spells = entries.flatMap<ActiveFocus>((effect) => {
       if ('enemies' in effect && effect.spell !== 'freeze') {
+        if ('zone' in effect) {
+          const zone = encounter.spellZones?.find(z => z.id === effect.zone && z.caster === caster && z.kind === effect.spell)
+          if (!zone) return []
+          const occupants = cloudOccupants(encounter, zone, liveHeroes)
+          const unwilling = occupants.enemies.length || occupants.targets.some(target => target !== caster)
+          // A vacant round costs nothing. Keep the first entry Check armed
+          // until an unwilling occupant has been covered this round.
+          const waiting = effect.paidThrough < round ? !unwilling : effect.waiting
+          return [{ ...effect, ...occupants, waiting: waiting || undefined, paidThrough: unwilling ? effect.paidThrough : round }]
+        }
         const enemies = effect.enemies.filter(id => liveEnemies.has(id))
         if (effect.spell === 'polymorph') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
