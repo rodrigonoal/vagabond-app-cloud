@@ -60,7 +60,7 @@ export function updateEquipmentState(tracking: SheetTracking | undefined, target
   const current = prior.find((row) => row.item === target.item && row.copy === target.copy)
   const updated = { ...current, item: target.item, copy: target.copy, ...change }
   const equipmentState = prior.filter((row) => row !== current)
-  if (updated.goldDie !== undefined || updated.armorWear || updated.resources || updated.spell || updated.curseRank || updated.castings?.length || updated.worn || updated.provisions?.length || updated.flight || updated.inscriptions?.length) equipmentState.push(updated)
+  if (updated.forged || updated.goldDie !== undefined || updated.armorWear || updated.resources || updated.spell || updated.curseRank || updated.castings?.length || updated.worn || updated.provisions?.length || updated.flight || updated.inscriptions?.length) equipmentState.push(updated)
   return { ...tracking, equipmentState: equipmentState.length ? equipmentState : undefined }
 }
 

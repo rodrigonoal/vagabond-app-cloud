@@ -645,6 +645,8 @@ function SpellResult({ result, heroes, map }: {
     return <p role="status">{heroes.find(h => h.id === owner)?.name} · {displayName(language, spellById.get(spell)!)}
       {' · '}{items.map((id, i) => displayName(language, itemById.get(id)!)
         + (metals[i] ? ' · ' + displayName(language, metalById.get(metals[i])!) : '') + (copies[i] ? ' #' + copies[i] : '')).join(', ')}
+      {spell === 'forge' && <>{result.gear.floor && ' · ' + (result.gear.floor.x + 1) + ', ' + (result.gear.floor.y + 1)}
+        {result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</>}
       {spell === 'enchant' && <> → {powers ? <RelicPowerLabels powers={powers} /> : t('Relíquia', 'Relic')}
         {result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</>}
       {silver && t(' → Materiais · ', ' → Materials · ') + money(coin.silver * silver, language === 'en')} · {result.mana} Mana</p>
@@ -1370,6 +1372,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     } else if (command.kind === 'golden-needle') {
       const name = heroes.find(entry => entry.id === command.target)?.name
       setFocusResult(t(`Petrificação desfeita · ${name} · −1 Agulha dourada`, `${name} restored to flesh · −1 Golden Needle`))
+    } else if (command.kind === 'collect-forge') {
+      const item = map.tokens.find(t => t.id === command.token)
+      setFocusResult(hero?.name + ' · ' + item?.name + t(' na carga · ', ' in pack · ')
+        + (command.cost === 'move' ? t('Movimento gasto', 'Move spent') : t('Ação gasta', 'Action spent')))
     } else if (command.kind === 'drop-focus') {
       setFocusResult(t('Concentração encerrada', 'Focus ended') + ' · ' + displayName(language, spellById.get(command.spell)!))
     } else if (command.kind === 'dismiss-continual') {
@@ -1556,8 +1562,13 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       const enchant = carrier?.choices.tracking?.localSpellEffects?.enchant
       const target = enchant?.target
       const gear = carrier && target && target !== 'self' && deriveCharacter(carrier.choices).gear.lines.find(l => l.key === target.item)
-      const recipients = gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
-        displayName(language, gear.item) + ' #' + target.copy] : effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`)
+      const forgeItems = spell === 'forge' ? [
+        ...battle.heroes.flatMap(h => h.choices.tracking?.equipmentState?.flatMap(e => e.forged?.caster === caster.id && !e.forged.round
+          ? [(h.id === caster.id ? '' : h.choices.name + ' · ') + displayName(language, itemById.get(e.item)!) + ' #' + e.copy] : []) ?? []),
+        ...map.tokens.flatMap(t => t.forged?.caster === caster.id && !t.forged.round ? [t.name + ' · ' + (t.x + 1) + ', ' + (t.y + 1)] : []),
+      ] : undefined
+      const recipients = forgeItems ?? (gear ? [...(caster.id === carrier?.id ? [] : [carrier?.choices.name ?? '']),
+        displayName(language, gear.item) + ' #' + target.copy] : effect.spell === 'terraform' ? effect.ground.slice(0, 3).map(p => (p.x + 1) + ', ' + (p.y + 1)) : targets.filter(id => spell !== 'light' && spell !== 'moon' || id !== caster.id || targets.length > 1).map((id) => heroes.find((actor) => actor.id === id)?.name ?? `#${id}`))
       if ('enemies' in effect) {
         recipients.push(...map.enemies.filter(({ id }) => effect.enemies.includes(id) && linkedToken(map, { type: 'creature', id }))
           .map(({ name }) => name))
@@ -1763,6 +1774,25 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
               ? <Button variant="contained" onClick={() => submit({ kind: 'unstick', hero: hero.id })}>{t('Descolar · 1 Ação', 'Unstick · 1 Action')}</Button>
               : <small>{spent ? t('Ação já usada.', 'Action already spent.') : t('Movimento indisponível.', 'Move unavailable.')}</small>}
           </section>}
+        {heroTurn && hero && marker && map.tokens.flatMap(token => {
+          if (!token.forged || token.publication?.visible === false || marker.x !== token.x || marker.y !== token.y) return []
+          const plans = (['move', 'action'] as const).flatMap(cost => {
+            const command = { kind: 'collect-forge', hero: hero.id, token: token.id, cost } as const
+            const result = advanceLeagueBattle(battle, command)
+            return result ? [{ command, result }] : []
+          })
+          const commands = plans.map(p => p.command)
+          const recipient = plans[0]?.result.heroes.find(h => h.id === hero.id)
+          const next = recipient && deriveCharacter(recipient.choices).gear
+          return [<section className="league-combat-controls" key={token.id}>
+            <strong>{token.name} · {token.forged.round ? t('até o fim da rodada', 'until round end') : t('enquanto houver Concentração', 'while Focus lasts')}</strong>
+            {!!next && <small>{hero.name} · {t('Carga', 'Pack')} {sheet?.gear.occupied} → {next.occupied}/{next.capacity}</small>}
+            {commands.length ? commands.map(c => <Button key={c.cost} onClick={() => submit(c)}>
+              {t('Recolher', 'Pick up')} · {c.cost === 'move' ? t('Movimento', 'Move') : t('1 Ação', '1 Action')}
+            </Button>) : <small>{spent && !canSkip ? t('Recolher exige 1 Ação ou um Movimento inteiro. Você já usou ambos.', 'Pickup takes 1 Action or a full Move. Both have been used.')
+              : t('Confira a capacidade e as condições do herói.', 'Check pack capacity and hero conditions.')}</small>}
+          </section>]
+        })}
         {heroTurn && hero && sheet?.gear.lines.some(line => line.carried && line.item.id === 'golden-needle')
           && living.filter(entry => entry.id !== hero.id && entry.effects?.some(isLeaguePetrification)).map(patient => {
             const command = { kind: 'golden-needle', hero: hero.id, target: patient.id } as const

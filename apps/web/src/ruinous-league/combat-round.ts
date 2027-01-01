@@ -15,6 +15,7 @@ import { displacedTarget, rollTargetCheck, targetTotal, type TargetRoll } from '
 import { recordLeagueTravel } from './league-travel'
 import { protectionUpkeepCost } from './spell-focus'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { collectForge, syncForgedGear } from './spell-forge'
 import { syncEnchantedGear, type EnchantedGear } from './spell-items'
 import { leagueBlessed } from './spell-bless'
 import { recordGuide, syncGuide } from './spell-guide'
@@ -163,6 +164,7 @@ export type LeagueBattleCommand = PortalCommand | EscapeCommand | StickyCommand
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | ReadScroll
+  | { kind: 'collect-forge'; hero: number; token: number; cost: 'action' | 'move' }
   | ({ kind: 'hand-change'; cost: 'action' | 'move' } & HandChange)
   | { kind: 'resume-enemy-turn' }
   | { kind: 'passage' }
@@ -247,7 +249,7 @@ const hostile = (board: GmEncounter, enemy: GmEnemy) => {
 }
 
 function finishIfDecided(state: LeagueBattle): LeagueBattle {
-  state = syncLeagueRestraints(syncLeagueSpells(state))
+  state = syncForgedGear(syncLeagueRestraints(syncLeagueSpells(state)))
   // Thrown weapons and broken equipment can leave a hand without a hand-change command.
   for (const hero of state.heroes) {
     if (state.heldDefense?.[hero.id]) state = retainEquippedDefense(state, hero)
@@ -1117,6 +1119,8 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   })
   let resolvedHeroes = state.heroes.map((hero) => hero.id === applied.hero.id ? restoreLeagueMagicConditions(applied.hero, hero, leagueBattlePartyHero(state, hero))
     : ('allies' in applied ? applied.allies?.find(({ id }) => id === hero.id) : undefined) ?? hero)
+  const forge = receipt && 'mana' in receipt && receipt.gear?.spell === 'forge' && receipt.gear
+  if (forge && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'forge', targets: [forge.owner] })
   const enchant = receipt && 'mana' in receipt && receipt.gear?.spell === 'enchant' && receipt.gear
   if (enchant && focused) focus = startLeagueFocus(focus, applied.hero, { spell: 'enchant', targets: [enchant.owner] })
   const blessed = receipt && 'mana' in receipt && receipt.blessed
@@ -1326,7 +1330,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, upgrade && spell === 'gas' ? undefined : board.time.round)
   }
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = ((enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = ((forge || enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1641,7 +1645,7 @@ export function advanceLeagueBattle(state: LeagueBattle, command: LeagueBattleCo
     const after = final.encounter.tokens.find(t => t.id === traveler)
     if (before && after && (before.x !== after.x || before.y !== after.y)) recordLeagueBlink(final.encounter, traveler)
   }
-  return final && syncEnchantedGear(final)
+  return final && syncEnchantedGear(syncForgedGear(final))
 }
 
 function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): LeagueBattle | undefined {
@@ -1804,7 +1808,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     return { ...retainEquippedDefense(state, equipped), heroes: state.heroes.map(entry => entry === member ? equipped : entry),
       encounter: markActed(state.encounter, 'heroIds', member.id) }
   }
-  if (command.kind === 'hand-change') {
+  if (command.kind === 'hand-change' || command.kind === 'collect-forge') {
     if (state.phase !== 'heroes' || pending) return
     const member = state.heroes.find(({ id }) => id === command.hero)
     const hero = leagueBattleHeroes(state).find(({ id }) => id === command.hero)
@@ -1813,6 +1817,12 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     const dazed = hero.conditions.includes('dazed')
     if ((command.cost === 'action' || dazed) && usedAction) return
     const spent = command.cost === 'move' ? heroMove(state, { kind: 'skip-move', hero: hero.id }) : state
+    if (!spent) return
+    if (command.kind === 'collect-forge') {
+      const picked = collectForge(spent, member, command.token)
+      if (!picked) return
+      return command.cost === 'action' || dazed ? { ...picked, encounter: markActed(picked.encounter, 'heroIds', hero.id) } : picked
+    }
     const equipped = spent && changeLeagueHand(member, command.hand, command.item)
     if (!spent || !equipped) return
     const second = spent.secondWeapons?.[hero.id]
@@ -1858,7 +1868,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
     const focus = { ...state.focus }
     if (remaining.length) focus[command.hero] = remaining
     else delete focus[command.hero]
-    const updated = syncEnchantedGear(syncLeagueSpells({ ...state, focus: Object.keys(focus).length ? focus : undefined }))
+    const updated = syncEnchantedGear(syncForgedGear(syncLeagueSpells({ ...state, focus: Object.keys(focus).length ? focus : undefined })))
     return defense ? { ...updated, pending: { ...defense, exchange: { ...defense.exchange,
       encounter: updated.encounter, heroes: leagueBattleHeroes(updated) } } } : updated
   }

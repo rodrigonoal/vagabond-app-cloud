@@ -8,6 +8,7 @@ import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from '.
 import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { isGlow } from './spell-radiance'
 import { launching } from './spell-kinesis'
+import { syncForgedGear } from './spell-forge'
 import { syncEnchantedGear, gearSpell, validPieces } from './spell-items'
 import { earthPoint, validEarth } from './spell-earth'
 import { validTempo, validLift } from './spell-tempo'
@@ -198,7 +199,7 @@ function castLog(value: unknown, board: GmEncounter) {
       && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
     && optional(value.concentrated, (flag) => flag === true && (Array.isArray(value.enemyForms) || Array.isArray(value.forms) || record(value.water) && value.water.operation === 'freeze'
       || record(value.glow) || record(value.cloud) && !value.cloud.hour
-      || record(value.earth) || record(value.gear) && value.gear.spell === 'enchant'
+      || record(value.earth) || record(value.gear) && (value.gear.spell === 'enchant' || value.gear.spell === 'forge')
       || Array.isArray(value.shrunk) && value.shrunk.length > 0 && !value.shrinkCountdown
       || Array.isArray(value.doomed) && value.doomed.length > 0
       || record(value.tempo) && Array.isArray(value.tempo.recipients) && value.tempo.recipients.length > 0
@@ -257,12 +258,13 @@ function castLog(value: unknown, board: GmEncounter) {
       && optional(cloud.critical, flag => flag === true && isHazardousGround(cloud.spell))
       && integer(cloud.cells, 1, gmLimits.maxGrid ** 2) && optional(cloud.hour, flag => cloud.spell === 'gas' && flag === true))
     && optional(value.gear, g => record(g) && integer(g.owner, 1) && typeof g.spell === 'string' && !!gearSpell(g.spell, 'effect')
+      && optional(g.floor, p => g.spell === 'forge' && earthPoint(p, board))
       && optional(g.powers, powers => g.spell === 'enchant' && Array.isArray(powers) && powers.length <= 18
         && powers.every(p => record(p) && typeof p.id === 'string' && integer(p.value, 1)))
       && (g.spell === 'junk' ? integer(g.silver, 1, 91) : g.silver === undefined)
       && Array.isArray(g.items) && Array.isArray(g.copies) && Array.isArray(g.metals)
       && g.copies.length === g.items.length && g.metals.length === g.items.length
-      && g.copies.every(n => integer(n, g.spell === 'mend' ? 0 : 1))
+      && g.copies.every(n => integer(n, g.spell === 'mend' || !!g.floor ? 0 : 1))
       && g.metals.every(id => typeof id === 'string' && (!id || metalById.has(id)))
       && g.items.length > 0 && g.items.length <= 19 && g.items.every(id => typeof id === 'string' && itemById.has(id)))
     && optional(value.launch, l => record(l) && integer(l.target, 1) && earthPoint(l.to, board)
@@ -841,6 +843,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     } else return
   } else if (value.phase === 'enemies') return
   const battle = { ...value, heroes } as LeagueBattle
+  if (syncForgedGear(battle) !== battle) return
   if (value.enchanted !== undefined && (!Array.isArray(value.enchanted) || !value.enchanted.length
     || value.enchanted.length > heroes.length || !value.enchanted.every(e => record(e) && heroId(e.owner) && heroId(e.caster)
       && optional(e.round, n => n === encounter.time.round))

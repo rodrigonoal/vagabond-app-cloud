@@ -1,3 +1,4 @@
+import { itemById } from '@vagabond/domain/gear'
 import { withTravelLabel } from './league-travel'
 import type { GmEncounter, GmEnemy } from '@vagabond/domain/gm-table'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
@@ -27,7 +28,7 @@ export function leagueRoomLabels(room: GmEncounter, english: boolean, showId = f
   const enemies = room.enemies.map(enemy => ({ ...enemy, name: leagueEnemyName(enemy, english, showId) ?? enemy.name }))
   const tokens = room.tokens.map(token => {
     if (token.heroId !== undefined) return token
-    const name = token.enemyId === undefined ? english && objects.get(token.name) : enemies.find(enemy => enemy.id === token.enemyId)?.name
+    const name = token.enemyId === undefined ? english && (token.forged ? itemById.get(token.forged.item)?.original : objects.get(token.name)) : enemies.find(enemy => enemy.id === token.enemyId)?.name
     return name && name !== token.name ? withTravelLabel(token, name) : token
   })
   return { ...room, enemies, tokens }

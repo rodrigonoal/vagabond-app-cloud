@@ -1160,6 +1160,56 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(cast(clear)).toBeUndefined()
   })
 
+  it('Forge · equips exactly the new copy through reload, rejects scrapping it, expires with Focus', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'forge' }
+    hero.choices.tracking = { inventory: [{ id: 'dagger', quantity: 1 }] }
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'forge', delivery: 'touch', targets: [1], source: 0, effectSteps: 0, damageSteps: 0, tap: 0,
+      focus: true, gear: { owner: 1, items: ['dagger'] } } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(active.heroes[0].choices.weapons).toMatchObject([{ item: 'dagger', copy: 2 }])
+    expect(active.lastCast).toMatchObject({ mana: 0, concentrated: true, gear: { items: ['dagger'], copies: [2] } })
+    expect(itemSpellOptions(active.encounter, active.heroes[0], 'junk').filter(o => o.key === 'dagger').map(o => o.copy)).toEqual([1])
+    expect(restore({ ...active, focus: undefined })).toBeUndefined()
+    const released = restore(advanceLeagueBattle(active, { kind: 'drop-focus', hero: 1, spell: 'forge' })!)
+    expect(released.heroes[0].choices.tracking?.inventory).toEqual(hero.choices.tracking.inventory)
+    expect(released.heroes[0].choices.weapons).toEqual([])
+  })
+
+  it('Forge · exact price steps, solid items only, visible floor, pick up once, expire at round end', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'forge' }
+    encounter.enemies.forEach(e => { e.conditions = ['paralyzed']; e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const cast = (id: string, effectSteps: number, x = 1, y = 2) => advanceLeagueBattle(state, { kind: 'cast', hero: 1,
+      request: { spell: 'forge', delivery: 'touch', targets: [1], source: 0, effectSteps, damageSteps: 0, tap: 0,
+        gear: { owner: 1, items: [id], floor: { x, y } } } })
+    for (const id of ['hen', 'oil-flask', 'materials', 'heavy-armor', 'league-enchanted-dagger', 'rifle']) expect(cast(id, 0), id).toBeUndefined()
+    expect(cast('rifle', 1, 2, 1)).toBeUndefined()
+    expect(cast('rifle', 1, 1, 5)).toBeUndefined()
+    expect(cast('rifle', 2)).toBeUndefined()
+    const active = advanceLeagueBattle(cast('rifle', 1)!, { kind: 'cast-apply' })!
+    expect(active.lastCast?.mana).toBe(1)
+    const board = active.encounter
+    const token = board.tokens.find(t => t.forged)!.id
+    const take = { kind: 'collect-forge', token, hero: 1, cost: 'action' } as const
+    expect(advanceLeagueBattle(active, take)).toBeUndefined()
+    const other = { ...active, encounter: { ...board, acted: undefined, tokens: board.tokens.map(t => t.heroId ? { ...t, x: 1, y: 2 } : t) } }
+    const collected = advanceLeagueBattle(other, take)!
+    expect(collected.heroes[0].choices.tracking?.equipmentState).toMatchObject([{ item: 'rifle', forged: { caster: 1, round: 1 } }])
+    expect(advanceLeagueBattle(collected, take)).toBeUndefined()
+    for (const before of [active, collected]) {
+      const restored = readLeagueBattle(JSON.parse(JSON.stringify(before)), before.heroes, () => hero)!
+      const next = advanceLeagueBattle(restored, { kind: 'end-turn' })!
+      expect(next.encounter.time.round).toBe(2)
+      expect(next.encounter.tokens.some(t => t.forged)).toBe(false)
+      expect(deriveCharacter(next.heroes[0].choices).gear.lines.some(l => l.key === 'rifle')).toBe(false)
+    }
+  })
+
   it('Enchant · only eligible powers fit the Mana budget. Focus survives reload and leaves permanent +1 on release', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'enchant' }

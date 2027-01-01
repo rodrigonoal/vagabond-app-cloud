@@ -74,6 +74,18 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(rollLeagueWeaponCheck(beginLeagueWeaponAttack(normal.encounter, normal.hero, sword, 21)!, 'reroll-d4')).toBeUndefined()
   })
 
+  it('Forge · a thrown dagger lands as a temporary object and never enters expedition loot', () => {
+    const { encounter, marker, hero } = fixture('archer', 'dagger')
+    marker.x = 5
+    hero.choices.tracking = { equipmentState: [{ item: 'dagger', copy: 1, forged: { caster: 1 } }] }
+    const request = { ...sword, weapon: 'dagger-1', thrown: true, source: 'pierce' } as const
+    const rolled = rollLeagueWeaponCheck(beginLeagueWeaponAttack(encounter, hero, request, 13000)!, 'roll')!
+    const result = applyLeagueWeaponAttack(acceptLeagueWeaponCheck(rolled)!)!
+    expect(result.receipt?.thrown).toBeUndefined()
+    expect(result.encounter.tokens.find(t => t.forged)).toMatchObject({ x: 5, y: 1, forged: { item: 'dagger', caster: 1 } })
+    expect(result.hero.choices.tracking?.equipmentState ?? []).toHaveLength(0)
+  })
+
   it('previews the throw band and the rolled result with the same modifiers as resolution', () => {
     const { encounter, actor, marker, hero } = fixture('archer', 'dagger')
     marker.x = 7

@@ -141,6 +141,8 @@ export function LeagueHeroSheet({ member, hero, close, change, combat, read, con
     </details>
     <details onToggle={showSection}><summary>{t('Carga', 'Carried gear')} · {sheet.gear.occupied ?? '—'}/{sheet.gear.capacity ?? '—'}</summary>
       {carried.length ? <ul>{carried.map(({ key, item, carried, metal, carriedMaterials }) => <li key={key}>
+        {choices.tracking?.equipmentState?.filter(e => e.item === key && e.forged).map(e =>
+          <strong key={e.copy}>#{e.copy}{e.forged?.round ? t(' até o fim da rodada', ' until round end') : t(' enquanto houver Concentração', ' while Focus lasts')} · </strong>)}
         {displayName(language, item)}{metal && ` · ${displayName(language, metal)}`} ×{carried}{carriedMaterials !== undefined && ' · ' + money(carriedMaterials, language === 'en')}
         {enchantment && enchantment.target !== 'self' && enchantment.target.item === key &&
           <strong> · #{enchantment.target.copy} · {enchantment.relicPowers?.length ? <RelicPowerLabels powers={enchantment.relicPowers} /> : t('Relíquia temporária', 'Temporary Relic')}</strong>}

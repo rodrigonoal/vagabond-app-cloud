@@ -34,6 +34,7 @@ import { splitLeagueJelly } from './enemy-division'
 import { inFog } from './spell-field'
 import { leagueCombatHero } from './combat-hero'
 import { leagueCombatTerrain, leagueDifficultFooting, leagueHeroInAntimagic } from './enemy-antimagic'
+import { forgeToken } from './spell-forge'
 import { leaveBrokenGear, corrodeLeagueWeapon, leagueCorrodesOnContact } from './combat-corrosion'
 import type { CorrosionRoll } from './combat-corrosion'
 import { validExpeditionStock } from './expedition-stock'
@@ -423,6 +424,8 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
   const dice = leagueDice(state.random)
   const corrosion = passed && profile.meleeContact && leagueCorrodesOnContact(foe.profileId)
     ? corrodeLeagueWeapon(updatedHero, state.request.weapon, dice) : undefined
+  const forged = thrown && hero.choices.tracking?.equipmentState?.find(e => e.item === thrown.line.key && e.copy === thrown.copy)?.forged
+  if (thrown && forged) encounter = forgeToken(encounter, thrown.line.key, forged, target) ?? encounter
   if (corrosion) encounter = leaveBrokenGear(encounter, hero.id, corrosion.rolls)
   return { ...state, hero: corrosion?.hero ?? updatedHero, random: dice.state,
     encounter: state.reaction ? encounter : { ...encounter, acted: {
@@ -439,7 +442,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack, doomed = fals
           ...(passed && defense.immune && !defense.weak && { source: state.request.source }) },
       }),
       ...(state.request.door && { door: true }), ...(state.request.web && { web: true }), ...(split && { split: foe.id }),
-      ...(sneak && { sneak }), ...(thrown && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
+      ...(sneak && { sneak }), ...(thrown && !forged && { thrown: { item: { id: thrown.line.item.id, metal: thrown.line.metal?.id, quantity: 1 }, x: target.x, y: target.y } }),
       ...(imbue && { imbue: { spell: imbue.spell, mana: imbue.cast.mana, passed: imbue.passed } }),
       ...(state.flanked && state.damage && (!defense.immune || defense.weak) && { flanked: true as const }),
       ...(haymakerApplied && { haymaker: true as const }),

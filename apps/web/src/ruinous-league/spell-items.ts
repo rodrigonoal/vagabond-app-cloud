@@ -1,3 +1,5 @@
+import { planForge } from './spell-forge'
+import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { canBackUpCharacter } from '@vagabond/domain/backup'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { coin } from '@vagabond/domain/choices'
@@ -13,10 +15,10 @@ import type { PartyHero } from './party-save'
 import { leagueRestorationCandidates } from './spell-restoration'
 import type { CastRequest } from './hero-spell'
 
-export type ItemSpell = 'enchant' | 'junk' | 'mend' | 'disintegrate'
-export type GearResult = { spell: ItemSpell; items: string[]; copies: number[]; metals: string[]; owner: number; powers?: RelicPowerValue[]; silver?: number }
+export type ItemSpell = 'forge' | 'enchant' | 'junk' | 'mend' | 'disintegrate'
+export type GearResult = { spell: ItemSpell; floor?: GmPoint; items: string[]; copies: number[]; metals: string[]; owner: number; powers?: RelicPowerValue[]; silver?: number }
 export const gearSpell = (spell: string, mode?: unknown): ItemSpell | undefined =>
-  spell === 'enchant' || spell === 'mend' || spell === 'junk' || spell === 'disintegrate' && mode === 'effect' ? spell : undefined
+  spell === 'forge' || spell === 'enchant' || spell === 'mend' || spell === 'junk' || spell === 'disintegrate' && mode === 'effect' ? spell : undefined
 
 // Only powers with a League resolution. The common sheet determines
 // prices, rank, compatible gear and how existing ranks combine.
@@ -84,6 +86,7 @@ export function itemSpellOptions(board: GmEncounter, owner: PartyHero, spell: It
       if (sheet.gear.enchantments.has(key + '-' + copy) || spell !== 'enchant' && (ritualDagger?.item === key && ritualDagger.copy === copy
         || sheet.gear.attacks.some(a => a.id === key + '-' + copy && a.notes.some(n => n.id === 'weapon-bonus')))) return []
       const wear = tracking?.equipmentState?.find(e => e.item === key && e.copy === copy)
+      if (spell === 'junk' && wear?.forged) return []
       if (spell === 'mend' && !(wear?.armorWear || wear?.goldDie !== undefined)) return []
       const worn = sheet.gear.wornArmor === line && sheet.gear.wornArmorCopy === copy
       const equipped = worn || wear?.worn || copy === 1 && [sheet.gear.wornBackpack, sheet.gear.wornClothing,
@@ -113,6 +116,8 @@ export function planGearSpell(board: GmEncounter, caster: PartyHero, party: read
     || selected.items.length > (spell === 'junk' ? 1 + steps : 1)
     || new Set(selected.items).size !== selected.items.length || leagueHeroInAntimagic(board, caster.id)
     || leagueHeroInAntimagic(board, selected.owner)) return
+  if (spell === 'forge') return planForge(board, caster, party, request, selected)
+  if (selected.floor !== undefined) return
   const recipients = leagueRestorationCandidates(board, caster, request, party)
   if (!recipients?.some(h => h.id === selected.owner)
     || request.targets.length && (request.targets.length !== 1 || request.targets[0] !== selected.owner)) return

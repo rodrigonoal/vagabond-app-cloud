@@ -10,7 +10,7 @@ import type { PartyHero } from './party-save'
 
 type Contact = { key: string; copy: number }
 export type RustContact = Contact & { item: string }
-export type CorrosionRoll = { item: string; metal?: string; face: number; broken: boolean }
+export type CorrosionRoll = { item: string; metal?: string; face: number; broken: boolean; temporary?: true }
 
 // Broken pieces stay on the floor. They cannot be sold, equipped, or
 // repaired twice. Mend can reassemble them before the party moves on.
@@ -18,8 +18,8 @@ export function leaveBrokenGear(board: GmEncounter, hero: number, rolls: Corrosi
   const carrier = board.tokens.find(t => t.heroId === hero)
   if (!carrier || !rolls.some(r => r.broken)) return board
   const tokens = [...board.tokens]
-  for (const { item, metal, broken } of rolls) {
-    if (!broken || tokens.length >= gmLimits.tokens) continue
+  for (const { item, metal, broken, temporary } of rolls) {
+    if (!broken || temporary || tokens.length >= gmLimits.tokens) continue
     const token: GmToken = { id: nextGmId(tokens), x: carrier.x, y: carrier.y, kind: 'object', color: 'steel',
       symbol: 'sword', name: 'Fragmentos', pieces: { item, metal } }
     tokens.push(token)
@@ -48,11 +48,12 @@ function corrodeGear(hero: PartyHero, contacts: Contact[], dice: ReturnType<type
     const change = corrosionChange(hero, sheet, { key, copy })
     if (!change) continue
     const [[face]] = dice.roll([{ sides: 6, count: 1 }]).groups[0].dice
+    const temporary = hero.choices.tracking?.equipmentState?.some(e => e.item === key && e.copy === copy && e.forged)
     if (face === 1) {
       const worn = sheet.gear.wornArmor === change.line && sheet.gear.wornArmorCopy === copy
       hero = { ...hero, choices: { ...hero.choices, ...change.patch, ...(worn && { armor: '' }) } }
     }
-    rolls.push({ item: change.line.item.id, ...(face === 1 && change.line.metal && { metal: change.line.metal.id }), face, broken: face === 1 })
+    rolls.push({ item: change.line.item.id, ...(temporary && { temporary: true }), ...(face === 1 && change.line.metal && { metal: change.line.metal.id }), face, broken: face === 1 })
   }
   return { hero, rolls }
 }

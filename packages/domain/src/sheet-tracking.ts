@@ -45,7 +45,8 @@ export const localSpellIds = ['bless', 'enchant', 'fade', 'ward', 'tempo'] as co
 export type LocalSpellId = typeof localSpellIds[number]
 export type LocalSpellTarget = 'self' | OwnedImbueTarget
 export type LocalSpellEffect = { target: LocalSpellTarget; sustained?: true; speedFeet?: number; minute?: true; relicPowers?: RelicPowerValue[]; additionalItems?: OwnedImbueTarget[]; relicMana?: number; viaItem?: true }
-export type EquipmentState = OwnedImbueTarget & { goldDie?: GmCountdownFace | 0; armorWear?: number; resources?: Record<string, number>; spell?: string; curseRank?: number; castings?: StoredCasting[]; worn?: true; provisions?: string[]; flight?: true; inscriptions?: string[] }
+export type ForgeDuration = { caster: number; round?: number }
+export type EquipmentState = OwnedImbueTarget & { forged?: ForgeDuration; goldDie?: GmCountdownFace | 0; armorWear?: number; resources?: Record<string, number>; spell?: string; curseRank?: number; castings?: StoredCasting[]; worn?: true; provisions?: string[]; flight?: true; inscriptions?: string[] }
 type WeaponOil = OwnedImbueTarget & { oil: string }
 type OilRitual = OwnedImbueTarget & { oil: string; coated?: true }
 
@@ -379,7 +380,7 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
     const records = new Map<string, EquipmentState>()
     for (const row of value.equipmentState) {
       if (!isRecord(row)) continue
-      const { goldDie: rawDie, armorWear: rawWear, resources: rawResources, spell: rawSpell, curseRank: rawCurse, castings: rawCastings, worn: rawWorn, provisions: rawProvisions, flight: rawFlight, inscriptions: rawInscriptions } = row
+      const { goldDie: rawDie, armorWear: rawWear, resources: rawResources, spell: rawSpell, curseRank: rawCurse, castings: rawCastings, worn: rawWorn, provisions: rawProvisions, flight: rawFlight, inscriptions: rawInscriptions, forged: rawForge } = row
       if (!ownedTarget(row)) continue
       const goldDie = rawDie === 0 ? 0 : typeof rawDie === 'number' ? gmCountdownFace(rawDie) : undefined
       const armorWear = natural(rawWear) && rawWear > 0 ? rawWear : undefined
@@ -394,8 +395,11 @@ export function readSheetTracking(value: unknown): SheetTracking | undefined {
         typeof id === 'string' && spells.some((spell) => spell.id === id)))] : []
       const provisions = Array.isArray(rawProvisions) ? [...new Set(rawProvisions.filter((id) =>
         typeof id === 'string' && alchemyItems.some((item) => item.id === id)))].slice(0, 3) : []
-      if (goldDie !== undefined || armorWear !== undefined || Object.keys(resources).length || spell || curseRank || castings.length || rawWorn === true || rawFlight === true || provisions.length || inscriptions.length)
-        records.set(row.item + '-' + row.copy, { item: row.item, copy: row.copy, goldDie, armorWear,
+      const forged = isRecord(rawForge) && natural(rawForge.caster) && rawForge.caster > 0
+        && (rawForge.round === undefined || natural(rawForge.round) && rawForge.round > 0)
+        ? { caster: rawForge.caster, round: rawForge.round } : undefined
+      if (forged || goldDie !== undefined || armorWear !== undefined || Object.keys(resources).length || spell || curseRank || castings.length || rawWorn === true || rawFlight === true || provisions.length || inscriptions.length)
+        records.set(row.item + '-' + row.copy, { item: row.item, copy: row.copy, ...(forged && { forged }), goldDie, armorWear,
           resources: Object.keys(resources).length ? resources : undefined, spell, curseRank, castings: castings.length ? castings : undefined, worn: rawWorn === true ? true : undefined, flight: rawFlight === true ? true : undefined,
           provisions: provisions.length ? provisions : undefined, inscriptions: inscriptions.length ? inscriptions : undefined })
     }

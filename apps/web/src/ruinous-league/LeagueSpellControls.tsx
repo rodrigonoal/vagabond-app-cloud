@@ -16,6 +16,7 @@ import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles
 import { isGlow, shadeRisk } from './spell-radiance'
 import { enchantManaRequired } from '@vagabond/domain/relic-equipment'
 import { relicPowerById, relicPowerGold, type RelicPowerValue } from '@vagabond/rulebook/relic-powers'
+import { forgeSpaces, forgeStock } from './spell-forge'
 import { gearSpell, itemSpellOptions, leaguePowers, scrapSilver } from './spell-items'
 import { fitsDelivery } from './spell-shrink'
 import { tempoFeet, liftFeet } from './spell-tempo'
@@ -111,6 +112,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const t = useT()
   const language = useLanguage()
   const panel = useRef<HTMLDetailsElement>(null)
+  const [focus, setFocus] = useState(false)
+  const [floor, setFloor] = useState(false)
+  const [forged, setForged] = useState('shield')
   const [landing, setLanding] = useState<GmPoint>()
   const [power, setPower] = useState(0)
   const [powers, setPowers] = useState<RelicPowerValue[]>([])
@@ -127,7 +131,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (!pane || !review) return
     const bottom = review.getBoundingClientRect().bottom - pane.getBoundingClientRect().bottom + 8
     if (bottom > 0) pane.scrollTop += bottom
-  }, [chosenGeometry?.aim, gates.exit, landing, power, powers])
+  }, [chosenGeometry?.aim, gates.exit, landing, power, powers, focus])
   const [beast, setBeast] = useState('')
   const [id, setSpell] = useState('')
   const [chosen, setChosen] = useState<number[]>()
@@ -138,7 +142,6 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const [slimeSteps, setSlimeSteps] = useState(0)
   const [mode, setMode] = useState<SpellMode>('damage')
   const [tap, setTap] = useState(0)
-  const [focus, setFocus] = useState(false)
   const [pushSizeSteps, setPushSize] = useState(0)
   const [pushDistanceSteps, setPushDistance] = useState(0)
   const [pushLength, setPushLength] = useState<number>()
@@ -213,8 +216,11 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const selectedAlly = candidates.find(({ id }) => id === chosen?.[0])
   const singleTarget = selectAlly ? selectedAlly ?? (allyCast && chosen?.length ? undefined : candidates[0])
     : candidates.find(({ id }) => id === selected) ?? candidates[0]
-  const owner = itemSpell && battle.heroes.find(h => h.id === singleTarget?.id)
-  const options = itemSpell && owner ? itemSpellOptions(battle.encounter, owner, itemSpell) : []
+  const forge = itemSpell === 'forge' ? forgeStock.find(o => o.item.id === forged) : undefined
+  const onFloor = !!forge && floor
+  const spaces = onFloor ? forgeSpaces(battle.encounter, hero.id, geometry) : []
+  const owner = onFloor ? hero : itemSpell && battle.heroes.find(h => h.id === singleTarget?.id)
+  const options = itemSpell && owner && !forge ? itemSpellOptions(battle.encounter, owner, itemSpell) : []
   const selectedItems = options.filter(o => items.includes(owner?.id + '/' + o.id) && o.slots <= damageSteps + 1)
   const enchanting = itemSpell === 'enchant'
   const relic = enchanting && selectedItems.find(e => e.item.relic)
@@ -233,7 +239,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const limit = projectile && launchLimit(battle.encounter, projectile.id, sheet.level)
   const destinations = limit ? launchPoints(battle.encounter, limit.subject) : []
   const aimingLaunch = throwing && (!area || delivery === 'aura' || !!aim)
-  const openings = aimingLaunch ? landing ? [landing] : [] : earthAim ? [...aim?.cells ?? (geometry.aim ? [geometry.aim] : []), ...earth.to ? [earth.to] : []] : portal ? [first, gates.exit].flatMap(point => point
+  const placing = onFloor && (!area || delivery === 'aura' || !!aim)
+  const openings = placing || aimingLaunch ? landing ? [landing] : [] : earthAim ? [...aim?.cells ?? (geometry.aim ? [geometry.aim] : []), ...earth.to ? [earth.to] : []] : portal ? [first, gates.exit].flatMap(point => point
     ? gmFootprintCells({ ...point, width: side, height: side }).filter(p => p.x < battle.encounter.columns && p.y < battle.encounter.rows) : []) : undefined
   const missile = isLeagueMissile(spell.entry.id, mode)
   const selectiveArea = delivery === 'aura' || area && (missile || limited)
@@ -265,9 +272,9 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (value === 'immune') return hold ? t('Imune a Paralisia', 'Immune to Paralysis') : t('Imune a Sono', 'Immune to Sleep')
     return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
   }
-  const request = { ...geometry, ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: selectedItems.map(o => o.id) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: shade || morph || tempo || restorative || aqua || gust || guidance || doom || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const request = { ...geometry, ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: shade || morph || tempo || restorative || aqua || gust || guidance || doom || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
-    ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
+    ...(form && { beast: form.id, variant: chosenForm.variant }), ...(hostile && { hostile: true as const }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: forge ? forge.steps : enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
     ...(spell.entry.id === 'life' && { healingSteps: damageSteps }), ...(focus && canFocus && { focus: true as const }),
     ...(selectMode && { mode }), ...(pushing && { ...(aqua && { pushSizeSteps }), pushDistanceSteps, pushLength, ...(willingPush && { pushAllies: true as const }) }),
@@ -275,7 +282,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const wards = leagueBattleWards(battle)
   const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
   const protectedAlly = !glow && !tempo && allyCast && targetIds.some(target => protectedFromAffliction(battle, target, 'berserk'))
-  const plan = protectedAlly ? undefined : leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const plan = protectedAlly || onFloor && !landing ? undefined : leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
   const hitsCharmer = plan?.kind === 'damage' && charmerInArea(battle, hero.id, plan.targets)
   const profile = hitsCharmer ? undefined : plan
   const atRisk = shade && profile && profile.kind !== 'water' ? shadeRisk(battle, profile.targets) : []
@@ -340,8 +347,15 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       if (!landing) return t('Marque o destino no mapa.', 'Pick a destination on the map.')
       return t('Confira o alcance e o destino.', 'Check reach and destination.')
     }
+    if (onFloor && !landing) return t('Escolha um espaço livre no mapa.', 'Choose an open space on the map.')
     if (itemSpell && !profile) {
       if (!owner) return t('Selecione um aliado ao alcance.', 'Select a party member within reach.')
+      if (forge) {
+        if (onFloor) return !landing ? t('Escolha um espaço livre no mapa.', 'Choose an open space on the map.')
+          : t('Espaço ocupado ou fora de alcance.', 'Space occupied or out of reach.')
+        if (forge.item.armor || forge.item.clothing) return t('Confira a roupa ou armadura em uso. Você pode criar o item no chão.', 'Check worn clothing or armor. You can create the item on the floor.')
+        return t('Sem mão livre ou item incompatível. Escolha um espaço no chão.', 'No free hand or incompatible item. Choose a floor space.')
+      }
       if (enchanting) {
         if (owner.choices.tracking?.localSpellEffects?.enchant) return t('O portador já tem um encantamento ativo.', 'The carrier already has an active enchantment.')
         if (relic) return t('Escolha os poderes temporários da Relíquia.', 'Choose temporary Relic Powers.')
@@ -494,11 +508,15 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       ? t('Equipe o item para usar o poder.', 'Equip the item to use its power.')
       : t('Equipe ainda nesta rodada ou mantenha Concentração.', 'Equip this round or maintain Focus.')}</small>}
     {launch && launch.hit?.heroId && <small className="warning">{t('O grupo também sofre dano.', 'Party members also take damage.')}</small>}
+    {onFloor && <small>{t('Recolher na casa · 1 Ação ou Movimento inteiro', 'Pick up on that tile · 1 Action or full Move')}</small>}
+    {forge && owner && <strong>{displayName(language, forge.item)} → {onFloor ? landing ? portalLabel(landing) : '—' : owner.choices.name}
+      {focus ? t(' · desaparece ao encerrar a Concentração', ' · vanishes when Focus ends')
+        : t(' · desaparece no fim da rodada', ' · vanishes at round end')}</strong>}
     {owner && selectedItems.length > 0 && (!relic || granted) && <strong>{owner.choices.name} · {selectedItems.map(itemName).join(', ')}
       {enchanting ? <> → {granted ? <RelicPowerLabels powers={granted} /> : t('Relíquia', 'Relic')}
         {focus ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')}</> : itemSpell === 'junk' ? t(' → Materiais · ', ' → Materials · ') + money(coin.silver * scrapSilver(damageSteps), language === 'en')
         : itemSpell === 'mend' ? t(' → consertar', ' → repair') : t(' → destruir', ' → destroy')}</strong>}
-    {!enchanting && previousGear && nextGear && <small>{t('Carga', 'Carried gear')} · {previousGear.occupied}/{previousGear.capacity} → {nextGear.occupied}/{nextGear.capacity}</small>}
+    {!onFloor && !enchanting && previousGear && nextGear && <small>{t('Carga', 'Carried gear')} · {previousGear.occupied}/{previousGear.capacity} → {nextGear.occupied}/{nextGear.capacity}</small>}
     {!enchanting && itemSpell !== 'mend' && selectedItems.some(o => o.equipped) && <small className="warning">{t('Isso destrói equipamento em uso.', 'This destroys equipped gear.')}</small>}
     {shaping && profile?.kind === 'damage' && 'earth' in profile && profile.earth && <strong>
       {earth.operation === 'rough' ? t('Criar terreno difícil', 'Make Difficult Terrain')
@@ -610,7 +628,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
           panel.querySelector('summary')?.focus()
         }
       }}>{t('Voltar ao movimento', 'Back to movement')}</Button>}
-    <Button className="league-cast-label" variant="contained" disabled={!profile?.available || !!focusPlan && !focusPlan.next}
+    <Button className="league-cast-label" variant="contained" disabled={onFloor && !landing || !profile?.available || !!focusPlan && !focusPlan.next}
       onClick={() => submit({ kind: 'cast', hero: hero.id, request })}>{itemSpell
         ? displayName(language, spell.entry) + t(' · 1 Ação', ' · 1 Action') : shaping && profile?.kind === 'damage' && !profile.targets.length
         ? t('Remodelar · 1 Ação', 'Reshape · 1 Action') : form && !hostile
@@ -630,7 +648,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
     <SpellSelection preview={{ openings: launch ? [launch.landing] : openings, iceSurface: fire, waterAndDamage, markers, position }} onPreview={onPreview} picker={picker} pick={(token, point) => {
-      if (aimingLaunch && point) { setLanding(point); return true }
+      if ((placing || aimingLaunch) && point) { setLanding(point); return true }
       if (earthAim && point) {
         if (dig && (geometry.aim || delivery === 'aura' || mode === 'both' && !area) && !earth.to) setEarth({ operation: 'dig', to: point })
         else {
@@ -697,7 +715,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     <div className="league-combat-fields">
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
         if (event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
-        setLanding(undefined); setPower(0); setGates({}); setSide(1); setItems([]); setPowers([]); setEarth({ operation: 'rough' })
+        setFloor(false); setLanding(undefined); setPower(0); setGates({}); setSide(1); setItems([]); setPowers([]); setEarth({ operation: 'rough' })
         setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setSlimeSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         if (geometry.water || spell.entry.id === 'terraform' || portal || event.target.value === 'portal') setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -810,12 +828,38 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         </select>
       </label>}
       {itemSpell && <>
-        {candidates.length > 1 && <label className="field">{t('Portador', 'Carrier')}
+        {forge && <>
+          <label className="field" style={{ gridColumn: '1 / -1' }}>{t('Item temporário', 'Temporary item')}
+            <select value={forged} onChange={event => {
+              const next = forgeStock.find(o => o.item.id === event.target.value)!
+              setForged(next.item.id)
+              if (!next.item.weapon && !next.item.armor && !next.item.clothing && !next.item.focus) setFloor(true)
+            }}>
+              {[...forgeStock].sort((a, b) => displayName(language, a.item).localeCompare(displayName(language, b.item)))
+                .map(({ item, steps }) => <option key={item.id} value={item.id} disabled={steps > maxSteps}>
+                  {displayName(language, item)} · {money(item.price!, language === 'en')} · +{steps} Mana</option>)}
+            </select>
+          </label>
+          <label className="field">{t('Onde criar', 'Placement')}
+            <select value={onFloor ? 'floor' : 'equip'} onChange={e => { setFloor(e.target.value === 'floor'); setLanding(undefined) }}>
+              <option value="equip">{forge.item.armor || forge.item.clothing ? t('Vestir', 'Wear') : t('Na mão', 'In hand')}</option>
+              <option value="floor">{t('No chão', 'On floor')}</option>
+            </select>
+          </label>
+          {placing && <label className="field">{t('Espaço livre', 'Open space')}
+            <select value={landing ? portalLabel(landing) : ''} onChange={event => setLanding(spaces.find(p => portalLabel(p) === event.target.value))}>
+              <option value="">{t('Mirar no mapa', 'Aim on map')}</option>
+              {spaces.map(p => <option key={portalLabel(p)}>{portalLabel(p)}</option>)}
+              {landing && !spaces.some(p => portalLabel(p) === portalLabel(landing)) && <option>{portalLabel(landing)}</option>}
+            </select>
+          </label>}
+        </>}
+        {!onFloor && candidates.length > 1 && <label className="field">{t('Portador', 'Carrier')}
           <select value={owner?.id ?? ''} onChange={event => { setChosen([Number(event.target.value)]); setItems([]); setPowers([]) }}>
             {candidates.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
           </select>
         </label>}
-        {!enchanting && <label className="field">{t('Limite por item', 'Limit per item')}
+        {!forge && !enchanting && <label className="field">{t('Limite por item', 'Limit per item')}
           <select value={damageSteps} onChange={event => {
             const steps = Number(event.target.value)
             setDamageSteps(steps)
