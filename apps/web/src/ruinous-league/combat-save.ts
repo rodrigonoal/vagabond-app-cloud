@@ -8,6 +8,7 @@ import { leagueBeastProfile, leagueBreathProfile, type LeagueSpellCast } from '.
 import { sproutContest, isSpellField, isHazardousGround } from './spell-field'
 import { isGlow } from './spell-radiance'
 import { launching } from './spell-kinesis'
+import { summonsBeing, syncSummons } from './spell-summon'
 import { syncForgedGear } from './spell-forge'
 import { syncEnchantedGear, gearSpell, validPieces } from './spell-items'
 import { earthPoint, validEarth } from './spell-earth'
@@ -197,9 +198,11 @@ function castLog(value: unknown, board: GmEncounter) {
       && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
     && optional(value.forms, ids => Array.isArray(ids) && ids.length > 0 && ids.length <= 20
       && new Set(ids).size === ids.length && ids.every(id => integer(id, 1)))
+    && optional(value.summons, s => record(s) && summonsBeing(s.spell) && Array.isArray(s.ids)
+      && s.ids.length > 0 && s.ids.length <= 22 && s.ids.every(id => integer(id, 1)) && new Set(s.ids).size === s.ids.length)
     && optional(value.concentrated, (flag) => flag === true && (Array.isArray(value.enemyForms) || Array.isArray(value.forms) || record(value.water) && value.water.operation === 'freeze'
       || record(value.glow) || record(value.cloud) && !value.cloud.hour
-      || record(value.rust) || record(value.earth) || record(value.gear) && (value.gear.spell === 'enchant' || value.gear.spell === 'forge')
+      || record(value.summons) || record(value.rust) || record(value.earth) || record(value.gear) && (value.gear.spell === 'enchant' || value.gear.spell === 'forge')
       || Array.isArray(value.shrunk) && value.shrunk.length > 0 && !value.shrinkCountdown
       || Array.isArray(value.doomed) && value.doomed.length > 0
       || record(value.tempo) && Array.isArray(value.tempo.recipients) && value.tempo.recipients.length > 0
@@ -315,7 +318,8 @@ function exchange(value: unknown, main: GmEncounter) {
   const { queue } = value
   return !!enemy && heroIds.length === main.heroIds.length && new Set(heroIds).size === heroIds.length && heroIds.every((id) => main.heroIds.includes(id))
     && value.queue.every((draft: unknown) => isGmResolutionDraft(draft) && actions.some(({ id }) => id === draft.action)
-      && draft.target?.type === 'hero' && activeHero(draft.target.id))
+      && (draft.target?.type === 'hero' && activeHero(draft.target.id) || draft.target?.type === 'creature'
+        && main.enemies.some(e => e.id === draft.target?.id && e.conjured && e.hp)))
     && new Set(value.queue.map(({ key }) => key)).size === value.queue.length
     && (value.queue.length > 0 || value.reaction !== undefined)
     && (leagueRustTouch(action) ? record(value.rustContact) && queue.length === 1 && strike.outcome === 'fail'
@@ -565,7 +569,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       && (contact.speaker === undefined ? contact.bonus === undefined : heroId(contact.speaker) && integer(contact.bonus, 0, 20))
       && optional(contact.passage, (flag) => flag === true && value.phase === 'victory'))
     || !optional(value.priorCasualties, (ids) => Array.isArray(ids) && new Set(ids).size === ids.length
-      && ids.every((id) => integer(id, 1) && encounter.enemies.some((enemy) => enemy.id === id && enemy.hp === 0)))
+      && ids.every((id) => integer(id, 1) && encounter.enemies.some((enemy) => enemy.id === id && (enemy.hp === 0 || enemy.conjured?.spell === 'raise'))))
     || !optional(value.surrendered, (enemies) => Array.isArray(enemies) && new Set(enemies).size === enemies.length
       && enemies.every((id) => integer(id, 1) && neutralEnemies.has(id) && encounter.enemies.some((enemy) => enemy.id === id)))
     || !optional(value.checkMarks, combatMarks)
@@ -714,7 +718,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !optional(request.ammunition, (item) => typeof item === 'string')) return
       } else if (typeof request.spell !== 'string' || request.delivery !== 'touch' && request.delivery !== 'remote' && !isAreaDelivery(request.delivery)
         || !Array.isArray(request.targets) || (water && !combinedFreeze ? request.targets.length > 0
-          : request.spell !== 'portal' && !(request.spell === 'terraform' && request.mode === 'effect') && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
+          : !summonsBeing(request.spell) && request.spell !== 'portal' && !(request.spell === 'terraform' && request.mode === 'effect') && !maintained && !isAreaDelivery(request.delivery) && !request.targets.length && !iceTargets.length)
         || request.targets.length + iceTargets.length > (request.delivery === 'touch' ? 1 : combinedFreeze && request.delivery === 'remote' ? 19 : 20)
         || !optional(request.iceTargets, (targets) => Array.isArray(targets) && targets.length > 0
           && leagueCastDamagesIce(request.spell, request.mode) && !water
@@ -743,7 +747,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.hostile, flag => request.spell === 'polymorph' && flag === true)
         || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
         || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
-        || !optional(request.effectSteps, (steps) => (throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
+        || !optional(request.effectSteps, (steps) => (summonsBeing(request.spell) || throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -797,7 +801,9 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       } else if (request.bolts !== undefined) return
       if (pending.kind === 'cast' && (request.spell === 'portal'
         ? attack.check || attack.outcome !== 'pass' : request.portal !== undefined)) return
-      const emptyField = pending.kind === 'cast' && (isSpellField(request.spell) || (request.spell === 'terraform' || request.spell === 'rust' && !request.willing) && request.mode === 'effect') && !attack.check && attack.outcome === 'pass'
+      if (pending.kind === 'cast' && (summonsBeing(request.spell)
+        ? !Array.isArray(request.summons) || attack.check || attack.outcome !== 'pass' : request.summons !== undefined)) return
+      const emptyField = pending.kind === 'cast' && (summonsBeing(request.spell) || isSpellField(request.spell) || (request.spell === 'terraform' || request.spell === 'rust' && !request.willing) && request.mode === 'effect') && !attack.check && attack.outcome === 'pass'
       if (emptyField) {
         const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
           attack.reaction === true ? true : undefined, attack.allies as PartyHero[] | undefined)
@@ -849,7 +855,13 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     } else return
   } else if (value.phase === 'enemies') return
   const battle = { ...value, heroes } as LeagueBattle
-  if (syncForgedGear(battle) !== battle) return
+  if (!optional(value.packCheck, r => record(r) && heroId(r.caster) && integer(r.roll, 2, 12) && integer(r.target, 0)
+    && typeof r.passed === 'boolean')) return
+  if (!optional(value.lastOrder, r => record(r) && integer(r.being, 1) && integer(r.target, 1) && integer(r.damage, 0)
+    && integer(r.mana, 0, 1) && typeof r.hit === 'boolean' && integer(r.face, 1, 20) && integer(r.difficulty, -100))) return
+  if (syncSummons(battle) !== battle || syncForgedGear(battle) !== battle) return
+  if (encounter.enemies.some(e => e.conjured && (!heroId(e.conjured.caster) ||
+    !encounter.tokens.some(t => t.enemyId === e.id && t.side === 'party')))) return
   if (value.enchanted !== undefined && (!Array.isArray(value.enchanted) || !value.enchanted.length
     || value.enchanted.length > heroes.length || !value.enchanted.every(e => record(e) && heroId(e.owner) && heroId(e.caster)
       && optional(e.round, n => n === encounter.time.round))

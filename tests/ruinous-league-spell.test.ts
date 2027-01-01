@@ -1,3 +1,5 @@
+import { checkBeastMorale, summonOptions, summonPlan, syncSummons } from '../apps/web/src/ruinous-league/spell-summon'
+import { beingOptions } from '../apps/web/src/ruinous-league/summon-turn'
 import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
 import { itemSpellOptions, planGearSpell } from '../apps/web/src/ruinous-league/spell-items'
 import { coin } from '@vagabond/domain/choices'
@@ -1206,6 +1208,121 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(restore(advanceLeagueBattle(broken, { kind: 'end-turn' })!).pending?.kind).toBe('defense')
     const both = leagueSpellProfile(encounter, hero, { ...request, mode: 'both' })
     expect(both?.cost.mana).toBe(1)
+  })
+
+  it.each(summonOptions(newEncounter(1), 'beast'))('Beast · $key uses the catalog profile, footprint, save and a real attack', beast => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'beast' }
+    encounter.columns = encounter.rows = 20
+    encounter.tokens[0].x = encounter.tokens[0].y = 7
+    encounter.tokens[1].x = encounter.tokens[1].y = 12
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const plan = summonPlan(battle.encounter, 1, {
+      spell: 'beast', source: 0, delivery: 'remote', targets: [], damageSteps: 0, tap: 0,
+      aim: { x: 11, y: 11 }, summons: [beast.key], effectSteps: Math.max(0, beast.hd - 4),
+    }, 4, 14)!
+    const partner = plan.encounter.enemies.at(-1)!
+    expect(partner).toMatchObject({ profileId: beast.profile, hp: beast.hp, variant: beast.variant, conjured: { difficulty: 14 } })
+    const marker = plan.encounter.tokens.at(-1)!
+    expect(plan.cells.length).toBe((marker.width ?? 1) * (marker.height ?? 1))
+    // Bring a victim to the near edge of each actual footprint.
+    encounter.tokens[1].x = marker.x - 1
+    encounter.tokens[1].y = marker.y
+    const state = { ...battle, encounter: plan.encounter }
+    const restore = (b: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(b)), b.heroes, () => hero)!
+    const paid = restore(advanceLeagueBattle(restore(state), { kind: 'command-beings', hero: 1, cost: 'action' })!)
+    const orders = beingOptions(paid, leagueBattleHeroes(paid), paid.encounter.enemies.at(-1)!)!
+    expect(orders.strikes.length).toBeGreaterThan(0)
+    const result = advanceLeagueBattle(paid, { kind: 'strike-being', hero: 1, being: partner.id, target: 4, action: orders.strikes[0].action.id })!
+    expect(restore(result).lastOrder).toMatchObject({ being: partner.id, target: 4, mana: 0 })
+  })
+
+  it('Beast · restores a Save against a goblin, then banishes an injured pack that fails Morale', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'beast' }
+    encounter.enemies.pop()
+    encounter.tokens.pop()
+    Object.assign(encounter.enemies[0], { profileId: 'goblin', goblinRole: 'warrior', morale: null })
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const active = advanceLeagueBattle(advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+      spell: 'beast', source: 0, delivery: 'touch', targets: [], damageSteps: 0, tap: 0, focus: true,
+      aim: { x: 2, y: 0 }, summons: ['bee-giant'],
+    } })!, { kind: 'cast-apply' })!
+    active.encounter.tokens[0].x = 10
+    const restore = (b: typeof active) => readLeagueBattle(JSON.parse(JSON.stringify(b)), b.heroes, () => hero)!
+    const enemy = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    if (enemy.pending?.kind !== 'defense') throw Error('missing response')
+    const { exchange } = enemy.pending
+    const { key, target } = exchange.queue[0]
+    expect(target?.type).toBe('creature')
+    expect(leagueEnemySave(exchange, key)?.difficulty).toBe(14)
+    const save = restore(advanceLeagueBattle(enemy, { kind: 'save-roll', key, choice: 'roll' })!)
+    expect(save.pending?.kind === 'defense' && save.pending.exchange.roll?.groups[0].dice[0][0]).toBe(14)
+    const injured = active.encounter.enemies.at(-1)!
+    injured.maxHp = 5
+    injured.morale = 2
+    const dismissed = restore(syncSummons(checkBeastMorale(active)))
+    expect(dismissed.packCheck).toMatchObject({ caster: 1, passed: false })
+    expect(dismissed.encounter.enemies).toHaveLength(1)
+    expect(dismissed.focus).toBeUndefined()
+  })
+
+  it('Beast · two bodies, one control cost, movement, Cast attacks, one Mana per extra Action, reload and release', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'beast' }
+    encounter.enemies.forEach(e => { e.morale = null })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'beast', delivery: 'touch', targets: [], source: 0, effectSteps: 1, damageSteps: 0, tap: 0,
+      focus: true, summons: ['bee-giant', 'bee-giant'], aim: { x: 2, y: 0 } } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    for (const bad of [{ effectSteps: 0 }, { aim: { x: 8, y: 4 } }, { summons: ['archer'] }, { summons: [null] }]) {
+      expect(leagueSpellProfile(encounter, hero, { ...request, ...bad } as CastRequest)).toBeUndefined()
+    }
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(active.lastCast).toMatchObject({ mana: 1, concentrated: true, summons: { spell: 'beast' } })
+    const [first, second] = active.lastCast!.summons!.ids
+    expect(active.encounter.tokens.filter(t => t.kind === 'npc' && t.side === 'party')).toHaveLength(2)
+    const control = { kind: 'command-beings', hero: 1, cost: 'move' } as const
+    const order = { kind: 'strike-being', hero: 1, being: first, action: 'creature-0', target: 4 } as const
+    expect(advanceLeagueBattle(active, order)).toBeUndefined()
+    expect(advanceLeagueBattle(active, { ...control, cost: 'action' })).toBeUndefined()
+    const paid = restore(advanceLeagueBattle(active, control)!)
+    expect(advanceLeagueBattle(paid, control)).toBeUndefined()
+    const moved = restore(advanceLeagueBattle(paid, { kind: 'move-being', hero: 1, being: first, mode: 'fly', destination: { x: 3, y: 1 } })!)
+    const struck = restore(advanceLeagueBattle(moved, order)!)
+    expect(struck.lastOrder).toMatchObject({ mana: 0, face: 14, hit: true })
+    expect(struck.encounter.enemies[0].hp).toBeLessThan(18)
+    expect(advanceLeagueBattle(struck, order)).toBeUndefined()
+    const extra = restore(advanceLeagueBattle(struck, { ...order, being: second })!)
+    expect(extra.heroes[0].choices.tracking?.mana).toBe(2)
+    expect(extra.lastOrder?.mana).toBe(1)
+    const gone = restore(advanceLeagueBattle(extra, { kind: 'drop-focus', spell: 'beast', hero: 1 })!)
+    expect(gone.encounter.enemies).toHaveLength(2)
+    expect(gone.encounter.acted?.enemyIds).toEqual([])
+    expect(gone.focus).toBeUndefined()
+  })
+
+  it('Raise · only eligible remains within delivery, returns the same body to the floor after release', () => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'raise' }
+    Object.assign(encounter.enemies[0], { hp: 0, remains: 'natural', profileId: 'goblin', goblinRole: 'warrior' })
+    const state = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'raise', delivery: 'touch', targets: [], source: 0, effectSteps: 0, damageSteps: 0, tap: 0,
+      focus: true, summons: ['4'] } satisfies CastRequest
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    for (const profileId of ['skeleton', 'golem-stone']) {
+      const enemies = [{ ...encounter.enemies[0], profileId }, encounter.enemies[1]]
+      expect(leagueSpellProfile({ ...encounter, enemies }, hero, request)).toBeUndefined()
+    }
+    expect(leagueSpellProfile(encounter, hero, { ...request, summons: ['4', '4'], effectSteps: 4 })).toBeUndefined()
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const active = restore(advanceLeagueBattle(ready, { kind: 'cast-apply' })!)
+    expect(active.encounter.enemies[0]).toMatchObject({ hp: 18, raisedBy: 1, undead: true, kind: 'npc' })
+    expect(active.encounter.tokens[1]).toMatchObject({ kind: 'npc', side: 'party' })
+    const gone = restore(advanceLeagueBattle(active, { kind: 'drop-focus', spell: 'raise', hero: 1 })!)
+    expect(gone.encounter.enemies[0]).toMatchObject({ hp: 0, remains: 'natural' })
+    expect(gone.encounter.tokens[1].kind).toBe('enemy')
   })
 
   it('Forge · equips exactly the new copy through reload, rejects scrapping it, expires with Focus', () => {

@@ -180,8 +180,8 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const victim = target.type==='creature' ? target.participant as GmEnemy : undefined
   const stats = gmReferenceProfileById.get(victim?.profileId ?? '')?.stats
   const matches = (entry?:string) => !!damageType && !!entry?.toLowerCase().split(/[,;]\s*/).includes(damageType)
-  const damageDefense = protection?.defense ?? (victim?.profileId?.startsWith('titio-') ? {
-    immune:matches(stats?.Immune), weak:matches(stats?.Weak) || damageType==='fire' && victim.profileId==='titio-quebra-nozes', reduction:0,
+  const damageDefense = protection?.defense ?? (victim?.conjured || actor.conjured && victim || victim?.profileId?.startsWith('titio-') ? {
+    immune:!!victim?.raisedBy && damageType==='poison' || matches(stats?.Immune), weak:matches(stats?.Weak) || damageType==='fire' && victim?.profileId==='titio-quebra-nozes', reduction:0,
   } : undefined)
   const ancestryHalf = protection?.half ?? false
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')

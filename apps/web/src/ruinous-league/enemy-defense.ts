@@ -19,7 +19,7 @@ import { gmIsAttack, gmMatchingRecipient, gmRecipientImmune, gmResistanceHints, 
 import type { GmResolutionDraft, GmResolutionReceipt } from '@vagabond/domain/gm-resolution'
 import { gmFlankVulnerable, gmFlankers, gmProfileSize, gmTokenSize } from '@vagabond/domain/gm-size'
 import { gmLimits, gmSizes, linkedToken, nextGmId, patchGmEnemy } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmHero } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmEnemy, GmHero } from '@vagabond/domain/gm-table'
 import { edgedTotal, quickDiceFaces } from '@vagabond/domain/quick-roll'
 import type { QuickDiceEdge, QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { checkAccomplishment } from './combat-dice'
@@ -125,7 +125,8 @@ function pendingSave(strike: NonNullable<ReturnType<typeof currentStrike>>) {
   const { preview, action, target, enemy, draft, choices } = strike
   const secondary = !!preview.needsSecondary
   const save = secondary ? preview.rules.secondary : !(choices.length ? draft.outcome : preview.outcome) ? action.save : undefined
-  const difficulty = save && target.type === 'hero' ? (target.participant as GmHero | undefined)?.saves[save] : undefined
+  const difficulty = !save ? undefined : target.type === 'hero' ? (target.participant as GmHero | undefined)?.saves[save]
+    : (target.participant as GmEnemy | undefined)?.conjured?.difficulty
   if (!save || difficulty == null) return
   const hints = gmResistanceHints(enemy, target, secondary ? undefined : action, save)
   const hinder = !!(hints.ward || hints.exposed || !secondary && gmIsAttack(action) && strike.targetTerrain || !secondary && draft.flankingBonus && gmFlankVulnerable(strike.hero)) && !hints.ignoresReflexHinder && !strike.unfailing
@@ -466,7 +467,8 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
   } }
   const last: NonNullable<EnemyExchange['last']> = { receipt, ...incoming, ...(petrified && { petrified: true }),
     ...(fatigueRoll && { fatigue, fatigueRoll }), ...(sting && { fatigue }), ...(state.checkMarks && { checkMarks: state.checkMarks }) }
-  recordLeagueDefense(state.encounter, enemy.id, last, action, confirmedImpact(mitigated, rolledHit), hero?.hp === 0, activeArea)
+  recordLeagueDefense(state.encounter, enemy.id, last, action, confirmedImpact(mitigated, rolledHit),
+    target.type === 'creature' ? encounter.enemies.some(e => e.id === target.id && !e.hp) : hero?.hp === 0, activeArea)
   return { ...state, encounter, heroes, random: dice.state, queue, combo,
     area: activeArea && area ? { ...area, fatigueRoll: fatigueRoll ?? area.fatigueRoll, used: true } : area,
     earnedReaction: undefined, incoming: undefined, checkMarks: undefined,

@@ -26,6 +26,11 @@ export function takeLeagueInk(receipt?: object) {
   playback.delete(key)
   return events ?? []
 }
+export function linkOrderInk(receipt: object, order: object) {
+  const events = playback.get(receipt)
+  if (events) playback.set(order, events)
+}
+
 // GM's Adhere motif already draws the threads and web at contact.
 const webShotCue = { visual: 'adhere', method: 'remote', mode: 'effect', gesture: 'cast' } as const
 
@@ -97,7 +102,10 @@ export function recordLeagueInk(
     return
   }
   const { delivery, aim } = request
-  if (request.portal) {
+  if (receipt.summons) {
+    const targets = updated.encounter.tokens.filter(t => t.enemyId && receipt.summons!.ids.includes(t.enemyId)).map(t => t.id)
+    events.push({ attacker, targets, damageType, visual, gesture: 'cast', method: delivery, mode: 'effect', result: 'contact' })
+  } else if (request.portal) {
     events.push({ attacker, targets: [], damageType, visual, method: delivery, mode: 'effect', result: 'contact',
       field: { shape: 'cube', origin: request.portal.first, cells: [request.portal.first, request.portal.exit] } })
   } else if (isAreaDelivery(delivery)) {
@@ -207,9 +215,9 @@ export function recordLeagueDefense(
   action: GmTacticalAction, result: CombatEffect['result'], down: boolean, area?: { geometry: FixedArea; used?: true },
 ) {
   const { receipt } = last
-  if (receipt.target?.type !== 'hero') return
+  if (receipt.target?.type !== 'hero' && receipt.target?.type !== 'creature') return
   const source = linkedToken(board, { type: 'creature', id: enemy })
-  const target = linkedToken(board, { type: 'hero', id: receipt.target.id })
+  const target = linkedToken(board, { type: receipt.target.type, id: receipt.target.id })
   if (!source || !target || source.publication?.visible === false || target.publication?.visible === false) return
   const guarded = receipt.defense === 'guard'
   const impact: CombatEffect = {

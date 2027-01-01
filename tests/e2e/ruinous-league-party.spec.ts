@@ -117,6 +117,39 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+test('Invocar · comanda depois de reabrir, mantém o custo e devolve o mapa ao encerrar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'beast' }
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('beast')
+  await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  await button('Preparar Conjuração').click()
+  const order = button('Comandar · Movimento')
+  await expect(order).toBeInViewport()
+  await page.reload()
+  await expect(order).toBeInViewport()
+  await order.click()
+  await expect(button('Mover criatura')).toBeVisible()
+  await button('Mover criatura').click()
+  await expect(page.getByText('Toque em uma casa destacada para mover.')).toBeInViewport()
+  await page.getByRole('region', { name: 'Criaturas aliadas' }).getByRole('button', { name: 'Cancelar' }).click()
+  await button('Encerrar Concentração · Invocar Animais').click()
+  await expect(button('Mover criatura')).toHaveCount(0)
+  await page.reload()
+  await expect(button('Encerrar turno dos heróis')).toBeVisible()
+  await expect(order).toHaveCount(0)
+})
+
 test('Corrosão · mostra o risco antes de lançar e retoma um teste de manutenção no celular', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const save = savedCombatFixture('wizard')

@@ -36,7 +36,7 @@ export function leagueEnemyActions(enemy?: GmEnemy) {
     return actions.map((action) => action.names[1] === 'Weapon'
       ? { ...action, procedure: action.procedure?.replace(/ or \(by Weapon\)$/i, '') } : action)
   }
-  if (enemy?.morphed) return actions.map(action => beastProcedure(enemy.profileId, action))
+  if (enemy?.morphed || enemy?.conjured?.spell === 'beast') return actions.map(action => beastProcedure(enemy.profileId, action))
   return actions
 }
 

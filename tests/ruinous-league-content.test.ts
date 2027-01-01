@@ -1,6 +1,7 @@
 import { beastArea } from '../apps/web/src/ruinous-league/beast-area'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { gmHeroActions } from '@vagabond/domain/gm-action-range'
+import { summonOptions } from '../apps/web/src/ruinous-league/spell-summon'
 import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
 import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
 import { advancedPlayClass } from './fixtures/class-play'
@@ -337,6 +338,9 @@ function ledger() {
   const spellGroups = Map.groupBy(spells, spell => combatSpellPath(spell)
     ?? (spell.id === 'knock' ? 'Exploration' : 'Missing combat path'))
   for (const [label, group] of spellGroups) row(label, group.map(spell => spell.id))
+  section('Beast and Raise', 'summonPlan, orderBeing and syncSummons. The spell suite exercises placement, a first command, strike and reload by profile at an assumed HD budget, separate from Cast Max. Two bees share an order, a goblin rises from eligible remains. Probe journals probe-beast-orders9, probe-enemy-bee9 and probe-raise9.')
+  const pack = summonOptions(newEncounter(1), 'beast')
+  for (const [hd, entries] of Map.groupBy(pack, b => b.hd)) row(hd + ' HD', entries.map(b => b.key))
   section('Polymorph', 'Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least one attack checked per form in ruinous-league-content.test.ts. Enemy first response and restoration checked in ruinous-league-spell.test.ts. The actions list compares GM IDs with formAttacks and beastArea. A listed action still needs separate checks for secondary effects. See probe-druid-tongue-fixed9, probe-centipede9, probe-morph-touch9 and probe-badger-after9 for live examples.')
   const missing: string[] = []
   for (const [hd, entries] of Map.groupBy(beastCatalog, p => p.hd)) row(hd + ' HD', entries.map(p => p.id))

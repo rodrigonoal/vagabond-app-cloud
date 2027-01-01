@@ -59,9 +59,10 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Source | Count | IDs or outcomes |
 | --- | ---: | --- |
 | Mode selector | 15 | adhere · burn · enflesh · erupt · fog · freeze · frostburn · gas · goop · leech · light · moon · sprout · zap · missile |
-| Missing combat path | 11 | amplify · animate · babble · beast · dispel · mirage · morph · mute · raise · speak · truth |
+| Missing combat path | 9 | amplify · animate · babble · dispel · mirage · morph · mute · speak · truth |
 | Condition (creatures) | 5 | apoplex · charm · color · confuse · fear |
 | Push and water | 1 | aqua |
+| Command allies | 2 | beast · raise |
 | Support | 7 | bless · blink · cure · fade · hymn · life · ward |
 | Damage or destroy gear | 1 | disintegrate |
 | Inventory | 4 | enchant · forge · junk · mend |
@@ -81,6 +82,28 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Damage and terrain | 1 | terraform |
 | Prevent healing (creatures) | 1 | doom |
 | Damage only | 1 | hand |
+
+## Beast and Raise
+
+summonPlan, orderBeing and syncSummons. The spell suite exercises placement, a first command, strike and reload by profile at an assumed HD budget, separate from Cast Max. Two bees share an order, a goblin rises from eligible remains. Probe journals probe-beast-orders9, probe-enemy-bee9 and probe-raise9.
+
+| Source | Count | IDs or outcomes |
+| --- | ---: | --- |
+| 1 HD | 20 | bee-giant · almiraj · dog-medium · dog-small · deer · rabbit · owl · electric-eel · hawk · chicken · cat · bat · bat-giant · snake-cobra · pteranodon · rat · rat-giant · leech-giant · frog-toad · badger |
+| 2 HD | 10 | agropelter · spider-giant-crab · beetle-bombardier · beetle-giant-fire · horse-riding · centipede-giant · ant-giant · wolf · frog-toad-giant · snake-pit-viper |
+| 3 HD | 11 | beetle-giant-tiger · crab-giant · horse-war · horse-draft · alligator-crocodile · weasel-giant · boar · lizard-giant-gecko · quetzalcoatlus · velociraptor · spider-giant-black-widow |
+| 4 HD | 10 | spider-giant-tarantella · cattle · blink-dog · flail-snail · scorpion-giant · lizard-giant-draco · peryton · rhagodessa · ape · ape-giant |
+| 5 HD | 5 | cat-great · crayfish-giant · wolf-dire · bear · owl-bear |
+| 6 HD | 6 | spider-giant · warp-beast · sea-lion · wolf-winter · whale-killer · snake-giant-poisonous |
+| 7 HD | 2 | phorusrhacos · snake-giant-constrictor |
+| 8 HD | 7 | questing-beast · hippopotamus · boar-giant · octopus-giant · rhinoceros · sabre-tooth-tiger · shark-great-white |
+| 9 HD | 1 | elephant |
+| 10 HD | 2 | hippopotamus-behemoth · mantis-giant |
+| 11 HD | 1 | triceratops |
+| 12 HD | 1 | slug-giant |
+| 13 HD | 1 | mastodon |
+| 15 HD | 2 | whale-blue · alligator-crocodile-giant |
+| 20 HD | 2 | shark-megalodon · tyrannosaurus-rex |
 
 ## Polymorph
 

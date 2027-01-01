@@ -54,7 +54,7 @@ export function enemyPassReason(board: GmEncounter, enemy: GmEnemy, heroes: read
   if (side && !side.occupants.length && enemy.conditions.includes('charmed')) return 'charmed' as const
 }
 
-function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[],
+export function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[],
   route?: GmRouteRequest & { mode: GmMovementMode }) {
   const movement = leagueParticipantMovement(board, token, undefined, enemy)
   const modes = token.movement?.spent || movement.prone ? [movement.movementMode] : movement.modes
@@ -203,9 +203,8 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
 }
 
 export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[], destination: GmPoint, mode: GmMovementMode): GmEncounter {
-  const state = opposition(board, enemy, heroes)
-  if (!state) return board
-  const { token } = state
+  const token = enemy.conjured ? linkedToken(board, { type: 'creature', id: enemy.id }) : opposition(board, enemy, heroes)?.token
+  if (!token || !enemy.hp || gmImmobile(enemy.conditions)) return board
   if (enemy.conditions.includes('dazed') && (board.acted?.enemyIds.includes(enemy.id) || token.movement?.spent || token.movement?.dazedAction)) return board
   let route: GmPoint[] = []
   const move = movementPositions(board, token, enemy, heroes, {
@@ -230,8 +229,8 @@ export function prepareLeagueEnemyAction(board: GmEncounter, enemy: GmEnemy, her
   const recipients = gmResolutionRecipients(positioned, heroes, enemy.id)
   const prefix = `${board.id}-${board.time.round}-${enemy.id}`
   const areaChecks = (action: GmTacticalAction, targets: number[]) => recipients.filter(({ id, type }) =>
-    type === 'hero' && targets.includes(id)).map(({ type, id, name }) => ({
-    ...newGmResolution(action, `${prefix}-area-${id}`), target: { type, id, name },
+    type === 'hero' ? targets.includes(id) : type === 'creature' && targets.includes(-id)).map(({ type, id, name }) => ({
+    ...newGmResolution(action, `${prefix}-area-${type === 'hero' ? id : -id}`), target: { type, id, name },
   }))
   if (plan.kind === 'area') return { board: positioned, plan, checks: areaChecks(plan.gambit, plan.targets) }
   const target = recipients.find(({ token }) => token?.id === plan.target)
