@@ -1,3 +1,5 @@
+import { spellById } from '@vagabond/domain/abilities'
+import { dispelPlan } from './spell-dispel'
 import { beastRecharge, isBeastArea } from './beast-area'
 import { gmDruidProfile } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, formAttacks, type BeastCombo } from './spell-form'
@@ -284,6 +286,8 @@ function castLog(value: unknown, board: GmEncounter) {
     && optional(value.shrinkCountdown, flag => flag === true && Array.isArray(value.shrunk))
     && optional(value.shrunk, entries => Array.isArray(entries) && entries.length <= gmLimits.tokens
       && entries.every(item => record(item) && integer(item.target, 1) && (item.kind === 'hero' || item.kind === 'enemy')))
+    && optional(value.dispelled, list => Array.isArray(list) && list.length > 0 && list.every(v =>
+      typeof v === 'string' && (v === 'petrification' || spellById.has(v))))
     && optional(value.ashes, entries => Array.isArray(entries) && entries.length > 0 && entries.length <= gmLimits.enemies
       && entries.every(e => record(e) && integer(e.enemy, 1) && typeof e.item === 'string' && !!itemById.get(e.item)?.weapon
         && !itemById.get(e.item)?.relic && itemById.get(e.item)?.metal !== true))
@@ -735,11 +739,11 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           && new Set(targets).size === targets.length
           && targets.every((id) => encounter.tokens.some((token) => token.id === id && token.spellIce && token.publication?.visible !== false)))
         || new Set(request.targets).size !== request.targets.length
-        || !request.targets.every((target: unknown) => restoration || pushing && request.pushAllies === true
+        || !request.targets.every((target: unknown) => restoration || request.partyMagic === true || pushing && request.pushAllies === true
           ? heroId(target) : encounter.enemies.some(({ id }) => id === target))
         || !optional(request.aim, (cell) => record(cell) && integer(cell.x, 0, encounter.columns - 1) && integer(cell.y, 0, encounter.rows - 1))
         || ![request.areaSteps, request.lineWidthSteps, request.lineHeightSteps].every((steps) => optional(steps, (n) => integer(n, 0, 18)))
-        || (throwing || restoration || pushing || water || maintained || isAreaDelivery(request.delivery)) && !Array.isArray(attack.allies)
+        || (throwing || restoration || request.partyMagic || pushing || water || maintained || isAreaDelivery(request.delivery)) && !Array.isArray(attack.allies)
         || !optional(attack.allies, (allies) => Array.isArray(allies) && allies.length === ids.length
           && new Set(allies.map((ally) => record(ally) && ally.id)).size === allies.length
           && allies.every((ally) => record(ally) && heroId(ally.id) && !!readHero(ally)))
@@ -756,7 +760,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.hostile, flag => (request.spell === 'polymorph' || request.spell === 'disintegrate' && request.mode === 'effect') && flag === true)
         || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
         || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
-        || !optional(request.effectSteps, (steps) => (castBeing(request.spell, request.mode) || throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'disintegrate' && request.mode === 'both' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
+        || !optional(request.effectSteps, (steps) => (castBeing(request.spell, request.mode) || throwing || typeof request.spell === 'string' && gearSpell(request.spell, request.mode) || request.spell === 'polymorph' || request.spell === 'disintegrate' && request.mode === 'both' || request.spell === 'dispel' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'levitate' || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -781,6 +785,14 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
           || !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
             attack.reaction === true ? true : undefined, heroes)?.available
         : request.gear !== undefined) return
+      if (attack.removedMagic !== undefined) return
+      if (pending.kind === 'cast' && request.spell === 'dispel') {
+        const profile = leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest,
+          attack.reaction === true ? true : undefined, heroes)
+        if (request.partyMagic !== undefined && request.partyMagic !== true || attack.damage || profile?.kind !== 'damage' ||
+          !profile.available || !dispelPlan({ ...value, heroes } as LeagueBattle, Number(attacker), request as CastRequest,
+            profile.targets, profile.sheet.level + Number(request.effectSteps ?? 0)).length) return
+      } else if (request.partyMagic !== undefined || request.magic !== undefined) return
       if (request.spell === 'disintegrate' && (request.mode === 'both' || request.hostile) &&
         !leagueSpellProfile(encounter, readHero(attack.hero)!, request as CastRequest, attack.reaction === true ? true : undefined, heroes)?.available) return
       if (request.spell === 'polymorph' && (!Array.isArray(attack.allies) || !leagueSpellProfile(encounter,

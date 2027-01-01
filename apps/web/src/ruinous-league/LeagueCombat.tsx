@@ -667,6 +667,8 @@ function SpellResult({ result, heroes, map }: {
   if (result.earth && !result.damageSummary) return <p role="status">{result.earth.operation === 'rough'
     ? t('Terreno difícil criado', 'Created Difficult Terrain') : result.earth.operation === 'clear' ? t('Terreno limpo', 'Cleared terrain')
     : t('Terra deslocada', 'Moved earth')} · {result.earth.cells.length} {result.earth.cells.length === 1 ? t('quadrado', 'square') : t('quadrados', 'squares')} · {result.mana} Mana</p>
+  if (result.dispelled) return <p role="status">{t('Magia dissipada', 'Magic dispelled')} · {result.dispelled.map(id =>
+    id === 'petrification' ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(id)!)).join(', ')} · {result.mana - result.refund} Mana</p>
   if (result.speakers) return <p role="status">{t('Fala concedida', 'Speech granted')} · {result.speakers.map(id => '#' + id).join(', ')}
     {result.concentrated ? t(' · Concentração', ' · Focus') : t(' · nesta rodada', ' · this Round')} · {result.mana - result.refund} Mana</p>
   if (result.doomed) {
@@ -1101,7 +1103,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.launch || battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
@@ -1361,7 +1363,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       }
     }
     if (command.kind === 'cast-accept' && next?.pending?.kind === 'cast' && !hexChoicesForCast(next, next.pending.cast).length
-      && ((next.pending.cast.request.spell === 'disintegrate' || next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'speak' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
+      && ((next.pending.cast.request.spell === 'disintegrate' || next.pending.cast.request.spell === 'rust' || next.pending.cast.request.spell === 'terraform') && next.pending.cast.request.mode === 'effect' || next.pending.cast.request.spell === 'shrink' || next.pending.cast.request.spell === 'levitate' || next.pending.cast.request.spell === 'shade' || next.pending.cast.request.spell === 'dispel' || next.pending.cast.request.spell === 'speak' || next.pending.cast.request.spell === 'doom' || next.pending.cast.request.spell === 'tempo' || isAffliction(next.pending.cast.request.spell) || sustainedDamage(next.pending.cast.request.spell) && next.pending.cast.request.mode === 'effect'
         || next.pending.cast.request.spell === 'sleep' || next.pending.cast.request.spell === 'hold' || next.pending.cast.request.spell === 'guide'
         || isLeaguePushSpell(next.pending.cast.request.spell) && !next.pending.cast.request.water
         || next.pending.cast.outcome === 'fail' && !next.pending.cast.damage
@@ -1376,7 +1378,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (!next || !save(next)) return false
     if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.dispelled || next.lastCast?.ashes || next.lastCast?.speakers || next.lastCast?.summons || next.lastCast?.rust || next.lastCast?.launch || next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.glow || next.lastCast?.doomed || next.lastCast?.gear || next.lastCast?.earth || next.lastCast?.shrunk || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'portal-cross' || command.kind === 'portal-accept') {
@@ -1560,7 +1562,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.dispelled || battle.lastCast?.ashes || battle.lastCast?.speakers || battle.lastCast?.summons || battle.lastCast?.rust || battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.glow || battle.lastCast?.doomed || battle.lastCast?.gear || battle.lastCast?.earth || battle.lastCast?.shrunk || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>

@@ -1,3 +1,4 @@
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { leagueCombatTerrain, leagueDifficultFooting } from './enemy-antimagic'
 import { inFog } from './spell-field'
 import { enemyDoomed } from './spell-doom'
@@ -380,6 +381,12 @@ export function applyLeagueEnemyStrike(state: EnemyExchange, key: string, offerW
       affected = { ...affected, conditions: strike.hero.conditions }
       receipt = { ...receipt, confirmedCondition: undefined }
     }
+  }
+  if (affected && action.kind === 'cast' && receipt.confirmedCondition) {
+    const castHD = gmReferenceProfileById.get(enemy.profileId ?? '')?.hd
+    if (castHD != null) affected = { ...affected, effects: affected.effects?.map(effect =>
+      effect.condition === receipt.confirmedCondition && !strike.hero?.effects?.some(old => old.id === effect.id)
+        ? { ...effect, castHD } : effect) }
   }
   const reach = action.range?.feet
   const doubleClaw = state.combo?.firstHit && state.combo.second === key && 'restrain' in state.combo.followUp

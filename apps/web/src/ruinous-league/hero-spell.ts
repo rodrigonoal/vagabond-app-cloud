@@ -10,6 +10,7 @@ import { portalPlan, type PortalAim } from './spell-portal'
 import { castField, fieldFootprint, disperseGas, fogHindersCast, isSpellField, isHazardousGround, type FieldReceipt } from './spell-field'
 import { doomActive } from './spell-doom'
 import { isGlow, type GlowReceipt } from './spell-radiance'
+import { dispelPlan, type DispelTarget } from './spell-dispel'
 import { disintegrableWeapon, rustObjects, rustPlan, type RustReceipt } from './spell-rust'
 import { planEarth, earthArea, type EarthChange, type EarthCommand } from './spell-earth'
 import { gearSpell, planGearSpell, type GearResult } from './spell-items'
@@ -68,7 +69,7 @@ import { damageLeagueIce, isLeagueWaterOperation, leagueIceArmor, planLeagueWate
 import type { WaterChange } from './spell-water'
 
 export type Breath = { save: 'fortitude' | 'will'; cost: 'action' | 'move' }
-export type CastRequest = CastGeometry & { summons?: string[]; destination?: GmPoint; gear?: { owner: number; items: string[]; floor?: GmPoint; powers?: GearResult['powers'] }; earth?: EarthCommand; portal?: PortalAim; beast?: string; variant?: number; hostile?: true; breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
+export type CastRequest = CastGeometry & { partyMagic?: true; magic?: string[]; summons?: string[]; destination?: GmPoint; gear?: { owner: number; items: string[]; floor?: GmPoint; powers?: GearResult['powers'] }; earth?: EarthCommand; portal?: PortalAim; beast?: string; variant?: number; hostile?: true; breath?: Breath; spell: string; targets: number[]; bolts?: number[]; source: number; damageSteps: number; effectSteps?: number; healingSteps?: number; tap: number;
   focus?: true; willing?: true; faster?: true; fearOf?: number; mode?: SpellMode; pushSizeSteps?: number; pushDistanceSteps?: number; pushLength?: number; pushAllies?: true; temporaryWater?: true; iceTargets?: number[] }
 type CastOutcome = 'pass' | 'fail' | 'critical'
 type CastBenefit = 'luck' | 'damage' | 'effect'
@@ -76,10 +77,11 @@ type SpellRecipient = { target: number; kind: 'hero' | 'enemy' }
 type SpellCondition = SpellRecipient &
   ({ condition: 'vulnerable' | 'berserk' | 'dazed' | 'paralyzed' | 'unconscious' | 'blinded' | 'charmed' | 'frightened' | 'confused' } | { condition: 'burning'; die: 4 | 6; frostburn?: true })
 export type SpellReceipt = { beastArea?: string; forms?: number[]; enemyForms?: number[]; enemyBeast?: string; hex?: number; breath?: Breath; damageSummary?: DamageSummary[]; mana: number; hp: number; refund: number; damage: { target: number; kind?: 'hero'; hpLost: number; drained?: number; aged?: number; woke?: true; brokeCharm?: true; immune?: true; defeated?: true }[];
-  ashes?: { enemy: number; item: string }[]; speakers?: number[]; summons?: SummonReceipt; rust?: RustReceipt; launch?: Launch; gear?: GearResult; earth?: EarthChange; glow?: GlowReceipt; cloud?: FieldReceipt; dispersed?: true; shrunk?: SpellRecipient[]; shrinkCountdown?: true; doomed?: SpellRecipient[]; tempo?: { feet: number; levitate?: true; recipients: SpellRecipient[] }; continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
+  dispelled?: string[]; ashes?: { enemy: number; item: string }[]; speakers?: number[]; summons?: SummonReceipt; rust?: RustReceipt; launch?: Launch; gear?: GearResult; earth?: EarthChange; glow?: GlowReceipt; cloud?: FieldReceipt; dispersed?: true; shrunk?: SpellRecipient[]; shrinkCountdown?: true; doomed?: SpellRecipient[]; tempo?: { feet: number; levitate?: true; recipients: SpellRecipient[] }; continual?: true; blessed?: number[]; blink?: number[]; asleep?: number[]; guided?: number[]; guideRounds?: number; faded?: number[]; restored?: { target: number; hp: number }[]; revived?: number[]; depetrified?: number[]; focusMana?: number; mark?: CombatAccomplishment;
   wards?: WardReduction[]; conditions?: SpellCondition[]; slowed?: SpellRecipient[]; pushed?: SpellPush[]; water?: WaterChange;
   iceDamage?: { target: number; hpLost: number; broken: boolean }[]; concentrated?: true; splits?: number[]; antimagic?: true }
 export type LeagueSpellCast = {
+  removedMagic?: DispelTarget[]
   encounter: GmEncounter; hero: PartyHero; request: CastRequest; random: number; reaction?: true
   displacement?: number
   blessed?: true; blessing?: number
@@ -108,6 +110,7 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (isLeaguePushSpell(spell.id)) return spell.id === 'gust' ? 'Push' : 'Push and water'
   if (usesHitDice(spell.id)) return spell.id === 'sleep' ? 'Sleep' : 'Hold (creatures)'
   if (isAffliction(spell.id)) return 'Condition (creatures)'
+  if (spell.id === 'dispel') return 'Break magic'
   if (spell.id === 'speak') return 'Communication'
   if (spell.id === 'doom') return 'Prevent healing (creatures)'
   if (spell.id === 'shrink') return 'Shrink (beings)'
@@ -164,7 +167,7 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
   const pushing = isLeaguePushSpell(request.spell)
   const includeIce = leagueCastDamagesIce(request.spell, request.mode)
   if (iceTargets.length && !includeIce) return
-  if (!damageType && request.spell !== 'speak' && request.spell !== 'shrink' && request.spell !== 'shade' && request.spell !== 'levitate' && !pushing && request.spell !== 'guide' && request.spell !== 'doom' && request.spell !== 'tempo' && !request.hostile && !isAffliction(request.spell) && !usesHitDice(request.spell)) return
+  if (!damageType && request.spell !== 'dispel' && request.spell !== 'speak' && request.spell !== 'shrink' && request.spell !== 'shade' && request.spell !== 'levitate' && !pushing && request.spell !== 'guide' && request.spell !== 'doom' && request.spell !== 'tempo' && !request.hostile && !isAffliction(request.spell) && !usesHitDice(request.spell)) return
   const shape = area ? leagueSpellArea(encounter, hero.id, request, includeIce) : undefined
   if (area && !shape || !area && (request.aim || request.areaSteps || request.lineWidthSteps || request.lineHeightSteps)) return
   const reach = leagueSpellReach(terrain, actor, delivery === 'touch', includeIce && !!iceTargets.length)
@@ -172,12 +175,13 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
   const selected = tokens.filter((token) => {
     if (token.spellIce) return includeIce && token.publication?.visible !== false && (!selective || iceTargets.includes(token.id))
     if (pushing && token.heroId === hero.id) return false
-    return !selective || !(token.publication?.visible === false || (request.pushAllies
+    return !selective || !(token.publication?.visible === false || (request.pushAllies || request.partyMagic
       ? token.heroId === undefined || !targets.includes(token.heroId)
       : !gmOpposingTokens(actor, token) || token.enemyId === undefined || !targets.includes(token.enemyId)))
   })
   if (shape && request.spell === 'shrink' && selected.some(t => t.publication?.visible !== false && !fitsDelivery(t, shape.cells))) return
   const results = spellTokenTargets(encounter, hero, selected, damageType, allies, wardedAllies, pushing ? pushSizeLimit(request) : undefined)
+  if (shape?.cells.length && !selective && request.spell === 'dispel') return results
   if (shape?.cells.length && !selective && request.spell === 'gust' && !leagueHeroInAntimagic(encounter, hero.id)
     && disperseGas(terrain, shape.cells) !== terrain) return results
   if (shape?.cells.length && !selective && (request.spell === 'rust' || isSpellField(request.spell) || request.spell === 'terraform') && request.mode === 'effect') return results
@@ -233,6 +237,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (summoning !== !!request.summons) return
   const throwing = launching(request.spell, request.mode)
   if (throwing ? !request.destination || request.targets.length !== 1 : request.destination !== undefined) return
+  if (request.spell !== 'dispel' && (request.partyMagic !== undefined || request.magic !== undefined)) return
   const disarm = request.spell === 'disintegrate' && (request.mode === 'both' || request.mode === 'effect' && request.hostile)
   const itemSpell = disarm ? undefined : gearSpell(request.spell, request.mode)
   if (!!request.gear !== !!itemSpell) return
@@ -242,7 +247,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (morph ? typeof request.beast !== 'string' || !request.beast : request.beast !== undefined) return
   const tempo = request.spell === 'tempo' || request.spell === 'levitate'
   if (request.faster !== undefined && (request.spell !== 'tempo' || request.faster !== true)) return
-  if (request.effectSteps !== undefined && (!summoning && !throwing && !itemSpell && !disarm && !tempo && !morph && (request.spell !== 'adhere' || !request.mode || request.mode === 'damage') && !usesHitDice(request.spell) || !Number.isSafeInteger(request.effectSteps)
+  if (request.effectSteps !== undefined && (!summoning && !throwing && !itemSpell && request.spell !== 'dispel' && !disarm && !tempo && !morph && (request.spell !== 'adhere' || !request.mode || request.mode === 'damage') && !usesHitDice(request.spell) || !Number.isSafeInteger(request.effectSteps)
     || request.effectSteps < 0 || request.effectSteps > 18)) return
   if (request.bolts !== undefined && !isLeagueMissile(request.spell, request.mode)) return
   if (!known || source?.difficulty == null || !resources.hp || request.mode !== undefined && !supportsLeagueSpellMode(request.spell, request.mode)
@@ -348,7 +353,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (request.spell === 'portal' ? !portal : request.portal !== undefined) return
   const summons = summoning ? summonPlan(encounter, hero.id, request, sheet.level, source.difficulty) : undefined
   if (summoning && !summons) return
-  const effectOnly = request.spell === 'speak' || summonOnly || request.spell === 'shrink' || request.spell === 'shade' || !!portal || morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
+  const effectOnly = request.spell === 'dispel' || request.spell === 'speak' || summonOnly || request.spell === 'shrink' || request.spell === 'shade' || !!portal || morph || tempo || request.spell === 'doom' || request.spell === 'guide' || isAffliction(request.spell) || usesHitDice(request.spell)
   if (request.healingSteps || (effectOnly || request.mode === 'effect') && request.damageSteps) return
   if (usesHitDice(request.spell) && !planHitDice(request.spell, encounter, request.targets, sheet.level + (request.effectSteps ?? 0), sheet.level >= 2 ? hero.id : undefined).valid) return
   const damageRequest = combined && request.delivery === 'remote' ? { ...request, aim: undefined } : request
@@ -418,7 +423,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   const sightFavor = !!targets.length && !active.has('blinded') && targets.every(target => target.kind === 'enemy' && guided(encounter, target.id))
   return { kind: 'damage' as const, sheet, targets, known, source, resources, cost, ...(weapons && { weapons }), ...(rust && { rust }), ...(earth && { earth }), ...(summons && { summons }), ...(portal && { portal }), ...(launch && { launch }), damage, mode, ...(bolts && { bolts }),
     icePlan,
-    antimagic: !targets.every(({ kind }) => kind === (pushing ? 'hero' : 'ice')) && leagueHeroInAntimagic(encounter, hero.id),
+    antimagic: (request.spell === 'dispel' || !targets.every(({ kind }) => kind === (pushing ? 'hero' : 'ice'))) && leagueHeroInAntimagic(encounter, hero.id),
     ...(pushing && { push: (pushLength ?? 1 + (pushDistanceSteps ?? 0)) * feetPerSquare }),
     edgeBalance: castingEdge + Number(sightFavor) - Number(fogHindersCast(encounter, hero.id, targets)) - Number(active.has('blinded')
       || !isAreaDelivery(request.delivery) && targets.some(({ invisible }) => invisible)),
@@ -433,7 +438,7 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
   if (!profile?.available) return
   const cast: LeagueSpellCast = { encounter, hero, request, random: (random >>> 0) || 1, reaction,
     ...(bonuses?.valor && { valor: true }),
-    ...((isAreaDelivery(request.delivery) || request.destination || request.hostile || request.water || profile.kind === 'restoration' || isLeaguePushSpell(request.spell)) && { allies }),
+    ...((isAreaDelivery(request.delivery) || request.destination || request.partyMagic || request.hostile || request.water || profile.kind === 'restoration' || isLeaguePushSpell(request.spell)) && { allies }),
     ...(request.spell === 'life' && { deaths }), ...(profile.kind === 'restoration' && profile.enflesh && { petrified }),
     ...((request.destination || isAreaDelivery(request.delivery)) && profile.kind === 'damage' && wardedAllies?.length && { wardedAllies }) }
   if (profile.kind === 'damage') {
@@ -455,7 +460,7 @@ export function beginLeagueSpellCast(encounter: GmEncounter, hero: PartyHero, re
 }
 
 export function displacedCast(board: GmEncounter, request: CastRequest) {
-  return !isAreaDelivery(request.delivery) && !request.pushAllies && !request.willing && (request.hostile || !isLeagueSupportSpell(request.spell, request.mode))
+  return request.spell !== 'dispel' && !isAreaDelivery(request.delivery) && !request.pushAllies && !request.willing && (request.hostile || !isLeagueSupportSpell(request.spell, request.mode))
     && !isLeagueMissile(request.spell, request.mode) && request.targets.some(id => displacedTarget(board, id))
 }
 
@@ -713,6 +718,9 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     : undefined
   const asleep = state.request.spell === 'sleep' ? limited : undefined
   const recipients = impacts.flatMap(({ target, kind, affected }) => affected && kind !== 'ice' ? [{ target, kind }] : [])
+  const dispelled = state.request.spell === 'dispel' && state.outcome !== 'fail' && battle
+    ? dispelPlan(battle, state.hero.id, state.request, profile.targets, sheet.level + (state.request.effectSteps ?? 0))
+      .filter(o => !o.host || recipients.some(r => r.kind === o.host?.kind && r.target === o.host.id)) : []
   const rust = 'rust' in profile && profile.rust && state.outcome !== 'fail' ? {
     targets: profile.rust.selection.targets.filter(id => recipients.some(r => r.kind === 'hero' && r.target === id)),
     enemies: profile.rust.selection.enemies.filter(id => recipients.some(r => r.kind === 'enemy' && r.target === id)),
@@ -816,7 +824,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     }
   }
   const refund = !state.maintenance && sheet.countPerk('quality-assurance') > 0 && !icePlan && !iceDamage.length && !conditions.length
-    && !(ashes && ashes.length) && !summons && !rust && !launched && !earth && !glow && !cloud && !cleared && !changed.length && !shrunk?.length && !speakers?.length && !doomed?.length && !tempo?.recipients.length && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost, drained }) => hpLost === 0 && drained === undefined) ? Math.floor(cost.mana / 2) : 0
+    && !dispelled.length && !(ashes && ashes.length) && !summons && !rust && !launched && !earth && !glow && !cloud && !cleared && !changed.length && !shrunk?.length && !speakers?.length && !doomed?.length && !tempo?.recipients.length && !guidedTargets.length && !slowed.length && !moved?.pushed.length && !splits.length && hits.every(({ hpLost, drained }) => hpLost === 0 && drained === undefined) ? Math.floor(cost.mana / 2) : 0
   const paid = state.request.breath || 'move' in profile ? state.hero : paySpellCost(state.hero, resources, cost, refund)
   const takeDamage = (ally: PartyHero) => {
     const hit = hits.find(({ kind, target }) => kind === 'hero' && target === ally.id)
@@ -836,7 +844,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
     }
     if (recovered && hp) hero = { ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, hp: hp + recovered } } }
   }
-  return { ...state, random: dice.state, hero, allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(takeDamage),
+  return { ...state, random: dice.state, hero, removedMagic: dispelled.length ? dispelled : undefined, allies: state.allies?.filter(({ id }) => id !== state.hero.id).map(takeDamage),
     encounter: spendCastAction(state, damageLeagueIce(encounter, new Map(iceDamage.map(({ target, hpLost }) => [target, hpLost])))),
     receipt: { mana: state.maintenance ? 1 + state.request.damageSteps : cost.mana, hp: cost.hp, refund, damage: hits,
       ...(state.request.breath && { breath: state.request.breath }),
@@ -844,7 +852,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
       ...(summons && { summons: summons.receipt }), ...(cloud && { cloud: cloud.receipt }), ...(cleared && { dispersed: true as const }),
       ...(rust && { rust }), ...(launched && { launch: launched.receipt }), ...(earth && { earth: earth.change }),
       ...(shrunk && { shrunk, ...(state.benefit === 'effect' && { shrinkCountdown: true as const }) }),
-      ...(ashes && ashes.length && { ashes }), ...(speakers?.length && { speakers }), ...(glow && { glow }), ...(doomed && { doomed }), ...(tempo && { tempo }),
+      ...(dispelled.length && { dispelled: dispelled.map(o => o.spell) }), ...(ashes && ashes.length && { ashes }), ...(speakers?.length && { speakers }), ...(glow && { glow }), ...(doomed && { doomed }), ...(tempo && { tempo }),
       ...(enemyForms.length && { enemyForms, enemyBeast: state.request.beast }), ...(forms.length && { forms }),
       ...(asleep && { asleep }),
       ...(isAffliction(state.request.spell) && state.benefit === 'effect' && conditions.length && { continual: true as const }),

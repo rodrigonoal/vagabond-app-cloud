@@ -11,7 +11,7 @@ import type { PartyHero } from './party-save'
 export const isLeaguePetrification = (effect: GmTimedEffect) => effect.name === 'petrification' && effect.condition === 'incapacitated'
 export function keepStoneCurse(hero: PartyHero, effects: GmTimedEffect[] = []): PartyHero {
   const curse = effects.find(effect => isLeaguePetrification(effect) && effect.timing === 'manual')
-  return curse ? { ...hero, stoneCurse: { endsCondition: !!curse.endsCondition } } : hero
+  return curse ? { ...hero, stoneCurse: { endsCondition: !!curse.endsCondition, ...(curse.castHD !== undefined && { castHD: curse.castHD }) } } : hero
 }
 
 export function endPetrification(hero: PartyHero, effects: GmTimedEffect[]) {
@@ -23,7 +23,7 @@ export function endPetrification(hero: PartyHero, effects: GmTimedEffect[]) {
 export const isLeagueRayEffect = (effect: GmTimedEffect) => isLeaguePetrification(effect)
   || effect.name === 'muddle' && effect.condition === 'confused' || effect.name === 'enrage' && effect.condition === 'berserk'
 
-export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => isLeagueRayEffect(effect) || !!effect.fieldContact || !!effect.gasCloud || effect.charmCaster !== undefined || effect.burnCaster === true || effect.frostburn === true
+export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => effect.castHD !== undefined || isLeagueRayEffect(effect) || !!effect.fieldContact || !!effect.gasCloud || effect.charmCaster !== undefined || effect.burnCaster === true || effect.frostburn === true
   || effect.condition === 'invisible' && effect.name.startsWith('fade:')
   || effect.name.startsWith('apoplex:') || effect.name.startsWith('hex-') || effect.name.startsWith('continual:') || ['doom', 'doom-critical-focus', 'apoplex', 'apoplex-focus', 'color', 'color-focus', 'confuse', 'confuse-focus', 'fear', 'fear-focus', 'zap', 'zap-focus', 'zap-critical-focus'].includes(effect.name)
 

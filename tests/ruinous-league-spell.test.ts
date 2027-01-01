@@ -1268,6 +1268,65 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(dismissed.focus).toBeUndefined()
   })
 
+  describe('Dispel', () => {
+    function prepared() {
+      const { hero, encounter } = fixture()
+      hero.choices.spells = { ...hero.choices.spells, 'class-1': 'dispel' }
+      const state = beginLeagueBattle(encounter, [hero], 10492)!
+      const restore = (battle: typeof state) => {
+        const loaded = readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)
+        expect(loaded).toBeDefined()
+        return loaded!
+      }
+      const cast = (request: CastRequest) => advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })
+      const resolve = (request: CastRequest, choice: 'roll' | 'favor' = 'roll') => {
+        const rolled = restore(advanceLeagueBattle(restore(cast(request)!), { kind: 'cast-roll', choice })!)
+        const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept' })!)
+        const applied = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+        expect(advanceLeagueBattle(applied, { kind: 'cast-apply' })).toBeUndefined()
+        return applied
+      }
+      return { state, cast, resolve }
+    }
+    const touch: CastRequest = { spell: 'dispel', delivery: 'touch', targets: [4], source: 0, damageSteps: 0, tap: 0, magic: ['enemy:4:1'] }
+    it('saves a named selection through the Check and leaves a second source of unconsciousness alone', () => {
+      const { state, cast, resolve } = prepared()
+      const enemy = state.encounter.enemies[0]
+      expect(cast(touch)).toBeUndefined()
+      enemy.conditions = ['unconscious']
+      enemy.effects = [{ id: 1, name: 'sleep', condition: 'unconscious', timing: 'round', remaining: 5, endsCondition: true },
+        { id: 2, name: 'injury', condition: 'unconscious', timing: 'manual', endsCondition: true }]
+      expect(cast({ ...touch, magic: ['enemy:4:2'] })).toBeUndefined()
+      const applied = resolve(touch)
+      expect(applied.lastCast?.dispelled).toEqual(['sleep'])
+      expect(applied.encounter.enemies[0].conditions).toEqual(['unconscious'])
+      expect(applied.encounter.enemies[0].effects?.map(e => e.id)).toEqual([2])
+    })
+    it('requires an unwilling Check on magic targeting the party and spends the upcast once', () => {
+      const { state, cast, resolve } = prepared()
+      state.heroes[0].choices.tracking = { ...state.heroes[0].choices.tracking, conditions: [{ id: 'frightened', note: '' }] }
+      state.effects[1] = [{ id: 7, name: 'fear', castHD: 2, condition: 'frightened', timing: 'round', die: 4, endsCondition: true }]
+      const request: CastRequest = { ...touch, partyMagic: true, targets: [1], magic: ['hero:1:7'] }
+      expect(cast(request)).toBeUndefined()
+      const applied = resolve({ ...request, effectSteps: 1 })
+      expect(applied.lastCast).toMatchObject({ mana: 1, dispelled: ['fear'] })
+      expect(applied.heroes[0].choices.tracking?.conditions?.some(c => c.id === 'frightened')).toBeFalsy()
+      expect(applied.effects[1]).toHaveLength(0)
+    })
+    it('breaks a field and its linked Focus together, leaving nonmagical water', () => {
+      const { state, resolve } = prepared()
+      const zone = { id: 8, caster: 1, cells: [{ x: 2, y: 1 }], kind: 'fog', duration: 'focus' } as const
+      state.encounter.spellZones = [{ ...zone, cells: [...zone.cells] }, { id: 9, caster: 1, kind: 'water', duration: 'permanent', cells: [{ x: 2, y: 1 }] }]
+      state.heroes[0].choices.spells = { ...state.heroes[0].choices.spells, 'class-2': 'fog' }
+      state.focus = { 1: [{ spell: 'fog', source: 0, paidThrough: 1, targets: [], enemies: [4], zone: 8 }] }
+      // Cancel Hinder for the fog obscuring the only recipient.
+      const applied = resolve({ ...touch, magic: ['zone:8'] }, 'favor')
+      expect(applied.lastCast?.dispelled).toEqual(['fog'])
+      expect(applied.encounter.spellZones?.map(z => z.id)).toEqual([9])
+      expect(applied.focus?.[1]).toBeUndefined()
+    })
+  })
+
   it('Speak · a granted voice enables a truce only while understood, remains spent through reload, and cannot bypass the finale', () => {
     const { hero, encounter } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'speak' }

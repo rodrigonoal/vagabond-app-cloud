@@ -17,6 +17,8 @@ import { isGlow, shadeRisk } from './spell-radiance'
 import { enchantManaRequired } from '@vagabond/domain/relic-equipment'
 import { relicPowerById, relicPowerGold, type RelicPowerValue } from '@vagabond/rulebook/relic-powers'
 import { forgeSpaces, forgeStock } from './spell-forge'
+import { spellById } from '@vagabond/domain/abilities'
+import { dispelOptions, dispelPlan } from './spell-dispel'
 import { disintegrableWeapon } from './spell-rust'
 import { gearSpell, itemSpellOptions, leaguePowers, scrapSilver } from './spell-items'
 import { fitsDelivery } from './spell-shrink'
@@ -142,6 +144,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const [source, setSource] = useState(0)
   const [allocations, setAllocations] = useState<Record<number, number>>({})
   const [damageSteps, setDamageSteps] = useState(0)
+  const [chosenMagic, setChosenMagic] = useState<string[]>([])
   const [weaponSteps, setWeaponSteps] = useState(0)
   const [slimeSteps, setSlimeSteps] = useState(0)
   const [mode, setMode] = useState<SpellMode>('damage')
@@ -186,6 +189,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const limited = usesHitDice(spell?.entry.id) ? spell.entry.id : undefined
   const hold = limited === 'hold'
   const affliction = isAffliction(spell.entry.id) ? afflictions[spell.entry.id] : undefined
+  const dispel = spell.entry.id === 'dispel'
   const speak = spell.entry.id === 'speak'
   const doom = spell.entry.id === 'doom'
   const influence = doom || speak
@@ -213,7 +217,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const area = isAreaDelivery(delivery)
   const canPushAlly = pushing && battle.heroes.some(member => member.id !== hero.id && !member.fallen)
   const willingPush = canPushAlly && pushAllies && (!area || delivery === 'aura')
-  const selectAlly = restorative || willingPush
+  const partyMagic = dispel && willing && (!area || delivery === 'aura')
+  const selectAlly = restorative || willingPush || partyMagic
   const fade = spell.entry.id === 'fade'
   const ward = spell.entry.id === 'ward'
   const selectMode = supportsLeagueSpellModes(spell.entry.id)
@@ -292,7 +297,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     if (value === 'immune') return hold ? t('Imune a Paralisia', 'Immune to Paralysis') : t('Imune a Sono', 'Immune to Sleep')
     return value === 'full' ? t('Limite de efeitos atingido', 'Effect limit reached') : t('Sem DV conhecidos', 'No known HD')
   }
-  const request = { ...geometry, ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
+  const draft = { ...geometry, ...(partyMagic && { partyMagic: true as const }), ...(dispel && { effectSteps: damageSteps }), ...(summoning && { summons: group, effectSteps: extraHD }), ...(throwing && { destination: landing, effectSteps: power }), ...(owner && { gear: { owner: owner.id, powers: granted, items: forge ? [forged] : selectedItems.map(o => o.id), ...(onFloor && { floor: landing }) } }), ...(shaping && { earth }), ...(underFoot && { aim: undefined }), ...(portal && first && gates.exit && { portal: { first, exit: gates.exit, side } }), ...(fearOf && { fearOf }), ...(bolts && { bolts }), water, spell: spell.entry.id, targets: targetIds, source, damageSteps: summonOnly || shade || morph || tempo || restorative || aqua || gust || guidance || dispel || influence || affliction || limited || selectMode && mode === 'effect' ? 0 : damageSteps,
     ...(allyCast && { willing: true as const }),
     ...(form && { beast: form.id, variant: chosenForm.variant }), ...((hostile || disarmOnly) && { hostile: true as const }), ...(disarm && { effectSteps: weaponSteps }), ...(slime && { effectSteps: slimeSteps }), ...((itemSpell || morph || tempo && !shrink || limited) && { effectSteps: forge ? forge.steps : enchanting ? enchantManaRequired(granted ?? []) : damageSteps }), ...(!lift && !shrink && tempo && faster && { faster: true as const }),
     ...(iceTargets.length > 0 && { iceTargets }),
@@ -302,9 +307,21 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const wards = leagueBattleWards(battle)
   const wardedAllies = battle.heroes.filter(({ id }) => leagueWarded(wards, id, battle.encounter)).map(({ id }) => id)
   const protectedAlly = !rust && !glow && !tempo && allyCast && targetIds.some(target => protectedFromAffliction(battle, target, 'berserk'))
-  const plan = protectedAlly || onFloor && !landing ? undefined : leagueSpellProfile(battle.encounter, hero, request, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const plan = protectedAlly || onFloor && !landing ? undefined : leagueSpellProfile(battle.encounter, hero, draft, reaction ? true : undefined, battle.heroes, deaths, wardedAllies, petrified)
+  const splash = area && delivery !== 'aura'
+  const magic = dispel && plan?.kind === 'damage' ? dispelOptions(battle, hero.id, draft, plan.targets) : []
+  const picked = new Map<string, string>()
+  for (const effect of magic) {
+    const key = effect.host ? effect.host.kind + effect.host.id : 'zone'
+    if (!picked.has(key) || chosenMagic.includes(effect.key)) picked.set(key, effect.key)
+  }
+  const preferZone = chosenMagic.some(key => magic.some(o => o.key === key && o.zone))
+  const request = dispel && !splash ? { ...draft, magic: targetIds.length === 1 && preferZone
+    ? [picked.get('zone')!] : Array.from(picked.values()).slice(0, targetIds.length) } : draft
+  const validMagic = dispel && plan?.kind === 'damage' ? dispelPlan(battle, hero.id, request, plan.targets, sheet.level + damageSteps) : []
+  const magicName = (id: string) => id === 'petrification' ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(id)!)
   const hitsCharmer = plan?.kind === 'damage' && charmerInArea(battle, hero.id, plan.targets)
-  const profile = hitsCharmer ? undefined : plan
+  const profile = hitsCharmer || dispel && !validMagic.length ? undefined : plan
   const metals = profile && 'rust' in profile && profile.rust
   const atRisk = shade && profile && profile.kind !== 'water' ? shadeRisk(battle, profile.targets) : []
   const clearsGas = gust && profile && battle.encounter.spellZones?.some(zone => zone.kind === 'gas')
@@ -329,7 +346,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   })
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]
   const direct = !summonOnly && spell.entry.id !== 'kinesis' && spell.entry.id !== 'terraform' && !portal && !area && !multi && !selectAlly && !water && !bolts
-  const quickTouch = (morph && !hostile || allyCast || spell.entry.id === 'blink' || spell.entry.id === 'bless') && delivery === 'touch'
+  const quickTouch = (partyMagic || morph && !hostile || allyCast || spell.entry.id === 'blink' || spell.entry.id === 'bless') && delivery === 'touch'
   const touchTarget = <label className="field">{t('Alvo', 'Target')}
       <select value={singleTarget?.id ?? ''} onChange={(event) => setChosen([Number(event.target.value)])}>
         {!singleTarget && <option value="">—</option>}
@@ -363,6 +380,10 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     + (o.metal ? ' · ' + displayName(language, o.metal) : '') + (o.pieces ? t(' · fragmentos', ' · fragments') : ' #' + o.copy)
   const mana = profile && profile.cost.mana + (profile.kind === 'restoration' ? profile.focusMana : 0)
   function castBlock() {
+    if (dispel && plan && !validMagic.length) return !magic.length
+      ? t('Sem magia ativa aqui. Tente outro alvo ou mire uma área mágica.', 'No active magic here. Try another target or aim at a magical area.')
+      : magic.some(o => o.hd > sheet.level + damageSteps) ? t('Aumente o nível efetivo para alcançar os DV de origem.', 'Raise effective level to match the source HD.')
+        : t('Selecione um efeito por alvo.', 'Select one effect per target.')
     if (speak && battle.encounter.enemies.some(e => targetIds.includes(e.id) && e.grantedSpeech))
       return t('Esta criatura já recebeu a fala por magia uma vez.', 'Magic has already granted this creature speech once.')
     if (speak && battle.encounter.enemies.some(e => targetIds.includes(e.id) && e.profileId === 'dungeonheart'))
@@ -545,6 +566,25 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     })
   const launch = profile?.kind === 'damage' && profile.launch
   const review = <div className="league-cast-review">
+    {magic.length === 1 && <strong>{magic[0].host?.kind === 'hero'
+      ? battle.heroes.find(h => h.id === magic[0].host?.id)?.choices.name : magic[0].host ? '#' + magic[0].host.id : t('Área', 'Area')}
+      {' · '}{magicName(magic[0].spell)}{magic[0].caster && t(' · encerra Concentração', ' · ends Focus')}
+      {magic[0].hd > 0 && ' · ' + magic[0].hd + ' ' + hd}{magic[0].hd > sheet.level + damageSteps && t(' · resiste', ' · resists')}</strong>}
+    {magic.length > 1 && <fieldset className="league-foragers">
+      <legend>{splash ? t('Dissipar na área', 'Dispel in area') : t('Magia a dissipar', 'Magic to dispel')}</legend>
+      {magic.map(o => {
+        const name = o.host?.kind === 'hero' ? battle.heroes.find(h => h.id === o.host?.id)?.choices.name : o.host ? '#' + o.host.id : t('Área', 'Area')
+        const tooStrong = o.hd > sheet.level + damageSteps
+        return <label key={o.key} className="check-field">
+          {!splash && <input type="radio" checked={'magic' in request && !!request.magic?.includes(o.key)} onChange={() => {
+            const replaced = magic.filter(e => targetIds.length === 1 || e.host === o.host).map(e => e.key)
+            setChosenMagic([...chosenMagic.filter(k => !replaced.includes(k)), o.key])
+          }} />}
+          {name} · {magicName(o.spell)}{o.caster && t(' · encerra Concentração', ' · ends Focus')}
+          {o.hd > 0 && ' · ' + o.hd + ' ' + hd}{tooStrong && t(' · resiste', ' · resists')}
+        </label>
+      })}
+    </fieldset>}
     {disarm && profile?.kind === 'damage' && profile.weapons?.map(w => <strong key={w.enemy}>
       #{w.enemy} · {displayName(language, itemById.get(w.item)!)} → {t('cinzas se acertar', 'ash on success')}</strong>)}
     {metals && <>
@@ -711,7 +751,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       if (pane && pane.scrollHeight > pane.clientHeight)
         pane.scrollTop += event.currentTarget.getBoundingClientRect().top - pane.getBoundingClientRect().top
       else event.currentTarget.scrollIntoView({ block: 'nearest' })
-      if (tempo || limited || influence || affliction || sustained || quickTouch) revealReview(event.currentTarget)
+      if (dispel || tempo || limited || influence || affliction || sustained || quickTouch) revealReview(event.currentTarget)
     }
   }}>
     <summary className="league-cast-label"><Sparkles size={16} aria-hidden="true" />{t('Conjurar', 'Cast')}</summary>
@@ -737,6 +777,12 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         return true
       }
       const item = battle.encounter.tokens.find(entry => entry.id === token)
+      if (dispel && (!area || delivery === 'aura') && (item?.enemyId || item?.heroId)) {
+        setWilling(!!item.heroId)
+        setChosen([item.heroId ?? item.enemyId!])
+        setChosenMagic([])
+        return !!item.heroId || !!multi
+      }
       if (morph && (!area || delivery === 'aura')) {
         if (item?.enemyId && !hostile) {
           setHostileForm(true)
@@ -788,7 +834,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
       <label className="field">{t('Feitiço', 'Spell')}<select value={spell.entry.id} onChange={(event) => {
         if (event.target.value === 'speak' || event.target.value === 'doom' || event.target.value === 'shrink' || event.target.value === 'levitate' || event.target.value === 'tempo' || usesHitDice(event.target.value) || isAffliction(event.target.value) || sustainedDamage(event.target.value) || event.target.value === 'blink' || event.target.value === 'bless') revealReview(event.currentTarget)
         setFloor(false); setLanding(undefined); setPower(0); setGates({}); setSide(1); setItems([]); setPowers([]); setEarth({ operation: 'rough' })
-        setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setSlimeSteps(0); setWeaponSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
+        setHostileForm(false); setFaster(false); setWilling(false); setSpell(event.target.value); setSource(0); setChosenMagic([]); setSlimeSteps(0); setWeaponSteps(0); setDamageSteps(0); setTap(0); setChosen(undefined); setChosenIce([]); setFocus(false); setMode('damage')
         setPushSize(0); setPushDistance(0); setPushLength(undefined); setPushAllies(false); setTemporaryWater(false)
         setMinions([])
         if (summoning || geometry.water || spell.entry.id === 'terraform' || portal || event.target.value === 'portal') setGeometry({ ...geometry, aim: undefined, water: undefined })
@@ -867,6 +913,16 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         setHostileForm(event.target.checked)
         setChosen(undefined)
       }} />{t('Transformar inimigos', 'Transform enemies')}</label>}
+    {dispel && <div className="league-combat-fields league-blink-fields">
+      {!splash && <label className="check-field"><input type="checkbox" checked={partyMagic} onChange={event => {
+        setWilling(event.target.checked); setChosen(undefined); setChosenMagic([]); revealReview(event.currentTarget)
+      }} />{t('Magia sobre o grupo', 'Magic on the party')}</label>}
+      <label className="field">{t('Nível efetivo', 'Effective level')}
+        <select value={damageSteps} onChange={event => setDamageSteps(Number(event.target.value))}>
+          {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{sheet.level + step} · +{step} Mana</option>)}
+        </select>
+      </label>
+    </div>}
     {direct && !morph && !tempo && !pushing && !limited && !influence && !affliction && !sustained && review}
     <div className="league-combat-fields">
       {spell.casts.length > 1 && <label className="field">{t('Perícia de Conjuração', 'Casting Skill')}
@@ -1043,7 +1099,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         <span>{t('Concentração', 'Focus')}<br /><small id="league-hold-cost">{isSpellField(spell.entry.id)
           ? t('Manter · 1 Mana', 'Upkeep · 1 Mana') : t('1 Mana/rodada extra', '1 Mana/extra Round')}</small></span>
       </label>}
-      {!summonOnly && !shade && !portal && !morph && !tempo && !limited && !influence && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
+      {!summonOnly && !shade && !portal && !morph && !tempo && !limited && !dispel && !influence && !affliction && (!restorative || spell.entry.id === 'life') && !aqua && !gust && !guidance && (!selectMode || mode !== 'effect') && <label className="field">{restorative ? t('Dados de cura', 'Healing dice') : t('Dados adicionais', 'Extra damage dice')}
         <select value={damageSteps} onChange={(event) => setDamageSteps(Number(event.target.value))}>
         {Array.from({ length: maxSteps + 1 }, (_, step) => <option key={step} value={step}>{step}</option>)}
       </select></label>}
@@ -1158,8 +1214,8 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
     {guidance && <p className="quiet">{t('Testes que dependem da visão contra o alvo têm Vantagem até o fim da rodada. No crítico, pode durar 1 minuto sem Concentração.',
       'Sight-based Checks against the target have Favor this round. On a Crit, this can last 1 minute without Focus.')}</p>}
     {quickTouch && <>
-      {(!tempo || candidates.length !== 1 || !singleTarget) &&
-        <div className="league-combat-fields league-blink-fields">{touchTarget}{!rust && !tempo && focusControl}</div>}
+      {(!tempo && !partyMagic || candidates.length !== 1 || !singleTarget) &&
+        <div className="league-combat-fields league-blink-fields">{touchTarget}{!partyMagic && !rust && !tempo && focusControl}</div>}
       {review}
     </>}
     {spell.entry.id === 'blink' && <p className="quiet">{t(
@@ -1294,6 +1350,9 @@ export function LeagueSpellResolution({ battle, targets, submit }: { battle: Lea
           : isGlow(cast.request.spell) ? t('luz de ', 'light radius ') + gmFormatMovement(rangeLimits.near, language === 'en') + (cast.benefit === 'effect' ? t(' · Cego Cd4', ' · Blinded Cd4') : '')
           : cast.request.spell === 'fog' ? t('Névoa · Desvantagem em testes de visão', 'Fog · Hinder on sight Checks')
           : 'weapons' in profile && profile.weapons ? t('Destruir ', 'Destroy ') + profile.weapons.map(w => displayName(language, itemById.get(w.item)!)).join(', ')
+          : cast.request.spell === 'dispel' ? t('Dissipar · ', 'Dispel · ') + dispelPlan(battle, cast.hero.id, cast.request,
+            profile.targets, profile.sheet.level + (cast.request.effectSteps ?? 0)).map(o => o.spell === 'petrification'
+              ? t('Petrificação', 'Petrification') : displayName(language, spellById.get(o.spell)!)).join(', ')
           : cast.request.spell === 'speak' ? t('Comunicação', 'Communication')
           : cast.request.spell === 'doom' ? t('Sem recuperação de PV', 'Cannot regain HP') + (cast.benefit === 'effect' ? t(' · Vulnerável', ' · Vulnerable') : '')
           : cast.request.spell === 'leech' ? t('Cura ½ dos PV perdidos por alvo', 'Heal ½ HP lost per target')

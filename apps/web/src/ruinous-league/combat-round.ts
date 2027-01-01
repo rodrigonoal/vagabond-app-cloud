@@ -1,6 +1,7 @@
 import { beastAction, beastArea, beastRecharge, isBeastArea, shockAttack } from './beast-area'
 import { gmFormHero, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { comboBonus, feralAction, followBeastCombo, formAttacks, syncForms, type BeastCombo } from './spell-form'
+import { dispelPlan, endMagic } from './spell-dispel'
 import { bindHex, endHex, hexChoicesForCast, syncHexes, type AwayHex } from './hero-hex'
 import { gmBreath } from '@vagabond/domain/gm-breath'
 import { escapePlants, sproutContest, expireRoundFields, upgradeField, isHazardousGround, isSpellField, syncSpellFields } from './spell-field'
@@ -311,7 +312,7 @@ export function beginLeagueBattle(encounter: GmEncounter, heroes: PartyHero[], r
     const active = leagueCombatHero(hero).conditions
     const entries = hero.sickness && active.includes('sickened') ? [...hero.sickness] : []
     if (hero.stoneCurse && active.includes('incapacitated')) entries.push({ id: nextGmId(entries), name: 'petrification',
-      condition: 'incapacitated', endsCondition: hero.stoneCurse.endsCondition, timing: 'manual' })
+      condition: 'incapacitated', ...hero.stoneCurse, timing: 'manual' })
     if (entries.length) effects[hero.id] = entries
   }
   encounter = aimLeagueAntimagic(encounter, heroes.map((hero) => leagueCombatHero(hero)))
@@ -1392,8 +1393,11 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     ...(doorAttack && { lastDoor: doorAttack, doorDamageAttempts: (state.doorDamageAttempts ?? 0) + 1 }),
     ...(receipt?.mark && { checkMarks: [...new Set([...state.checkMarks ?? [], receipt.mark])] }),
   }, damage)
-  const heard = speakers ? beginLeagueContact(impacted, id)
-    : state.contact?.voices && damage.length ? { ...impacted, contact: undefined } : impacted
+  const resolved = 'removedMagic' in applied && applied.removedMagic
+    ? syncEnchantedGear(syncSummons(syncForgedGear(syncLeagueSpells(endMagic(impacted, applied.removedMagic)))))
+    : impacted
+  const heard = speakers ? beginLeagueContact(resolved, id)
+    : state.contact?.voices && damage.length ? { ...resolved, contact: undefined } : resolved
   const updated = resolveMorale(rust ? rollRust(heard, id, true) : heard)
   if (receipt) recordLeagueInk(state,applied,updated)
   if (maintenance && updated.phase === 'heroes') return { ...updated, pending: nextFocusUpkeep(updated) }
@@ -1982,6 +1986,11 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
         state.heroes, deaths, wardedAllies, petrified, {
           valor: leagueVirtuoso(state.effects[hero.id], 'valor'), inspiration: leagueVirtuoso(state.effects[hero.id], 'inspiration'),
         })
+      if (cast && command.request.spell === 'dispel') {
+        const profile = leagueSpellResolutionProfile(cast)
+        if (profile?.kind !== 'damage' || !dispelPlan(state, hero.id, command.request, profile.targets,
+          profile.sheet.level + (command.request.effectSteps ?? 0)).length) return
+      }
       if (cast && state.effects[hero.id]?.some(effect => effect.charmCaster)) {
         const profile = leagueSpellResolutionProfile(cast)
         if (profile?.kind === 'damage' && charmerInArea(state, hero.id, profile.targets)) return

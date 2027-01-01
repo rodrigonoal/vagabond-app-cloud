@@ -124,7 +124,7 @@ export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shi
 export type GmEffectTiming = typeof gmEffectTimings[number]
 export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'shade' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; portalSource?: number; adhesiveLevel?: number; vines?: { source: number; escaped: number[] }; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
   cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
-export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
+export type GmTimedEffect = { id: number; castHD?: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
   sicknessDamage?: { interval: 1 | 6; untilRoll: number; poison?: true; countdownOnly?: true; paralysis?: boolean };
   immunities?: GmCondition[]; speedPenalty?: number; gasCloud?: true; fieldContact?: { zone: number; caster: number; die?: 6 | 8 }; frostburn?: true; wardCaster?: number; blinkCaster?: number; fadeCaster?: number; charmCaster?: number; continualCharm?: true;
@@ -434,7 +434,7 @@ const boundedList = (value: unknown, limit: number, check: (item: unknown) => bo
 const effect = (value: unknown): value is GmTimedEffect => record(value) && id(value.id) && text(value.name) &&
   (!!value.name.trim() || value.condition !== undefined) &&
   contains(gmEffectTimings, value.timing) && optional(value.condition, (item) => typeof item === 'string' && Object.hasOwn(statusRules, item)) &&
-  optional(value.endsCondition, bool) && optional(value.die, (item) => contains(gmCountdownFaces, item)) &&
+  optional(value.castHD, n => integer(n, 0, 1000)) && optional(value.endsCondition, bool) && optional(value.die, (item) => contains(gmCountdownFaces, item)) &&
   optional(value.remaining, (item) => integer(item, 1)) && optional(value.lastRoll, (item) => integer(item, 1, 12)) &&
   optional(value.burnSource, (source) => id(source) && value.condition === 'burning' && value.timing === 'turn-start'
     && contains(gmCountdownFaces, value.die) && value.remaining === undefined) &&

@@ -117,6 +117,40 @@ test.describe('Telecinese · trajetória no celular', () => {
   })
 })
 
+test('Quebrar Feitiço · mostra a resistência e preserva o alvo e o custo no telefone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'dispel' }
+  const foe = save.battle.encounter.enemies[0]
+  foe.conditions = ['unconscious']
+  foe.effects = [{ id: 1, name: 'sleep', condition: 'unconscious', timing: 'round', remaining: 6, endsCondition: true }]
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  hero.choices.tracking = { ...hero.choices.tracking, conditions: [{ id: 'frightened', note: '' }] }
+  save.battle.effects[1] = [{ id: 7, name: 'fear', castHD: 2, condition: 'frightened', timing: 'round', die: 4, endsCondition: true }]
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('dispel')
+  await page.getByRole('checkbox', { name: 'Magia sobre o grupo' }).check()
+  await expect(page.getByText('Lia · Medo · 2 DV · resiste')).toBeInViewport()
+  await expect(button('Preparar Conjuração')).toBeDisabled()
+  await page.getByRole('combobox', { name: 'Nível efetivo' }).selectOption('1')
+  await expect(button('Preparar Conjuração')).toBeInViewport()
+  await button('Preparar Conjuração').click()
+  await button('Rolar Conjuração').click()
+  await page.reload()
+  await expect(page.getByText(/Dissipar · Medo/)).toBeInViewport()
+  await button('Confirmar teste').click()
+  await expect(page.getByText('Magia dissipada · Medo · 1 Mana').first()).toBeInViewport()
+  await expect(page.getByText('Amedrontado', { exact: true })).toHaveCount(0)
+})
+
 for (const both of [false, true]) test('Desintegrar · ' + (both ? 'arma e dano' : 'apenas a arma'), async ({ page }) => {
   await page.setViewportSize(both ? { width: 1080, height: 728 } : { width: 390, height: 844 })
   const save = savedCombatFixture('wizard')
