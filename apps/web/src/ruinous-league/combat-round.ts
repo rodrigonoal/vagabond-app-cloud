@@ -649,7 +649,8 @@ function finishRound(state: LeagueBattle, withdrawn = false): LeagueBattle {
     .reduce((current, effect) => gmFinishEffect(current, effect, effect.die && dice.roll([{ sides: effect.die, count: 1 }]).groups[0].dice[0][0]), actor)
   const heroes = state.heroes.map((hero) => tick(leagueCombatHero(hero, state.effects[hero.id])))
   const enemies = state.encounter.enemies.map((enemy) => {
-    const ticked = tick(enemy)
+    const ticked = (enemy.effects ?? []).filter(e => e.sicknessDamage?.countdownOnly && e.die)
+      .reduce((current, effect) => gmFinishEffect(current, effect, dice.roll([{ sides: effect.die!, count: 1 }]).groups[0].dice[0][0]), tick(enemy))
     const recharges = ticked.recharges?.flatMap((charge) => {
       if (!charge.die) return [charge]
       const lastRoll = dice.roll([{ sides: charge.die, count: 1 }]).groups[0].dice[0][0]
@@ -1629,7 +1630,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
         marked: !object && (command.request.mark === true || state.hunterMarks?.[hero.id] === command.request.target),
         valor: leagueVirtuoso(state.effects[hero.id], 'valor'),
         ungarmax: activeUngarmax(state, hero.id),
-        comboBonus: object ? undefined : comboBonus(state.encounter, hero.id, combo, command.request.target),
+        comboBonus: object ? undefined : comboBonus(state.encounter, hero.id, combo, command.request.target, command.request.weapon),
       })
     return attack && { ...state, pending: { kind: 'weapon', attack, resume } }
   }

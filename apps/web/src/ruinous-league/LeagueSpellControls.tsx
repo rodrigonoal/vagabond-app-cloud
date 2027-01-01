@@ -1,3 +1,4 @@
+import { beastMove, beastMoveText } from './beast-strike'
 import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
 import { creatureVariants, gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { gmDruidProfile, gmHeroForm } from '@vagabond/domain/gm-druid'
@@ -341,15 +342,25 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
   const body = profile?.kind === 'restoration' && profile.forms
   const strikes = body && profile.targets.flatMap(target => {
     const member = battle.heroes.find(h => h.id === target.id)
-    return member ? formAttacks(body, member, deriveCharacter(member.choices), language === 'en').map(attack =>
-      attack.name + ' ' + attack.damage + ' · ' + (language === 'en' ? englishSkills[attack.skills[0].id] : attack.skills[0].name)
-      + ' ' + attack.skills[0].difficulty) : []
+    if (!member) return []
+    const attacks = formAttacks(body, member, deriveCharacter(member.choices), language === 'en')
+    const groups = new Map<string, string[]>()
+    for (const attack of attacks) {
+      const skill = attack.skills[0]
+      const check = (language === 'en' ? englishSkills[skill.id] : skill.name) + ' ' + skill.difficulty
+      const rider = !attack.steps && beastMoveText(attack.move, t)
+      const label = attack.name + (!attack.steps && attack.mechanics.damage.base ? ' ' + attack.damage : '')
+        + (rider ? ' · ' + rider : '')
+      groups.set(check, [...groups.get(check) ?? [], label])
+    }
+    return [...groups].map(([check, names]) => names.join(' / ') + ' · ' + check)
   })
   const transformed = hostile && shape && battle.encounter.enemies.find(enemy => targetIds.includes(enemy.id))
   const enemyStrikes = transformed && leagueEnemyActions({ ...transformed, profileId: shape.profile.id, variant: chosenForm.variant, attacks: '' })
     .filter(action => action.id !== 'manual').map(action => {
       const damage = fixedStrikeDamage(action) ?? action.procedure?.match(/^\s*\d+\s*\(([\dd]+)\)/)?.[1]
-      return action.names[language === 'en' ? 1 : 0] + (damage != null ? ' ' + damage : '')
+      const rider = beastMoveText(beastMove(shape.profile.id, action), t)
+      return action.names[language === 'en' ? 1 : 0] + (damage != null ? ' ' + damage : '') + (rider ? ' · ' + rider : '')
     })
   const review = <div className="league-cast-review">
     {enemyStrikes && shape && <strong>{displayName(language, shape.profile)} · {enemyStrikes.join(' · ')}</strong>}
@@ -509,7 +520,7 @@ export function LeagueSpellSetup({ picker, steps, movementMode, battle, hero, ta
         })[id]}</option>)}
       </select></label>
     </div>
-    {morph && <div className="league-combat-fields">
+    {morph && <div className="league-combat-fields league-form-fields">
       <label className="field">{t('Fera', 'Beast')}<select value={chosenForm?.key ?? ''} onChange={event => setBeast(event.target.value)}>
         {variants.map(({ entry, key, size }) => <option key={key} value={key}>{displayName(language, entry)}
           {size && ' · ' + sizes[size === 'Small' ? 0 : 1]} · {entry.hd} {hd}</option>)}

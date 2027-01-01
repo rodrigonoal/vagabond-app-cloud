@@ -4144,6 +4144,43 @@ test.describe('opções por toque', () => {
     await expect(page.getByText('Metamorfose · Efeito encerrado', { exact: true })).toBeInViewport()
     await expect(page.getByText('1 / 2 Mana', { exact: true })).toBeInViewport()
   })
+  test('Língua do sapo puxa o alvo e permite morder com Vantagem mesmo após recarregar', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices = { ...advancedPlayClass('druid', 2), name: 'Lia' }
+    save.battle.encounter.tokens = save.battle.encounter.tokens.slice(0, 2)
+    save.battle.encounter.tokens[1].x = 6
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    const beast = setup.getByRole('combobox', { name: 'Fera', exact: true })
+    await beast.selectOption('centipede-giant')
+    await expect(setup).toContainText('Enjoado e Paralisado Cd4')
+    await beast.selectOption('frog-toad-giant')
+    await button('Transformar · Sapo Gigante').tap()
+    await expect(page.getByText(/Contém e puxa para perto/)).toBeInViewport()
+    await button('Atacar').tap()
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    const result = page.getByText('#4 · Contido · Puxou 8 m → Combo · 2/2')
+    await expect(result).toBeInViewport()
+    await page.reload()
+    await expect(result).toBeInViewport()
+    await expect(button('Atacar')).toBeInViewport({ ratio: 0.99 })
+    await button('Atacar').tap()
+    await expect(page.getByText(/Dificuldade 8 · Vantagem/)).toBeInViewport()
+    await button('Rolar ataque').tap()
+    await button('Confirmar ataque').tap()
+    await button('Aplicar resultado').tap()
+    await expect(page.getByText('Lia → #4 · −1 PV', { exact: true })).toBeInViewport()
+    await expect(button('Atacar')).toBeDisabled()
+  })
   test('Maldição persiste sem Concentração e transfere os dois efeitos no nível 4', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]

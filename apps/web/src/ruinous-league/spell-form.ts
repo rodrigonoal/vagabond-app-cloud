@@ -1,3 +1,4 @@
+import { beastMove, heldByBeast, releaseBeastHolds, statusOnly, type BeastMove } from './beast-strike'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { gmCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { endEnemyForm, gmPolymorphEnemy } from '@vagabond/domain/gm-spell-forms'
@@ -94,6 +95,7 @@ export function syncForms(state: LeagueBattle): LeagueBattle {
     delete combos[heroId]
     if (second[heroId] === feralAction) delete second[heroId]
   }
+  board = releaseBeastHolds(board)
   return board === state.encounter ? state : { ...state, encounter: board,
     enemyFormRounds: Object.keys(enemyRounds).length ? enemyRounds : undefined,
     beastCombos: Object.keys(combos).length ? combos : undefined,
@@ -101,7 +103,7 @@ export function syncForms(state: LeagueBattle): LeagueBattle {
 }
 
 export type BeastCombo = { source: string; index: number; victim?: number }
-type BeastAttack = GearAttack & { steps?: string[]; naturalSource: 'pierce' | 'slash' | 'blunt' }
+type BeastAttack = GearAttack & { move?: BeastMove; steps?: string[]; naturalSource: 'pierce' | 'slash' | 'blunt' }
 
 export function formAttacks(board: GmEncounter, hero: PartyHero, sheet = deriveCharacter(hero.choices), english = false): BeastAttack[] {
   const form = gmHeroForm(board, hero.id)
@@ -118,13 +120,14 @@ export function formAttacks(board: GmEncounter, hero: PartyHero, sheet = deriveC
     const skill = sheet.skillList.find(s => s.id === (shapechanger && casting ? casting : ranged ? 'ranged' : 'brawl'))
     if (!skill || skill.difficulty == null) return []
     const roll = action.procedure?.match(/^\s*(\d+)(?:\s*\(([\dd]+)\))?/)
-    const damage = printedDamageRoll(form.profileId === 'dog' ? form.variant ? 'd4' : '1' : roll?.[2] ?? roll?.[1])
+    const move = beastMove(form.profileId, action)
+    const damage = printedDamageRoll(statusOnly(move) || action.names[1] === 'Sucker' ? '0' : form.profileId === 'dog' ? form.variant ? 'd4' : '1' : roll?.[2] ?? roll?.[1])
     if (!damage) return []
-    damage.bonus = action.attackBonus ?? 0
+    damage.bonus = damage.base ? action.attackBonus ?? 0 : 0
     const name = action.names[1]
     const naturalSource = /bite|sting|gore|horn|beak|tusk|quill|fang/i.test(name) ? 'pierce' as const
       : /claw|talon/i.test(name) ? 'slash' as const : 'blunt' as const
-    return [{ naturalSource, id: action.id, name: action.names[english ? 1 : 0],
+    return [{ naturalSource, move, id: action.id, name: action.names[english ? 1 : 0],
       range: rangeNames[ranged ? 'far' : 'close'], rangeDoubled: false, grip: null, criticEffect: attackCrit.pt,
       rangeFeet: action.range?.feet ?? (ranged ? null : rangeLimits.close), closeHindered: ranged,
       goldDie: undefined, piercing: 0, badMedicineMargin: undefined,
@@ -162,9 +165,13 @@ export function followBeastCombo(state: LeagueBattle, member: PartyHero, weapon:
   return { source, index, victim }
 }
 
-export function comboBonus(board: GmEncounter, hero: number, combo: BeastCombo | undefined, target: number) {
-  if (!combo || combo.victim !== target) return
+export function comboBonus(board: GmEncounter, hero: number, combo: BeastCombo | undefined, target: number, weapon?: string) {
   const form = gmHeroForm(board, hero)
+  if (weapon?.startsWith('beast-') && (form?.profileId === 'alligator-crocodile' || form?.profileId === 'hippopotamus')
+    && heldByBeast(board, hero, target)) return 'bite' as const
+  if (weapon === 'beast-weasel-giant-creature-0' && board.enemies.find(enemy => enemy.id === target)?.conditions.includes('restrained')) return 'bite' as const
+  if (!combo || combo.victim !== target) return
+  if (form?.profileId === 'scorpion-giant' && combo.index === 1) return 'claws' as const
   if (form?.profileId === 'bear' && combo.index === 2) return 'bite' as const
   if (form?.profileId === 'owl-bear' && combo.index === 1) return 'rend' as const
 }

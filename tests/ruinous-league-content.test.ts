@@ -1,3 +1,8 @@
+import { polymorphFormsAt } from '@vagabond/domain/player-creatures'
+import { gmHeroActions } from '@vagabond/domain/gm-action-range'
+import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
+import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
+import { advancedPlayClass } from './fixtures/class-play'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { classFeaturesAt } from '@vagabond/domain/character'
@@ -275,6 +280,43 @@ it.each([[11000, true], [12900, false], [12000, true]] as const)('pays once to m
   if (crit) expect(accepted.encounter.enemies[0].effects).toMatchObject([{ remaining: 6 }])
 })
 
+// Reference level-four Druid with full Mana, unoccupied floor and a legal
+// opponent. Exercise the player's Cast request, not just the bestiary.
+const beastCatalog = polymorphFormsAt(4, true, 3)
+function castBeast(beast: typeof beastCatalog[number]) {
+  const hero = { id: 1, choices: { ...advancedPlayClass('druid', 4), name: 'Lia' } }
+  hero.choices.tracking = { ...hero.choices.tracking, mana: 8 }
+  const encounter = newEncounter(1)
+  encounter.columns = encounter.rows = 20
+  encounter.heroIds = [1]
+  encounter.enemies = [{ id: 4, profileId: 'archer', name: 'Sentry', hp: 18, maxHp: 18, armor: 1, attacks: '', conditions: [], morale: null }]
+  encounter.tokens = [
+    { id: 1, heroId: 1, x: 8, y: 8, kind: 'hero', name: 'Lia', color: 'green', symbol: 'initials' },
+    { id: 2, enemyId: 4, x: 16, y: 8, kind: 'enemy', name: 'Sentry', color: 'red', symbol: 'skull' },
+  ]
+  const battle = beginLeagueBattle(encounter, [hero], 10492)!
+  const prepared = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: {
+    spell: 'polymorph', source: 0, delivery: 'touch', targets: [1], damageSteps: 0,
+    focus: true, effectSteps: Math.max(0, beast.hd - 5), beast: beast.id, tap: 0 } })!
+  const changed = advanceLeagueBattle(prepared, { kind: 'cast-apply' })!
+  const saved = readLeagueBattle(JSON.parse(JSON.stringify(changed)), changed.heroes, data => data as LeagueBattle['heroes'][number])!
+  const strikes = formAttacks(saved.encounter, hero)
+  const actions = gmHeroActions(leagueCombatHero(hero), 'touch', saved.encounter.druidForms![0]).filter(a => a.id.startsWith('beast-'))
+  return { saved, strikes, actions }
+}
+
+it.each(beastCatalog)('casts and restores $id with an available Feral Shift attack', beast => {
+  const { saved, strikes, actions } = castBeast(beast)
+  expect(saved.encounter.druidForms?.[0].profileId).toBe(beast.id)
+  expect(saved.lastCast?.mana).toBe(Math.max(0, beast.hd - 5))
+  expect(saved.secondWeapons?.[1]).toBe('feral-shift')
+  expect(strikes.length).toBeGreaterThan(0)
+  for (const strike of strikes) expect(actions.some(a => a.id === strike.id)).toBe(true)
+  const reverted = advanceLeagueBattle(saved, { kind: 'drop-focus', spell: 'polymorph', hero: 1 })!
+  expect(reverted.encounter.druidForms).toBeUndefined()
+  expect(reverted.secondWeapons).toBeUndefined()
+})
+
 function ledger() {
   const rows: string[] = []
   function row(name: string, ids: string[]) {
@@ -293,6 +335,23 @@ function ledger() {
   const spellGroups = Map.groupBy(spells, spell => combatSpellPath(spell)
     ?? (spell.id === 'knock' ? 'Exploration' : 'Missing combat path'))
   for (const [label, group] of spellGroups) row(label, group.map(spell => spell.id))
+  section('Polymorph', 'Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least one attack checked per form in ruinous-league-content.test.ts. Enemy first response and restoration checked in ruinous-league-spell.test.ts. The actions list compares GM IDs with formAttacks. A listed action still needs separate checks for secondary effects. See probe-druid-tongue-fixed9, probe-centipede9, probe-morph-touch9 and probe-badger-after9 for live examples.')
+  const missing: string[] = []
+  for (const [hd, entries] of Map.groupBy(beastCatalog, p => p.hd)) row(hd + ' HD', entries.map(p => p.id))
+  const moves = new Map<string, string[]>()
+  for (const beast of beastCatalog) {
+    const { actions, strikes } = castBeast(beast)
+    for (const action of actions) {
+      const match = strikes.find(s => s.id === action.id)
+      if (!match) missing.push(action.id)
+      else {
+        const name = match.steps ? 'Combo' : match.move ?? 'Strike'
+        moves.set(name, [...moves.get(name) ?? [], action.id])
+      }
+    }
+  }
+  for (const [move, ids] of moves) row(move, ids)
+  if (missing.length) row('Missing player attack', missing)
   section('Encounters', 'Enemy placement exercised for every row including reinforcements and mimic. ? marks an action requiring separate handling outside leagueSupportsStrike. Traits come from profile text and need independent review.')
   for (const [key, { profile }] of roster) {
     const actions = leagueEnemyActions(placed(key)).filter(action => action.id !== 'manual')

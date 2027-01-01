@@ -1,3 +1,4 @@
+import { beastSizeAllows, beastMoveText, requiresHold } from './beast-strike'
 import { ageBonus } from './spell-leech'
 import type { QuickDieConfig } from '@vagabond/domain/quick-roll'
 import { isLeaguePushSpell } from './spell-push'
@@ -663,7 +664,10 @@ function StrikePreview({ preview, request, pending }: { pending?: boolean; previ
   const source = request.source === 'pierce' ? t('Perfuração', 'Pierce')
     : request.source === 'slash' ? t('Corte', 'Slash') : t('Contusão', 'Blunt')
   const language = useLanguage()
-  return <small>{pending && preview.weapon && displayName(language, preview.weapon) + ' · '}{request.thrown && t('Arremesso · ', 'Throw · ')}{source} {preview.damage}
+  const { move } = preview
+  const rider = beastMoveText(move, t)
+  return <small>{pending && preview.weapon && displayName(language, preview.weapon) + ' · '}{request.thrown && t('Arremesso · ', 'Throw · ')}{!preview.noDamage && source + ' ' + preview.damage}
+    {rider && (preview.noDamage ? rider : ' · ' + rider)}
     {preview.comboBonus === 'rend' && t(' + 2d8 pelas duas garras', ' + 2d8 for both claws')}
     {' · '}{preview.comboBonus === 'bite' ? t('Acerto automático', 'Automatic hit') : preview.automatic ? t('Crítico automático', 'Automatic crit') : <>
       {t('Crítico', 'Crit')} {preview.critical}+
@@ -771,9 +775,9 @@ function AttackControls({ battle, submit, clock, change }: { change?: string; ba
       </> : <>
         {crit ? <>
           <Button variant={preview?.stat ? 'text' : 'contained'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'luck' })}>{t('Ganhar 1 Sorte', 'Gain 1 Luck')}</Button>
-          <Button variant={preview?.stat ? 'contained' : 'text'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'damage' })}>
+          {!preview?.noDamage && <Button variant={preview?.stat ? 'contained' : 'text'} onClick={() => submit({ kind: 'weapon-accept', benefit: 'damage' })}>
             {t('Somar atributo ao dano', 'Add Stat to damage')} · +{preview?.stat ?? 0}
-          </Button>
+          </Button>}
         </> : <Button variant="contained" onClick={() => submit({ kind: 'weapon-accept' })}>{t('Confirmar ataque', 'Confirm attack')}</Button>}
         <CheckRerolls change={change} luck={luck} edge={!!attack.check.groups[0].edge} d4={!!attack.displacement}
           roll={choice => submit({ kind: 'weapon-roll', choice })} />
@@ -974,8 +978,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   const supply = ammo?.find(({ item }) => item.ammunition?.container) ?? ammo?.[0]
   const sourceKey = `${hero?.id}:${weapon?.id}`
   const weaponType = weapon?.id.replace(leagueEnchantedId(''), '').replace(/(@[^@]+)?-\d+$/, '')
+  const beastAttack = natural.find(({ id }) => id === weapon?.id)?.attack
   const source = sourceChoice?.key === sourceKey ? sourceChoice.value
-    : natural.find(({ id }) => id === weapon?.id)?.attack.naturalSource ?? (
+    : beastAttack?.naturalSource ?? (
       ammo && supply?.item.ammunition?.kind !== 'sling-stones' || weaponType === 'dagger' ? 'pierce' as const
       : weaponType === 'battleaxe' ? 'slash' as const : 'blunt' as const)
   const skill = weapon && (weapon.skills.find(({ id }) => id === skillId) ?? preferredAttackSkill(weapon.skills))
@@ -1080,6 +1085,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     : hero.conditions.includes('incapacitated') ? t('Incapacitado.', 'Incapacitated.')
     : ammo && !supply ? t('Sem munição compatível na carga.', 'No compatible ammunition carried.')
     : !destination ? t('Escolha um alvo.', 'Choose a target.')
+    : (attackDoor || attackSurface) && beastAttack && !beastAttack.mechanics.damage.base ? t('Escolha um Ser.', 'Choose a Being.')
+    : requiresHold(beastAttack?.move) && !target?.conditions.includes('restrained') ? t('Requer alvo Contido.', 'Requires a Restrained target.')
+    : beastAttack?.move === 'tongue' && marker && !beastSizeAllows(map, marker, destination, 'tongue') ? t('A língua só alcança Seres Médios ou menores.', 'Tongue requires a Medium or smaller Being.')
     : shotBlock === 'range' ? t('Fora de alcance', 'Out of range')
     : shotBlock === 'blocked' ? t('Linha de visão bloqueada', 'Line of sight blocked')
     : weapon?.mechanics.damage.countdown ? t('Dano por contagem regressiva indisponível.', 'Countdown damage unavailable.')
@@ -1277,10 +1285,18 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     return [{ group, last, surrendered, reason }]
   })
 
+  const beastResult = battle.lastAttack?.beast
+  const beastStatus = beastResult?.status && statusRules[beastResult.status][english ? 'en' : 'pt'].name
+  const pulled = beastResult?.pulled && t('Puxou ', 'Pulled ') + gmFormatMovement(beastResult.pulled, english)
   const attackResult = strike && battle.lastAttack && <div role="status">
     <p>{heroes.find(({ id }) => id === strike.hero)?.name} → #{strike.target} · {!strike.hit ? t('Errou', 'Miss')
       : battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP')
-        : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
+        : beastResult?.status || beastResult?.immune ? t('Acertou', 'Hit') : strike.immune ? <WeaponImmunity source={strike.source} /> : t('Acertou sem causar dano', 'Hit for no damage')}
+      {beastStatus && ' · ' + beastStatus}
+      {beastResult?.status === 'paralyzed' && t(' e Enjoado Cd4', ' and Sickened Cd4')}
+      {beastResult?.immune && t(' · Imune ao efeito', ' · Immune to effect')}
+      {pulled && ' · ' + pulled}
+      {beastResult?.healed && t(' · Recuperou ', ' · Recovered ') + beastResult.healed + t(' PV', ' HP')}
       {battle.lastAttack.brokeCharm && t(' · Encanto desfeito', ' · Charm broken')}
       {battle.lastAttack.woke && t(' · Acordou', ' · Woke up')}{battle.lastAttack.defeated && t(' · Derrotado', ' · Defeated')}</p>
     {battle.lastAttack.sneak && <p className="quiet" role="status">{t('Ataque Furtivo', 'Sneak Attack')} · +{battle.lastAttack.sneak}d4 · {t('Armadura ignorada', 'Armor ignored')} {battle.lastAttack.sneak}</p>}
@@ -1619,7 +1635,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           </div>
           {combo && sequence ? <p role="status">
             {battle.lastAttack?.strike?.hero === hero.id && <>#{battle.lastAttack.strike.target} · {battle.lastAttack.strike.hit
-              ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP') : t('Erro', 'Miss')} → </>}
+              ? [battle.lastAttack.hpLost ? '−' + battle.lastAttack.hpLost + t(' PV', ' HP') : undefined, beastStatus, pulled]
+                .filter(Boolean).join(' · ') || (beastResult?.immune ? t('Imune', 'Immune') : t('Sem dano', 'No damage'))
+              : t('Erro', 'Miss')} → </>}
             Combo · {combo.index + 1}/{sequence.length}
           </p> : heroTurn && second && <p className="quiet" role="status">{second === feralAction
             ? (shape ? displayName(language, shape.profile) : t('Forma selvagem', 'Feral Shift')) + t(' · Ação da fera', ' · Beast Action')
@@ -1729,10 +1747,10 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
             <label className="field">{t('Perícia', 'Skill')}<select value={skill?.id ?? ''} onChange={(event) => setSkill(event.target.value)}>
               {weapon.skills.map((entry) => <option key={entry.id} value={entry.id}>{english ? englishSkills[entry.id] : entry.name} · {entry.difficulty ?? '—'}</option>)}
             </select></label>
-            <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource({ key: sourceKey, value: event.target.value as AttackRequest['source'] })}>
+            {(!beastAttack || !!beastAttack.mechanics.damage.base) && <label className="field">{t('Fonte de dano', 'Damage source')}<select value={source} onChange={(event) => setSource({ key: sourceKey, value: event.target.value as AttackRequest['source'] })}>
               <option value="blunt">{t('Contusão', 'Blunt')}</option><option value="pierce">{t('Perfuração', 'Pierce')}</option>
               <option value="slash">{t('Corte', 'Slash')}</option>
-            </select></label>
+            </select></label>}
           </div>}
           {hunter && marked && <p role="status">{t('Marca do Caçador', 'Hunter’s Mark')} · {marked.name}</p>}
           {barbarian && hero.conditions.includes('berserk') && <p role="status">{t('Em Fúria', 'Raging')}</p>}

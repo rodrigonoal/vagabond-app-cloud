@@ -1,3 +1,5 @@
+import { gmHeroForm } from '@vagabond/domain/gm-druid'
+import { beastSizeAllows, landBeastMove, requiresHold, type BeastResult } from './beast-strike'
 import { formAttacks } from './spell-form'
 import { damageSummary, type DamageSummary } from './damage-summary'
 import { sleepRounds, wakeSleeper } from './spell-sleep'
@@ -46,7 +48,7 @@ export type ThrownWeapon = { item: Purchase; x: number; y: number }
 
 export type LeagueWeaponAttack = {
   encounter: GmEncounter; hero: PartyHero; request: AttackRequest; random: number
-  comboBonus?: 'bite' | 'rend'
+  comboBonus?: 'bite' | 'rend' | 'claws'
   reaction?: true
   sneakUnavailable?: true
   marked?: true
@@ -57,7 +59,7 @@ export type LeagueWeaponAttack = {
   check?: QuickDiceResult; damage?: QuickDiceResult; pool?: QuickDieConfig[]
   outcome?: AttackOutcome; benefit?: AttackBenefit; receipt?: {
     dice?: { check: QuickDiceResult; difficulty: number; displacement?: number; damage?: QuickDiceResult; critical?: true }
-    woke?: true; brokeCharm?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
+    beast?: BeastResult; woke?: true; brokeCharm?: true; damageSummary?: DamageSummary; strike?: { hero: number; target: number; hit: boolean; immune: boolean; source?: DamageSource }; hpLost: number; defeated: boolean; mark?: CombatAccomplishment;
     ice?: true; door?: true; web?: true; split?: number; corrosion?: CorrosionRoll[]; sneak?: number; thrown?: ThrownWeapon;
     imbue?: { spell: string; mana: number; passed: boolean }; flanked?: true; haymaker?: true }
 }
@@ -134,7 +136,11 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const thrown = request.thrown ? leagueThrowableWeapons(hero, sheet).find(({ attack }) => attack.id === request.weapon) : undefined
   const beast = request.weapon.startsWith('beast-')
   if (beast && (request.thrown || request.imbue || request.ammunition || request.dustedKnuckle || leagueHeroInAntimagic(encounter, hero.id))) return
-  const attack = request.thrown ? thrown?.attack : (beast ? formAttacks(encounter, hero, sheet) : sheet.gear.attacks).find(({ id }) => id === request.weapon)
+  const form = gmHeroForm(encounter, hero.id)
+  if (form && !beast && !form.profileId.startsWith('ape') && !leagueHeroInAntimagic(encounter, hero.id)) return
+  const natural = beast ? formAttacks(encounter, hero, sheet).find(a => a.id === request.weapon) : undefined
+  const move = natural?.move
+  const attack = request.thrown ? thrown?.attack : beast ? natural : sheet.gear.attacks.find(({ id }) => id === request.weapon)
   const skill = attack?.skills.find(({ id }) => id === request.skill)
   const { active } = sheetConditionEffects(sheet, choices.tracking)
   if (!attack || skill?.difficulty == null || !encounter.heroIds.includes(hero.id) || !reaction && encounter.acted?.heroIds.includes(hero.id)
@@ -162,6 +168,9 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   const ranged = !!thrown || beast && attack.closeHindered || skill.id === 'ranged' || !!attack.mechanics.ammunition
   const throwBand = thrown && leagueThrowBand(sight, actor, target, attack, !!request.ice)
   const conditions: readonly GmCondition[] = foe.conditions
+  const noDamage = !!natural && !natural.mechanics.damage.base
+  if (attackObject && noDamage || requiresHold(move) && !conditions.includes('restrained')
+    || move === 'tongue' && !beastSizeAllows(encounter, actor, target, move)) return
   const guidance = !attackObject && !active.has('blinded') && guided(encounter, foe.id)
   const favor = Number(guidance) + Number(flanked || conditions.some((id) => ['vulnerable', 'blinded', 'incapacitated', 'unconscious', 'restrained', 'paralyzed'].includes(id))
     || !ranged && conditions.includes('prone')) + Number(active.has('invisible') && !leagueSensesInvisible(foe, target, actor))
@@ -181,13 +190,13 @@ function attackProfile(encounter: GmEncounter, hero: PartyHero, request: AttackR
   if (ammo && !ammunition || ammunition && !ammunition.item.ammunition?.container && !spent) return
 
   const weapon = thrown?.line ?? sheet.gear.equipped.find(({ line, copy }) => `${line.key}-${copy}` === attack.id)?.line
-  const defense = weaponDefense(foe.profileId, request.source, weapon?.metal?.id,
+  const defense = noDamage ? { weak: false, immune: false } : weaponDefense(foe.profileId, request.source, weapon?.metal?.id,
     !!weapon?.item.relic || beast && sheet.features.some(f => f.id === 'druid-savagery') || attack.notes.some(({ id }) => id === 'weapon-bonus'),
     attack.notes.some(({ id }) => id === 'silver' || id === 'blessed-weapon'))
   if (!defense) return
   const sneak = !attackObject && attack.id !== 'unarmed' && (attack.skills.some(({ id }) => id === 'finesse' || id === 'ranged')
     || attack.properties.some(({ id, active }) => id === 'keen' && active)) ? sheet.sneakAttackDice : undefined
-  return { sheet, attack, damage, foe, skill, active, spent, thrown, target, sneak, defense, edgeBalance: favor - hinder, meleeContact: close && !ranged,
+  return { sheet, attack, move, noDamage, damage, foe, skill, active, spent, thrown, target, sneak, defense, edgeBalance: favor - hinder, meleeContact: close && !ranged,
     autoCritical: !thrown && close && conditions.includes('unconscious') }
 }
 
@@ -233,9 +242,9 @@ export function leagueWeaponPreview(state: LeagueWeaponAttack) {
   const weapon = profile.thrown?.line.item ?? profile.sheet.gear.equipped.find(({ line, copy }) =>
     line.key + '-' + copy === profile.attack.id)?.line.item
   const edge = profile.edgeBalance + Number(!!state.valor)
-  return { difficulty, damage, weapon, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
+  return { difficulty, damage, weapon, move: profile.move, noDamage: profile.noDamage, comboBonus: state.comboBonus, ungarmax: state.ungarmax, possibleSneak: !roll && !state.sneakUnavailable ? profile.sneak : undefined, ...criticalRule(profile, state.marked), displaced: displacedTarget(state.encounter, state.request.target), edge, passed, immune, weak: !!passed && profile.defense.weak,
     fixed: !rollsWeaponDie((passed && profile.attack.criticalDamage && leagueWeaponCheckCritical(state) && profile.attack.criticalDamage) || profile.damage),
-    stat: passed && !immune ? criticalStat(profile) : 0,
+    stat: passed && !immune && !profile.noDamage ? criticalStat(profile) : 0,
     sneak: passed && !immune && !state.sneakUnavailable && roll?.edge?.kind === 'favor' ? profile.sneak : undefined }
 }
 
@@ -274,12 +283,12 @@ export function acceptLeagueWeaponCheck(state: LeagueWeaponAttack, benefit?: Att
   const { skill, defense, autoCritical } = profile
   const passed = targetTotal(state) >= skill.difficulty!
   const critical = leagueWeaponCheckCritical(state)
-  if (critical !== !!benefit) return
+  if (critical !== !!benefit || profile.noDamage && benefit === 'damage') return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
   if (!hero) return
   const outcome = critical ? 'critical' : passed ? 'pass' : 'fail'
   // The Check still has to meet its difficulty unless the target is subject to automatic Close criticals.
-  if ((!passed && !autoCritical) || defense.immune && !defense.weak && !state.request.imbue) return { ...state, outcome, hero, benefit }
+  if (profile.noDamage || (!passed && !autoCritical) || defense.immune && !defense.weak && !state.request.imbue) return { ...state, outcome, hero, benefit }
 
   return rollWeaponDamage({ ...state, hero, outcome, benefit }, profile)
 }
@@ -372,8 +381,21 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
   const haymakerApplied = dazed && board.enemies.some(({ id, effects }) => id === foe.id && effects?.some(({ name }) => name === 'haymaker'))
   const split = passed && state.request.source === 'slash' && !state.request.door && !state.request.ice && !state.request.web
     ? splitLeagueJelly(board, foe.id) : undefined
-  const encounter = split ?? board
+  const move = profile.move
+  const landed = !split && passed && hp && move && (move !== 'two-claws' || state.comboBonus === 'claws')
+    && !state.request.ice && !state.request.door && !state.request.web
+    ? landBeastMove(board, hero.id, foe.id, move, profile.attack.rangeFeet ?? 5, margin ?? 0) : undefined
+  const encounter = landed?.board ?? split ?? board
+  let beast = landed?.result
   let updatedHero = ammo ? { ...hero, choices: { ...hero.choices, ...ammo.patch } } : hero
+  if (passed && move === 'leech' && foe.hp > hp) {
+    const { hp: current, maxHp } = currentResources(sheet, hero.choices.tracking)
+    const healed = Math.min((maxHp ?? 0) - (current ?? 0), foe.hp - hp)
+    if (current != null && healed > 0) {
+      beast = { healed }
+      updatedHero = { ...updatedHero, choices: { ...updatedHero.choices, tracking: { ...updatedHero.choices.tracking, hp: current + healed } } }
+    }
+  }
   if (imbue) {
     const tracking = updatedHero.choices.tracking
     const details = { ...tracking?.details }
@@ -392,7 +414,7 @@ export function applyLeagueWeaponAttack(state: LeagueWeaponAttack): LeagueWeapon
     encounter: state.reaction ? encounter : { ...encounter, acted: {
       heroIds: [...encounter.acted?.heroIds ?? [], hero.id], enemyIds: encounter.acted?.enemyIds ?? [],
     } },
-    receipt: { hpLost: foe.hp - hp, defeated: hp === 0,
+    receipt: { hpLost: foe.hp - hp, ...(beast && { beast }), defeated: hp === 0,
       ...(state.damage && { damageSummary: { ...damageSummary(total, total - dealt, damage),
         ...(state.damage.groups.every(group => !group.dice.length) && { fixed: true as const }) } }), ...(mark && { mark }), ...(state.request.ice && { ice: true }),
       ...(!state.request.door && !state.request.ice && !state.request.web && {

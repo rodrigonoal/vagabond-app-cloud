@@ -2410,6 +2410,66 @@ describe('Polymorph and Feral Shift', () => {
       : restore(advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!)
     return restore(advanceLeagueBattle(hit, { kind: 'weapon-apply' })!)
   }
+  it('pulls a sentry in reach without dealing damage, retains the second attack and releases on dismissal', () => {
+    const state = prepare(2)
+    state.encounter.tokens[1].x = 6
+    const shifted = transform(state, { ...bee, beast: 'frog-toad-giant' })
+    const [combo, bite, tongue] = formAttacks(shifted.encounter, shifted.heroes[0])
+    expect(combo.steps).toEqual([tongue.id, bite.id])
+    expect(aim(shifted, bite.id)).toBeUndefined()
+    const first = finishStrike(aim(shifted, combo.id)!, 14)
+    expect(first.lastAttack).toMatchObject({ hpLost: 0, beast: { status: 'restrained', pulled: 20 } })
+    expect(first.encounter.tokens[1].x).toBe(2)
+    expect(first.encounter.enemies[0].conditions).toContain('restrained')
+    const second = finishStrike(aim(first, bite.id)!, 14)
+    expect(second.beastCombos).toBeUndefined()
+    const free = restore(advanceLeagueBattle(second, { kind: 'drop-focus', hero: 1, spell: 'polymorph' })!)
+    expect(free.encounter.enemies[0].conditions).not.toContain('restrained')
+    expect(free.encounter.tokens[1].x).toBe(2)
+    const single = finishStrike(aim(shifted, tongue.id)!, 1)
+    expect(single.lastAttack?.beast).toBeUndefined()
+    expect(single.encounter.tokens[1].x).toBe(6)
+    expect(single.secondWeapons).toBeUndefined()
+  })
+  it('does not pull large enemies and stops forced movement before occupied squares', () => {
+    const state = prepare(2)
+    state.encounter.tokens[1].x = 6
+    state.encounter.tokens[2].y = 1
+    const shifted = transform(state, { ...bee, beast: 'frog-toad-giant' })
+    const [combo] = formAttacks(shifted.encounter, shifted.heroes[0])
+    const first = finishStrike(aim(shifted, combo.id)!, 14)
+    expect(first.encounter.tokens[1].x).toBe(4)
+    expect(first.lastAttack?.beast?.pulled).toBe(10)
+    shifted.encounter.tokens[1].size = 'large'
+    expect(aim(shifted, combo.id)).toBeUndefined()
+  })
+  it('offers the giant centipede bite and resolves its conditions without inventing a damage roll', () => {
+    const shifted = transform(prepare(2), { ...bee, beast: 'centipede-giant' })
+    const [bite] = formAttacks(shifted.encounter, shifted.heroes[0])
+    expect(bite.move).toBe('paralysis')
+    const first = finishStrike(aim(shifted, bite.id)!, 14)
+    expect(first.lastAttack?.hpLost).toBe(0)
+    expect(first.lastAttack?.dice?.damage).toBeUndefined()
+    expect(first.encounter.enemies[0].conditions).toEqual(expect.arrayContaining(['sickened', 'paralyzed']))
+    const next = restore(advanceLeagueBattle(first, { kind: 'end-turn' })!)
+    const enemy = next.encounter.enemies[0]
+    expect(enemy.conditions.includes('sickened')).toBe(enemy.conditions.includes('paralyzed'))
+    expect(enemy.effects?.[0]?.lastRoll ?? 1).toBeGreaterThan(0)
+  })
+  it('requires restraint to Drain and heals only HP actually lost', () => {
+    const state = prepare(1)
+    state.heroes[0].choices.tracking = { ...state.heroes[0].choices.tracking, hp: 1 }
+    state.encounter.enemies[0].armor = 0
+    state.encounter.enemies[0].hp = 1
+    const shifted = transform(state, { ...bee, beast: 'leech-giant' })
+    const [drain] = formAttacks(shifted.encounter, shifted.heroes[0])
+    expect(drain.move).toBe('leech')
+    expect(aim(shifted, drain.id)).toBeUndefined()
+    shifted.encounter.enemies[0].conditions.push('restrained')
+    const hit = finishStrike(aim(shifted, drain.id)!, 14)
+    expect(hit.lastAttack?.beast?.healed).toBe(1)
+    expect(leagueBattleHeroes(hit)[0].hp).toBe(2)
+  })
   it('can choose a single attack or both Claws, cancel, reload, and resume only the remaining strike', () => {
     const start = transform(prepare(), { ...bee, beast: 'badger' })
     const [combo, claw, bite] = formAttacks(start.encounter, start.heroes[0])

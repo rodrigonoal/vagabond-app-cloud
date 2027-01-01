@@ -828,7 +828,26 @@
   border-radius: .45rem;
   font-size: .9rem;
 }
-.league-cast-review strong { color: var(--league-brass); }
+.league-cast-review strong { color: var(--league-brass); text-wrap: balance; }
+.league-room .league-form-fields { grid-template-columns: minmax(0, 1fr) min(45%, 8.3rem); }
+.league-room .league-form-fields select { min-height: 44px; height: auto; }
+@supports (appearance: base-select) {
+  .league-room .league-form-fields select, .league-room .league-form-fields select::picker(select) {
+    appearance: base-select;
+    white-space: normal;
+    align-items: center;
+  }
+  .league-room .league-form-fields select::picker(select) {
+    background: var(--paper);
+    color: var(--ink);
+    max-height: 55dvh;
+  }
+  .league-room .league-form-fields option { padding: .5rem; }
+  .league-room .league-form-fields option:checked { background: var(--league-water); color: #fff; }
+}
+@supports not (appearance: base-select) {
+  .league-room .league-form-fields { grid-template-columns: minmax(0, 1fr); }
+}
 .league-cast-review .warning { color: #ffaba1; }
 .league-cast-review .quiet { color: #c1d9e3; }
 .league-cast-review .MuiButton-root:disabled { color: #c1d9e3; background: var(--league-deep); }

@@ -72,6 +72,36 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Sleep | 1 | sleep |
 | Speed (willing or unwilling) | 1 | tempo |
 
+## Polymorph
+
+Druid level 4, Cast Max 3. Selection, payment, reload, dismissal and at least one attack checked per form in ruinous-league-content.test.ts. Enemy first response and restoration checked in ruinous-league-spell.test.ts. The actions list compares GM IDs with formAttacks. A listed action still needs separate checks for secondary effects. See probe-druid-tongue-fixed9, probe-centipede9, probe-morph-touch9 and probe-badger-after9 for live examples.
+
+| Source | Count | IDs or outcomes |
+| --- | ---: | --- |
+| 3 HD | 11 | alligator-crocodile · beetle-giant-tiger · boar · crab-giant · horse-draft · horse-war · lizard-giant-gecko · quetzalcoatlus · spider-giant-black-widow · velociraptor · weasel-giant |
+| 2 HD | 10 | ant-giant · beetle-bombardier · beetle-giant-fire · centipede-giant · frog-toad-giant · horse-riding · snake-pit-viper · spider-giant-crab · wolf · agropelter |
+| 4 HD | 10 | ape · ape-giant · cattle · lizard-giant-draco · scorpion-giant · spider-giant-tarantella · flail-snail · peryton · rhagodessa · blink-dog |
+| 1 HD | 19 | badger · bat · bat-giant · bee-giant · cat · chicken · deer · dog · electric-eel · frog-toad · hawk · leech-giant · owl · pteranodon · rabbit · rat · rat-giant · snake-cobra · almiraj |
+| 5 HD | 5 | bear · cat-great · crayfish-giant · wolf-dire · owl-bear |
+| 8 HD | 7 | boar-giant · hippopotamus · octopus-giant · rhinoceros · sabre-tooth-tiger · shark-great-white · questing-beast |
+| 7 HD | 2 | phorusrhacos · snake-giant-constrictor |
+| 6 HD | 6 | snake-giant-poisonous · spider-giant · whale-killer · wolf-winter · sea-lion · warp-beast |
+| up-to-size | 1 | beast-alligator-crocodile-creature-0 |
+| Strike | 71 | beast-ant-giant-creature-0 · beast-ape-creature-1 · beast-ape-giant-creature-1 · beast-badger-creature-1 · beast-badger-creature-2 · beast-bat-creature-0 · beast-bat-giant-creature-0 · beast-bear-creature-1 · beast-bear-creature-2 · beast-bee-giant-creature-0 · beast-beetle-bombardier-creature-1 · beast-beetle-giant-fire-creature-0 · beast-beetle-giant-tiger-creature-0 · beast-boar-creature-0 · beast-boar-giant-creature-0 · beast-cat-creature-0 · beast-cat-great-creature-1 · beast-cat-great-creature-2 · beast-cattle-creature-0 · beast-chicken-creature-0 · beast-crab-giant-creature-1 · beast-deer-creature-0 · beast-dog-creature-0 · beast-electric-eel-creature-1 · beast-frog-toad-creature-0 · beast-frog-toad-giant-creature-1 · beast-hawk-creature-0 · beast-horse-draft-creature-0 · beast-horse-riding-creature-1 · beast-horse-war-creature-1 · beast-lizard-giant-draco-creature-0 · beast-lizard-giant-gecko-creature-0 · beast-octopus-giant-creature-1 · beast-owl-creature-0 · beast-phorusrhacos-creature-1 · beast-phorusrhacos-creature-2 · beast-pteranodon-creature-0 · beast-quetzalcoatlus-creature-0 · beast-rabbit-creature-0 · beast-rat-creature-0 · beast-rat-giant-creature-0 · beast-rhinoceros-creature-0 · beast-rhinoceros-creature-1 · beast-sabre-tooth-tiger-creature-1 · beast-sabre-tooth-tiger-creature-2 · beast-scorpion-giant-creature-1 · beast-snake-cobra-creature-1 · beast-snake-pit-viper-creature-0 · beast-snake-giant-poisonous-creature-0 · beast-spider-giant-black-widow-creature-0 · beast-spider-giant-crab-creature-0 · beast-spider-giant-tarantella-creature-0 · beast-spider-giant-creature-1 · beast-velociraptor-creature-0 · beast-wolf-creature-0 · beast-wolf-dire-creature-0 · beast-wolf-winter-creature-1 · beast-agropelter-creature-0 · beast-agropelter-creature-1 · beast-almiraj-creature-0 · beast-flail-snail-creature-1 · beast-owl-bear-creature-1 · beast-owl-bear-creature-2 · beast-peryton-creature-0 · beast-questing-beast-creature-1 · beast-questing-beast-creature-2 · beast-rhagodessa-creature-1 · beast-sea-lion-creature-1 · beast-sea-lion-creature-2 · beast-warp-beast-creature-1 · beast-blink-dog-creature-0 |
+| Combo | 21 | beast-ape-creature-0 · beast-ape-giant-creature-0 · beast-badger-creature-0 · beast-bear-creature-0 · beast-cat-great-creature-0 · beast-crab-giant-creature-0 · beast-crayfish-giant-creature-0 · beast-frog-toad-giant-creature-0 · beast-horse-riding-creature-0 · beast-horse-war-creature-0 · beast-octopus-giant-creature-0 · beast-phorusrhacos-creature-0 · beast-sabre-tooth-tiger-creature-0 · beast-scorpion-giant-creature-0 · beast-snake-giant-constrictor-creature-0 · beast-flail-snail-creature-0 · beast-owl-bear-creature-0 · beast-questing-beast-creature-0 · beast-rhagodessa-creature-0 · beast-sea-lion-creature-0 · beast-warp-beast-creature-0 |
+| paralysis | 1 | beast-centipede-giant-creature-0 |
+| smaller-only | 3 | beast-crayfish-giant-creature-1 · beast-shark-great-white-creature-0 · beast-whale-killer-creature-0 |
+| tongue | 1 | beast-frog-toad-giant-creature-2 |
+| smaller | 1 | beast-hippopotamus-creature-0 |
+| leech | 1 | beast-leech-giant-creature-0 |
+| medium | 2 | beast-leech-giant-creature-1 · beast-octopus-giant-creature-2 |
+| two-claws | 1 | beast-scorpion-giant-creature-2 |
+| blind | 1 | beast-snake-cobra-creature-0 |
+| bound | 1 | beast-snake-giant-constrictor-creature-1 |
+| any | 3 | beast-snake-giant-constrictor-creature-2 · beast-weasel-giant-creature-1 · beast-rhagodessa-creature-2 |
+| drain | 1 | beast-weasel-giant-creature-0 |
+| Missing player attack | 4 | beast-beetle-bombardier-creature-0 · beast-electric-eel-creature-0 · beast-spider-giant-creature-0 · beast-wolf-winter-creature-0 |
+
 ## Encounters
 
 Enemy placement exercised for every row including reinforcements and mimic. ? marks an action requiring separate handling outside leagueSupportsStrike. Traits come from profile text and need independent review.

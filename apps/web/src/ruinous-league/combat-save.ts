@@ -166,6 +166,11 @@ function attackLog(value: unknown) {
     && optional(value.thrown, thrownWeapon)
     && optional(value.imbue, (entry) => record(entry) && typeof entry.spell === 'string' && integer(entry.mana, 0) && bool(entry.passed))
     && optional(value.flanked, (flag) => flag === true && !value.ice && !value.door && !value.web)
+    && optional(value.beast, entry => record(entry) && record(value.strike) && value.strike.hit === true
+      && optional(entry.pulled, feet => typeof feet === 'number' && feet > 0 && feet <= 30)
+      && optional(entry.healed, hp => integer(hp, 1, Number(value.hpLost)))
+      && optional(entry.status, s => s === 'restrained' || s === 'blinded' || s === 'paralyzed')
+      && optional(entry.immune, flag => flag === true))
     && optional(value.haymaker, (flag) => flag === true && !value.defeated && !value.ice && !value.door && !value.web)
     && optional(value.split, (id) => integer(id, 1) && value.defeated === false && !value.ice && !value.door && !value.web)
     && optional(value.corrosion, corrosionLog)
@@ -610,8 +615,8 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       const attackWeb = pending.kind === 'weapon' && request.web === true
       if (pending.kind === 'weapon') {
         const combo = combos.get(Number(attacker))
-        const bonus = !attackIce && !attackDoor && !attackWeb && combo
-          ? comboBonus(encounter, Number(attacker), combo.combo, Number(request.target)) : undefined
+        const bonus = !attackIce && !attackDoor && !attackWeb && typeof request.weapon === 'string'
+          ? comboBonus(encounter, Number(attacker), combo?.combo, Number(request.target), request.weapon) : undefined
         if (combo && request.weapon !== combo.weapon || attack.comboBonus !== bonus || bonus === 'bite' && attack.check !== undefined) return
         if (typeof request.weapon !== 'string' || !skillIds.some((skill) => skill === request.skill)
           || !['blunt', 'pierce', 'slash'].some((source) => source === request.source)
