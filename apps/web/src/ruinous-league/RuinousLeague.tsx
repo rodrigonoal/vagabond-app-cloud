@@ -1,6 +1,7 @@
 import { LeagueLayHands } from './LeagueLayHands'
 import { gaseous } from './potion-time'
 import { TravelSpellbook } from './LeagueSpellbook'
+import { TravelProvision } from './LeagueProvision'
 import { LeagueAlchemy } from './LeagueAlchemy'
 import { prepareAlchemy } from './alchemy'
 import { LeagueResume } from './LeagueResume'
@@ -311,6 +312,7 @@ function LeagueSession({ draft, title, offline, external, reload }: LeagueProps 
             <div className="league-party-actions">
               {!pendingRoad && !hero.fallen && !!leaguePoison(hero.sickness).length && <Button disabled={!treated}
                 onClick={() => treated && commit(treated)}>{t('Beber Antitoxina', 'Drink Antitoxin')}</Button>}
+              {!pendingRoad && !hero.fallen && <TravelProvision hero={hero} party={party} save={commit} />}
               {!pendingRoad && !hero.fallen && <LeagueAlchemy hero={hero} craft={command => {
                 const next = prepareAlchemy(party, command)
                 return !!next && commit(next)

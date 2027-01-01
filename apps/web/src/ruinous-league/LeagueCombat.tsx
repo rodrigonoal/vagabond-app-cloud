@@ -85,6 +85,7 @@ import { DiceResults } from '../sheet/DiceResults'
 import { LeagueMap } from './LeagueMap'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import { leagueBurns, leagueFreezeSpeedPenalty, leaguePoison } from './combat-conditions'
+import { LeagueProvision } from './LeagueProvision'
 import { LeagueAlchemy } from './LeagueAlchemy'
 import { LeagueRecovery, LeagueRecoveryResult } from './LeagueRecovery'
 import { LeagueEscape, StickyWarning } from './LeagueEscape'
@@ -97,7 +98,7 @@ import { leagueVirtuoso } from './hero-features'
 import { LeagueHeroSheet } from './LeagueHeroSheet'
 import { isLeaguePetrification, leagueSuspendsCondition } from './combat-hero'
 import { LeagueSpellbook } from './LeagueSpellbook'
-import { altitudePlan, potionFallRisks, canQuicken, canRecall, canLayHands, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
+import { altitudePlan, potionFallRisks, canQuicken, canRecall, canLayHands, canProvision, canUse, advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leagueBattleMoves, leagueBlinkPlan, leagueBattlePartyHero, leagueBattleWards, leagueCarriedHold, leagueExits,
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
@@ -1981,6 +1982,9 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       <LeagueLayHands key={'hands-' + member.id} hero={member.id} battle={battle} submit={submit}
         move={canLayHands(battle, member.id, 'move')} action={canLayHands(battle, member.id, 'action')}
         dazed={hero.conditions.includes('dazed')} />}
+    {member && !shape && !second && (heroTurn || actionWindow) &&
+      <LeagueProvision key={'provision-' + member.id} hero={member} commit={submit} dazed={hero.conditions.includes('dazed')}
+        available={(kind, cost) => canProvision(battle, member.id, kind, cost)} />}
     {member && sheet?.heroClass?.id === 'alchemist' && !shape && (heroTurn || actionWindow && !second) &&
       <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={submit} dazed={hero.conditions.includes('dazed')}
         costs={(['move', 'action'] as const).filter(cost => canUse(battle, member.id, cost))} />}

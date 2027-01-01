@@ -4721,6 +4721,69 @@ test('encontra uma armadilha sem abrir o baú e preserva a descoberta offline', 
   await expect(found).toBeVisible()
 })
 
+test.describe('Recursos na mochila', () => {
+  test.use({ hasTouch: true })
+
+  for (const merchant of [false, true]) test(merchant ? 'Mercador · troca pelo Movimento no celular' : 'Sempre preparado · limite e gazua extra no celular', async ({ page }) => {
+    await page.setViewportSize(merchant ? { width: 360, height: 800 } : { width: 390, height: 844 })
+    const save = savedCombatFixture()
+    const base = advancedPlayClass('vanguard', 1)
+    save.heroes[0].choices = !merchant ? leagueReferenceParty()[1] : {
+      ...base, heroClass: 'merchant', name: 'Zeca', trainings: { 0: 'detect', 1: 'brawl' },
+      tracking: { ...base.tracking, inventory: [{ id: 'longsword', quantity: 1 }, { id: 'rations', quantity: 4 }, { id: 'light-armor', quantity: 1 }] },
+    }
+    const map = save.battle.encounter
+    map.tokens[0].name = save.heroes[0].choices.name
+    save.battle = beginLeagueBattle(map, save.heroes, 15260)!
+    await page.addInitScript(raw => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+    }, JSON.stringify(save))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const launch = button(merchant ? 'Transmutação mercantil' : 'Sempre preparado')
+    const dialog = page.getByRole('dialog')
+    const query = dialog.getByRole('searchbox')
+    await expect(launch).toBeInViewport({ ratio: 1 })
+    await launch.tap()
+    if (merchant) {
+      await button('Depositar · Espada Longa').tap()
+      await button('Depositar · Rações de Viagem').tap()
+      await query.fill('arco curto')
+      await expect(dialog.getByText(/40 p . 41 p · Sem troco/)).toBeInViewport()
+      await button('Devolver · Rações de Viagem').tap()
+      await expect(dialog.getByText(/40 p . 40 p/)).toBeInViewport()
+    } else {
+      await query.fill('armadura')
+      await expect(dialog).toContainText('Armadura Leve 1 → 2 · 50 p')
+      await button('Fechar').tap()
+      await expect(launch).toBeFocused()
+      await launch.tap()
+      await query.fill('gazua')
+      await expect(dialog.getByText(/Gazua 1 → 2/)).toBeInViewport()
+    }
+    await expect(button('Pular Movimento')).toBeInViewport({ ratio: 1 })
+    await button('Pular Movimento').tap()
+    await expect(page.getByText(merchant ? 'Zeca · Arco Curto 0 → 1' : 'Iara · Gazua 1 → 2 · −1 Sorte', { exact: true })).toBeInViewport()
+    await expect(button('Atacar')).toBeInViewport({ ratio: 1 })
+    await page.reload()
+    await expect(page.getByText('Movimento 0 m', { exact: true })).toBeVisible()
+    await launch.tap()
+    await expect(button('Pular Movimento')).toHaveCount(0)
+    if (merchant) {
+      await expect(button('Depositar · Arco Curto')).toBeVisible()
+      await expect(button('Depositar · Espada Longa')).toHaveCount(0)
+      await expect(dialog).toContainText('Zeca · Sorte 4')
+    } else {
+      await query.fill('gazua')
+      await expect(dialog).toContainText('Iara · Sorte 3 → 2')
+      await expect(dialog).toContainText('Gazua 2 → 3')
+      await button('Usar · 1 Ação').tap()
+      await expect(page.getByText('Iara · Gazua 2 → 3 · −1 Sorte')).toBeInViewport()
+    }
+  })
+})
+
 test.describe('Infiltrador', () => {
   test.use({ hasTouch: true })
   for (const width of [360, 390]) test(`desarme e Resistência com Vantagem sem gastar Sorte · ${width}`, async ({ page }) => {

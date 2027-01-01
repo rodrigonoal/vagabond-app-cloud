@@ -57,6 +57,7 @@ import type { ReinforcementRoll } from './enemy-reinforcements'
 import { useGoldenNeedle } from './petrification'
 import { drinkLeagueAntitoxin } from './antitoxin'
 import { changeSpellbook, type SpellbookCommand } from './spellbook'
+import { provisionPlan, type Provision } from './provision'
 import { alchemyPlan, type Catalyze, type UseCost } from './alchemy'
 import { type PotionShape, drinkLeagueRecovery, tickLeagueRegeneration } from './recovery-potions'
 import type { RecoveryReceipt } from './recovery-potions'
@@ -217,6 +218,7 @@ export type LeagueBattleCommand = HandsCommand | ControlCommand | LinkCommand | 
   | { kind: 'skip-move'; hero: number }
   | { kind: 'douse'; hero: number }
   | { kind: 'golden-needle'; hero: number; target: number }
+  | (Provision & { cost: UseCost })
   | (Catalyze & { cost: UseCost })
   | { kind: 'antitoxin'; hero: number; cost?: UseCost }
   | { kind: 'recovery'; hero: number; key: string; cost?: UseCost; shape?: PotionShape }
@@ -993,6 +995,11 @@ export function canUse(state: LeagueBattle, id: number, cost: UseCost) {
   return !!useWindow(state, id, cost)
 }
 
+export function canProvision(state: LeagueBattle, id: number, kind: Provision['kind'], cost: UseCost) {
+  return !state.secondWeapons?.[id] && !gmHeroForm(state.encounter, id)
+    && !!useWindow(state, id, cost, kind === 'resourceful' ? 'resourceful' : 'deft-hands')
+}
+
 export function canQuicken(state: LeagueBattle, id: number) {
   const member = state.heroes.find(hero => hero.id === id)
   return member?.choices.heroClass === 'sorcerer' && !state.secondWeapons?.[id] && !member.choices.tracking?.wildShape
@@ -1045,9 +1052,10 @@ function useSpellbook(state: LeagueBattle, command: SpellbookCommand): LeagueBat
 }
 
 function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
-  { kind: 'douse' | 'antitoxin' | 'recovery' | 'catalyze' }>): LeagueBattle | undefined {
+  { kind: 'douse' | 'antitoxin' | 'recovery' | 'catalyze' | Provision['kind'] }>): LeagueBattle | undefined {
   const { hero: id, kind: remedy } = command
-  const window = useWindow(state, id, command.kind === 'douse' ? 'action' : command.cost ?? 'action')
+  const window = useWindow(state, id, command.kind === 'douse' ? 'action' : command.cost ?? 'action',
+    command.kind === 'resourceful' ? 'resourceful' : 'deft-hands')
   if (!window) return
   const { member, hero, resume, spent } = window
   const effects = state.effects[id] ?? []
@@ -1061,6 +1069,11 @@ function useInCombat(state: LeagueBattle, command: Extract<LeagueBattleCommand,
     const free = recovery.hero.potions?.some(p => p.id === 'potion-freedom')
     treatment = { hero: restoreLeagueMagicConditions(recovery.hero, member, acting),
       effects: free ? effects.filter(e => e.condition !== 'restrained' && e.condition !== 'paralyzed') : effects }
+  }
+  else if (command.kind === 'resourceful' || command.kind === 'gold-sink') {
+    if (state.secondWeapons?.[id] || gmHeroForm(state.encounter, id)) return
+    const plan = provisionPlan(member, command)
+    if ('hero' in plan) treatment = { hero: plan.hero, effects }
   }
   else if (command.kind === 'catalyze') {
     if (gmHeroForm(state.encounter, id)) return
@@ -2351,7 +2364,8 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
   }
   if (command.kind === 'lay-hands') return healByTouch(state, command)
   if (command.kind === 'recall' || command.kind === 'page-master') return useSpellbook(state, command)
-  if (command.kind === 'douse' || command.kind === 'antitoxin' || command.kind === 'recovery' || command.kind === 'catalyze')
+  if (command.kind === 'douse' || command.kind === 'antitoxin' || command.kind === 'recovery' || command.kind === 'catalyze'
+    || command.kind === 'resourceful' || command.kind === 'gold-sink')
     return useInCombat(state, command)
   if (command.kind === 'hold-defense') return sacrificeHold(state, command.hero)
   if (command.kind === 'hold') return declareHold(state, command.hero, command.choice)

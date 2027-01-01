@@ -1159,3 +1159,22 @@
 .league-merchant select { text-overflow: ellipsis; }
 .league-merchant .MuiButton-root { min-height: 44px; }
 .league-actions-left { display: block; font-size: .79rem; font-weight: normal; line-height: 1.15; }
+
+.league-provision .MuiDialogActions-root { flex-wrap: wrap; gap: .45rem; }
+.league-provision .MuiDialogActions-root > [role=status] { flex: 1 1 100%; }
+.league-provision .MuiDialogActions-root > button { flex: 1 1 42%; min-height: 44px; margin: 0; line-height: 1.15; }
+.league-provision :is(.field, .league-deposits) { margin-block: .65rem; }
+.league-provision :is(input, select) { box-sizing: border-box; min-height: 44px; max-width: 100%; }
+.league-deposits summary { cursor: pointer; font-weight: 700; min-height: 44px; line-height: 44px; }
+.league-deposits > div { display: flex; align-items: center; justify-content: space-between; gap: .45rem; padding-block: .28rem; border-top: 1px solid var(--border); }
+.league-deposits > div > div { display: flex; gap: .25rem; }
+.league-deposits small { display: block; }
+.league-deposits button, .league-deposits input { box-sizing: border-box; min-width: 44px; width: 44px; height: 44px; padding: 0; text-align: center; font-size: 1rem; }
+.league-deposits input { background: var(--paper); color: inherit; border: 1px solid currentColor; border-radius: .35rem; appearance: textfield; }
+.league-deposits input::-webkit-inner-spin-button { appearance: none; }
+
+@media (max-width: 42rem) and (orientation: portrait) {
+  .league-room .league-actor-tools:has(.league-provision-launch) .league-prepare-breath { flex-basis: 7rem; }
+  .league-room .league-actor-tools .league-provision-launch { flex: 1 1 6rem; }
+  .league-room .league-actor-tools:has(.league-provision-launch) > small[role=status] { line-height: 1.15; }
+}

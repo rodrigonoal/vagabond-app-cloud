@@ -5,6 +5,7 @@ import type { GmMovementMode } from '@vagabond/domain/gm-table'
 import { leagueParticipantMovement, squeezing } from './enemy-antimagic'
 import { LeagueMovement } from './LeagueMovement'
 import { TravelSpellbook } from './LeagueSpellbook'
+import { TravelProvision } from './LeagueProvision'
 import { LeagueAlchemy } from './LeagueAlchemy'
 import { prepareAlchemy } from './alchemy'
 import { leagueScenery } from './league-diorama'
@@ -478,6 +479,7 @@ export default function LeagueExploration({ exploration, party, save }: {
         </div>
         {member && pendingHero === undefined && <LeagueLayHands key={'hands-' + member.id} hero={member.id} party={party} encounter={encounter} save={save} />}
         {member && pendingHero === undefined && <TravelSpellbook hero={member} party={party} save={save} />}
+        {member && pendingHero === undefined && <TravelProvision key={'provision-' + member.id} hero={member} party={party} save={save} />}
         {member && pendingHero === undefined && <LeagueAlchemy key={'alchemy-' + member.id} hero={member} craft={command => {
           const next = prepareAlchemy(party, command)
           return !!next && save(next)
