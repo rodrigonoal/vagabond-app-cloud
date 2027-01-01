@@ -29,7 +29,7 @@ type Props = Pick<
   | 'highlights'
   | 'concealedCells'
   | 'onPreviewCell'
-> & { strikeTarget?: number; aimAtCell?: boolean; outdoors: boolean; hunterMarks?: Record<number, number>; merchants?: ExplorationMerchant[] }
+> & { movementHint?: ReactNode; strikeTarget?: number; aimAtCell?: boolean; outdoors: boolean; hunterMarks?: Record<number, number>; merchants?: ExplorationMerchant[] }
 const noop = () => {}
 const saveMap = () => false
 const key = 'vagabond-league-view'
@@ -96,12 +96,14 @@ export function LeagueMap(props: Props) {
   return null
 }
 
-function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, aimAtCell, strikeTarget, resume, ...play }: Props & { live: boolean; resume?: ReactNode }) {
+function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, aimAtCell, strikeTarget, resume, movementHint, ...play }: Props & { live: boolean; resume?: ReactNode }) {
   const t = useT(),
     en = useLanguage() === 'en'
   const [diorama, setDiorama] = useState(readView)
   const [inspection, setInspection] = useState<{ board: Props['encounter']; text: string }>()
-  const hint = inspection?.board === encounter ? inspection.text : resume
+  const hint = inspection?.board === encounter ? inspection.text
+    : resume && movementHint ? <span className="league-move-resume">{resume}{movementHint}</span>
+    : resume || movementHint
   const [ambient, setAmbient] = useState<GmConditionLight | undefined>(readAmbient)
   const [lamps, setLamps] = useState<LeagueLamps>(readLamps)
   const shade = shadeCells(encounter, heroes)

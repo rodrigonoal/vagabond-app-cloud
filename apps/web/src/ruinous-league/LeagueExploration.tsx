@@ -19,6 +19,7 @@ import { approachDoor, openAndReequip } from './passage-actions'
 import { displayName, useLanguage, useT } from '../sheet/language'
 import { DoorControls } from './LeagueCombat'
 import type { LeagueBattleCommand } from './combat-round'
+import { explorationClockLimit } from './exploration-clock'
 import { LeagueExplorationClocks } from './LeagueExplorationClocks'
 import { LeagueDoorImpact, LeagueExplorationEncounter } from './LeagueExplorationEncounter'
 import { ContainerSearch, LeagueContainer } from './LeagueContainer'
@@ -139,6 +140,7 @@ export default function LeagueExploration({ exploration, party, save }: {
   const mode = routeMode && routeMode.hero === active?.id && travel?.modes.includes(routeMode.mode) && !travel.prone
     ? routeMode.mode : 'walk'
   const moves = active ? leagueExploreMoves(exploration, party.heroes, active.id, undefined, false, mode) : []
+  const lastSegment = !exploration.conclusion && exploration.progress === explorationClockLimit - 1
   const knownTrap = exploration.floorTraps?.some(trap => trap.room === exploration.current && !trap.spent
     && encounter.tokens.some(token => token.id === trap.token && token.publication?.visible !== false))
   const detours = active && knownTrap ? leagueExploreMoves(exploration, party.heroes, active.id, undefined, true, mode) : moves
@@ -192,7 +194,7 @@ export default function LeagueExploration({ exploration, party, save }: {
     if (!confirmed && collapseRisk(exploration, command)) {
       if (!advanceExploration(party, command)) return false
       setRisk(command)
-      return false
+      return command.kind === 'explore-move'
     }
     const updated = advanceExploration(party, command)
     if (!updated && command.kind === 'travel-room') setBlockedGate(command.door)
@@ -286,6 +288,12 @@ export default function LeagueExploration({ exploration, party, save }: {
     </header>
       <LeagueMap aimAtCell={!!search} merchants={exploration.merchants} encounter={map} heroes={heroes} outdoors={!!exploration.outside}
         selected={marker?.id}
+        movementHint={pendingHero === undefined && !search && moves.length > 0 &&
+          <span className="league-move-cost" data-urgent={lastSegment}>
+            {lastSegment ? t('Mover · 1 Cena · +1 segmento · Desaba!', 'Move · 1 Scene · +1 segment · Collapse!')
+              : <>{t('Mover · 1 Cena (10 min)', 'Move · 1 Scene (10 min)')}
+                {!exploration.conclusion && t(' · +1 segmento', ' · +1 segment')}</>}
+          </span>}
         movementCells={search || exploration.tracking ? undefined : moves}
         rangeTargets={object && new Set([object.id])}
         highlights={searchAnchor ? searchArea(searchAnchor).map((point) => ({ ...point, tone: 'search' }))

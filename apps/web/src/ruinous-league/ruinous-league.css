@@ -357,6 +357,13 @@
 .league-turn-heading .league-end-turn { max-width: 45%; }
 .league-combat-layout .gm-map-panel { padding: .4rem; }
 .league-combat-layout .gm-panel-heading { margin: 0; padding: 0 0 .25rem; }
+.league-move-cost { font-weight: 700; }
+.league-move-resume { container-type: inline-size; display: flex; align-items: center; gap: .45rem; }
+.gm-map-help .league-move-resume .league-resume { width: auto; flex: none; }
+@container (max-width: 39rem) {
+  .league-move-resume .league-resume :is(span, small) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.league-move-cost[data-urgent=true] { color: var(--metricHp); }
 .league-combat-layout .gm-map-help { margin: .2rem 0; min-height: 1.65rem; display: grid; align-items: center; }
 @media (width > 56rem) {
   .league-combat-layout .gm-map-panel { position: sticky; top: 4.25rem; }
@@ -364,7 +371,7 @@
 }
 @media (max-width: 56rem) {
   .league-combat-layout { gap: .4rem; }
-  .league-combat-layout .gm-panel-heading h2 { position: absolute; clip-path: inset(50%); }
+  .league-combat-layout .gm-panel-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .league-combat-layout .gm-map-actions { gap: .25rem; width: 100%; }
   .league-combat-layout .gm-map-camera { margin-left: auto; padding: 0; }
   .league-combat-layout .gm-map-help { font-size: .78rem; }

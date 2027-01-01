@@ -153,7 +153,5 @@ export function PassageList({ room, expedition, doors, selected, choose }: {
     {route.length > 0 && <p>{t('Volta à escada', 'Back to the stairs')} · {route.join(' → ')}</p>}
     {doors.filter(({ id }) => leagueFrontier(room, id)).length > 1 &&
       <p>{t('Todas as saídas inexploradas têm as mesmas chances.', 'All unexplored exits have the same odds.')}</p>}
-    <small>{t('Mover no mapa · 1 Cena (10 min)', 'Move on the map · 1 Scene (10 min)')}
-      {!room.conclusion && t(' · +1 segmento', ' · +1 segment')}</small>
   </section>
 }
