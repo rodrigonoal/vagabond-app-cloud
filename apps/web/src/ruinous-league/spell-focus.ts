@@ -1,4 +1,5 @@
 import { gmLimits, nextGmId } from '@vagabond/domain/gm-table'
+import { recordGuise, type Disguise } from './spell-morph'
 import { voiceSpell, type VoiceSpell } from './spell-speech'
 import { rustPlan, type RustFocus } from './spell-rust'
 import { fieldOccupants, isSpellField, type FieldFocus } from './spell-field'
@@ -39,10 +40,11 @@ type TempoFocus = { spell: 'tempo'; source: number; enemies: number[]; targets: 
 type DoomFocus = { spell: 'doom'; source: number; enemies: number[]; targets: number[]; paidThrough: number; vulnerable?: true; damage?: never }
 type LiftFocus = Omit<TempoFocus, 'spell'> & { spell: 'levitate' }
 type ShrinkFocus = Omit<TempoFocus, 'spell' | 'feet'> & { spell: 'shrink' }
-type ActiveFocus = RustFocus | import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
+type MorphFocus = Omit<ShrinkFocus, 'spell'> & { spell: 'morph'; disguises: Disguise[] }
+type ActiveFocus = MorphFocus | RustFocus | import('./spell-earth').EarthFocus | ShrinkFocus | LiftFocus | GlowFocus | FieldFocus | DoomFocus | EnemyFormFocus | TempoFocus | LeechFocus | FrostburnFocus | ShockFocus | BlinkFocus | ProtectionFocus | LifeFocus | WardFocus | FreezeFocus | EnemyFocus
 
 export const supportsLeagueFocus = (spell: string): spell is ActiveFocus['spell'] =>
-  voiceSpell(spell) || spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
+  voiceSpell(spell) || spell === 'rust' || spell === 'beast' || spell === 'raise' || spell === 'animate' || spell === 'hand' || spell === 'forge' || spell === 'enchant' || spell === 'terraform' || spell === 'morph' || spell === 'shrink' || spell === 'levitate' || isGlow(spell) || isSpellField(spell) || spell === 'polymorph' || spell === 'bless' || spell === 'blink' || spell === 'fade' || spell === 'cure' || spell === 'hymn' || spell === 'life' || spell === 'ward' || spell === 'freeze' || spell === 'tempo' || spell === 'doom' || spell === 'leech' || spell === 'guide' || conditionFocus(spell)
 export type LeagueFocus = Record<number, ActiveFocus[]>
 
 export function startLeagueFocus(focus: LeagueFocus | undefined, hero: PartyHero, effect: ActiveFocus) {
@@ -118,8 +120,8 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const focused = leagueFreezeFocuses(state.focus)
   if (!focused.length && !Object.values(state.focus ?? {}).some(entries => entries.some(effect => 'enemies' in effect))
     && !encounter.tokens.some(({ spellIce }) => spellIce?.concentrated)
-    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'mute-focus' || effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
-    && !Object.values(state.effects).some((effects) => effects.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))) return state
+    && !encounter.enemies.some(({ effects }) => effects?.some(effect => effect.name === 'mute-focus' || effect.name === 'freeze-focus' || effect.name.startsWith('morph-focus:') || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))
+    && !Object.values(state.effects).some((effects) => effects.some(effect => effect.name === 'freeze-focus' || effect.name.startsWith('morph-focus:') || effect.name.startsWith('glow-focus:') || effect.name.startsWith('levitate-focus:') || effect.name.startsWith('tempo-focus:') || isFocusedCondition(effect)))) return state
   const iceIds = new Set(encounter.tokens.filter(({ spellIce }) => spellIce).map(({ id }) => id))
   const liveHeroes = new Set(heroes.filter(({ fallen }) => !fallen).map(({ id }) => id))
   const liveEnemies = new Set(encounter.enemies.filter(({ hp }) => hp > 0).map(({ id }) => id))
@@ -175,7 +177,7 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
           }
           return enemies.length || targets.length ? [{ ...effect, enemies, targets }] : []
         }
-        if (effect.spell === 'shrink' || effect.spell === 'tempo' || effect.spell === 'levitate') {
+        if (effect.spell === 'morph' || effect.spell === 'shrink' || effect.spell === 'tempo' || effect.spell === 'levitate') {
           const targets = effect.targets.filter(id => liveHeroes.has(id))
           const paidThrough = !enemies.length && (effect.spell !== 'tempo' || targets.length === 1) ? round : effect.paidThrough
           return enemies.length || targets.length ? [{ ...effect, enemies, targets, paidThrough }] : []
@@ -219,7 +221,15 @@ export function syncHostileFocus(state: LeagueBattle): LeagueBattle {
   const effectsFor = (prior: GmTimedEffect[] = [], slowed: boolean) => slowed ? recordLeagueFreeze(prior, 'freeze-focus')
     : prior.filter(({ name }) => name !== 'freeze-focus')
   const activeEffects = (prior: GmTimedEffect[] | undefined, side: 'hero' | 'enemy', id: number, slowed: boolean) => {
-    const active = syncGlow(syncTempo(effectsFor(prior, slowed), focus, round, side, id), focus, round, side, id)
+    let active = syncGlow(syncTempo(effectsFor(prior, slowed), focus, round, side, id), focus, round, side, id)
+      .filter(e => !e.name.startsWith('morph-focus:'))
+    for (const [source, entries] of Object.entries(focus)) {
+      for (const entry of entries) {
+        if (entry.spell !== 'morph' || entry.paidThrough !== round || !(side === 'hero' ? entry.targets : entry.enemies).includes(id)) continue
+        const mask = entry.disguises.find(m => m.kind === side && m.target === id)
+        if (mask) active = recordGuise(active, Number(source), mask.profile, 'focus')
+      }
+    }
     return afflictions.has(side + ':' + id + ':doom') ? recordDoom(active, 'doom-focus') : active.filter(e => e.name !== 'doom-focus')
   }
   const effects = Object.fromEntries(heroes.map(({ id }) =>

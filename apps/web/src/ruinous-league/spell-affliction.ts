@@ -41,10 +41,10 @@ export function applyContinual<T extends GmHero | GmEnemy>(actor: T, spell: Affl
 // A sustained spell can affect several creatures. Ending it releases the
 // caster's recipients together, preserving independent sources of the status.
 export function continualSpells(state: LeagueBattle) {
-  const spells = new Map<string, { spell: Affliction | VoiceSpell; caster: number; name: string }>()
+  const spells = new Map<string, { spell: Affliction | VoiceSpell | 'morph'; caster: number; name: string }>()
   const read = ({ name, timing, condition }: GmTimedEffect) => {
     const [prefix, spell, caster] = name.split(':')
-    if (timing === 'manual' && prefix === 'continual' && (soundSpell(spell) || isAffliction(spell) && afflictions[spell] === condition)
+    if (timing === 'manual' && prefix === 'continual' && (spell === 'morph' || soundSpell(spell) || isAffliction(spell) && afflictions[spell] === condition)
       && state.heroes.some(hero => hero.id === Number(caster))) spells.set(name, { spell, caster: Number(caster), name })
   }
   state.encounter.enemies.forEach(enemy => enemy.effects?.forEach(read))

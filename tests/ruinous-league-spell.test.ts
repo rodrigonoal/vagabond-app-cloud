@@ -1,3 +1,4 @@
+import { projectDisguises, visibleDisguises } from '../apps/web/src/ruinous-league/spell-morph'
 import { leagueSensesInvisible } from '../apps/web/src/ruinous-league/enemy-perception'
 import { amplified, muted, relayVoices } from '../apps/web/src/ruinous-league/spell-speech'
 import { checkBeastMorale, summonOptions, summonPlan, syncSummons } from '../apps/web/src/ruinous-league/spell-summon'
@@ -1449,6 +1450,48 @@ describe('conjuração direta da Liga Ruinosa', () => {
       if (spell === 'amplify') expect(beginLeagueBattle(ended.encounter, [hero], 42, [1])?.phase).toBe('surprise')
     })
   }
+
+  it.each(['willing', 'round', 'focus', 'critical', 'upkeep'])('Morph · only the shared rendering changes (%s)', mode => {
+    const { hero, encounter } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'morph' }
+    encounter.tokens.length = 2
+    encounter.enemies = [{ ...encounter.enemies[0], conditions: ['paralyzed'], morale: null }]
+    const willing = mode === 'willing'
+    const state = beginLeagueBattle(encounter, [hero], mode === 'critical' ? 15500 : 10492)!
+    const restore = (b: typeof state) => {
+      const loaded = readLeagueBattle(JSON.parse(JSON.stringify(b)), b.heroes, () => hero)
+      expect(loaded).toBeDefined()
+      return loaded!
+    }
+    const request = { spell: 'morph', delivery: 'touch', targets: [willing ? 1 : 4], source: 0, damageSteps: 0, tap: 0,
+      guise: ['bear'], ...(willing && { willing: true as const }), ...(mode !== 'round' && { focus: true as const }) } satisfies CastRequest
+    for (const guise of [[], ['bat'], ['bear', 'wolf'], ['dungeonheart']])
+      expect(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: { ...request, guise } })).toBeUndefined()
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const rolled = willing ? ready : restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = willing ? rolled : restore(advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: mode === 'critical' ? 'effect' : undefined })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    const heroes = leagueBattleHeroes(active)
+    const shown = projectDisguises(active.encounter, heroes)
+    expect(visibleDisguises(active.encounter, heroes)).toEqual([{ target: willing ? 1 : 4, profile: 'bear', kind: willing ? 'hero' : 'enemy' }])
+    expect(willing ? shown.druidForms?.[0].profileId : shown.enemies[0].profileId).toBe('bear')
+    expect(active.encounter.druidForms).toBeUndefined()
+    expect(active.encounter.enemies[0].profileId).toBe('archer')
+    expect(active.encounter.tokens).toEqual(shown.tokens)
+    expect(active.encounter.tokens[1].x).toBe(2)
+    expect(heroes[0].mana).toBe(leagueBattleHeroes(state)[0].mana)
+    const next = restore(advanceLeagueBattle(active, mode === 'focus' || willing ? { kind: 'drop-focus', hero: 1, spell: 'morph' } : { kind: 'end-turn' })!)
+    if (willing || mode === 'focus' || mode === 'round') {
+      expect(projectDisguises(next.encounter, leagueBattleHeroes(next))).toBe(next.encounter)
+      return
+    }
+    const paid = mode === 'upkeep' ? restore(advanceLeagueBattle({ ...next, random: 15500 }, { kind: 'freeze-upkeep-roll', caster: 1, choice: 'roll' })!) : next
+    const timed = mode === 'upkeep' ? restore(advanceLeagueBattle(paid, { kind: 'freeze-upkeep-accept', caster: 1, continual: true })!) : next
+    expect(timed.focus).toBeUndefined()
+    expect(projectDisguises(timed.encounter, leagueBattleHeroes(timed)).enemies[0].profileId).toBe('bear')
+    const ended = restore(advanceLeagueBattle(timed, { kind: 'dismiss-continual', name: 'continual:morph:1:bear' })!)
+    expect(projectDisguises(ended.encounter, leagueBattleHeroes(ended))).toBe(ended.encounter)
+  })
 
   it('Speak · a granted voice enables a truce only while understood, remains spent through reload, and cannot bypass the finale', () => {
     const { hero, encounter } = fixture()

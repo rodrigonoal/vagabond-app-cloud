@@ -73,7 +73,8 @@ Grouped by combat picker path. Damage alone leaves non-damage effects open. Knoc
 | Launch and collision | 1 | kinesis |
 | Exploration | 1 | knock |
 | Levitate (beings) | 1 | levitate |
-| Missing combat path | 2 | mirage · morph |
+| Missing combat path | 1 | mirage |
+| Illusory appearance | 1 | morph |
 | Polymorph (willing or unwilling) | 1 | polymorph |
 | Linked portals | 1 | portal |
 | Damage and metal corrosion | 1 | rust |

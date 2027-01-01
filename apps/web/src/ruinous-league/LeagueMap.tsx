@@ -9,6 +9,7 @@ import { wantsBattlefield } from '../battlefield/Battlefield'
 import { options } from '../battlefield/view-options'
 import { rememberTravel } from '../sheet/gm-travel'
 import { leagueTravel } from './league-travel'
+import { projectDisguises } from './spell-morph'
 import { GmMap } from '../sheet/GmMap'
 import { useLanguage, useT } from '../sheet/language'
 import type { ExplorationMerchant } from './exploration-merchants'
@@ -118,7 +119,8 @@ function RoomBoard({ encounter, heroes, outdoors, merchants, live, hunterMarks, 
   const light = ambient ?? encounter.lighting?.ambient ?? (outdoors ? 'lit' : 'dim')
   const projected = encounter.tokens.some(t => t.levitating) ? { ...encounter, tokens: encounter.tokens.map(t =>
     t.levitating ? { ...t, movementMode: 'fly' as const } : t) } : encounter
-  const visible = diorama ? leagueDiorama(projected, heroes, outdoors, light, switches) : leagueTactical(projected)
+  const masked = projectDisguises(projected, heroes)
+  const visible = diorama ? leagueDiorama(masked, heroes, outdoors, light, switches) : leagueTactical(masked)
   const zones = visible.spellZones ?? []
   const board: GmEncounter = !shade.size ? visible : { ...visible, spellZones: [...zones,
     { kind: 'shade', id: nextGmId(zones), duration: 'round', caster: 0, cells: [...shade.values()] }] }

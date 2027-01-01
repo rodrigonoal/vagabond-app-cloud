@@ -59,6 +59,7 @@ import { douseLeagueBurns, expireLeagueCombatConditions, finishLeagueSicknessRou
 import { endPetrification, isLeagueRayEffect, isLeagueSuspendedEffect, leagueCombatHero, leaguePetrifiedHeroes, projectLeagueMagicConditions,
   recordLeagueCombatHero, restoreLeagueMagicConditions, standLeagueHero } from './combat-hero'
 import { planEarth, type EarthCommand } from './spell-earth'
+import { recordGuise } from './spell-morph'
 import { syncShrink, recordShrink } from './spell-shrink'
 import { advanceLeagueEscape, advanceSticky, stickyProfile, syncLeagueRestraints } from './combat-restraints'
 import { turnLeagueHero } from './hero-facing'
@@ -1263,6 +1264,17 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
   const focusEarth = focused && receipt && 'mana' in receipt && receipt.earth
   if (focusEarth) focus = startLeagueFocus(focus, applied.hero, { spell: 'terraform', targets: [id],
     ground: focusEarth.cells, paidThrough: board.time.round })
+  const disguises = receipt && 'mana' in receipt && receipt.disguises?.filter(ordinary)
+  if (disguises && disguises.length && 'spell' in applied.request) {
+    if (focused) focus = startLeagueFocus(focus, applied.hero, { ...upkeep, spell: 'morph', source: applied.request.source,
+      targets: disguises.filter(hit => hit.kind === 'hero').map(hit => hit.target),
+      enemies: disguises.filter(hit => hit.kind === 'enemy').map(hit => hit.target), disguises })
+    else for (const { target, kind, profile } of disguises) {
+      const duration = receipt && 'mana' in receipt && receipt.continual ? 'continual' : 'round'
+      if (kind === 'hero') effects[target] = recordGuise(effects[target], id, profile, duration)
+      else board = patchGmEnemy(board, target, enemy => ({ ...enemy, effects: recordGuise(enemy.effects, id, profile, duration) }))
+    }
+  }
   const shrunk = receipt && 'mana' in receipt && receipt.shrunk?.filter(ordinary)
   const focusShrink = shrunk && shrunk.length && focused && !receipt.shrinkCountdown
   if (shrunk && 'spell' in applied.request) {
@@ -1382,7 +1394,7 @@ function finishHeroAction(state: LeagueBattle, applied: LeagueWeaponAttack | Lea
     focus = updateLeaguePaidFocus(focus, applied.hero.id, spell, upgrade && spell === 'gas' ? undefined : board.time.round)
   }
   const retained = retainLeagueFocus(focus, resolvedHeroes.map((hero) => leagueBattlePartyHero({ ...state, effects, encounter: board }, hero)))
-  const concentrating = (rust || (speakers || summons || forge || enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
+  const concentrating = (rust || (disguises || speakers || summons || forge || enchant || forms || enemyForms) && focused || focusField || focusFreeze || focusDoom || focusGuide || !!focusEarth || focusShrink || focusStatus || focusLeech || (!!tempo || !!glow) && focused) && retained?.[applied.hero.id]?.some(entry => entry.spell === spell)
   const doorAttack = receipt && 'door' in receipt && receipt.door && 'weapon' in applied.request
     ? { door: applied.request.target, result: receipt.defeated ? 'broken' as const : 'damaged' as const, noise: true, brokenPick: false }
     : undefined
@@ -1532,7 +1544,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     || command.intense && (upkeep.spell !== 'frostburn' || upkeep.intense || command.damageCrit || command.takeLuck)
     || command.paralyze && (upkeep.spell !== 'zap' || upkeep.paralysis || command.damageCrit || command.takeLuck)
     || command.damageCrit && (!upkeep.damage || command.takeLuck)
-    || command.continual && (!isAffliction(upkeep.spell) && !soundSpell(upkeep.spell) || command.takeLuck)
+    || command.continual && (!isAffliction(upkeep.spell) && !soundSpell(upkeep.spell) && upkeep.spell !== 'morph' || command.takeLuck)
     || command.shrinkCrit && (upkeep.spell !== 'shrink' || command.takeLuck)
     || command.guideCrit && (upkeep.spell !== 'guide' || command.takeLuck))
     || command.kind === 'freeze-upkeep-decline' && roll) return
@@ -1600,6 +1612,12 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
     for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy =>
       ({ ...enemy, effects: recordShrink(enemy.effects, caster.id, true) }))
     for (const id of targets) effects[id] = recordShrink(effects[id], caster.id, true)
+  } else if (extend && upkeep.spell === 'morph') {
+    for (const { target, kind, profile } of upkeep.disguises) {
+      if (kind === 'hero' && targets.includes(target)) effects[target] = recordGuise(effects[target], caster.id, profile, 'continual')
+      if (kind === 'enemy' && retained.includes(target)) encounter = patchGmEnemy(encounter, target, enemy =>
+        ({ ...enemy, effects: recordGuise(enemy.effects, caster.id, profile, 'continual') }))
+    }
   } else if (extend && soundSpell(spell)) {
     for (const id of retained) encounter = patchGmEnemy(encounter, id, enemy => grantSpeech(enemy, caster.id, false, spell, true))
   } else if (extend && isAffliction(spell)) {

@@ -272,6 +272,48 @@ for (const spell of ['babble', 'mute', 'amplify']) test('Voz · ' + spell, async
   }
 })
 
+for (const willing of [false, true]) test('Disfarce · ' + (willing ? 'grupo' : 'mago hostil'), async ({ page }) => {
+  await page.setViewportSize(willing ? { width: 360, height: 800 } : { width: 1024, height: 710 })
+  const save = savedCombatFixture('wizard')
+  const hero = save.heroes[0]
+  hero.choices.spells = { ...hero.choices.spells, 'class-1': 'morph' }
+  Object.assign(save.battle.encounter.enemies[0], { profileId: 'goblin', goblinRole: 'mage', name: 'Goblin Mago', hp: 6, maxHp: 6, armor: 0, morale: 7 })
+  save.battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', raw)
+  }, JSON.stringify(save))
+  await page.goto('/liga-ruinosa/index.html')
+  await disconnectInstalledLeague(page)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.locator('.gm-grid canvas[data-battlefield=ready]')).toBeVisible()
+  await page.locator('.league-cast-setup').getByText('Conjurar', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Feitiço' }).selectOption('morph')
+  if (willing) {
+    await page.getByRole('checkbox', { name: 'Grupo' }).check()
+    await page.getByRole('checkbox', { name: 'Manter Concentração' }).check()
+  }
+  await page.getByRole('combobox', { name: 'Aparência · Médio' }).selectOption('bear')
+  if (willing) await button('Conjurar · Lia').click()
+  else {
+    await button('Preparar Conjuração').click()
+    await button('Rolar Conjuração').click()
+    await button('Confirmar teste').click()
+  }
+  const who = willing ? 'Lia' : '#4'
+  await expect(page.getByText('Ilusão · ' + who + ' → Urso', { exact: false }).first()).toBeInViewport()
+  await page.reload()
+  const disguise = page.getByText('Disfarce · ' + who + ' → Urso', { exact: true })
+  await expect(disguise).toBeInViewport()
+  if (willing) await button('Encerrar Concentração · Disfarce').click()
+  else {
+    await button('Encerrar turno dos heróis').click()
+    await expect(page.getByText('#4 · Goblin Mago · Apoplexia')).toBeVisible()
+    await button('Rolar Resistência').click()
+    await button('Confirmar Resistência').click()
+  }
+  await expect(disguise).toHaveCount(0)
+})
+
 test('Compelir à Verdade · conserva respostas sem deslocar o fim do turno', async ({ page }) => {
   await page.setViewportSize({ width: 1040, height: 720 })
   const save = savedCombatFixture('wizard')
