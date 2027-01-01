@@ -9,6 +9,14 @@ describe('geometria compartilhada do deslocamento', () => {
   const start = { x: 2, y: 2 }
   const budget = 30 // 12 m na escala de Vagabond
 
+  it('permite parar no contato sem usar o ponto como atalho num trajeto direto ou indireto', () => {
+    const cells = gmReachableMovement(start, 8, 6, budget, p => ({ stop: p.x === 3 }))
+    expect(cells).toContainEqual({ x: 3, y: 2, cost: 5 })
+    expect(cells.some(p => p.x > 3)).toBe(false)
+    expect(gmReachableMovement(start, 8, 6, budget, p => ({ stop: p.x === 3 && p.y === 2 }))
+      .find(p => p.x === 4 && p.y === 2)?.cost).toBeGreaterThan(10)
+  })
+
   it('rejeita pontos que não podem ser percorridos em passos inteiros', () => {
     for (const invalid of [{ x: 2.5, y: 3 }, { x: 2, y: Infinity }]) {
       expect(() => gmTraceMovement(start, [], invalid)).toThrow(RangeError)

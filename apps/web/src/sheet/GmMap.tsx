@@ -9,7 +9,7 @@ import {gmFlying} from './gm-contact'
 import { GmWeather } from './GmWeather'
 import { GmAtmosphere } from './GmAtmosphere'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
-import { GmSpellZones } from './GmSpellZones'
+import { GmSpellZones, groundSpells } from './GmSpellZones'
 import { GmSpellPreview } from './GmSpellPreview'
 import { spellPreviewMode } from '../battlefield/view-options'
 import { FormChange } from '../art/FormChange'
@@ -1466,7 +1466,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       aria-label={backgroundLabel} disabled={sceneryLocked} onClick={() => setUnderlayOpen(true)}><Image size={16} aria-hidden="true" />{compact && backgroundLabel}</button></HelperText>
   </>
   const nativeGuides = useMemo(() => ({
-    cast:castPreview,
+    cast:castPreview, surfaces: hex ? undefined : groundSpells(encounter.spellZones, concealedCells),
     coverage: coverage ? { columns: encounter.columns, conditions: light.field.cells.map(c => c.condition) } : undefined,
     threats: flank.threats, concealed: concealedCells, movement: movementCells, underFigures: projected, range: rangeCells, blocked: blockedCells, cover: coverCells,
     highlights, path: nativeRoute,
@@ -1486,7 +1486,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const state: 'aim' | 'selected' | 'range' | undefined = targetMarker === token.id || targetMarkers?.has(token.id) ? 'aim' : selectedIds.has(token.id) ? 'selected' : rangeTargets?.has(token.id) ? 'range' : undefined
       return state ? [{ id: token.id, state, cells: gmFootprintCells(token, hex) }] : []
     }),
-  }), [castPreview, projected, coverage, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
+  }), [castPreview, projected, coverage, encounter.spellZones, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
     highlights, nativeRoute, inspection, inspected, lightTool, destination, anchoredTool, tool, cursor, pendingObject, placementPreview,
     placingAt, rectangle, populationStart, startPoint, completeArea, endPoint, areas, threatAreas, castingArea, layout.positioned,
     targetMarker, targetMarkers, selectedIds, rangeTargets, hex])
@@ -2231,7 +2231,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           style={{ left: cells(cursor.x + (pendingObject.draft.width ?? 1) / 2), top: row(cursor.y-ground.shift(cursor) + (pendingObject.draft.height ?? 1) - .1),
             width: cells(gmScenery[pendingObject.draft.scenery].width), transform: 'translate(-50%, -100%)' }} />}
         {!native && !hex && <GmWeather weather={encounter.weather} columns={encounter.columns} rows={encounter.rows}/>}
-        {!hex && <GmSpellZones zones={encounter.spellZones} concealed={concealedCells} pitch={pitch} shift={ground.shift} />}
+        {!hex && <GmSpellZones native={!!native} zones={encounter.spellZones} concealed={concealedCells} pitch={pitch} shift={ground.shift} />}
         {tokenMarkers}
       </div>
     </div>

@@ -117,7 +117,7 @@ export const gmCountdownFaces = [4, 6, 8, 10, 12] as const
 export type GmCountdownFace = typeof gmCountdownFaces[number]
 export const gmEffectTimings = ['round', 'turn-start', 'turn-end', 'scene', 'shift', 'minute', 'hour', 'day', 'manual'] as const
 export type GmEffectTiming = typeof gmEffectTimings[number]
-export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'water' | 'portal'; vines?: { source: number; escaped: number[] }; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
+export type GmSpellZone = { id: number; caster: number; kind: 'gas' | 'fog' | 'erupt' | 'goop' | 'sprout' | 'adhere' | 'water' | 'portal'; adhesiveLevel?: number; vines?: { source: number; escaped: number[] }; critical?: true; scenes?: number; side?: number; duration: 'round' | 'hour' | 'focus' | 'permanent';
   cells: GmOverlay['origin'][]; visibleCells?: GmOverlay['origin'][] }
 export type GmTimedEffect = { id: number; name: string; condition?: GmCondition; endsCondition?: boolean;
   timing: GmEffectTiming; die?: GmCountdownFace; remaining?: number; lastRoll?: number; burnSource?: number; burnCaster?: true;
@@ -130,7 +130,7 @@ export type GmMoraleRecord = { group: string; checked: string[]; passes: number;
 export type GmMovementLog = {
   origin: { x: number; y: number }; traveled: number; spent: number; extra: number; enabled: boolean
   center?: { x: number; y: number }
-  displacement: typeof gmDisplacements[number]; dazedAction?: boolean; forfeited?: true
+  displacement: typeof gmDisplacements[number]; dazedAction?: boolean; adhesiveAction?: true; forfeited?: true
 }
 import {validSources,isLightId} from './light-items'
 import type {GmLightSource} from './light-items'
@@ -577,7 +577,7 @@ const movement = (value: unknown) => record(value) && record(value.origin) &&
     typeof coordinate === 'number' && coordinate >= 0 && coordinate < gmLimits.maxGrid)) &&
   [value.traveled, value.spent].every((item) => typeof item === 'number' && item >= 0 && item <= Number.MAX_SAFE_INTEGER) &&
   distance(value.extra) && bool(value.enabled) &&
-  contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool) && optional(value.forfeited, flag=>flag===true)
+  contains(gmDisplacements, value.displacement) && optional(value.dazedAction, bool) && optional(value.adhesiveAction, flag=>flag===true) && optional(value.forfeited, flag=>flag===true)
 const token = (value: unknown): value is GmToken => record(value) && id(value.id) && text(value.name) &&
   contains(tokenKinds, value.kind) && contains(tokenSymbols, value.symbol) && contains(tokenColors, value.color) &&
   optional(value.grapple, g => record(g) && id(g.by) && g.by !== value.id && optional(g.wielded, flag => flag === true) && optional(g.imposed, flag => flag === true)) &&
@@ -668,10 +668,11 @@ function encounterState(value: unknown): value is GmEncounterState {
   if (!optional(value.spellZones, zones => rows(zones, gmLimits.overlays, (zone): zone is GmSpellZone =>
     record(zone) && id(zone.id) && id(zone.caster) &&
       optional(zone.scenes, n => zone.kind === 'gas' && zone.duration === 'hour' && integer(n, 1, 6)) &&
-      optional(zone.critical, flag => (zone.kind === 'erupt' || zone.kind === 'goop') && flag === true) &&
+      (zone.kind === 'adhere' ? integer(zone.adhesiveLevel, 1) && (zone.duration === 'focus' || zone.duration === 'round') : zone.adhesiveLevel === undefined) &&
+      optional(zone.critical, flag => (zone.kind === 'adhere' || zone.kind === 'erupt' || zone.kind === 'goop') && flag === true) &&
       (zone.kind === 'sprout' ? record(zone.vines) && integer(zone.vines.source, 0) &&
         boundedList(zone.vines.escaped, gmLimits.tokens, id) && (zone.duration === 'round' || zone.duration === 'focus') : zone.vines === undefined) &&
-      (zone.kind === 'sprout' || zone.kind === 'erupt' || zone.kind === 'goop' || zone.kind === 'fog' || zone.kind === 'gas' || zone.kind === 'water' ||
+      (zone.kind === 'adhere' || zone.kind === 'sprout' || zone.kind === 'erupt' || zone.kind === 'goop' || zone.kind === 'fog' || zone.kind === 'gas' || zone.kind === 'water' ||
       zone.kind === 'portal' && Array.isArray(zone.cells) && zone.cells.length===2 && integer(zone.side,1,Math.min(columns,height)) &&
       zone.cells.every(cell=>record(cell) && integer(cell.x,0,columns-Number(zone.side)) && integer(cell.y,0,height-Number(zone.side))) &&
       (zone.duration==='focus' || zone.duration==='round')) &&

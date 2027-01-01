@@ -533,7 +533,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
     || !optional(value.webHits, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.enemy) && integer(entry.rolled, 1) && integer(entry.hp, 0, 4)))
     || !optional(value.passedEnemies, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
-      && entries.every(entry => record(entry) && enemyId(entry.enemy) && ['unseen', 'immobile', 'charmed'].some(r => entry.reason === r)))
+      && entries.every(entry => record(entry) && enemyId(entry.enemy) && ['unseen', 'immobile', 'charmed', 'adhere'].some(r => entry.reason === r)))
     || !optional(value.shakenAwake, entries => Array.isArray(entries) && entries.length <= gmLimits.enemies
       && entries.every(entry => record(entry) && enemyId(entry.by) && enemyId(entry.target) && entry.by !== entry.target))
     || !optional(value.lastBurn, statusDamage) || !optional(value.lastEnemyBurn, enemyBurn) || !optional(value.lastSickness, statusDamage)
@@ -692,7 +692,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
         || !optional(request.hostile, flag => request.spell === 'polymorph' && flag === true)
         || request.variant !== undefined && (request.spell !== 'polymorph' || !Number.isSafeInteger(request.variant))
         || (request.spell === 'polymorph' ? typeof request.beast !== 'string' : request.beast !== undefined)
-        || !optional(request.effectSteps, (steps) => (request.spell === 'polymorph' || usesHitDice(request.spell) || request.spell === 'tempo') && integer(steps, 0, 18))
+        || !optional(request.effectSteps, (steps) => (request.spell === 'polymorph' || request.spell === 'adhere' || usesHitDice(request.spell) || request.spell === 'tempo') && integer(steps, 0, 18))
         || !optional(request.pushSizeSteps, (steps) => pushing && !water && integer(steps, 0, 5))
         || !optional(request.pushDistanceSteps, (steps) => pushing && !water && integer(steps, 0, 18))
         || !optional(request.pushLength, (length) => pushing && !water && integer(length, 1, 1 + Number(request.pushDistanceSteps ?? 0)))
@@ -750,7 +750,7 @@ export function readLeagueBattle(value: unknown, heroes: PartyHero[], readHero: 
       }
       if (!optional(attack.check, checkRoll) || !optional(attack.damage, roll) || !optional(attack.pool, dicePool)
         || !optional(attack.outcome, outcome) || !optional(attack.benefit, (choice) => choice === 'luck' || choice === 'damage'
-          || choice === 'effect' && pending.kind === 'cast' && (maintained && (isHazardousGround(upkeep?.spell) || upkeep?.spell === 'gas' || upkeep?.spell === 'zap' && upkeep.paralysis === true
+          || choice === 'effect' && pending.kind === 'cast' && (maintained && (upkeep?.spell === 'adhere' || isHazardousGround(upkeep?.spell) || upkeep?.spell === 'gas' || upkeep?.spell === 'zap' && upkeep.paralysis === true
             || upkeep?.spell === 'frostburn' && upkeep.intense === true) || request.mode === 'both' || request.mode === 'effect' || request.spell === 'doom' || request.spell === 'guide' || request.spell === 'sleep' || isAffliction(request.spell)))
         || !!attack.damage !== !!attack.pool || (restoration ? attack.check !== undefined || attack.outcome !== 'pass'
           : !missile && attack.outcome && !attack.check && (!(pending.kind === 'weapon' && attack.comboBonus === 'bite' || pushing || water && !combinedFreeze || attackIce || attackDoor || attackWeb || emptyField || fireWithoutCheck) || attack.outcome !== 'pass'))

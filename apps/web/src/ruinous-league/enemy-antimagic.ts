@@ -1,3 +1,4 @@
+import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { tempoChange } from './spell-tempo'
 import { leaguePerceived } from './enemy-perception'
 import { gmAreaCoverage } from '@vagabond/domain/gm-area-geometry'
@@ -104,9 +105,33 @@ export function leagueParticipantMovement(board: GmEncounter, token?: GmToken, h
   return gmParticipantMovement(token, hero && { ...hero, effects }, enemy && { ...enemy, effects }, form)
 }
 
+// Resolve ground hazards for this actor before querying the shared path solver.
+// A route can end on fresh contact but cannot hide an Action inside a longer move.
+export function leagueGround(terrain: GmEncounter, token: GmToken, hero?: GmHero, paid: boolean = !!token.movement?.adhesiveAction) {
+  const zones = terrain.spellZones
+  if (!zones?.some(z => z.kind === 'adhere' || z.kind === 'sprout' || z.kind === 'goop' && z.critical))
+    return { board: terrain, stuck: false }
+  const grounded = token.movementMode !== 'fly' && token.movementMode !== 'glide'
+  const enemy = terrain.enemies.find(e => e.id === token.enemyId)
+  const hd = gmReferenceProfileById.get(enemy?.profileId ?? '')?.hd ?? hero?.level ?? 1
+  const affected = zones.filter(z => !z.adhesiveLevel || grounded && hd <= z.adhesiveLevel)
+  const board = affected.length === zones.length ? terrain : { ...terrain, spellZones: affected }
+  const slime = affected.filter(z => z.kind === 'adhere' && !paid)
+  const bindings = affected.filter(z => z.kind === 'sprout' && !z.vines?.escaped.includes(token.id)
+    || grounded && z.kind === 'goop' && z.critical)
+  const contact = (cells: GmPoint[]) => slime.some(zone => cells.some(p => zone.cells.some(c => c.x === p.x && c.y === p.y)))
+  const stuck = !!slime.length && contact(gmFootprintCells(token))
+  const stopAt = slime.length || bindings.length ? (point: GmPoint) => {
+    const cells = gmFootprintCells({ ...token, x: point.x, y: point.y })
+    return contact(cells) || bindings.some(zone => cells.filter(p => zone.cells.some(c => c.x === p.x && c.y === p.y)).length
+      >= (zone.kind === 'sprout' ? cells.length / 2 : 1))
+  } : undefined
+  return { board, stuck, stopAt }
+}
+
 export function leagueDifficultFooting(terrain: GmEncounter, token: GmToken | undefined, hero?: GmHero) {
   if (!token || token.kind === 'object') return false
   const enemy = terrain.enemies.find(e => e.id === token.enemyId)
   const movement = leagueParticipantMovement(terrain, token, hero, enemy)
-  return gmDifficultFooting(terrain, token, movement.movementMode)
+  return gmDifficultFooting(leagueGround(terrain, token, hero).board, token, movement.movementMode)
 }

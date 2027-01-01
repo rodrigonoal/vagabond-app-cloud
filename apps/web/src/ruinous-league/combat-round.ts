@@ -60,7 +60,7 @@ import { gmEnemyActionAvailable } from '@vagabond/domain/gm-opposition'
 import { gmActionConsequences } from '@vagabond/domain/gm-resolution'
 import { diceTotal } from './enemy-defense'
 import { fixedStrikeDamage, leagueCorrodingStrike, leagueEnemyActions, leagueRustTouch, leagueSupportsStrike } from './enemy-procedures'
-import { aimLeagueAntimagic, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { aimLeagueAntimagic, leagueGround, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { acceptLeagueEnemySave, applyLeagueEnemyStrike, beginLeagueEnemyExchange, declineLeagueEnemyReaction, rollLeagueEnemySave, selectLeagueEnemySave } from './enemy-defense'
 import { readLeagueScroll, type ReadScroll } from './enchantment'
 import { changeLeagueHand } from './hero-hands'
@@ -135,7 +135,7 @@ export type LeagueBattle = {
   lastBurn?: StatusDamageLog
   lastEnemyBurn?: EnemyBurnLog
   webHits?: { enemy: number; rolled: number; hp: number }[]
-  passedEnemies?: { enemy: number; reason: NonNullable<ReturnType<typeof enemyPassReason>> }[]
+  passedEnemies?: { enemy: number; reason: 'adhere' | NonNullable<ReturnType<typeof enemyPassReason>> }[]
   shakenAwake?: { by: number; target: number }[]
   lastReinforcements?: { round: number; rolls: ReinforcementRoll[] }
   lastSickness?: StatusDamageLog
@@ -163,6 +163,7 @@ export type LeagueBattleCommand = EscapeCommand | StickyCommand
   | { kind: 'surprise-roll'; hero: number; choice: Parameters<typeof rollCombatCheck>[4] }
   | { kind: 'surprise-accept'; hero: number; takeLuck?: true }
   | { kind: 'move'; hero: number; point: GmPoint; mode: GmMovementMode }
+  | { kind: 'unstick'; hero: number }
   | { kind: 'rush'; hero: number }
   | { kind: 'stand'; hero: number }
   | { kind: 'blink'; hero: number; point: GmPoint }
@@ -486,7 +487,9 @@ export function leagueBattleMoves(state: LeagueBattle, id: number, mode: GmMovem
     || rules.dazed && state.encounter.acted?.heroIds.includes(id) && !movement?.dazedAction) return []
   const terrain = gmHeroForm(state.encounter, id)?.profileId === 'spider-giant' && !leagueHeroInAntimagic(state.encounter, id)
     ? { ...state.encounter, tokens: state.encounter.tokens.filter(t => !t.spiderWeb) } : state.encounter
-  return gmMovementCells(leagueCombatTerrain(terrain), token, rules, heroes, route)
+  const ground = leagueGround(leagueCombatTerrain(terrain), { ...token, movementMode: mode }, hero)
+  if (ground.stuck) return []
+  return gmMovementCells(ground.board, token, { ...rules, stopAt: ground.stopAt }, heroes, route)
     .map((point) => ({ ...point, cost: point.cost * (rules.prone ? 2 : 1) }))
 }
 
@@ -504,6 +507,7 @@ export function leagueBlinkPlan(state: LeagueBattle, id: number, heroes = league
   const party = source ? heroes.map(actor => actor.id !== id ? actor : { ...actor,
     effects: [...actor.effects ?? [], { id: nextGmId(actor.effects ?? []), name: 'blink', timing: 'round' as const, remaining: 1, blinkCaster: source.id }] }) : heroes
   const board = leagueCombatTerrain(state.encounter)
+  if (leagueGround(board, token, hero).stuck) return
   const accepts = gmTeleportLanding(board, token, party, true)
   if (!accepts) return
   return { accepts, token, board, party, held }
@@ -522,7 +526,7 @@ function blinkHero(state: LeagueBattle, id: number, point: GmPoint): LeagueBattl
     pending: { kind: 'defense' as const, exchange: { ...held, encounter, heroes: leagueBattleHeroes(next), movedDuringHold: true } } } : next
 }
 
-function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'move' | 'rush' | 'stand' | 'skip-move' }>): LeagueBattle | undefined {
+function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { kind: 'move' | 'rush' | 'stand' | 'skip-move' | 'unstick' }>): LeagueBattle | undefined {
   const held = command.kind === 'move' && heldMoveExchange(state, command.hero)
   if ((!held && (state.phase !== 'heroes' || state.pending || currentHeldMove(state, command.hero)))
     || state.skippedMoves.includes(command.hero)) return
@@ -536,6 +540,13 @@ function heroMove(state: LeagueBattle, command: Extract<LeagueBattleCommand, { k
   if (rules.unable || !speed) return
   const usedAction = state.encounter.acted?.heroIds.includes(hero.id)
   const movement = token.movement ?? newGmMovement(token)
+  if (command.kind === 'unstick') {
+    if (usedAction || rules.dazed || !rules.remaining || !leagueGround(leagueCombatTerrain(state.encounter), token, hero).stuck) return
+    const board = markActed(state.encounter, 'heroIds', hero.id)
+    return { ...state, encounter: { ...board, tokens: board.tokens.map(entry => entry.id === token.id
+      ? { ...token, movement: { ...movement, adhesiveAction: true } } : entry) } }
+  }
+  if ((command.kind === 'stand' || command.kind === 'rush') && leagueGround(leagueCombatTerrain(state.encounter), token, hero).stuck) return
   if (command.kind === 'stand') {
     if (!rules.prone || (rules.remaining ?? 0) < rules.standCost || rules.dazed && usedAction && !movement.dazedAction) return
     const board = rules.dazed ? markActed(state.encounter, 'heroIds', hero.id) : state.encounter
@@ -602,6 +613,7 @@ export function leagueWithdrawal(state: LeagueBattle) {
     if (encounter.acted?.heroIds.includes(hero.id)) return { blocked: 'action', hero } as const
     if (!token || !rules || rules.unable || !(rules.remaining && rules.remaining > 0)
       || state.skippedMoves.includes(hero.id) || currentHeldMove(state, hero.id)) return { blocked: 'move', hero } as const
+    if (leagueGround(leagueCombatTerrain(encounter), token, hero).stuck) return { blocked: 'adhere', hero } as const
     const movement = token.movement ?? newGmMovement(token)
     party.set(token.id, { ...token, movement: { ...movement, spent: movement.spent + rules.remaining } })
   }
@@ -628,8 +640,9 @@ export function leagueWithdrawal(state: LeagueBattle) {
         obstruction ??= { blocked: 'line', hero }
         return false
       }
+      const ground = leagueGround(path, token, hero)
       if (!gmFootprintsOverlap(token, marker)
-        && !gmMovementCells(path, token, leagueParticipantMovement(encounter, token, hero), heroes)
+        && !gmMovementCells(ground.board, token, { ...leagueParticipantMovement(encounter, token, hero), stopAt: ground.stopAt }, heroes)
           .some((point) => gmFootprintsOverlap({ ...token, ...point }, marker))) {
         obstruction ??= { blocked: 'path', hero }
         return false
@@ -905,7 +918,9 @@ function advanceEnemies(initial: LeagueBattle, replanningEnemy?: number): League
     if (plan.kind === 'context' && enemy.id !== replanningEnemy) return { ...state, pending: { kind: 'context', enemy: enemy.id, action: plan.action.id } }
     const move = plan.kind === 'move' ? plan.to : plan.kind === 'context' ? planLeaguePursuitMove(encounter, enemy, heroes) : undefined
     const ally = !douse && (plan.kind === 'move' || plan.kind === 'pass') ? sleepingAlly(encounter, enemy) : undefined
-    const reason = !ally && !douse && plan.kind === 'pass' && enemyPassReason(encounter, enemy, heroes)
+    const origin = move && linkedToken(encounter, { type: 'creature', id })
+    const reason = !ally && !douse && (origin && leagueGround(leagueCombatTerrain(encounter), origin).stuck
+      ? 'adhere' as const : plan.kind === 'pass' && enemyPassReason(encounter, enemy, heroes))
     const moved = ally ? patchGmEnemy(encounter, ally.id, wakeSleeper)
       : douse ? patchGmEnemy(encounter, enemy.id, (actor) => douseLeagueBurns(actor, antimagic))
       : move?.mode ? applyLeagueEnemyMove(encounter, enemy, heroes, move.point, move.mode) : aimLeagueAntimagic(encounter, heroes, enemy.id)
@@ -1348,7 +1363,7 @@ function decideHostileUpkeep(state: LeagueBattle, command: HostileUpkeepCommand)
   }
   const roll = pending.check?.groups[0]
   if (command.kind === 'freeze-upkeep-accept' && (!roll || (command.takeLuck || command.damageCrit || command.guideCrit || command.continual || command.paralyze || command.intense || command.hour || command.groundCrit || command.vulnerable) && (antimagic || roll.dice[0][0] !== 20)
-    || command.groundCrit && (!('zone' in upkeep) || !isHazardousGround(upkeep.spell) || command.damageCrit || command.takeLuck
+    || command.groundCrit && (!('zone' in upkeep) || !isHazardousGround(upkeep.spell) && upkeep.spell !== 'adhere' || command.damageCrit || command.takeLuck
       || state.encounter.spellZones?.some(zone => zone.id === upkeep.zone && zone.critical))
     || command.hour && (upkeep.spell !== 'gas' || command.damageCrit || command.takeLuck)
     || command.vulnerable && (upkeep.spell !== 'doom' || upkeep.vulnerable || command.takeLuck)
@@ -1719,7 +1734,7 @@ function resolveCommand(state: LeagueBattle, command: LeagueBattleCommand): Leag
   if (command.kind === 'hold') return declareHold(state, command.hero, command.choice)
   if (command.kind === 'blink') return blinkHero(state, command.hero, command.point)
   if (command.kind === 'use-held-move') return useCarriedMove(state, command.hero)
-  if (command.kind === 'move' || command.kind === 'rush' || command.kind === 'stand' || command.kind === 'skip-move') return heroMove(state, command)
+  if (command.kind === 'unstick' || command.kind === 'move' || command.kind === 'rush' || command.kind === 'stand' || command.kind === 'skip-move') return heroMove(state, command)
   if (command.kind === 'end-turn') {
     return state.phase === 'heroes' && !pending ? beginEnemyTurn(state) : undefined
   }

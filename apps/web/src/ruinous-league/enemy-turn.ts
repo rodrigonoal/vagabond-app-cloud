@@ -16,7 +16,7 @@ import { gmOpposingTokens, gmTokenSide, gmTokenSize } from '@vagabond/domain/gm-
 import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmEnemy, GmHero, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import { planLeagueArea } from './enemy-area'
-import { leagueEnemyInAntimagic, aimLeagueAntimagic, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
+import { leagueEnemyInAntimagic, aimLeagueAntimagic, leagueGround, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
 import { leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import { leagueRustContact } from './combat-corrosion'
 import type { RustContact } from './combat-corrosion'
@@ -64,7 +64,9 @@ function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, h
   return modes.flatMap((mode): Position[] => {
     if (!mode) return []
     const option = leagueParticipantMovement(board, { ...token, movementMode: mode }, undefined, enemy)
-    return gmMovementCells(terrain, token, { ...option, occupyBeings }, heroes, mode === route?.mode ? route : undefined)
+    const ground = leagueGround(terrain, { ...token, movementMode: mode })
+    if (ground.stuck && enemy.conditions.includes('dazed')) return []
+    return gmMovementCells(ground.board, token, { ...option, occupyBeings, stopAt: ground.stuck ? leagueGround(terrain, token, undefined, true).stopAt : ground.stopAt }, heroes, mode === route?.mode ? route : undefined)
       .map(({ x, y, cost }) => ({ point: { x, y }, cost: option.prone ? cost * 2 : cost, mode }))
   })
 }
@@ -93,7 +95,8 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   const visible = gmSquareVisibility(leagueCombatTerrain(board))
   const current: Position = { point: { x: token.x, y: token.y }, cost: 0 }
   const moves = movementPositions(board, token, enemy, heroes)
-  const positions = dazed ? [current] : [current, ...moves]
+  const sticky = leagueGround(leagueCombatTerrain(board), token).stuck
+  const positions = dazed || sticky ? [current] : [current, ...moves]
   const antimagic = leagueAntimagicCoverage(board, token.id)
   const castingPositions = antimagic ? positions.filter((position) => !gmFootprintCells(at(token, position)).some(antimagic)) : positions
   const actions = leagueEnemyActions(enemy).filter(({ id, names }) =>
@@ -248,7 +251,7 @@ export function planLeagueMidlineRetreat(board: GmEncounter, enemy: GmEnemy, her
   if (!state?.targets.length) return
   const { token, targets } = state
   const current = distanceToParty(token, targets)
-  if (current >= rangeLimits.near) return
+  if (leagueGround(leagueCombatTerrain(board), token).stuck || current >= rangeLimits.near) return
   return movementPositions(board, token, enemy, heroes).map((position) => ({ position, distance: distanceToParty(at(token, position), targets) }))
     .filter(({ distance }) => distance > current && distance <= rangeLimits.near)
     .sort((a, b) => b.distance - a.distance || positionOrder(a.position, b.position))[0]?.position

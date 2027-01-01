@@ -29,7 +29,7 @@ import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
 import { frostburn, syncFrostburn, igniteLeagueSpell, leagueBurns, recordLeagueBurn, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
 import { leagueDice } from '../apps/web/src/ruinous-league/league-dice'
 import { leaguePushDestination } from '../apps/web/src/ruinous-league/spell-push'
-import { leagueCombatTerrain, leagueHeroInAntimagic, leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-antimagic'
+import { leagueGround, leagueDifficultFooting, leagueCombatTerrain, leagueHeroInAntimagic, leagueParticipantMovement } from '../apps/web/src/ruinous-league/enemy-antimagic'
 import { planLeagueWater } from '../apps/web/src/ruinous-league/spell-water'
 import { leagueReferenceParty } from './fixtures/league-reference-party'
 import { advancedPlayClass } from './fixtures/class-play'
@@ -1054,6 +1054,52 @@ describe('conjuração direta da Liga Ruinosa', () => {
     expect(disperseGas(paid.encounter, [{ x: 2, y: 1 }]).spellZones).toEqual([])
   })
 
+  it('Adhere · spend Mana once, double the effective level and force movement instead of an attack', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'adhere' }
+    encounter.enemies = [{ ...encounter.enemies[0], profileId: 'skeleton', morale: null }]
+    encounter.tokens = [encounter.tokens[0], { ...encounter.tokens[1], y: 5 }]
+    const state = beginLeagueBattle(encounter, [hero], 15500)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const request = { spell: 'adhere', delivery: 'remote', targets: [4], mode: 'effect', effectSteps: 1, source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    expect(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request: { ...request, mode: 'damage' } })).toBeUndefined()
+    const ready = restore(advanceLeagueBattle(state, { kind: 'cast', hero: 1, request })!)
+    const rolled = restore(advanceLeagueBattle(ready, { kind: 'cast-roll', choice: 'roll' })!)
+    const accepted = restore(advanceLeagueBattle(rolled, { kind: 'cast-accept', benefit: 'effect' })!)
+    const active = restore(advanceLeagueBattle(accepted, { kind: 'cast-apply' })!)
+    expect(active.encounter.spellZones?.[0]).toMatchObject({ kind: 'adhere', critical: true, adhesiveLevel: 4 })
+    expect(leagueBattleHeroes(active)[0].mana).toBe(leagueBattleHeroes(state)[0].mana! - 1)
+    const next = restore(advanceLeagueBattle(active, { kind: 'end-turn' })!)
+    expect(next.encounter.tokens[1].y).toBeLessThan(5)
+    expect(next.passedEnemies).toEqual([{ enemy: 4, reason: 'adhere' }])
+    expect(next.encounter.spellZones).toHaveLength(0)
+    expect(next.encounter.time.round).toBe(2)
+    expect(next.pending).toBeUndefined()
+  })
+
+  it('Adhere · a hero pays one Action to move after contact and high HD or flight bypass the slime', () => {
+    const { encounter, hero } = fixture()
+    const state = beginLeagueBattle(encounter, [hero], 21)!
+    const restore = (battle: typeof state) => readLeagueBattle(JSON.parse(JSON.stringify(battle)), battle.heroes, () => hero)!
+    const point = { x: 1, y: 2 }
+    state.encounter.spellZones = [{ id: 1, kind: 'adhere', caster: 1, duration: 'round', adhesiveLevel: 1, cells: [point] }]
+    expect(advanceLeagueBattle(state, { kind: 'unstick', hero: 1 })).toBeUndefined()
+    const next = restore(advanceLeagueBattle(state, { kind: 'move', hero: 1, mode: 'walk', point })!)
+    const token = next.encounter.tokens[0]
+    const actor = leagueBattleHeroes(next)[0]
+    expect(token.movement?.spent).toBe(10)
+    expect(leagueGround(next.encounter, token, { ...actor, level: 2 }).stuck).toBe(false)
+    expect(leagueGround(next.encounter, { ...token, movementMode: 'fly' }, actor).stuck).toBe(false)
+    expect(leagueDifficultFooting(next.encounter, token, { ...actor, level: 2 })).toBe(false)
+    expect(leagueDifficultFooting(next.encounter, token, actor)).toBe(true)
+    expect(leagueBattleMoves(next, 1, 'walk')).toHaveLength(0)
+    expect(advanceLeagueBattle(next, { kind: 'rush', hero: 1 })).toBeUndefined()
+    const free = restore(advanceLeagueBattle(next, { kind: 'unstick', hero: 1 })!)
+    expect(free.encounter.acted?.heroIds).toContain(1)
+    expect(advanceLeagueBattle(free, { kind: 'unstick', hero: 1 })).toBeUndefined()
+    expect(leagueBattleMoves(free, 1, 'walk')).toContainEqual({ x: 1, y: 1, cost: 5 })
+  })
+
   it('Sprout · restrains at half coverage, permits a real escape and does not immediately recapture', () => {
     const { encounter, hero } = fixture()
     hero.choices.spells = { ...hero.choices.spells, 'class-1': 'sprout' }
@@ -1570,6 +1616,25 @@ describe('conjuração direta da Liga Ruinosa', () => {
     const immune = castAgainst('amphiptere')
     expect(immune.receipt?.damage).toEqual([{ target: 4, hpLost: 0, immune: true }])
     expect(immune.receipt?.conditions).toBeUndefined()
+  })
+
+  it('lets Gust clear just the intersected gas cloud without a creature, including a reload before committing', () => {
+    const { encounter, hero } = fixture()
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'gust' }
+    const aim = { x: 2, y: 3 }
+    encounter.spellZones = [aim, { x: 5, y: 4 }].map((p, index) => ({ id: index + 1, kind: 'gas', duration: 'hour', scenes: 5, caster: 1, cells: [p] }))
+    const battle = beginLeagueBattle(encounter, [hero], 10492)!
+    const request = { spell: 'gust', delivery: 'cube', aim, targets: [], source: 0, damageSteps: 0, tap: 0 } satisfies CastRequest
+    expect(advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request: { ...request, aim: { x: 1, y: 3 } } })).toBeUndefined()
+    const ready = advanceLeagueBattle(battle, { kind: 'cast', hero: 1, request })!
+    expect(ready.pending).toMatchObject({ kind: 'cast', cast: { outcome: 'pass' } })
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(ready)), ready.heroes, () => hero)!
+    expect(advanceLeagueBattle(restored, { kind: 'cast-cancel' })?.encounter.spellZones).toHaveLength(2)
+    const next = advanceLeagueBattle(restored, { kind: 'cast-apply' })!
+    expect(next.encounter.spellZones).toEqual(encounter.spellZones?.slice(1))
+    expect(next.lastCast).toMatchObject({ dispersed: true, pushed: [], damage: [] })
+    expect(next.random).toBe(battle.random)
+    expect(advanceLeagueBattle(next, { kind: 'cast-apply' })).toBeUndefined()
   })
 
   it.each(['aqua', 'gust'])('charges %s for the correct size and reach and stops at a wall', spell => {

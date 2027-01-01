@@ -9,9 +9,9 @@ import type { CastRequest } from './hero-spell'
 import type { PartySave } from './party-save'
 import { isAreaDelivery, leagueSpellArea } from './spell-area'
 
-export type SpellField = 'sprout' | 'gas' | 'fog' | 'erupt' | 'goop'
+export type SpellField = 'adhere' | 'sprout' | 'gas' | 'fog' | 'erupt' | 'goop'
 export const isHazardousGround = (spell: unknown): spell is 'erupt' | 'goop' => spell === 'erupt' || spell === 'goop'
-export const isSpellField = (spell: unknown): spell is SpellField => spell === 'gas' || spell === 'fog' || spell === 'sprout' || isHazardousGround(spell)
+export const isSpellField = (spell: unknown): spell is SpellField => spell === 'gas' || spell === 'fog' || spell === 'adhere' || spell === 'sprout' || isHazardousGround(spell)
 export type FieldFocus = { spell: SpellField; zone: number; waiting?: true; source: number; paidThrough: number; targets: number[]; enemies: number[]; damage?: true }
 export type FieldReceipt = { spell: SpellField; zone: number; cells: number; hour?: true; critical?: true }
 
@@ -32,15 +32,16 @@ export function fieldFootprint(board: GmEncounter, caster: number, request: Cast
   return request.targets.flatMap(id => {
     const target = linkedToken(board, { type: 'creature', id })
     if (!target) return []
-    return request.spell === 'erupt' || request.spell === 'sprout' ? gmFootprintCells(target) : [{ x: target.x, y: target.y }]
+    return request.spell === 'erupt' || request.spell === 'sprout' || request.spell === 'adhere' ? gmFootprintCells(target) : [{ x: target.x, y: target.y }]
   })
 }
 
-export function castField(board: GmEncounter, caster: number, spell: SpellField, cells: GmPoint[], focus: boolean, benefit: boolean, source: number) {
+export function castField(board: GmEncounter, caster: number, spell: SpellField, cells: GmPoint[], focus: boolean, benefit: boolean, source: number, level: number) {
   const hour = spell === 'gas' && benefit
   const critical = isHazardousGround(spell) && benefit
   const prior = board.spellZones ?? []
   const zone: GmSpellZone = { id: nextGmId(prior), kind: spell, caster, cells, ...(critical && { critical: true }),
+    ...(spell === 'adhere' && { adhesiveLevel: level * (benefit ? 2 : 1), ...(benefit && { critical: true as const }) }),
     ...(spell === 'sprout' && { vines: { source, escaped: [] } }),
     duration: hour ? 'hour' : focus ? 'focus' : 'round', ...(hour && { scenes: 6 }) }
   const receipt: FieldReceipt = { spell, zone: zone.id, cells: cells.length, ...(critical && { critical: true }), ...(hour && { hour: true }) }
@@ -90,7 +91,8 @@ export function fieldOccupants(board: GmEncounter, zone: GmSpellZone, living: Se
 
 export function upgradeField(board: GmEncounter, zone: number) {
   return { ...board, spellZones: board.spellZones?.map(field => field.id !== zone ? field : field.kind === 'gas'
-    ? { ...field, duration: 'hour' as const, scenes: 6 } : { ...field, critical: true as const }) }
+    ? { ...field, duration: 'hour' as const, scenes: 6 } : field.adhesiveLevel
+      ? { ...field, adhesiveLevel: field.adhesiveLevel * 2, critical: true as const } : { ...field, critical: true as const }) }
 }
 
 export function expireRoundFields(board: GmEncounter) {

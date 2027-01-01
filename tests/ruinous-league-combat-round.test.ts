@@ -1722,6 +1722,10 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     }
     const group = beginLeagueBattle(encounter, heroes, 15500)!
     expect(advanceLeagueBattle(group, { kind: 'withdraw' })?.withdrawal?.exit).toBe(3)
+    const stuck = structuredClone(group)
+    stuck.encounter.spellZones = [{ id: 1, kind: 'adhere', adhesiveLevel: 4, duration: 'round', caster: 1, cells: [{ x: 2, y: 1 }] }]
+    expect(leagueWithdrawal(stuck)).toMatchObject({ blocked: 'adhere', hero: { id: 2 } })
+    expect(advanceLeagueBattle(stuck, { kind: 'withdraw' })).toBeUndefined()
     const spent = advanceLeagueBattle(group, { kind: 'skip-move', hero: 2 })!
     expect(advanceLeagueBattle(spent, { kind: 'withdraw' })).toBeUndefined()
     expect(leagueWithdrawal(spent)).toMatchObject({ blocked: 'move', hero: { id: 2 } })

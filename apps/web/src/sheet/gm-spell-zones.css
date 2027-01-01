@@ -93,6 +93,13 @@
 }
 .gm-cloud-edge[data-cloud=fog] { stroke:#def4ff; }
 .gm-cloud-edge[data-cloud=erupt] { stroke:#ffb24c; }
+.gm-cloud-edge[data-cloud=adhere] { stroke: #f7d96c; }
+.gm-zone[data-zone=adhere] {
+  background: #d6912966;
+}
+.gm-zone[data-zone=adhere] i {
+  background: repeating-linear-gradient(45deg, transparent 0 4px, #ffdb766b 4px 6px);
+}
 .gm-cloud-edge[data-cloud=sprout] { stroke: #dbec74; }
 .gm-zone[data-zone=sprout] {
   background: repeating-linear-gradient(128deg,#315c29a6 0 3px,#78944459 3px 7px,transparent 7px 10px);

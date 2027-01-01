@@ -99,7 +99,7 @@ export function combatSpellPath(spell: { id: string; damageBase?: unknown }) {
   if (spell.damageBase) return 'Damage only'
 }
 
-export const leagueSpellHasCriticalEffect = (spell: string) => elementalCondition(spell) || isHazardousGround(spell) || spell === 'gas' || spell === 'doom' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
+export const leagueSpellHasCriticalEffect = (spell: string) => elementalCondition(spell) || spell === 'adhere' || isHazardousGround(spell) || spell === 'gas' || spell === 'doom' || spell === 'burn' || spell === 'guide' || spell === 'sleep' || isAffliction(spell)
 export const isLeagueMissile = (spell: unknown, mode: unknown) => spell === 'missile' && mode === 'both'
 export const supportsLeagueSpellModes = (spell: string) => spell === 'missile' || spell === 'freeze' || spell === 'enflesh' || sustainedDamage(spell) || spell === 'burn'
 export const supportsLeagueSpellMode = (spell: string, mode: unknown) => supportsLeagueSpellModes(spell)
@@ -159,6 +159,8 @@ function spellTargets(encounter: GmEncounter, hero: PartyHero, request: CastRequ
       : !gmOpposingTokens(actor, token) || token.enemyId === undefined || !targets.includes(token.enemyId)))
   })
   const results = spellTokenTargets(encounter, hero, selected, damageType, allies, wardedAllies, pushing ? pushSizeLimit(request) : undefined)
+  if (shape?.cells.length && !selective && request.spell === 'gust' && !leagueHeroInAntimagic(encounter, hero.id)
+    && disperseGas(terrain, shape.cells) !== terrain) return results
   if (shape?.cells.length && !selective && isSpellField(request.spell) && request.mode === 'effect') return results
   return results.length && (!selective || results.length === count) ? results : undefined
 }
@@ -212,7 +214,7 @@ export function leagueSpellProfile(encounter: GmEncounter, hero: PartyHero, requ
   if (morph ? typeof request.beast !== 'string' || !request.beast : request.beast !== undefined) return
   const tempo = request.spell === 'tempo'
   if (request.faster !== undefined && (!tempo || request.faster !== true)) return
-  if (request.effectSteps !== undefined && (!tempo && !morph && !usesHitDice(request.spell) || !Number.isSafeInteger(request.effectSteps)
+  if (request.effectSteps !== undefined && (!tempo && !morph && (request.spell !== 'adhere' || !request.mode || request.mode === 'damage') && !usesHitDice(request.spell) || !Number.isSafeInteger(request.effectSteps)
     || request.effectSteps < 0 || request.effectSteps > 18)) return
   if (request.bolts !== undefined && !isLeagueMissile(request.spell, request.mode)) return
   if (!known || source?.difficulty == null || !resources.hp || request.mode !== undefined && !supportsLeagueSpellMode(request.spell, request.mode)
@@ -486,7 +488,7 @@ export function acceptLeagueSpellCheck(state: LeagueSpellCast, benefit?: CastBen
   const profile = leagueSpellResolutionProfile(state)
   if (!profile || profile.kind === 'restoration' || !profile.available || !state.check || state.outcome || state.receipt
     || leagueSpellCritical(state) !== !!benefit) return
-  if (benefit === 'effect' && !(state.maintenance && (elementalCondition(state.request.spell) || isHazardousGround(state.request.spell) || state.request.spell === 'gas')) && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
+  if (benefit === 'effect' && !(state.maintenance && (elementalCondition(state.request.spell) || state.request.spell === 'adhere' || isHazardousGround(state.request.spell) || state.request.spell === 'gas')) && (profile.kind !== 'damage' || profile.mode === 'damage' || !leagueSpellHasCriticalEffect(state.request.spell))
     || benefit === 'damage' && (profile.kind !== 'damage' || !profile.damage)) return
   const hero = benefit === 'luck' ? changeCombatLuck(state.hero, 1) : state.hero
   if (!hero) return
@@ -689,7 +691,7 @@ export function applyLeagueSpellCast(state: LeagueSpellCast, wards: readonly War
   }
   const cloud = isSpellField(state.request.spell) && profile.mode !== 'damage' && state.outcome !== 'fail'
     ? castField(board, state.hero.id, state.request.spell, fieldFootprint(state.encounter, state.hero.id, state.request),
-      !!state.request.focus, state.benefit === 'effect', state.request.source) : undefined
+      !!state.request.focus, state.benefit === 'effect', state.request.source, sheet.level + (state.request.effectSteps ?? 0)) : undefined
   const dispersed = state.request.spell === 'gust' && state.outcome !== 'fail'
     ? disperseGas(board, fieldFootprint(state.encounter, state.hero.id, state.request)) : board
   const cleared = dispersed !== board

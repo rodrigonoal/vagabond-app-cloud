@@ -70,7 +70,7 @@ import { advanceLeagueBattle, canResumeLeagueEnemyTurn, leagueBattleHeroes, leag
   upkeepTargets, leagueFreezeUpkeepDamageLimit, leagueWithdrawal, surpriseProfile, reactionTotal, canPassPeacefully, parleyProfile } from './combat-round'
 import type { LeagueBattle, LeagueBattleCommand } from './combat-round'
 import { leagueSaveRisk, leagueAutomaticStrike, leagueEnemySave, leagueEnemySaveChoices, leagueGuardOptions, leaguePendingEnemyArea, leagueWardIncomingDamage } from './enemy-defense'
-import { leagueAntimagicCoverage, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { leagueAntimagicCoverage, leagueGround, leagueCombatTerrain, leagueEnemyInAntimagic, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
 import { leagueShotBlock, leagueThrowableWeapons, leagueThrowAppearance, leagueThrowBand, leagueWeaponCheckCritical, leagueWeaponPreview } from './hero-attack'
 import type { AttackRequest } from './hero-attack'
 import { LeagueBreath, type BreathAim } from './LeagueBreath'
@@ -315,8 +315,9 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
     }),
   ]
   const spellName = upkeep.spell === 'doom' || upkeep.spell === 'polymorph' || upkeep.spell === 'tempo' || isAffliction(upkeep.spell) || sustainedDamage(upkeep.spell) ? displayName(language, spellById.get(upkeep.spell)!) : undefined
-  const ground = 'zone' in upkeep && isHazardousGround(upkeep.spell) && battle.encounter.spellZones?.find(z => z.id === upkeep.zone)
-  const condition = ground ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
+  const ground = 'zone' in upkeep && (isHazardousGround(upkeep.spell) || upkeep.spell === 'adhere') && battle.encounter.spellZones?.find(z => z.id === upkeep.zone)
+  const condition = ground && ground.adhesiveLevel ? t('Limo · até ', 'Slime · up to ') + ground.adhesiveLevel + t(' DV · mover custa 1 Ação', ' HD · moving costs 1 Action')
+    : ground ? t('Terreno difícil · Em chamas d', 'Difficult Terrain · Burning d') +
     (ground.critical ? ground.kind === 'erupt' ? '8' : t('6 · Contido', '6 · Restrained') : '6')
         : upkeep.spell === 'sprout' ? t('Plantas · Contido', 'Plants · Restrained')
         : upkeep.spell === 'gas' ? t('Gás · Enjoado e Vulnerável', 'Gas · Sickened and Vulnerable')
@@ -369,7 +370,8 @@ function HostileUpkeep({ battle, submit }: { battle: LeagueBattle; submit: Submi
           {t('Marcar por 1 minuto sem Concentração', 'Guide for 1 minute without Focus')}</Button>}
         {critical && ground && !ground.critical && pass &&
           <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, groundCrit: true })}>
-            {ground.kind === 'erupt' ? t('Magma · Em chamas d8', 'Magma · Burning d8') : t('Lodo · Conter', 'Goo · Restrain')}</Button>}
+            {ground.adhesiveLevel ? t('Dobrar o nível · ', 'Double level · ') + ground.adhesiveLevel * 2 + t(' DV', ' HD')
+              : ground.kind === 'erupt' ? t('Magma · Em chamas d8', 'Magma · Burning d8') : t('Lodo · Conter', 'Goo · Restrain')}</Button>}
         {critical && upkeep.spell === 'gas' && pass &&
           <Button onClick={() => submit({ kind: 'freeze-upkeep-accept', caster: caster.id, hour: true })}>{t('1 hora sem Concentração', '1 hour without Focus')}</Button>}
         {critical && upkeep.spell === 'doom' && !upkeep.vulnerable && pass &&
@@ -640,7 +642,7 @@ function SpellResult({ result, heroes, map }: {
     return <div role="status">{result.dispersed && <p>{t('Gás dispersado', 'Gas dispersed')}</p>}{visible.length ? visible.map(({ target, kind, feet }) => <p key={kind + target}>
       {(kind === 'hero' ? heroes : map.enemies).find(({ id }) => id === target)?.name}
       {t(' · Empurrão de ', ' · Pushed ')}{gmFormatMovement(feet, language === 'en')}
-    </p>) : t('Nenhum alvo foi deslocado.', 'No target was moved.')}<small>{result.mana - result.refund} Mana</small></div>
+    </p>) : !result.dispersed && t('Nenhum alvo foi deslocado.', 'No target was moved.')}<small>{result.mana - result.refund} Mana</small></div>
   }
   if (result.asleep) {
     return <div role="status">{result.damage.map(({ target }) => map.tokens.some(token => token.enemyId === target)
@@ -675,6 +677,8 @@ function SpellResult({ result, heroes, map }: {
   if (!groups.size && !conditions?.length && !result.cloud) return null
   return <div role="status">
     {result.cloud && <p>{displayName(language, spellById.get(result.cloud.spell)!)}
+      {result.cloud.spell === 'adhere' && <>{t(' · Limo até ', ' · Slime up to ')}
+        {map.spellZones?.find(zone => zone.id === result.cloud?.zone)?.adhesiveLevel}{t(' DV · mover custa 1 Ação', ' HD · moving costs 1 Action')}</>}
       {result.cloud.spell === 'sprout' && <>{t(' · Terreno difícil', ' · Difficult Terrain')}
         {heroes.map(hero => hero.effects?.some(e => e.fieldContact?.zone === result.cloud?.zone && e.condition === 'restrained')
           ? <span key={hero.id}> · {hero.name} {t('Contido', 'Restrained')}</span> : null)}
@@ -940,7 +944,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     })
   }, [battle, heroes, activeWards])
   const [landing, setLanding] = useState<LeagueBattle>()
-  const [recent, setRecent] = useState<object>()
+  const [recent, setRecent] = useState<object | undefined>(() => {
+    // Restore a still-present area without replaying transient casting effects.
+    const receipt = battle.lastCast?.cloud
+    return receipt && battle.phase === 'heroes' && !battle.pending && battle.encounter.spellZones?.some(zone =>
+      zone.id === receipt.zone && zone.kind === receipt.spell) ? battle.lastCast : undefined
+  })
   const priorBattle = useRef(battle)
   useLayoutEffect(() => {
     const prior = priorBattle.current
@@ -992,7 +1001,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
   // Keep the target under the incoming wave until contact. The committed
   // position and path then go through the normal GM movement player.
   const delayCast = landing && landing.lastCast !== battle.lastCast &&
-    (battle.lastCast?.pushed?.length || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    (battle.lastCast?.pushed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.conditions?.length || battle.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
   const delayWake = landing && landing.lastAttack !== battle.lastAttack && (battle.lastAttack?.woke || battle.lastAttack?.brokeCharm || battle.lastAttack?.beast?.status && !battle.lastAttack.beast.pulled)
   const delayRevert = landing && (landing.lastCast !== battle.lastCast || landing.lastAttack !== battle.lastAttack)
     && landing.encounter.druidForms?.some(form => !gmHeroForm(battle.encounter, form.heroId))
@@ -1087,6 +1096,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       ? t('Em Fúria, não pode recuar. Termine o turno sem ter atacado ou sofrido dano desde o último turno.',
         'Cannot withdraw while Raging. End the turn without attacking or taking damage since the last turn.')
       : t('Não pode recuar enquanto estiver em Fúria.', 'Cannot withdraw while Berserk.'),
+    adhere: t('Descole do limo e saia da área antes de recuar.', 'Unstick and leave the slime before withdrawing.'),
     action: t('Precisa de uma Ação disponível.', 'Needs an available Action.'),
     move: t('Precisa de Movimento disponível.', 'Needs an available Move.'),
     line: t('Aproxime-se da entrada ou de um aliado na fila.', 'Move Close to the entrance or an ally in line.'),
@@ -1244,7 +1254,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     if (!next || !save(next)) return false
     if (command.kind === 'weapon-cancel' && !next.pending) revealStrike(true)
     if (prepared) priorBattle.current = prepared
-    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.cloud || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
+    if (next.lastCast !== battle.lastCast && (next.lastCast?.pushed?.length || next.lastCast?.dispersed || next.lastCast?.cloud || next.lastCast?.doomed || next.lastCast?.tempo || next.lastCast?.conditions?.length || next.lastCast?.damage.some(hit => hit.woke || hit.brokeCharm || hit.drained !== undefined))
       || next.lastAttack !== battle.lastAttack && (next.lastAttack?.woke || next.lastAttack?.brokeCharm || next.lastAttack?.beast?.status && !next.lastAttack.beast.pulled)) setLanding(prepared ?? battle)
     setReroll(rerollReceipt(command, battle.pending, next.pending))
     if (command.kind === 'blink') {
@@ -1404,7 +1414,7 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
     {battle.lastAttack.dice && <AttackDice key={battle.random} dice={battle.lastAttack.dice} />}
     <DamageAccount result={battle.lastAttack.damageSummary} lost={battle.lastAttack.hpLost} />
   </div>
-  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
+  const spellResult = (battle.lastCast?.mark === 'failed' || battle.lastCast?.blessed?.length || battle.lastCast?.dispersed || battle.lastCast?.cloud || battle.lastCast?.doomed || battle.lastCast?.tempo || battle.lastCast?.blink?.length || battle.lastCast?.damage.length || battle.lastCast?.conditions?.length) ? <SpellResult result={battle.lastCast} heroes={heroes} map={map} /> : null
   const showMorale = battle.phase === 'victory' || battle.phase === 'defeat'
   const moraleLog = !!morale?.length && <ul className="league-combat-roster" aria-label={t('Moral dos inimigos', 'Enemy Morale')}>
     {morale.map(({ group, last, surrendered, reason }) => <li key={group}>
@@ -1594,6 +1604,17 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
       {directing && hero && <LeagueBreath key={hero.id} battle={battle} hero={hero} area={area} cone={directing} change={setCone}
         cancel={() => { setCone(undefined); requestAnimationFrame(() => breathButton.current?.focus()) }} submit={submit} />}
       <div className="league-combat-side" ref={actionPane} style={landing || directing || teleport ? { display: 'none' } : undefined}>
+        {heroTurn && hero && marker?.movement?.adhesiveAction && moves.length > 0 &&
+          leagueGround(leagueCombatTerrain(battle.encounter), marker, hero, false).stuck &&
+          <strong role="status">{t('Movimento liberado · escolha um destino no mapa.', 'Move unlocked · choose a destination on the map.')}</strong>}
+        {heroTurn && hero && marker && leagueGround(leagueCombatTerrain(battle.encounter), marker, hero).stuck &&
+          <section className="league-combat-controls league-decision">
+            <strong>{hero.name} · {t('Limo de Aderir', 'Adhere slime')}</strong>
+            <small>{t('Terreno difícil. Para usar o Movimento nesta rodada, gaste uma Ação.', 'Difficult Terrain. Spend an Action to use your Move this Round.')}</small>
+            {advanceLeagueBattle(battle, { kind: 'unstick', hero: hero.id })
+              ? <Button variant="contained" onClick={() => submit({ kind: 'unstick', hero: hero.id })}>{t('Descolar · 1 Ação', 'Unstick · 1 Action')}</Button>
+              : <small>{spent ? t('Ação já usada.', 'Action already spent.') : t('Movimento indisponível.', 'Move unavailable.')}</small>}
+          </section>}
         {heroTurn && hero && sheet?.gear.lines.some(line => line.carried && line.item.id === 'golden-needle')
           && living.filter(entry => entry.id !== hero.id && entry.effects?.some(isLeaguePetrification)).map(patient => {
             const command = { kind: 'golden-needle', hero: hero.id, target: patient.id } as const
@@ -1627,11 +1648,12 @@ export default function LeagueCombat({ battle, save, leave, room, merchants, ret
           map.tokens.some(token => token.enemyId === hit.enemy && token.publication?.visible !== false) &&
           <small key={hit.enemy} role="status">#{hit.enemy} · {t('Atacou a teia', 'Attacked web')} · {hit.rolled} − 1 · {hit.hp
             ? hit.hp + t(' PV restantes', ' HP left') : t('Teia rompida', 'Web broken')}</small>)}
-        {heroTurn && !battle.encounter.acted?.heroIds.length && battle.passedEnemies && (['unseen', 'immobile', 'charmed'] as const).map(reason => {
+        {heroTurn && !battle.encounter.acted?.heroIds.length && battle.passedEnemies && (['unseen', 'immobile', 'charmed', 'adhere'] as const).map(reason => {
           const ids = battle.passedEnemies?.filter(row => row.reason === reason && map.tokens.some(token =>
             token.enemyId === row.enemy && token.publication?.visible !== false)).map(row => '#' + row.enemy)
           return ids?.length ? <small key={reason} role="status">{ids.join(', ')} · {reason === 'unseen'
             ? t('Turno sem ataque · Nenhum alvo percebido.', 'No attack this turn · No target detected.')
+            : reason === 'adhere' ? t('Limo · gastou a Ação para se mover.', 'Slime · spent its Action to move.')
             : reason === 'charmed' ? t('Sem alvo após o encanto.', 'No target after Charm.')
             : t('Sem ação por condição.', 'Unable to act due to a condition.')}</small> : null
         })}

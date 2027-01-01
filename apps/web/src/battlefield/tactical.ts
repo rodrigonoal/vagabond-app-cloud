@@ -19,6 +19,7 @@ export type Guides = {
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
   underFigures?: boolean
+  surfaces?: readonly { kind: 'adhere' | 'sprout' | 'erupt' | 'goop'; cells: GmPoint[] }[]
   range?: readonly GmPoint[]
   blocked?: readonly GmPoint[]
   cover?: readonly GmPoint[]
@@ -99,6 +100,7 @@ export class Tactical {
     if (next) this.drawArea(this.preview,next.area,ground,cell,next.liftAt)
   }
   ghost = new ProjectedSprite()
+  surfaces = new GuideMesh()
   spell = new GuideMesh()
   floor = new GuideMesh()
   over = new GuideMesh()
@@ -157,6 +159,34 @@ export class Tactical {
     const floor = this.floor.clear(),
       over = this.over.clear()
     const { pitch, shift } = ground
+    const surfaces = this.surfaces.clear()
+    // Ground spells and movement must remain behind the actor batch even
+    // while figures travel between cells. Never tint an entire miniature.
+    const palette = { adhere: [0xcc771a, 0xffdf77], sprout: [0x356926, 0xdbec74],
+      erupt: [0xc53911, 0xffb24c], goop: [0x15995b, 0x8bff9a] }
+    for (const {kind, cells} of plan.surfaces ?? []) {
+      const [color, rim] = palette[kind]
+      const heights = new Map(cells.map(p => [p.x + ',' + p.y, shift(p)]))
+      for (const p of cells) surfaces.rect(p.x, (p.y - shift(p)) * pitch, 1, pitch)
+      surfaces.fill({ color, alpha: .68 })
+      for (const p of cells) {
+        const y = (p.y - shift(p)) * pitch
+        for (const u of [.17, .51]) {
+          const left = p.x + u
+          const a = kind === 'sprout' || kind === 'erupt' ? .85 : .15
+          surfaces.moveTo(left, y + a * pitch).lineTo(left + .32, y + (1 - a) * pitch)
+        }
+      }
+      surfaces.stroke({ color: rim, alpha: .57, width: unit * 1.25 })
+      for (const p of cells) {
+        const h = shift(p), x = p.x, y = (p.y - h) * pitch
+        if (heights.get(x + ',' + (p.y - 1)) !== h) surfaces.moveTo(x, y).lineTo(x + 1, y)
+        if (heights.get(x + ',' + (p.y + 1)) !== h) surfaces.moveTo(x, y + pitch).lineTo(x + 1, y + pitch)
+        if (heights.get((x - 1) + ',' + p.y) !== h) surfaces.moveTo(x, y).lineTo(x, y + pitch)
+        if (heights.get((x + 1) + ',' + p.y) !== h) surfaces.moveTo(x + 1, y).lineTo(x + 1, y + pitch)
+      }
+      surfaces.stroke({ color: 0x201806, alpha: .75, width: unit * 2.4 }).stroke({ color: rim, alpha: 1, width: unit * 1.2 })
+    }
     const spell = this.spell.clear()
     const area = plan.cast?.area
     const player = plan.cast?.player

@@ -246,6 +246,7 @@ export class World3D {
       this.canvas.dataset.cast = scene.guides.cast?.area?.tool ?? (scene.guides.cast?.marks.length ? 'ring' : '')
       this.canvas.dataset.recipients = String(scene.guides.cast?.marks.length ?? 0)
       this.canvas.dataset.areas = scene.guides.areas.map(area => area.tool).join(',')
+      this.canvas.dataset.surfaces = scene.guides.surfaces?.map(zone => zone.kind).join(' ') ?? ''
       this.canvas.dataset.reach = String(scene.guides.movement?.length ?? 0)
       this.canvas.dataset.targets = String(scene.guides.targets?.length ?? 0)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Object.assign(this.canvas, { battlefieldGuides: scene.guides })

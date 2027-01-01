@@ -4464,6 +4464,57 @@ test.describe('opções por toque', () => {
     await expect(actor).toHaveAttribute('data-x', '9')
   })
 
+  for (const stuck of [false, true]) test('Aderir · custo de Movimento por toque · ' + (stuck ? 'herói' : 'inimigo'), async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'adhere' }
+    const { encounter } = save.battle
+    Object.assign(encounter.enemies[0], { profileId: 'skeleton', name: 'Esqueleto' })
+    Object.assign(encounter.tokens[1], { y: 5, name: 'Esqueleto' })
+    const battle = beginLeagueBattle(encounter, [hero], 15500)!
+    if (stuck) battle.encounter.spellZones = [{ id: 1, kind: 'adhere', duration: 'round', adhesiveLevel: 1,
+      caster: 1, cells: [{ x: 1, y: 1 }] }]
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    await expect(grid).toBeAttached()
+    const canvas = grid.locator('canvas[data-battlefield=ready]')
+    await expect(canvas).toBeVisible()
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    if (stuck) {
+      await expect(canvas).toHaveAttribute('data-reach', '0')
+      await button('Descolar · 1 Ação').tap()
+      await expect(page.getByText(/Movimento liberado/)).toBeInViewport()
+      await page.reload()
+      await expect(canvas).toHaveAttribute('data-reach', /^[1-9]/)
+      await expect(page.getByText(/Movimento liberado/)).toBeInViewport()
+      const box = (await grid.boundingBox())!
+      await page.touchscreen.tap(box.x + box.width * 3.5 / 12, box.y + box.height * 1.5 / 9)
+      await expect(grid.locator('.gm-marker[data-token="1"]')).toHaveAttribute('data-x', '3')
+      await expect(page.getByText(/Movimento liberado/)).toHaveCount(0)
+    } else {
+      const setup = page.locator('.league-cast-setup')
+      await setup.getByText('Conjurar', { exact: true }).tap()
+      await setup.getByRole('combobox', { name: 'Modo de Conjuração' }).selectOption('effect')
+      await expect(setup.getByText(/Limo até 1 DV/)).toBeInViewport()
+      await button('Preparar Conjuração').tap()
+      await button('Rolar Conjuração').tap()
+      await button('Dobrar o nível · 2 DV').tap()
+      await expect(canvas).toHaveAttribute('data-surfaces', 'adhere')
+      await expect(page.getByText(/Aderir · Limo até 2 DV/).first()).toBeInViewport()
+      await page.reload()
+      await expect(canvas).toHaveAttribute('data-surfaces', 'adhere')
+      await expect(page.getByText(/Aderir · Limo até 2 DV/).first()).toBeInViewport()
+      await button('Encerrar turno dos heróis').tap()
+      await expect(page.getByText(/#4 · Limo · gastou a Ação/)).toBeInViewport()
+      await expect(canvas).toHaveAttribute('data-surfaces', '')
+    }
+    await expect(grid.locator('[data-zone=adhere]')).toHaveCount(0)
+  })
+
   test('Brotar · resistir à fuga após recarregar e encerrar antes de pagar manutenção', async ({ page }) => {
     const save = savedCombatFixture('wizard')
     const hero = save.heroes[0]
@@ -4489,7 +4540,7 @@ test.describe('opções por toque', () => {
     await button('Preparar Conjuração').tap()
     await button('Rolar Conjuração').tap()
     await button('Confirmar teste').tap()
-    const zone = grid.locator('[data-zone=sprout]')
+    const zone = grid.locator('canvas[data-battlefield=ready][data-surfaces~=sprout]')
     await expect(zone).toBeVisible()
     await expect(page.getByText(/#4 Contido/).first()).toBeInViewport()
     await button('Encerrar turno dos heróis').tap()
@@ -4530,7 +4581,7 @@ test.describe('opções por toque', () => {
     const crit = button(spell === 'erupt' ? 'Magma · Em chamas d8' : 'Lodo · Conter')
     await expect(crit).toBeInViewport()
     await crit.tap()
-    const zone = grid.locator('[data-zone=' + spell + ']')
+    const zone = grid.locator('canvas[data-battlefield=ready][data-surfaces~=' + spell + ']')
     await expect(zone).toBeVisible()
     await expect(page.getByText(spell === 'erupt' ? /Em chamas d8/ : /Em chamas d6 · Contido/).first()).toBeInViewport()
     await page.reload()
@@ -4995,6 +5046,41 @@ test.describe('opções por toque', () => {
     await expect(page.getByText(/−4 PV · Acordou/)).toBeInViewport()
     await button('Encerrar turno dos heróis').tap()
     await expect(button('Rolar Resistência')).toBeInViewport()
+  })
+
+  test('Brisa · dispersar gás sem empurrar ninguém', async ({ page }) => {
+    const save = savedCombatFixture('wizard')
+    const hero = save.heroes[0]
+    hero.choices.spells = { ...hero.choices.spells, 'class-1': 'gust' }
+    const battle = beginLeagueBattle(save.battle.encounter, [hero], 10492)!
+    battle.encounter.spellZones = [{ id: 1, kind: 'gas', duration: 'hour', scenes: 6, caster: 1, cells: [{ x: 3, y: 2 }] }]
+    await page.addInitScript(initial => {
+      if (!localStorage.getItem('vagabond-ruinous-league')) localStorage.setItem('vagabond-ruinous-league', initial)
+    }, JSON.stringify({ ...save, battle }))
+    await page.goto('/liga-ruinosa/index.html')
+    await disconnectInstalledLeague(page)
+    const grid = page.locator('.gm-grid')
+    await expect(grid).toBeAttached()
+    await expect(grid.locator('canvas[data-battlefield=ready]')).toBeVisible()
+    const setup = page.locator('.league-cast-setup')
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await setup.getByText('Conjurar', { exact: true }).tap()
+    await setup.getByRole('combobox', { name: 'Entrega' }).selectOption('cube')
+    const box = (await grid.boundingBox())!
+    const aim = (x: number) => page.touchscreen.tap(box.x + box.width * (x + .5) / 12, box.y + box.height * 2.5 / 9)
+    await aim(2)
+    await expect(setup.getByText(/Aponte para uma criatura/)).toBeInViewport()
+    await expect(button('Preparar Conjuração')).toBeDisabled()
+    await aim(3)
+    await expect(setup.getByText('Dispersar gás')).toBeInViewport()
+    await button('Preparar Conjuração').tap()
+    await page.reload()
+    await expect(grid.locator('[data-zone=gas]')).toBeVisible()
+    await expect(page.getByText(/Empurrão de até/)).toHaveCount(0)
+    await button('Aplicar Conjuração').tap()
+    await expect(page.getByText('Gás dispersado')).toBeInViewport()
+    await expect(grid.locator('[data-zone=gas]')).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'PV dos heróis' })).toContainText('3 / 4 Mana')
   })
 
   test('amplia Brisa com toque e mantém o custo e o alvo à vista', async ({ page }) => {
