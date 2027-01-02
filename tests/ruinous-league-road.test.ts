@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canForage, claimRoadFind, resolveRoadCheck, rollRoadCheck, roadWeatherAfterShift, startRoadComplication,
   startRoadForaging } from '../apps/web/src/ruinous-league/road-rules'
-import { advanceTownTime, gainStudiedDie } from '../apps/web/src/ruinous-league/town-time'
+import { addStudiedDie, advanceTownTime, gainStudiedDie } from '../apps/web/src/ruinous-league/town-time'
 import { usePartyRecovery } from '../apps/web/src/ruinous-league/recovery-potions'
 import { isRoadState } from '../apps/web/src/ruinous-league/road-state'
 import { leagueAdvancement, withLeagueProgress } from '../apps/web/src/ruinous-league/advancement'
@@ -28,6 +28,21 @@ function sickParty(hp: number, die: 4 | 6): PartySave {
 }
 
 describe('complicações na estrada da Liga Ruinosa', () => {
+  it.each([1, 2, 3, 4])('uses the Jester Reflex threshold and award at level %i on the road', level => {
+    const state = travel(1)
+    state.heroes[0].choices = { ...advancedPlayClass('rogue', level), heroClass: 'jester', jesterPath: 'sneak-attack' }
+    state.road!.pending!.checks[0].face = 19
+    const lucky = resolveRoadCheck(state, 'luck')
+    expect(lucky?.heroes[0].choices.tracking?.luck).toBe(level === 1 ? undefined : level === 4 ? 6 : 5)
+    expect(!!resolveRoadCheck(state)).toBe(level === 1)
+    state.road!.pending!.checks[0].kind = 'endure'
+    expect(resolveRoadCheck(state, 'luck')).toBeUndefined()
+    state.road!.pending!.checks[0].face = 20
+    state.heroes[0].choices.heroClass = 'rogue'
+    expect(resolveRoadCheck(state, 'save')?.heroes[0].choices.tracking?.luck).toBe(level === 4 ? 5 : 4)
+    expect(resolveRoadCheck(state, 'luck')?.heroes[0].choices.tracking?.luck).toBe(level === 4 ? 6 : 5)
+  })
+
   it('advances active Regeneration during a Shift and expires the die without a second dose', () => {
     const before = party()
     const hero = before.heroes[0]
@@ -63,6 +78,22 @@ describe('complicações na estrada da Liga Ruinosa', () => {
     expect(startRoadForaging(before, advanced, [1], 2690)).toEqual(advanced)
     expect(gainStudiedDie(sickParty(1, 4), 1)?.heroes[0].choices.tracking?.counters?.study ?? 0).toBe(0)
   })
+  it('applies Bookworm only to Study and keeps one valid feature revision through expiry', () => {
+    const before = party()
+    const swap = { method: 'study', location: { kind: 'spell', slot: 'class-4' }, before: 'light', after: 'knock' } as const
+    expect(gainStudiedDie(before, 2, { ...swap, after: 'burn' })).toBeUndefined()
+    const learned = gainStudiedDie(before, 2, swap)!
+    expect(before.heroes[1].choices.spells['class-4']).toBe('light')
+    expect(learned.heroes[1].choices.spells['class-4']).toBe('knock')
+    expect(learned.heroes[1].choices.progress?.revisions).toHaveLength(1)
+    expect(learned.heroes[1].studied).toEqual([{ count: 2, expiresAt: 5 }])
+    const later = addStudiedDie(advanceTownTime(learned, 2)!, 2)!
+    expect(later.heroes[1].choices.tracking?.counters?.study).toBe(3)
+    const after = gainStudiedDie(advanceTownTime(later, 1)!, 2)!
+    expect(after.heroes[1].studied).toEqual([{ count: 1, expiresAt: 7 }, { count: 2, expiresAt: 9 }])
+    expect(after.heroes[1].choices.spells['class-4']).toBe('knock')
+  })
+
   it('uses the native d66 branches and opens only the checks required by each complication', () => {
     expect(travel(1).road?.pending?.checks.map(({ hero, kind }) => [hero, kind])).toEqual([[1, 'reflex'], [2, 'reflex']])
     expect(travel(21).road?.pending?.checks.map(({ hero, kind }) => [hero, kind])).toEqual([[1, 'survival']])
@@ -75,7 +106,7 @@ describe('complicações na estrada da Liga Ruinosa', () => {
   it('uses the two highest dice in slow travel and the two lowest in fast travel, keeping their order', () => {
     const before = party()
     const after = advanceTownTime(before, 1)!
-    expect(startRoadComplication(before, after, 1, 6, 21, 'slow').road?.last).toMatchObject({ faces: [2, 1], discarded: 1 })
+    expect(startRoadComplication(before, after, 1, 6, 21, 'slow').road?.last).toMatchObject({ faces: [2, 1], discarded: 1, journey: { origin: 0, destination: 6, pace: 'slow', navigator: before.heroes[0].choices.name.trim() } })
     expect(startRoadComplication(before, after, 1, 6, 21, 'fast').road?.last).toMatchObject({ faces: [1, 1], discarded: 2 })
   })
 
@@ -86,6 +117,19 @@ describe('complicações na estrada da Liga Ruinosa', () => {
     const resolved = resolveRoadCheck(rolled, undefined)!
     expect(resolved).toMatchObject({ distanceFromTown: 0, elapsedShifts: 1 })
     expect(resolved.road?.pending).toBeUndefined()
+  })
+
+  it('spends the oldest Studied die on a road check without spending Luck or paying on reload', () => {
+    const start = travel(21)
+    expect(rollRoadCheck(start, 'study')).toBeUndefined()
+    const studied = addStudiedDie({ ...start, elapsedShifts: 2, heroes: addStudiedDie(start, 1)!.heroes }, 1)!
+    const paid = rollRoadCheck(studied, 'study')!
+    expect(paid.heroes[0].studied).toEqual([{ count: 1, expiresAt: 6 }])
+    expect(paid.heroes[0].choices.tracking?.counters?.study).toBe(1)
+    expect(paid.heroes[0].choices.tracking?.luck).toBe(studied.heroes[0].choices.tracking?.luck)
+    expect(paid.road?.pending?.checks[0]).toMatchObject({ edge: 1, edgeFace: expect.any(Number) })
+    expect(rollRoadCheck(JSON.parse(JSON.stringify(paid)), 'study')).toBeUndefined()
+    expect(advanceTownTime(resolveRoadCheck(paid)!, 4)!.heroes[0].choices.tracking?.counters?.study).toBe(0)
   })
 
   it('rerolls only the chosen die and spends Luck before committing the new result', () => {
@@ -171,7 +215,10 @@ describe('progressão por expedição da Liga Ruinosa', () => {
     const next = markExpedition(first, 'hindered')
     const returned = arriveFromExpedition(next, 0)
     expect(returned.heroes.map(({ choices }) => choices.progress?.xp)).toEqual([17, 17])
-    expect(returned.lastExpedition).toEqual({ startedAt: 0, returnedAt: 3, marks: ['failed', 'hindered'] })
+    expect(returned.lastExpedition).toEqual({ startedAt: 0, returnedAt: 3, marks: ['failed', 'hindered'],
+      awards: current.heroes.map(({ choices }) => ({ name: choices.name.trim(), before: 15, after: 17 })) })
+    expect(isExpeditionSummary({ ...returned.lastExpedition, awards: [{ name: 'Lia', before: 15, after: 18 }] }, 3)).toBe(false)
+    expect(isExpeditionSummary({ startedAt: 0, returnedAt: 3, marks: ['failed'] }, 3)).toBe(true)
     const reloaded = JSON.parse(JSON.stringify(returned)) as PartySave
     expect(isExpeditionSummary(reloaded.lastExpedition, 3)).toBe(true)
     expect(arriveFromExpedition(reloaded, 0)).toEqual(reloaded)

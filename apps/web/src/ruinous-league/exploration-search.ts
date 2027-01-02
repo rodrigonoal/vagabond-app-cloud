@@ -12,11 +12,19 @@ import type { Exploration } from './exploration'
 import type { PartySave } from './party-save'
 
 export type Searchable = { room: number; token: number }
-export type SearchReceipt = { point: GmPoint; traps: number; discoveries: number }
+export type SearchReceipt = { scene?: number; point: GmPoint; traps: number; discoveries: number }
 export type SearchCommand = { kind: 'search-area'; hero: number; point: GmPoint }
 
 export function searchArea({ x, y }: GmPoint) {
   return [{ x, y }, { x: x + 1, y }, { x, y: y + 1 }, { x: x + 1, y: y + 1 }]
+}
+
+// Rank only the visible clue squares. The hidden trigger must never decide where the search points.
+export function clueSearch(anchors: GmPoint[], marked: GmPoint[]) {
+  const count = (anchor: GmPoint) => searchArea(anchor).filter(cell =>
+    marked.some(({ x, y }) => cell.x === x && cell.y === y)).length
+  const best = anchors.map(point => ({ point, count: count(point) })).sort((a, b) => b.count - a.count)[0]
+  return best?.count ? best : undefined
 }
 
 export function searchAreaAnchors(party: PartySave, hero: number): GmPoint[] {
@@ -80,6 +88,6 @@ export function advanceExplorationSearch(party: PartySave, command: SearchComman
   })
   const result = { ...party, exploration: { ...revealed, containers, scenes: exploration.scenes + 1,
     rooms: revealed.rooms.map((entry) => entry.id === room.id ? { ...room, tokens } : entry),
-    lastSearch: { point: command.point, traps, discoveries } } }
-  return advanceExplorationScene(discoveries ? markExpedition(result, 'discovery') : result, 1)
+    lastSearch: { scene: exploration.scenes + 1, point: command.point, traps, discoveries } } }
+  return advanceExplorationScene(discoveries ? markExpedition(result, 'discovery') : result, 1, 'search')
 }

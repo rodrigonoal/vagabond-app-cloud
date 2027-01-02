@@ -1,13 +1,14 @@
+import { potionInvisible } from './potion-time'
 import type { Character } from '@vagabond/domain/character'
 import type { Decisions, Purchase } from '@vagabond/domain/choices'
-import { itemById, stackSlots } from '@vagabond/domain/gear'
+import { itemById, leagueScrollId, stackSlots } from '@vagabond/domain/gear'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { planInventoryPurchase, planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { checkRoll } from './combat-save'
 import { expeditionSaleOffers, planExpeditionSale } from './expedition-sale'
@@ -48,21 +49,30 @@ export function explorationMerchant(party: PartySave, token: number) {
   return party.exploration?.merchants?.find((vendor) => vendor.room === party.exploration?.current && vendor.token === token)
 }
 
-export function pickpocketProfile(party: Pick<PartySave, 'heroes' | 'exploration' | 'battle' | 'road'>, { hero: id, token, item }: Trade) {
+type TradeParty = Pick<PartySave, 'heroes' | 'exploration' | 'battle' | 'road'>
+
+export function pickpocketProfile(party: TradeParty, attempt: Trade) {
+  const result = pickpocketOptions(party, attempt)
+  return typeof result === 'string' ? undefined : result
+}
+
+export function pickpocketOptions(party: TradeParty, { hero: id, token, item }: Trade) {
   const merchant = party.exploration?.merchants?.find((entry) => entry.room === party.exploration?.current && entry.token === token)
   const actor = explorationActorAt(party, token, id)
   const stock = merchant?.stock.find((entry) => stockItemKey(entry) === item)
   const gear = stock && itemById.get(stock.id)
-  if (!merchant || merchant.theft === 'caught' || !actor || !stock || gear?.slots == null || stackSlots(gear.slots, 1) > 1
-    || actor.sheet.gear.hands >= 2 || actor.hero.choices.tracking?.wildShape) return
+  if (!merchant || merchant.theft === 'caught' || !actor || !stock) return
+  if (gear?.slots == null || stackSlots(gear.slots, 1) > 1) return 'size'
+  if (actor.hero.choices.tracking?.wildShape) return 'shape'
+  if (actor.sheet.gear.hands >= 2) return 'hands'
   const { hero, sheet } = actor
   const difficulty = sheet.skillList.find((skill) => skill.id === 'finesse')?.difficulty
   if (difficulty == null) return
   const receipt = planInventoryReceipt(hero.choices, sheet, { ...stock, quantity: 1 })
-  if (!receipt.patch) return
+  if (!receipt.patch) return receipt.error === 'capacity' ? 'capacity' : 'unavailable'
   const conditions = sheetConditionEffects(sheet, hero.choices.tracking).active
   // Merchants watch visible Heroes within arm’s reach. A caught attempt ends trade until the ruin shifts.
-  const edge = -Number(!conditions.has('invisible')) - Number(conditions.has('confused'))
+  const edge = (conditions.has('invisible') || potionInvisible(hero) ? 0 : -1) - Number(conditions.has('confused'))
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
   return { hero, merchant, stock, patch: receipt.patch, difficulty, edge, luck }
 }
@@ -101,13 +111,13 @@ export function advancePickpocket(party: PartySave, command: PickpocketCommand):
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
   const passed = group.dice[0][0] === 20 || edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
   const transferred = passed ? { ...hero, choices: { ...hero.choices, ...profile.patch } } : hero
-  const updatedHero = command.takeLuck ? changeCombatLuck(transferred, 1) : transferred
+  const updatedHero = awardCritical(transferred, group.dice[0][0] === 20, command.takeLuck)
   if (!updatedHero) return
   const updatedMerchant: ExplorationMerchant = passed
     ? { ...merchant, stock: removeStockUnit(merchant.stock, stock), theft: 'stolen' } : { ...merchant, theft: 'caught' }
   const result = advanceExplorationScene({ ...party, heroes: party.heroes.map((entry) => entry === hero ? updatedHero : entry),
     exploration: { ...exploration, pickpocket: undefined, scenes: exploration.scenes + 1,
-      merchants: exploration.merchants?.map((entry) => entry === merchant ? updatedMerchant : entry) } }, 1)
+      merchants: exploration.merchants?.map((entry) => entry === merchant ? updatedMerchant : entry) } }, 1, 'steal')
   const mark = checkAccomplishment(check, passed)
   return mark ? markExpedition(result, mark) : result
 }
@@ -115,7 +125,7 @@ export function advancePickpocket(party: PartySave, command: PickpocketCommand):
 export function merchantSaleOffers(choices: Decisions, sheet: Character) {
   const { tracking } = choices
   return expeditionSaleOffers(choices, sheet).filter(({ line }) => {
-    if (!itemById.has(line.item.id) || line.item.relic || tracking?.gearNotes?.[line.key]) return false
+    if (!itemById.has(line.item.id) || line.item.relic && line.item.id !== leagueScrollId || tracking?.gearNotes?.[line.key]) return false
     const sold = ({ item, copy }: { item: string; copy: number }) => item === line.key && copy === line.carried
     return !tracking?.equipmentState?.some(sold) && !tracking?.weaponOils?.some(sold)
       && !(tracking?.oilRitual && sold(tracking.oilRitual))

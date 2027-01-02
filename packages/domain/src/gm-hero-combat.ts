@@ -6,7 +6,7 @@ import type {HeldLight} from './light-items'
 import {isPortableLight} from './light-items'
 import { spellById } from './abilities'
 import type { Character } from './character'
-import { isMusicalInstrument, itemById, preferredAttackSkill } from './gear'
+import { isMusicalInstrument, itemById, leagueEnchantedId, preferredAttackSkill } from './gear'
 import { alchemyDamage } from '@vagabond/rulebook/alchemy-effects'
 
 import type { GmDruidDamageType } from './gm-druid'
@@ -43,8 +43,10 @@ function addNames(type: GmDruidDamageType, ...names: string[]) {
 }
 for (const type of Object.keys(weaponDefaults) as GmDruidDamageType[]) {
   for (const id of weaponDefaults[type]!) {
-    const item = itemById.get(id)
-    if (item) addNames(type, item.original, item.name)
+    for (const key of [id, leagueEnchantedId(id)]) {
+      const item = itemById.get(key)
+      if (item) addNames(type, item.original, item.name)
+    }
   }
 }
 for (const [id, damage] of Object.entries(alchemyDamage)) {
@@ -147,6 +149,10 @@ export function gmCombatGear(gear: Character['gear'], includeKeys = false) {
   return { attacks, equipment, heldLights }
 }
 
+export function gmReflexCrit(sheet: Character) {
+  return sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined
+}
+
 export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, includeKeys = false): GmHeroCombat {
   const { luck } = currentResources(sheet, tracking)
   const casting = sheet.skillList.find(({ id }) => id === sheet.castingSkill)
@@ -191,7 +197,7 @@ export function gmHeroCombat(sheet: Character, tracking?: SheetTracking, include
     ...(sheet.gear.rageDamageReduction && { rageReduction: 1 as const }),
     ...(sheet.damageImmunities.length && { damageImmunities: sheet.damageImmunities.map((damage) => gmDamageType[damage]) }),
     ignoresReflexHinder: sheet.traits.some(({ id }) => id === 'nimble'),
-    reflexCrit: sheet.heroClass?.id === 'jester' && sheet.level >= 2 ? 20 - Math.ceil(sheet.level / 4) : undefined,
+    reflexCrit: gmReflexCrit(sheet),
     ...(sheet.sneakAttackDice && {sneakDice:sheet.sneakAttackDice}),
     ...(sheet.features.some(feature => feature.id === 'hunters-mark') && {hunter:true as const}),
     saveNotes, traits: rules(sheet.traits), features: rules(sheet.features),

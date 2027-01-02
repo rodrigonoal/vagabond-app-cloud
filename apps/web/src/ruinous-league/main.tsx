@@ -10,7 +10,7 @@ import '../sheet/night-rpg.css'
 import '../sheet/editorial.css'
 import '../sheet/play-sheet.css'
 import '../sheet/manual-sheet.css'
-import { localLeague, routePath } from '../navigation'
+import { initialLanguage, localLeague, routePath } from '../navigation'
 import { SiteHeader, hasDeskReturn } from '../sheet/SiteHeader'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { Bookmark, LibraryBig, Info } from 'lucide-react'
@@ -27,7 +27,10 @@ import { RuinousLeague } from './RuinousLeague'
 const canCache = import.meta.env.PROD && 'serviceWorker' in navigator
 
 function LeagueApplication() {
-  const [language, setLanguage] = useState<Language>(() => new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'pt')
+  const [language, setLanguage] = useState<Language>(() => {
+    const requested = new URLSearchParams(location.search).get('lang')
+    return requested === 'en' || requested === 'pt' ? requested : initialLanguage()
+  })
   const [menuOpen, setMenuOpen] = useState(false)
   const [deskAccess] = useState(hasDeskReturn)
   const compact = useMediaQuery('(width < 54rem)')
@@ -38,6 +41,12 @@ function LeagueApplication() {
   const t = translate(language)
   const title = t('Liga Ruinosa', 'Ruinous League')
   useEffect(() => {
+    try { sessionStorage.setItem('vagabond-language', language) } catch { /* Storage is optional. */ }
+    const url = new URL(location.href)
+    if (url.searchParams.has('lang') && url.searchParams.get('lang') !== language) {
+      url.searchParams.set('lang', language)
+      history.replaceState(history.state, '', url)
+    }
     document.documentElement.lang = language === 'en' ? 'en' : 'pt-BR'
     document.title = `Vagabond Codex · ${title}`
   }, [language, title])

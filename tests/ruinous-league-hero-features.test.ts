@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { handsOptions, partyLayHands, validHandsLog } from '../apps/web/src/ruinous-league/lay-hands'
+import { readPartySave } from '../apps/web/src/ruinous-league/party-save'
+import { describe, expect, it, vi } from 'vitest'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
 import { deriveCharacter } from '@vagabond/domain/character'
@@ -6,9 +8,9 @@ import { readLeagueBattle } from '../apps/web/src/ruinous-league/combat-save'
 import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
 import { advanceLeagueBattle, beginLeagueBattle, beginLeagueContact, leagueBattleHeroes } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
-import { advanceExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
-import { leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
-import { savedExploration } from './fixtures/league-exploration'
+import { advanceExploration, enterExploration, readExploration } from '../apps/web/src/ruinous-league/exploration'
+import { lethalPrecision, leagueVirtuoso } from '../apps/web/src/ruinous-league/hero-features'
+import { savedExploration, savedTrappedContainerExploration } from './fixtures/league-exploration'
 import { advancedPlayClass } from './fixtures/class-play'
 import { leagueReferenceParty } from './fixtures/league-reference-party'
 
@@ -35,6 +37,46 @@ function rollAttack(battle: LeagueBattle, request: Extract<Parameters<typeof adv
 }
 
 describe('habilidades de herói da Liga Ruinosa', () => {
+  it.each(['rogue', 'jester'] as const)('awards the level-four %s critical benefit only once, for either choice', heroClass => {
+    for (const level of [1, 2, 3, 4]) {
+      const choices = { ...advancedPlayClass('rogue', level), heroClass, jesterPath: 'sneak-attack' as const }
+      choices.tracking = { ...choices.tracking, inventory: [{ id: 'dagger', quantity: 1 }] }
+      choices.weapons = [{ item: 'dagger', copy: 1, grip: '1h' }]
+      const opened = advanceLeagueBattle(fixture(choices), { kind: 'weapon', hero: 1,
+        request: { weapon: 'dagger-1', skill: 'finesse', target: 8, source: 'pierce' } })!
+      const rolled = advanceLeagueBattle(opened, { kind: 'weapon-roll', choice: 'roll' })!
+      for (const benefit of ['damage', 'luck'] as const) {
+        const ready = advanceLeagueBattle(rolled, { kind: 'weapon-accept', benefit })!
+        const resumed = readLeagueBattle(JSON.parse(JSON.stringify(ready)), ready.heroes, () => ready.heroes[0])!
+        expect(advanceLeagueBattle(resumed, { kind: 'weapon-accept', benefit })).toBeUndefined()
+        const applied = advanceLeagueBattle(resumed, { kind: 'weapon-apply' })!
+        const expected = 4 + Number(benefit === 'luck') + Number(level === 4 && (heroClass === 'rogue' || benefit === 'luck'))
+        expect(applied.heroes[0].choices.tracking?.luck).toBe(expected)
+      }
+    }
+  })
+
+  it('keeps trap avoidance and Luck mutually exclusive, including a Jester Reflex 19', () => {
+    const save = savedTrappedContainerExploration()
+    save.heroes[0].choices = { ...advancedPlayClass('rogue', 4), heroClass: 'jester', jesterPath: 'sneak-attack' }
+    save.exploration!.containers![0].trap = { save: 'reflex', die: 6, count: 2, damageType: 'fire', halfOnSave: true }
+    const open = advanceExploration(enterExploration(save)!, { kind: 'container-open', token: 11, hero: 1 })!
+    const rolled = advanceExploration(open, { kind: 'trap-roll', choice: 'roll' })!
+    const face = rolled.exploration!.trap!.check!.groups[0].dice[0]
+    const take = { kind: 'trap-resolve', takeLuck: true } as const
+    face[0] = 18
+    expect(advanceExploration(rolled, take)).toBeUndefined()
+    face[0] = 19
+    const saved = advanceExploration(rolled, { kind: 'trap-resolve' })!
+    expect(saved.exploration?.lastTrap).toMatchObject({ passed: true, lost: 0 })
+    expect(saved.heroes[0].choices.tracking?.luck).toBe(4)
+    const lucky = advanceExploration(rolled, take)!
+    expect(lucky.exploration?.lastTrap).toMatchObject({ passed: true, half: true })
+    expect(lucky.exploration?.lastTrap?.lost).toBeGreaterThan(0)
+    expect(lucky.heroes[0].choices.tracking?.luck).toBe(6)
+    expect(advanceExploration(lucky, take)).toBeUndefined()
+  })
+
   it('resolves a failed lockpick and its encounter check in one Scene', () => {
     const party = savedExploration()
     party.heroes[0].choices = leagueReferenceParty()[1]
@@ -88,6 +130,16 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     expect(alone.applied.lastAttack?.sneak).toBeUndefined()
   })
 
+  it('animates a carried throw once with the drawn weapon and leaves the actual loadout alone', () => {
+    const battle = fixture({ ...advancedPlayClass('rogue', 1), purchases: [{ id: 'dagger', quantity: 1 }], weapons: [] })
+    const { applied } = rollAttack(battle, { weapon: 'dagger-1', skill: 'finesse', target: 8, source: 'pierce', thrown: true })
+    expect(takeLeagueInk(structuredClone(applied.lastAttack))).toEqual([])
+    expect(takeLeagueInk(applied.lastAttack)).toMatchObject([{ attacker: 1, targets: [2],
+      flight: { prop: expect.anything(), returning: false } }])
+    expect(takeLeagueInk(applied.lastAttack)).toEqual([])
+    expect(deriveCharacter(applied.heroes[0].choices).gear.equipped).toHaveLength(0)
+  })
+
   it('lets the Pugilist choose exploding d4s for a Brawl attack', () => {
     const request = { weapon: 'caestus-1', skill: 'brawl', target: 8, source: 'blunt', dustedKnuckle: true } as const
     const { ready } = rollAttack(fixture(leagueReferenceParty()[0]), request)
@@ -134,6 +186,32 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     const swapped = advanceLeagueBattle(armed, { kind: 'imbue-prepare', hero: 1, weapon: sword.weapon, spell: 'zap', steps: 0 })!
     expect(swapped.skippedMoves).toEqual([1])
     expect(swapped.heroes[0].choices.tracking?.details?.['imbued-spell']).toBe('zap')
+  })
+
+  it('uses the heroes’ shared Turn for Lethal Precision and never pierces fully absorbed damage', () => {
+    const choices = { ...advancedPlayClass('vanguard', 1), purchases: [{ id: 'longsword', quantity: 1 }],
+      weapons: [{ item: 'longsword', copy: 1, grip: '1h' as const }] }
+    const base = fixture(choices)
+    const board = base.encounter
+    board.heroIds.push(2)
+    board.tokens.push({ ...board.tokens[0], heroId: 2, id: 3, x: 0, name: 'Nilo' })
+    const start = beginLeagueBattle(board, [...base.heroes, { id: 2, choices: leagueReferenceParty(4)[2] }], 15500)!
+    expect(lethalPrecision(start, 8)).toBe(0)
+    expect(lethalPrecision(start, 8, 2)).toBe(1)
+    const marked = advanceLeagueBattle(start, { kind: 'hunters-mark', hero: 2, target: 8 })!
+    expect(lethalPrecision(marked, 8)).toBe(1)
+    expect(lethalPrecision(marked, 7)).toBe(0)
+    expect(lethalPrecision({ ...marked, phase: 'enemies' }, 8)).toBe(0)
+    expect(lethalPrecision({ ...marked, heroes: [{ id: 2, choices: leagueReferenceParty(3)[2] }] }, 8)).toBe(0)
+    const plain = rollAttack(start).applied
+    const boosted = rollAttack(marked).applied
+    expect(boosted.lastAttack?.damageSummary?.precision).toBe(1)
+    expect(boosted.lastAttack!.hpLost).toBe(plain.lastAttack!.hpLost + 1)
+    expect(boosted.random).toBe(plain.random)
+    expect(takeLeagueInk(boosted.lastAttack)[0].cues).toContain('precision')
+    const blocked = rollAttack({ ...marked, encounter: { ...board, enemies: [{ ...board.enemies[0], armor: 40 }] } }).applied
+    expect(blocked.lastAttack?.hpLost).toBe(0)
+    expect(blocked.lastAttack?.damageSummary?.precision).toBeUndefined()
   })
 
   it('spends a Move for Hunter’s Mark and gives a Keen weapon its additional critical die', () => {
@@ -199,5 +277,113 @@ describe('habilidades de herói da Liga Ruinosa', () => {
     expect(cured.heroes[0].choices.tracking?.mana).toBe(3)
     expect(cured.heroes[0].choices.tracking?.conditions).toEqual([])
     expect(deriveCharacter(cured.heroes[0].choices).spells.some(({ entry }) => entry.id === 'cure')).toBe(true)
+  })
+})
+
+describe('Lay on Hands', () => {
+  const heal = { kind: 'lay-hands', hero: 1, target: 2, cost: 'move' } as const
+  function group(level = 4) {
+    const base = fixture({ ...advancedPlayClass('revelator', level), name: 'Lia' })
+    const ally = advancedPlayClass('vanguard', 1)
+    ally.name = 'Leo'
+    ally.tracking = { hp: 1, conditions: [{ id: 'sickened', note: '' }, { id: 'blinded', note: '' }, { id: 'paralyzed', note: '' }] }
+    const board = base.encounter
+    board.heroIds.push(2)
+    board.tokens.push({ id: 5, heroId: 2, kind: 'hero', name: 'Leo', x: 0, y: 1, color: 'blue', symbol: 'initials' })
+    return beginLeagueBattle(board, [...base.heroes, { id: 2, choices: ally }], 15260)!
+  }
+  it.each([2, 3, 4])('spends Move once at level %i, cleanses with Paragon and resumes after the roll', level => {
+    const start = group(level)
+    const result = advanceLeagueBattle(start, heal)!
+    expect(start.heroes[0].choices.tracking?.mana).toBe(2)
+    expect(result.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(result.skippedMoves).toContain(1)
+    expect(result.encounter.acted?.heroIds ?? []).not.toContain(1)
+    expect(result.lastHands).toMatchObject({ level, dice: [4], penalty: 2, restored: 3, cost: 'move' })
+    expect(leagueBattleHeroes(result)[1].conditions.sort()).toEqual(level === 4 ? [] :
+      ['blinded', 'incapacitated', 'paralyzed', 'sickened', 'vulnerable'])
+    const restored = readLeagueBattle(JSON.parse(JSON.stringify(result)), result.heroes, () => undefined)!
+    expect(restored.lastHands).toEqual(result.lastHands)
+    expect(takeLeagueInk(restored.lastHands)).toEqual([])
+    expect(takeLeagueInk(result.lastHands)).toMatchObject([{ attacker: 1, targets: [5], recovered: 3, cues: ['revelator-lay-on-hands','heal'] }])
+    expect(takeLeagueInk(result.lastHands)).toEqual([])
+    expect(advanceLeagueBattle(restored, { ...heal, target: 1 })).toBeUndefined()
+    const self = advanceLeagueBattle(restored, { ...heal, cost: 'action', target: 1 })!
+    expect(self.heroes[0].choices.tracking).toMatchObject({ hp: 4 + level + 3, mana: 0 })
+    expect(self.encounter.acted?.heroIds).toContain(1)
+    expect(advanceLeagueBattle(self, { ...heal, cost: 'action', target: 1 })).toBeUndefined()
+  })
+  it('respects level, range, incapacitation, missing mana, fallen targets, Doom and public tokens', () => {
+    expect(advanceLeagueBattle(group(1), heal)).toBeUndefined()
+    const start = group()
+    const token = start.encounter.tokens.find(t => t.heroId === 2)!
+    token.x = 6
+    expect(handsOptions(start, 1)?.options[1].reason).toBe('range')
+    expect(advanceLeagueBattle(start, heal)).toBeUndefined()
+    token.x = 0
+    start.effects[2] = [{ id: 1, name: 'doom', timing: 'round', remaining: 1 }]
+    expect(advanceLeagueBattle(start, heal)).toBeUndefined()
+    start.effects[2] = []
+    start.heroes[1].fallen = true
+    expect(advanceLeagueBattle(start, heal)).toBeUndefined()
+    start.heroes[1].fallen = undefined
+    start.heroes[0].choices.tracking!.mana = 0
+    expect(advanceLeagueBattle(start, heal)).toBeUndefined()
+    start.heroes[0].choices.tracking = { hp: 1, mana: 1, conditions: [{ id: 'incapacitated', note: '' }] }
+    expect(advanceLeagueBattle(start, heal)).toBeUndefined()
+    start.heroes[0].choices.tracking.conditions = []
+    const creature = { ...heal, target: 8, creature: true as const }
+    expect(advanceLeagueBattle(start, creature)).toBeUndefined()
+    start.encounter.enemies[0].hp = 10
+    expect(advanceLeagueBattle(start, creature)?.encounter.enemies[0].hp).toBe(18)
+    start.encounter.tokens[1].publication = { visible: false }
+    expect(advanceLeagueBattle(start, creature)).toBeUndefined()
+    expect(handsOptions(start, 1)?.options).toHaveLength(2)
+  })
+  it('pays both while Dazed and accounts for Sickened on both dice of an inspired heal', () => {
+    const start = group()
+    start.heroes[0].choices.tracking!.conditions = [{ id: 'dazed', note: '' }]
+    start.effects[1] = [{ id: 1, name: 'virtuoso-inspiration', timing: 'round', remaining: 1 }]
+    start.effects[2] = [{ id: 1, name: 'poison', timing: 'round', condition: 'sickened', remaining: 1 }]
+    const result = advanceLeagueBattle(start, heal)!
+    expect(result.encounter.acted?.heroIds).toContain(1)
+    expect(result.skippedMoves).toContain(1)
+    expect(result.lastHands).toMatchObject({ cost: 'both', penalty: 4, restored: 3 })
+    expect(result.lastHands!.dice).toHaveLength(2)
+    expect(result.effects[2]).toEqual([])
+    expect(validHandsLog(result.lastHands)).toBe(true)
+    expect(validHandsLog({ ...result.lastHands, dice: [5, 6] })).toBe(false)
+    expect(validHandsLog({ ...result.lastHands, restored: 40 })).toBe(false)
+  })
+  it('returns from a held Action with the same incoming attack and one healing payment', () => {
+    const start = group()
+    const held = advanceLeagueBattle(start, { kind: 'hold', hero: 1, choice: 'action' })!
+    const pending = advanceLeagueBattle(held, { kind: 'end-turn' })!
+    if (pending.pending?.kind !== 'defense') throw Error('Expected incoming attack')
+    const { queue } = pending.pending.exchange
+    expect(pending.pending.exchange.reaction).toBe(1)
+    expect(advanceLeagueBattle(pending, heal)).toBeUndefined()
+    const used = advanceLeagueBattle(pending, { ...heal, cost: 'action' })!
+    expect(used.pending).toMatchObject({ kind: 'defense', exchange: { queue, reaction: undefined } })
+    expect(used.holds ?? []).toHaveLength(0)
+    expect(used.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(used.heroes[1].choices.tracking?.hp).toBe(4)
+    expect(readLeagueBattle(JSON.parse(JSON.stringify(used)), used.heroes, () => undefined)?.lastHands).toEqual(used.lastHands)
+    expect(advanceLeagueBattle(used, { ...heal, target: 1, cost: 'action' })).toBeUndefined()
+  })
+  it('heals in the traveling party without changing time or bypassing a pending combat', () => {
+    const start = group()
+    const party = { version: 1 as const, heroes: start.heroes, elapsedShifts: 2, distanceFromTown: 8 }
+    const result = partyLayHands(party, heal, 15260)!
+    expect(result.heroes[1].choices.tracking?.hp).toBe(4)
+    expect(result.heroes[0].choices.tracking?.mana).toBe(1)
+    expect(result.elapsedShifts).toBe(2)
+    expect(result.recoveryRandom).not.toBe(15260)
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(result) })
+    try {
+      expect(readPartySave().party?.lastHands).toEqual(result.lastHands)
+    } finally { vi.unstubAllGlobals() }
+    expect(partyLayHands({ ...party, battle: start }, heal, 15260)).toBeUndefined()
+    expect(partyLayHands(result, heal, 15260)).toBeUndefined()
   })
 })

@@ -2,7 +2,7 @@ import type { Purchase } from '@vagabond/domain/choices'
 import { gmEncounterCreatureById } from '@vagabond/rulebook/gm-creatures'
 import { purchasePrice } from '@vagabond/domain/gear'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
-import { planInventoryReceipt } from '@vagabond/domain/sheet-inventory'
+import { recoverCopies, validRecoveredCopies, type RecoveredCopy } from './recovered-gear'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { advanceExplorationScene } from './exploration-clock'
 import type { LeagueBattle } from './combat-round'
@@ -14,11 +14,11 @@ import { explorationActorAt } from './exploration-access'
 import { stockItemKey, validExpeditionStock, validUnresolvedTreasure } from './expedition-stock'
 
 export type ExplorationContainer = { room: number; token: number; opened?: true; locked?: true; lastLock?: 'failed' | 'broken-pick';
-  coins?: number; items: Purchase[]; unresolved?: string[]; trap?: ExplorationHazard; ambush?: string; searched?: true; disarmed?: true; sprung?: true; recovery?: true }
+  coins?: number; items: Purchase[]; unresolved?: string[]; trap?: ExplorationHazard; ambush?: string; searched?: true; disarmed?: true; sprung?: true; recovery?: true; shed?: true; preserved?: RecoveredCopy[] }
 export type ContainerCommand = { kind: 'container-open'; hero: number; token: number }
   | { kind: 'container-search'; hero: number; token: number }
   | { kind: 'container-coins'; hero: number; token: number }
-  | { kind: 'container-item'; hero: number; token: number; item: string; quantity: number }
+  | { kind: 'container-item'; hero: number; token: number; item: string; quantity: number; index?: number }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const integer = (value: unknown, min: number): value is number =>
@@ -39,6 +39,7 @@ export function validExplorationContainers(value: unknown, rooms: readonly GmEnc
   return value.every((container) => {
     if (!isRecord(container) || !integer(container.room, 1) || !integer(container.token, 1)
       || container.opened !== undefined && container.opened !== true
+      || container.shed !== undefined && (container.shed !== true || !container.recovery)
       || container.recovery !== undefined && (container.recovery !== true || container.opened !== true || container.coins !== undefined)
       || container.searched !== undefined && container.searched !== true
       || container.disarmed !== undefined && (container.disarmed !== true || container.searched !== true || container.trap !== undefined)
@@ -48,7 +49,8 @@ export function validExplorationContainers(value: unknown, rooms: readonly GmEnc
       || container.lastLock !== undefined && (container.locked !== true || container.lastLock !== 'failed' && container.lastLock !== 'broken-pick')
       || (container.trap !== undefined || container.ambush !== undefined) && container.opened === true) return false
     const { room: roomId, token: tokenId } = container
-    if (!validContainerContents(container)) return false
+    const { shed, preserved } = container
+    if (!validContainerContents(container) || preserved !== undefined && (!shed || !validRecoveredCopies(preserved, container.items))) return false
     const key = `${roomId}:${tokenId}`
     if (unique.has(key)) return false
     unique.add(key)
@@ -79,7 +81,7 @@ export function advanceExplorationContainer(party: PartySave, command: Container
   if (command.kind === 'container-search') {
     if (container.opened || container.searched || !explorationActorAt(party, command.token, command.hero)) return
     const containers = exploration.containers?.map((entry) => entry === container ? { ...entry, searched: true as const } : entry)
-    return advanceExplorationScene({ ...party, exploration: { ...exploration, containers, scenes: exploration.scenes + 1 } }, 1)
+    return advanceExplorationScene({ ...party, exploration: { ...exploration, containers, scenes: exploration.scenes + 1 } }, 1, 'container')
   }
   const recipient = containerRecipient(party, command.token, command.hero)
   if (!recipient || container.locked) return
@@ -106,12 +108,17 @@ export function advanceExplorationContainer(party: PartySave, command: Container
     } else {
       const item = container.items.find((entry) => stockItemKey(entry) === command.item)
       if (!item || !integer(command.quantity, 1) || command.quantity > item.quantity) return
-      const receipt = planInventoryReceipt(choices, sheet, { ...item, quantity: command.quantity })
+      if (command.index !== undefined) {
+        const tracked = container.preserved?.filter(c => c.item === command.item).length ?? 0
+        if (!tracked || !integer(command.index, -1) || command.index >= tracked ||
+          command.quantity > (command.index < 0 ? item.quantity - tracked : 1)) return
+      }
+      const receipt = recoverCopies(choices, sheet, { ...item, quantity: command.quantity }, container.preserved, command.index)
       if (receipt.error) return
       value = (purchasePrice(item, choices.rulings) ?? 0) * command.quantity
       choices = { ...choices, ...receipt.patch }
       const left = item.quantity - command.quantity
-      updated = { ...container, items: container.items.flatMap((entry) => entry !== item ? [entry] : left > 0 ? [{ ...item, quantity: left }] : []) }
+      updated = { ...container, preserved: 'remaining' in receipt ? receipt.remaining : undefined, items: container.items.flatMap((entry) => entry !== item ? [entry] : left > 0 ? [{ ...item, quantity: left }] : []) }
     }
   }
   const heroes = choices === hero.choices ? party.heroes : party.heroes.map((entry) => entry.id === hero.id ? { ...hero, choices } : entry)

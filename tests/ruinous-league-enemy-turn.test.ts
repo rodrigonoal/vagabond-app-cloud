@@ -1,3 +1,4 @@
+import { leagueTravel } from '../apps/web/src/ruinous-league/league-travel'
 import { describe, expect, it } from 'vitest'
 import { gmHeroAppearance, initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmHero, GmToken } from '@vagabond/domain/gm-table'
@@ -62,6 +63,24 @@ describe('oposição tática da Liga Ruinosa', () => {
     const { board, enemy, hero } = fixture('dungeonheart', 0)
     enemy.reinforcementTable = Array<string>(6).fill('rust-monster')
     expect(planLeagueEnemyTurn(board, enemy, [hero])).toEqual({ kind: 'pass' })
+  })
+
+  it('applies Difficult Terrain to an attack Save, skipping swimmers in water', () => {
+    const { board, enemy, hero } = fixture('skeleton')
+    const exchange = beginLeagueEnemyExchange(board, [hero], enemy.id, 21)!
+    const actor = exchange.encounter.tokens.find(t => t.enemyId === enemy.id)!
+    const target = exchange.encounter.tokens.find(t => t.heroId === hero.id)!
+    const key = exchange.queue[0].key
+    const cells = [{ x: target.x, y: target.y }]
+    exchange.encounter.spellZones = [{ id: 2, caster: 1, kind: 'water', duration: 'round', cells }]
+    const save = () => leagueEnemySave(exchange, key)
+    expect(save()).toMatchObject({ edge: 'hinder', targetTerrain: true })
+    cells.push({ x: actor.x, y: actor.y })
+    expect(save()?.edge).toBeUndefined()
+    target.movementMode = 'swim'
+    target.speeds = { swim: 25 }
+    expect(save()).toMatchObject({ edge: 'favor', targetTerrain: false, actorTerrain: true })
+    expect(rollLeagueEnemySave(exchange, key, 'roll')?.roll?.groups[0].edge?.kind).toBe('favor')
   })
 
   it('resolves a skeleton attack with its listed weapon damage', () => {
@@ -179,6 +198,8 @@ describe('oposição tática da Liga Ruinosa', () => {
     if (plan.kind !== 'act' || !plan.from.mode) throw new Error('Expected a move and bite')
     const moved = applyLeagueEnemyMove(board, enemy, [hero], plan.from.point, plan.from.mode)
     expect(moved.tokens[0]).toMatchObject({ x: 3, y: 1, movement: { spent: 10 } })
+    expect(leagueTravel(moved.tokens[0])).toEqual([{ x: 1, y: 1 }, { x: 3, y: 1 }])
+    expect(leagueTravel(structuredClone(moved.tokens[0]))).toBeUndefined()
     expect(board.tokens[0]).toMatchObject({ x: 1, y: 1 })
     expect(planLeagueMidlineRetreat(moved, enemy, [hero])).toMatchObject({ point: { x: 2, y: 1 }, cost: 5 })
     expect(planLeagueMidlineRetreat(JSON.parse(JSON.stringify(moved)), enemy, [hero])).toEqual(planLeagueMidlineRetreat(moved, enemy, [hero]))

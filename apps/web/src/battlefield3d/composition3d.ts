@@ -74,7 +74,7 @@ export class Composition3D {
   private guides = new Tactical()
   private grid = new GuideMesh()
   private gridKey = ''
-  private layers = [this.grid, this.guides.floor, this.guides.over, this.guides.preview, this.guides.spell]
+  private layers = [this.grid, this.guides.floor, this.guides.over, this.guides.preview, this.guides.spell, this.guides.surfaces]
   private plane = new THREE.PlaneGeometry()
   private cards = new Map<string, Card>()
   private dynamicCards: Card[] = []
@@ -133,7 +133,7 @@ export class Composition3D {
     this.invalidate = invalidate
     this.effects = new Effects(board, this.pieces, this.actors, invalidate)
     this.layers.forEach(({ mesh }, index) => {
-      mesh.renderOrder = mesh === this.guides.spell.mesh ? 1.5 : 200000 + index
+      mesh.renderOrder = mesh === this.guides.surfaces.mesh ? .4 : mesh === this.guides.spell.mesh ? 1.5 : 200000 + index
       this.group.add(mesh)
     })
     this.initFxBuffers(this.fxCapacity)

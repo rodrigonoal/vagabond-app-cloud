@@ -1,3 +1,4 @@
+import { gmFootprintCenter } from '@vagabond/domain/gm-path'
 import { gmFootprintCells } from '@vagabond/domain/gm-grid'
 import type { SpatialEffect } from '@vagabond/domain/gm-combat-effect'
 import type { Ground } from './GmRelief'
@@ -6,7 +7,7 @@ type Anchor = { x: number; y: number; along: number; across: number; distance: n
 export type Cluster = Anchor & { primary: boolean; variant: number; start: number; size: number; mirror: boolean }
 // Coordinates are in cells. A cluster borrows an anchor from the authoritative list.
 // Contact, launch order and arrangement can change without producing new targets.
-export function wavePlan({ origin, cells, shape, cone }: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>) {
+export function wavePlan({ origin: anchor, cells, shape, cone }: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>, origin = anchor) {
   const line = shape === 'line' || shape === 'wall'
   const directed = line || shape === 'cone'
   const aura = shape === 'aura'
@@ -17,7 +18,7 @@ export function wavePlan({ origin, cells, shape, cone }: SpatialEffect, ground: 
   const cos = Math.cos(axis),
     sin = Math.sin(axis)
   const ox = origin.x + 0.5,
-    oy = (origin.y + 0.5 - ground.shift(origin)) * ground.pitch
+    oy = (origin.y + 0.5 - ground.shift(anchor)) * ground.pitch
   const points = cells.map((p, index) => {
     const u = p.x - origin.x,
       v = p.y - origin.y
@@ -100,12 +101,16 @@ export function wavePlan({ origin, cells, shape, cone }: SpatialEffect, ground: 
 }
 
 const sides = [[0,-1],[1,0],[0,1],[-1,0]] as const
-export function spellWave(field: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>) {
-  const layout = wavePlan(field,ground)
+export function spellWave(field: SpatialEffect, ground: Pick<Ground, 'shift' | 'pitch'>, caster?: Parameters<typeof gmFootprintCenter>[0]) {
+  // Keep the published cell and relief lookup integral. An even footprint
+  // projects its aura from between the central cells, even against a wall.
+  const center = field.shape === 'aura' && caster && caster.x === field.origin.x && caster.y === field.origin.y
+    ? gmFootprintCenter(caster) : field.origin
+  const layout = wavePlan(field, ground, center)
   const occupied = new Set(field.cells.map(point => `${point.x},${point.y}`))
   const cube = field.shape === 'cube'
-  const centerX = cube ? (Math.min(...field.cells.map(p => p.x)) + Math.max(...field.cells.map(p => p.x))) / 2 : field.origin.x
-  const centerY = cube ? (Math.min(...field.cells.map(p => p.y)) + Math.max(...field.cells.map(p => p.y))) / 2 : field.origin.y
+  const centerX = cube ? (Math.min(...field.cells.map(p => p.x)) + Math.max(...field.cells.map(p => p.x))) / 2 : center.x
+  const centerY = cube ? (Math.min(...field.cells.map(p => p.y)) + Math.max(...field.cells.map(p => p.y))) / 2 : center.y
   const radius = Math.max(1, ...layout.points.map(point => {
     if (layout.directed) return Math.abs(point.across)
     const cell = field.cells[point.index]

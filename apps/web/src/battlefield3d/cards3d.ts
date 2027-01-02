@@ -326,6 +326,21 @@ export class ShadowMaterialPool {
   }
 }
 
+// A pose change can reorder the whole batch and a hit can then move one slot
+// before Three consumes either write. Keep one bounded range until upload.
+function queueSlots(attr: THREE.BufferAttribute, first: number, count: number) {
+  const stride = 4 * attr.itemSize
+  let start = first * stride
+  let end = start + count * stride
+  for (const range of attr.updateRanges) {
+    start = Math.min(start, range.start)
+    end = Math.max(end, range.start + range.count)
+  }
+  attr.clearUpdateRanges()
+  attr.addUpdateRange(start, end - start)
+  attr.needsUpdate = true
+}
+
 export class CardBatch {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial[]>
   private geo = new THREE.BufferGeometry()
@@ -425,21 +440,11 @@ export class CardBatch {
     if (this.dirtyMax < this.dirtyMin) return
     const start = this.dirtyMin
     const count = this.dirtyMax - start + 1
-    this.posAttr.clearUpdateRanges()
-    this.posAttr.addUpdateRange(start * 12, count * 12)
-    this.posAttr.needsUpdate = true
-    this.normAttr.clearUpdateRanges()
-    this.normAttr.addUpdateRange(start * 12, count * 12)
-    this.normAttr.needsUpdate = true
-    this.uvAttr.clearUpdateRanges()
-    this.uvAttr.addUpdateRange(start * 8, count * 8)
-    this.uvAttr.needsUpdate = true
-    this.diffAttr.clearUpdateRanges()
-    this.diffAttr.addUpdateRange(start * 16, count * 16)
-    this.diffAttr.needsUpdate = true
-    this.emisAttr.clearUpdateRanges()
-    this.emisAttr.addUpdateRange(start * 12, count * 12)
-    this.emisAttr.needsUpdate = true
+    queueSlots(this.posAttr, start, count)
+    queueSlots(this.normAttr, start, count)
+    queueSlots(this.uvAttr, start, count)
+    queueSlots(this.diffAttr, start, count)
+    queueSlots(this.emisAttr, start, count)
     this.dirtyMin = Infinity
     this.dirtyMax = -1
   }
@@ -477,21 +482,11 @@ export class CardBatch {
 
     this.geo.addGroup(groupStart * 6, (count - groupStart) * 6, groupMat)
     this.geo.setDrawRange(0, count * 6)
-    this.posAttr.clearUpdateRanges()
-    this.posAttr.addUpdateRange(0, count * 12)
-    this.posAttr.needsUpdate = true
-    this.normAttr.clearUpdateRanges()
-    this.normAttr.addUpdateRange(0, count * 12)
-    this.normAttr.needsUpdate = true
-    this.uvAttr.clearUpdateRanges()
-    this.uvAttr.addUpdateRange(0, count * 8)
-    this.uvAttr.needsUpdate = true
-    this.diffAttr.clearUpdateRanges()
-    this.diffAttr.addUpdateRange(0, count * 16)
-    this.diffAttr.needsUpdate = true
-    this.emisAttr.clearUpdateRanges()
-    this.emisAttr.addUpdateRange(0, count * 12)
-    this.emisAttr.needsUpdate = true
+    queueSlots(this.posAttr, 0, count)
+    queueSlots(this.normAttr, 0, count)
+    queueSlots(this.uvAttr, 0, count)
+    queueSlots(this.diffAttr, 0, count)
+    queueSlots(this.emisAttr, 0, count)
     this.mesh.visible = true
   }
 
@@ -571,12 +566,8 @@ export class ShadowBatch {
     if (this.dirtyMax < this.dirtyMin) return
     const start = this.dirtyMin
     const count = this.dirtyMax - start + 1
-    this.posAttr.clearUpdateRanges()
-    this.posAttr.addUpdateRange(start * 12, count * 12)
-    this.posAttr.needsUpdate = true
-    this.uvAttr.clearUpdateRanges()
-    this.uvAttr.addUpdateRange(start * 8, count * 8)
-    this.uvAttr.needsUpdate = true
+    queueSlots(this.posAttr, start, count)
+    queueSlots(this.uvAttr, start, count)
     this.dirtyMin = Infinity
     this.dirtyMax = -1
   }
@@ -613,12 +604,8 @@ export class ShadowBatch {
 
     this.geo.addGroup(groupStart * 6, (count - groupStart) * 6, groupMat)
     this.geo.setDrawRange(0, count * 6)
-    this.posAttr.clearUpdateRanges()
-    this.posAttr.addUpdateRange(0, count * 12)
-    this.posAttr.needsUpdate = true
-    this.uvAttr.clearUpdateRanges()
-    this.uvAttr.addUpdateRange(0, count * 8)
-    this.uvAttr.needsUpdate = true
+    queueSlots(this.posAttr, 0, count)
+    queueSlots(this.uvAttr, 0, count)
     this.mesh.visible = true
   }
 

@@ -34,8 +34,10 @@ export function InventoryShop(props: Omit<SheetProps, 'change'> & {
   </>
 }
 
-function InventoryShopCatalog({ state, sheet, change, close, title, shopper, creation = false, receive = false, stock }: Omit<SheetProps, 'change'> & {
+export function InventoryShopCatalog({ state, sheet, change, close, title, shopper, preview, funding, creation = false, receive = false, stock }: Omit<SheetProps, 'change'> & {
   change: (patch: Parameters<SheetProps['change']>[0]) => void | boolean | Promise<boolean>
+  funding?: (choice: Parameters<typeof planInventoryPurchase>[2], shortfall: number, purchased: (summary: string) => void) => ReactNode
+  preview?: (choice: Parameters<typeof planInventoryPurchase>[2], result: ReturnType<typeof planInventoryPurchase>) => ReactNode
   close: () => void; title?: string; shopper?: ReactNode; creation?: boolean; receive?: boolean; stock?: readonly string[]
 }) {
   const t = useT()
@@ -85,7 +87,7 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
           : t('Falha ao salvar a compra. Confira a ficha e tente novamente.', 'Purchase save failed. Check the sheet and try again.') })
         return false
       }
-      setFeedback({ tone: 'success', message: `${receive ? t('Item adicionado', 'Item added') : t('Compra registrada', 'Purchased')} · ${summary}` })
+      setFeedback({ tone: 'success', message: `${preview ? state.name + ' · ' : ''}${receive ? t('Item adicionado', 'Item added') : t('Compra registrada', 'Purchased')} · ${summary}` })
       return true
     } finally {
       processing.current = false
@@ -141,26 +143,32 @@ function InventoryShopCatalog({ state, sheet, change, close, title, shopper, cre
         const armor = item.armor && t('Armadura ' + item.armor.rating + ' · Força ' + item.armor.might, 'Armor ' + item.armor.rating + ' · Might ' + item.armor.might)
         const metadata = [categoryLabels[shopCategory(item)], slotLabel, armor,
           item.travelSpeed === undefined ? null : `${formatTravelDistance(item.travelSpeed, english)}/${t('jornada', 'shift')}`].filter(Boolean).join(' · ')
+        const offer = preview && planInventoryPurchase(state, sheet, purchase)
         return <li key={item.id} data-item-id={item.id}>
           <div className="inventory-shop-row">
             <button type="button" className="inventory-shop-item" aria-expanded={selected} onClick={() => {
               setExpanded(selected ? '' : item.id)
               setMetal('')
               setQuantity('1')
-              setFeedback(null)
+              if (!funding || feedback?.tone !== 'success') setFeedback(null)
             }}><strong>{name}</strong><small>{metadata}</small>
+              {offer && preview?.(purchase, offer)}
               {item.armor && (sheet.attributes.might ?? Infinity) < item.armor.might && <small className="warning">
                 {t('Vestir deixa este personagem Contido.', 'Wearing it Restrains this character.')}</small>}</button>
             <div className="inventory-shop-purchase">
               {!receive && <span>{price ?? (supply ? t('Informe um valor válido', 'Enter a valid value') : unit === null ? t('Preço a definir', 'Price to confirm') : '—')}</span>}
               <button type="button" className="inventory-shop-buy" aria-label={receive ? t(`Adicionar ${name}`, `Add ${name}`) : t(`Comprar ${name}`, `Buy ${name}`)}
-                disabled={saving || (receive ? !validReceipt : price === null || total === null || total > currency)} onClick={() => {
+                disabled={saving || !!offer?.error || (receive ? !validReceipt : price === null || total === null || total > currency)} onClick={() => {
                   const result = receive ? planLootReceipt(state, sheet, purchase)
-                    : creation ? planStartingInventoryPurchase(state, sheet, purchase) : planInventoryPurchase(state, sheet, purchase)
+                    : creation ? planStartingInventoryPurchase(state, sheet, purchase) : offer ?? planInventoryPurchase(state, sheet, purchase)
                   void record(result, supply && price ? `${price} · ${name}` : `${purchase.quantity} × ${name}`)
                 }}>{receive ? t('Adicionar', 'Add') : t('Comprar', 'Buy')}</button>
             </div>
           </div>
+          {selected && offer?.error === 'funds' && total !== null && funding?.(purchase, total - currency, message => {
+            setExpanded('')
+            setFeedback({ tone: 'success', message })
+          })}
           {selected && <div className="inventory-shop-options">
             <EquipmentReference item={item} metal={metalById.get(metal)} />
             {item.metal && <SelectField id="shop-metal" label={t('Metal', 'Metal')} value={metal}

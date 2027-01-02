@@ -1,3 +1,4 @@
+import { withGlow } from './spell-radiance'
 import { ancestries } from '@vagabond/rulebook/people'
 import { randomAppearance } from '@vagabond/domain/appearance'
 import type { Portrait } from '@vagabond/domain/sprite'
@@ -39,6 +40,24 @@ export function leagueLights(hero: GmHero, choices: LeagueLamps) {
   })
 }
 
+// A generated storage barrier has no stock. Reserve the treasure chest for
+// interactive caches. Keep the saved obstacle, footprint and terrain intact.
+export function leagueScenery(token: GmToken): GmToken {
+  return token.kind === 'object' && token.scenery === 'chest' && token.terrain === 'wall'
+    && token.mapRole === 'barrier' && !token.name && !token.door && token.publication?.visible !== false
+    ? { ...token, scenery: 'crate' }
+    : token
+}
+
+// The shared scene joins basalt into a continuous wall only on a material
+// surface. A bare grid instead scales a single rock to the width of the wall.
+export function leagueTactical(board: GmEncounter): GmEncounter {
+  if (board.surface || board.underlay || board.grid?.mode === 'hex') return board
+  return board.tokens.some(t => t.publication?.visible !== false && t.scenery === 'basalt' && t.terrain === 'wall')
+    ? { ...board, surface: 'stone' }
+    : board
+}
+
 // Project the already revealed room. Never regenerate terrain, consume dice,
 // move features or write ambient and carried-light preferences into a save.
 export function leagueDiorama(
@@ -64,12 +83,15 @@ export function leagueDiorama(
     }
     if (t.kind !== 'object' || t.scenery || t.surface || t.spellIce || t.spiderWeb) return t
     if (t.door) return { ...t, doorway: t.doorway ?? 'arch' }
+    // DOM labels fade behind nearby miniatures. The GM floor material
+    // stays visible across the entire patch, including under the actor.
+    if (t.terrain === 'difficult') return { ...t, surface: 'dirt' }
     if (t.terrain === 'water') return { ...t, surface: 'water' }
     if (t.terrain === 'wall' && t.mapRole === 'obstacle' && (t.width ?? 1) === 1 && (t.height ?? 1) === 1)
       return { ...t, scenery: outdoors ? 'boulder' : cave ? 'stalagmite' : 'pillar' }
     return t
   })
-  return {
+  return withGlow({
     ...board,
     tokens,
     surface: board.surface ?? (outdoors ? 'grass' : 'stone'),
@@ -79,5 +101,5 @@ export function leagueDiorama(
       ...board.lighting,
       ambient,
     },
-  }
+  }, heroes)
 }

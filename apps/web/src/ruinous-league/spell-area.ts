@@ -52,15 +52,17 @@ export function leagueAreaCells(encounter: GmEncounter, covers: (cell: GmPoint) 
   return cells
 }
 
-export function leagueSpellArea(encounter: GmEncounter, heroId: number, draft: CastGeometry, includeIce = false) {
+export function leagueSpellArea(encounter: GmEncounter, heroId: number, draft: CastGeometry, includeIce = false, beast?: Omit<FixedArea, 'aim'>) {
   const terrain = leagueCombatTerrain(encounter)
   const actor = linkedToken(terrain, { type: 'hero', id: heroId })
-  const covers = actor && leagueAreaPredicate(terrain, actor, draft, gmSquareVisibility(terrain),
+  const geometry = beast ? { delivery: beast.delivery, sizeFeet: beast.sizeFeet, aim: draft.aim } : 'breath' in draft && draft.breath
+    ? { delivery: 'cone' as const, sizeFeet: 15, aim: draft.aim } : draft
+  const covers = actor && leagueAreaPredicate(terrain, actor, geometry, gmSquareVisibility(terrain),
     includeIce ? gmSquareVisibility(terrain, true) : undefined)
   if (!covers) return
   const cells = leagueAreaCells(encounter, covers)
   const keys = new Set(cells.map(({ x, y }) => y * encounter.columns + x))
-  const tokens = terrain.tokens.filter((token) => (token.kind !== 'object' || includeIce && token.spellIce) && gmFootprintCells(token)
+  const tokens = terrain.tokens.filter((token) => (!beast || token.heroId !== heroId) && (token.kind !== 'object' || includeIce && token.spellIce) && gmFootprintCells(token)
     .some(({ x, y }) => keys.has(y * encounter.columns + x)))
   return { cells, tokens }
 }

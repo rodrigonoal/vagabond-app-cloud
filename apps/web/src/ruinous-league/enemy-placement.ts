@@ -25,7 +25,7 @@ export function placeLeagueEnemy(board: GmEncounter, origin: GmToken, profileId:
   return nearest && { enemy, encounter: { ...roster, tokens: [...board.tokens, nearest] } }
 }
 
-export function nearestLeagueEnemyMarker(board: GmEncounter, origin: GmToken, token: GmToken) {
+export function nearestLeagueEnemyMarker(board: GmEncounter, origin: GmToken, token: GmToken, allowed?: (candidate: GmToken) => boolean) {
   const { tokens } = leagueCombatTerrain(board)
   const terrain = tokens.filter(({ kind }) => kind === 'object')
   const occupied = tokens.filter((marker) => marker.kind !== 'object' || gmMapSemantic(marker) === 'barrier')
@@ -35,7 +35,7 @@ export function nearestLeagueEnemyMarker(board: GmEncounter, origin: GmToken, to
     for (let x = 0; x <= board.columns - (token.width ?? 1); x++) {
       const candidate = { ...token, x, y }
       const gap = gmActionDistance(origin, candidate)
-      if (gap >= distance || occupied.some((marker) => gmFootprintsOverlap(marker, candidate))
+      if (gap >= distance || allowed && !allowed(candidate) || occupied.some((marker) => gmFootprintsOverlap(marker, candidate))
         || gmTerrainAt(terrain, candidate, candidate, { movementMode: 'walk', treadsLightly: false }).wall) continue
       distance = gap
       nearest = candidate

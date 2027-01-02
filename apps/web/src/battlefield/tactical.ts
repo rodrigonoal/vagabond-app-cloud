@@ -18,6 +18,8 @@ export type Guides = {
   cast?: { area?: GmArea; marks: readonly Footprint[]; cubes?:GmArea['origin'][]; player?: boolean }
   coverage?: { columns: number; conditions: string[] }
   movement?: readonly GmPoint[]
+  underFigures?: boolean
+  surfaces?: readonly { kind: 'shade' | 'adhere' | 'sprout' | 'erupt' | 'goop' | 'portal'; side?: number; cells: GmPoint[] }[]
   range?: readonly GmPoint[]
   blocked?: readonly GmPoint[]
   cover?: readonly GmPoint[]
@@ -98,6 +100,7 @@ export class Tactical {
     if (next) this.drawArea(this.preview,next.area,ground,cell,next.liftAt)
   }
   ghost = new ProjectedSprite()
+  surfaces = new GuideMesh()
   spell = new GuideMesh()
   floor = new GuideMesh()
   over = new GuideMesh()
@@ -156,12 +159,50 @@ export class Tactical {
     const floor = this.floor.clear(),
       over = this.over.clear()
     const { pitch, shift } = ground
+    const surfaces = this.surfaces.clear()
+    // Ground spells and movement must remain behind the actor batch even
+    // while figures travel between cells. Never tint an entire miniature.
+    const palette = { shade: [0x100b23, 0xcbacff], adhere: [0xcc771a, 0xffdf77], sprout: [0x356926, 0xdbec74],
+      erupt: [0xc53911, 0xffb24c], goop: [0x15995b, 0x8bff9a] }
+    for (const {kind, cells, side = 1} of plan.surfaces ?? []) {
+      if (kind === 'portal') {
+        for (const p of cells) {
+          const x = p.x + side / 2, y = (p.y + side / 2 - shift(p)) * pitch
+          const ring = (radius: number) => surfaces.ellipse(x, y, radius * side, radius * side * pitch)
+          ring(.5).fill({ color: 0x372389, alpha: .93 }).stroke({ color: 0x6542d6, width: 2 * unit })
+          ring(.44).stroke({ color: 0x99f4ff, width: 1.8 * unit })
+          ring(.32).fill({ color: 0x7155db, alpha: .75 }).stroke({ color: 0xbe95ff, width: unit })
+        }
+        continue
+      }
+      const [color, rim] = palette[kind]
+      const heights = new Map(cells.map(p => [p.x + ',' + p.y, shift(p)]))
+      for (const p of cells) surfaces.rect(p.x, (p.y - shift(p)) * pitch, 1, pitch)
+      surfaces.fill({ color, alpha: kind === 'shade' ? .85 : .68 })
+      if (kind !== 'shade') for (const p of cells) {
+        const y = (p.y - shift(p)) * pitch
+        for (const u of [.17, .51]) {
+          const left = p.x + u
+          const a = kind === 'sprout' || kind === 'erupt' ? .85 : .15
+          surfaces.moveTo(left, y + a * pitch).lineTo(left + .32, y + (1 - a) * pitch)
+        }
+      }
+      surfaces.stroke({ color: rim, alpha: .57, width: unit * 1.25 })
+      for (const p of cells) {
+        const h = shift(p), x = p.x, y = (p.y - h) * pitch
+        if (heights.get(x + ',' + (p.y - 1)) !== h) surfaces.moveTo(x, y).lineTo(x + 1, y)
+        if (heights.get(x + ',' + (p.y + 1)) !== h) surfaces.moveTo(x, y + pitch).lineTo(x + 1, y + pitch)
+        if (heights.get((x - 1) + ',' + p.y) !== h) surfaces.moveTo(x, y).lineTo(x, y + pitch)
+        if (heights.get((x + 1) + ',' + p.y) !== h) surfaces.moveTo(x + 1, y).lineTo(x + 1, y + pitch)
+      }
+      surfaces.stroke({ color: 0x201806, alpha: .75, width: unit * 2.4 }).stroke({ color: rim, alpha: 1, width: unit * 1.2 })
+    }
     const spell = this.spell.clear()
     const area = plan.cast?.area
     const player = plan.cast?.player
     // Composition draws the actor batch at 1. Keep the public footprint
     // under the figures and the GM's targeting tools above them.
-    spell.mesh.renderOrder = player ? .5 : 1.5
+    spell.mesh.renderOrder = player || plan.underFigures ? .5 : 1.5
     const shape = plan.cast?.cubes ? {cells:plan.cast.cubes.map(cell=>({x:cell.x,y:cell.y-ground.shift(cell)}))}
       : area && projectedArea(area, ground, area.origin, player ? 'straight' : 'arc')
     const edge = { color:0xffe6a3, alpha:.94, width:unit }
@@ -239,13 +280,17 @@ export class Tactical {
     for (const kind of ['movement', 'range', 'blocked', 'cover', 'concealed'] as const) {
       const cells = plan[kind]
       if (!cells?.length) continue
-      for (const p of cells) box(floor, p)
-      floor.fill({ color: tones[kind], alpha: kind === 'concealed' ? 0.66 : kind === 'movement' ? 0.14 : 0.24 })
-      if (kind === 'movement') floor.stroke({ color: 0x97eac6, alpha: 0.32, width: unit * 0.65 })
+      // A projected movement grid lies on the floor, leaving tall heads
+      // visible even when the square directly north is reachable.
+      const layer = kind === 'movement' && plan.underFigures ? spell : floor
+      for (const p of cells) box(layer, p)
+      layer.fill({ color: tones[kind], alpha: kind === 'concealed' ? 0.66 : kind === 'movement' ? 0.14 : 0.24 })
+      if (kind === 'movement') layer.stroke({ color: 0x97eac6, alpha: 0.32, width: unit * 0.65 })
     }
     for (const p of plan.highlights ?? []) {
       const color = tones[p.tone] ?? 0xffd582
-      box(floor, p).fill({ color, alpha: 0.31 }).stroke({ width: unit, color, alpha: 0.88 })
+      const layer = plan.underFigures && (p.tone === 'spell-target' || p.tone === 'reachable') ? spell : floor
+      box(layer, p).fill({ color, alpha: 0.31 }).stroke({ width: unit, color, alpha: 0.88 })
     }
     for (const area of plan.areas) {
       if ([area.tool, area.origin.x, area.origin.y].join(',') === paused) continue

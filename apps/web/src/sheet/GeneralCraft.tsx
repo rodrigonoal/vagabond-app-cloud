@@ -1,3 +1,4 @@
+import { deriveCharacter } from '@vagabond/domain/character'
 import { Toast } from './Toast'
 import { useRef, useState } from 'react'
 import { Hammer } from 'lucide-react'
@@ -12,9 +13,10 @@ import { PlayDialog } from './PlayDialog'
 import { displayName, useLanguage, useT } from './language'
 import type { SheetProps } from './PeopleSheet'
 
-export function GeneralCraft({ state, sheet, change, items, schedule }: Omit<SheetProps, 'change'> & {
+export function GeneralCraft({ state, sheet, change, items, schedule, luckPerShift = 0 }: Omit<SheetProps, 'change'> & {
   change: SheetProps['change']; items: GearItem[]
-  schedule?: (patch: Partial<SheetProps['state']>, shifts: number) => boolean
+  luckPerShift?: number
+  schedule?: (patch: Partial<SheetProps['state']>, shifts: number, label: string) => boolean
 }) {
   const t = useT()
   const language = useLanguage()
@@ -38,6 +40,9 @@ export function GeneralCraft({ state, sheet, change, items, schedule }: Omit<She
   const materialCost = requirements && requirements.materials - Math.max(0, Math.min(Math.trunc(mana), requirements.maxContribution)) * craftManaValue
   const plan = open && selected ? planCraft(state, sheet, { choice, facilities: !!schedule || facilities, prerequisites, mana }) : undefined
   const shifts = requirements?.shifts
+  const after = plan?.patch && schedule ? deriveCharacter({ ...state, ...plan.patch }) : undefined
+  const bonus = (shifts ?? 0) * luckPerShift
+  const gained = bonus ? t(' · Em alta · +', ' · Line Goes Up · +') + bonus + t(' Sorte', ' Luck') : ''
   const ready = !!plan?.patch && (!schedule || !!shifts && !requirements?.relic)
   return <>
     <button className="inventory-shop-trigger" type="button" aria-haspopup="dialog" onClick={() => {
@@ -48,7 +53,7 @@ export function GeneralCraft({ state, sheet, change, items, schedule }: Omit<She
         if (!ready || !plan?.patch || recorded.current) return
         recorded.current = true
         if (schedule && shifts) {
-          if (!schedule(plan.patch, shifts)) {
+          if (!selected || !schedule(plan.patch, shifts, displayName(language, selected) + ' ×' + quantity + gained)) {
             recorded.current = false
             setSaveError(true)
             return
@@ -72,6 +77,14 @@ export function GeneralCraft({ state, sheet, change, items, schedule }: Omit<She
       {requirements && <>
         <p>{t('Materiais', 'Materials')} · <strong>{money(materialCost ?? 0, language === 'en')}</strong>
           {requirements.shifts != null && <> · {requirements.shifts} {t('Jornada(s)', 'Shift(s)')}{requirements.relic && t(' de referência', ' as a reference')}</>}</p>
+        {after && <p role="status">{state.name} · {t('Carga', 'Load')} {sheet.gear.occupied} → {after.gear.occupied}/{after.gear.capacity}
+          {gained}</p>}
+        {schedule && plan?.error === 'capacity' && <p className="warning" role="status">
+          {state.name} · {t('Carga atual', 'Current load')} {sheet.gear.occupied}/{sheet.gear.capacity}. {t(
+            'Sem espaço para o resultado. Reduza a quantidade ou libere espaço no equipamento.',
+            'No room for the result. Reduce the quantity or free up space in equipment.')}</p>}
+        {schedule && plan?.error === 'unknown-load' && <p className="warning" role="status">
+          {t('Não foi possível calcular a carga deste item.', 'The load of this item could not be calculated.')}</p>}
         {requirements.maxContribution > 0 && <label className="field">{t('Mana de Artesão Arcano', 'Arcane Artisan Mana')}<input type="number" min={0}
           max={requirements.maxContribution} value={mana} onChange={(event) => setMana(event.target.valueAsNumber || 0)} /></label>}
         {!schedule && <label className="check-field"><input type="checkbox" checked={facilities} onChange={(event) => setFacilities(event.target.checked)} />
@@ -80,6 +93,8 @@ export function GeneralCraft({ state, sheet, change, items, schedule }: Omit<She
           {t('Cumpri o tempo e os requisitos especiais acordados', 'I met the agreed time and special requirements')}</label>}
         {materialCost !== undefined && materialCost > carried && <p className="warning" role="status">{t('Materiais insuficientes na carga.', 'Not enough carried materials.')}</p>}
       </>}
+      {schedule && selected && !requirements && <p className="warning" role="status">
+        {t('Use uma quantidade inteira a partir de 1.', 'Enter a whole quantity of at least 1.')}</p>}
       {saveError && <Toast severity="error" onDismiss={() => setSaveError(false)}>{t('A fabricação não foi salva.', 'The craft was not saved.')}</Toast>}
     </PlayDialog>}
   </>

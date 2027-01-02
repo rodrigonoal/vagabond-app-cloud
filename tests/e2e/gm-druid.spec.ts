@@ -17,6 +17,8 @@ test('exibe formas representativas do druida no mapa, no Tático e na apresenta�
   encounter.rows = 13
   encounter.tokens[0].x = 8
   encounter.tokens[0].y = 6
+  Object.assign(encounter.tokens[1], { x: 9, y: 6 })
+  encounter.enemies[0].profileId = 'archer'
   await page.addInitScript(({ stored, key }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, stored)
   }, { stored: gmBackup(table), key: gmStorageKey })
@@ -41,7 +43,7 @@ test('exibe formas representativas do druida no mapa, no Tático e na apresenta�
   await page.bringToFront()
 
   const allForms = gmDruidForms(hero)
-  const profiles = ['badger', 'dog', 'bear', 'bat-giant', 'frog-toad', 'lizard-giant-draco', 'whale-killer']
+  const profiles = ['bee-giant', 'badger', 'dog', 'bear', 'bat-giant', 'frog-toad', 'lizard-giant-draco', 'whale-killer']
     .map((id) => allForms.find((profile) => profile.id === id)!)
   for (const profile of profiles) {
     for (const [variant, details] of creatureVariants(profile).entries()) {
@@ -58,6 +60,12 @@ test('exibe formas representativas do druida no mapa, no Tático e na apresenta�
         await dialog.getByRole('button', { name: 'Assumir forma' }).click()
         await expect(dialog).toBeHidden()
         await expect(marker).toHaveAccessibleName(new RegExp(`^Lua · ${profile.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ·`))
+        if (profile.id === 'bee-giant') {
+          await page.getByRole('button', { name: 'Diorama', exact: true }).first().click()
+          await expect(marker.locator('.gm-marker-caption')).toHaveText('Lua')
+          await expect(marker).toHaveAccessibleName(/^Lua · Abelha gigante ·/)
+          await page.getByRole('button', { name: 'Tática', exact: true }).first().click()
+        }
         const footprint = gmCreatureFootprint({ profileId: profile.id, variant })!
         if (footprint.footprint) await expect(marker).toHaveAttribute('data-occupied', String(footprint.footprint.count))
         else await expect(marker).not.toHaveAttribute('data-occupied', /./)

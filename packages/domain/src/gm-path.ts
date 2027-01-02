@@ -2,7 +2,7 @@ import { feetPerSquare, metersPerSquare } from './distance'
 import type { GmPoint } from './gm-grid'
 import type { GmFootprintLayout } from './gm-footprint'
 
-type GmMovementCell = { blocked?: boolean; difficult?: boolean; occupied?: boolean }
+type GmMovementCell = { stop?: boolean; blocked?: boolean; difficult?: boolean; occupied?: boolean }
 type InspectCell = (point: GmPoint) => GmMovementCell
 type Footprint = GmFootprintLayout
 type TraverseEdge = ((from:GmPoint,to:GmPoint)=>GmMovementCell & {rise?:number;vertical?:boolean}) & {flight?:(p:GmPoint)=>number}
@@ -110,7 +110,8 @@ function gmMovementLeg(from: GmPoint & Footprint, to: GmPoint, inspect: InspectC
         }
       }
     }
-    if (inspect({ x, y }).blocked) return { distance, cost: Infinity }
+    const cell = inspect({ x, y })
+    if (cell.blocked || cell.stop && (x !== to.x || y !== to.y)) return { distance, cost: Infinity }
     visit?.({ x, y })
   }
   let difficultSpans = 0, slopeDistance=0, slopeCost=0
@@ -216,6 +217,8 @@ export function gmReachableMovement(from: GmPoint & Footprint, width: number, he
       }
       if (!next) break
       next.visited = true
+      // An interruption permits landing here but never routing through the contact.
+      if (inspectOnce(next).stop) continue
       for (const candidate of indirect) {
         if (candidate.visited || candidate.cost === candidate.minimum) continue
         const lowerBound = next.cost + direct(next, candidate)

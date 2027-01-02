@@ -1,9 +1,13 @@
+import { vi } from 'vitest'
+import { advanceLeagueBattle, beginLeagueBattle, type LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
+import { readPartySave } from '../apps/web/src/ruinous-league/party-save'
 import { describe, expect, it } from 'vitest'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmToken } from '@vagabond/domain/gm-table'
 import { contextualDamageTotal } from '@vagabond/domain/quick-roll'
-import { acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, rerollLeagueWeaponDamage,
+import { leagueReferenceParty } from './fixtures/league-reference-party'
+import { leagueWeaponCheckCritical, acceptLeagueWeaponCheck, applyLeagueWeaponAttack, beginLeagueWeaponAttack, leagueThrowBand, leagueWeaponPreview, rerollLeagueWeaponDamage,
   rollLeagueWeaponCheck } from '../apps/web/src/ruinous-league/hero-attack'
 import type { LeagueWeaponAttack } from '../apps/web/src/ruinous-league/hero-attack'
 import { leagueEnemyActions } from '../apps/web/src/ruinous-league/enemy-procedures'
@@ -25,6 +29,110 @@ const sword = { weapon: 'longsword-1', skill: 'melee', target: 8, source: 'slash
 const bow = { weapon: 'longbow-1', skill: 'ranged', target: 8, source: 'pierce' } as const
 
 describe('ataques de herói da Liga Ruinosa', () => {
+  it('Shrink · the weapon preview and actual attack both lose one damage die step', () => {
+    const { encounter, marker, actor } = fixture('archer')
+    marker.x = 6
+    const hero = { id: 1, choices: leagueReferenceParty()[2] }
+    const shoot = () => beginLeagueWeaponAttack(encounter, hero, { ...bow, weapon: 'shortbow-1' }, 10492)!
+    expect(leagueWeaponPreview(shoot())?.damage).toBe('d6')
+    actor.shrunk = { dx: 0, dy: 0, size: 'medium' }
+    actor.size = 'small'
+    expect(leagueWeaponPreview(shoot())?.damage).toBe('d4')
+    const hit = acceptLeagueWeaponCheck(rollLeagueWeaponCheck(shoot(), 'roll')!)
+    expect(hit?.damage?.groups[0].sides).toBe(4)
+  })
+
+  it('quotes and rolls the same Difficult Terrain exposure on either side without stacking Vulnerable', () => {
+    const { encounter, hero, actor, marker, foe } = fixture()
+    const cells = [{ x: actor.x, y: actor.y }]
+    encounter.spellZones = [{ id: 1, caster: 1, kind: 'water', duration: 'round', cells }]
+    const attack = () => beginLeagueWeaponAttack(encounter, hero, sword, 10492)!
+    expect(leagueWeaponPreview(attack())).toMatchObject({ edge: -1, actorTerrain: true, targetTerrain: false })
+    expect(rollLeagueWeaponCheck(attack(), 'roll')?.check?.groups[0].edge?.kind).toBe('hinder')
+    cells.push({ x: marker.x, y: marker.y })
+    expect(leagueWeaponPreview(attack())?.edge).toBe(0)
+    foe.conditions.push('vulnerable')
+    expect(leagueWeaponPreview(attack())?.edge).toBe(0)
+    foe.conditions = []
+    cells.shift()
+    expect(leagueWeaponPreview(attack())).toMatchObject({ edge: 1, actorTerrain: false, targetTerrain: true })
+    expect(rollLeagueWeaponCheck(attack(), 'roll')?.check?.groups[0].edge?.kind).toBe('favor')
+    cells.length = 0
+    expect(leagueWeaponPreview(attack())?.edge).toBe(0)
+  })
+
+  it('applies Displacement after Favor and keeps each independent die on a reroll', () => {
+    const { encounter, hero } = fixture('warp-beast')
+    const attack = beginLeagueWeaponAttack(encounter, hero, sword, 21)!
+    const rolled = rollLeagueWeaponCheck(attack, 'favor')!
+    expect(rolled.displacement).toBe(1)
+    const changed = rollLeagueWeaponCheck(rolled, 'reroll-d4')!
+    expect(changed.check).toEqual(rolled.check)
+    expect(rollLeagueWeaponCheck(changed, 'reroll-d20')?.displacement).toBe(changed.displacement)
+    const difficulty = leagueWeaponPreview(attack)!.difficulty
+    const exact = { ...rolled, check: { capped: false, groups: [{ sides: 20 as const, dice: [[difficulty]] }] } }
+    expect(leagueWeaponPreview(exact)?.passed).toBe(false)
+    expect(acceptLeagueWeaponCheck(exact)?.damage).toBeUndefined()
+    const normal = fixture()
+    expect(rollLeagueWeaponCheck(beginLeagueWeaponAttack(normal.encounter, normal.hero, sword, 21)!, 'reroll-d4')).toBeUndefined()
+  })
+
+  it('Forge · a thrown dagger lands as a temporary object and never enters expedition loot', () => {
+    const { encounter, marker, hero } = fixture('archer', 'dagger')
+    marker.x = 5
+    hero.choices.tracking = { equipmentState: [{ item: 'dagger', copy: 1, forged: { caster: 1 } }] }
+    const request = { ...sword, weapon: 'dagger-1', thrown: true, source: 'pierce' } as const
+    const rolled = rollLeagueWeaponCheck(beginLeagueWeaponAttack(encounter, hero, request, 13000)!, 'roll')!
+    const result = applyLeagueWeaponAttack(acceptLeagueWeaponCheck(rolled)!)!
+    expect(result.receipt?.thrown).toBeUndefined()
+    expect(result.encounter.tokens.find(t => t.forged)).toMatchObject({ x: 5, y: 1, forged: { item: 'dagger', caster: 1 } })
+    expect(result.hero.choices.tracking?.equipmentState ?? []).toHaveLength(0)
+  })
+
+  it('previews the throw band and the rolled result with the same modifiers as resolution', () => {
+    const { encounter, actor, marker, hero } = fixture('archer', 'dagger')
+    marker.x = 7
+    expect(leagueThrowBand(encounter, actor, marker, { notes: [] })).toBe('near')
+    marker.x = 8
+    expect(leagueThrowBand(encounter, actor, marker, { notes: [] })).toBe('hindered')
+    expect(leagueThrowBand(encounter, actor, marker, { notes: [{ id: 'knife-juggler' }] })).toBe('far')
+    const request = { ...sword, weapon: 'dagger-1', thrown: true, source: 'pierce' } as const
+    const attack = beginLeagueWeaponAttack(encounter, hero, request, 13000)!
+    expect(leagueWeaponPreview(attack)?.passed).toBeUndefined()
+    const rolled = rollLeagueWeaponCheck(attack, 'roll')!
+    expect(leagueWeaponPreview(rolled)?.passed).toEqual(!!acceptLeagueWeaponCheck(rolled)?.damage)
+  })
+
+  it('previews the same threshold for a marked Keen bow as the actual roll, before revealing immunity', () => {
+    const { encounter, marker } = fixture('skeleton')
+    marker.x = 6
+    const hero = { id: 1, choices: leagueReferenceParty()[2] }
+    const request = { ...bow, weapon: 'shortbow-1' }
+    const attack = beginLeagueWeaponAttack(encounter, hero, request, 21)!
+    const marked = { ...attack, marked: true as const }
+    expect(leagueWeaponPreview(attack)).toMatchObject({ damage: 'd6', critical: 19, favorCounts: false, immune: false })
+    expect(leagueWeaponPreview(marked)).toMatchObject({ damage: 'd6', critical: 19, favorCounts: true, immune: false })
+    const check = { capped: false, groups: [{ sides: 20 as const, dice: [[18]], edge: { kind: 'favor' as const, faces: [1] } }] }
+    expect(leagueWeaponCheckCritical({ ...marked, check })).toBe(true)
+    expect(leagueWeaponCheckCritical({ ...attack, check })).toBe(false)
+  })
+
+  it('reveals piercing immunity on a hit before spending a critical and preserves its source', () => {
+    const { encounter, marker, hero } = fixture('skeleton', 'longbow', true)
+    marker.x = 5
+    const attack = beginLeagueWeaponAttack(encounter, hero, bow, 15500)!
+    expect(leagueWeaponPreview(attack)?.immune).toBe(false)
+    const miss = rollLeagueWeaponCheck({ ...attack, random: 1 }, 'roll')!
+    expect(leagueWeaponPreview(miss)).toMatchObject({ passed: false, immune: false })
+    const hit = rollLeagueWeaponCheck(attack, 'roll')!
+    expect(leagueWeaponPreview(hit)).toMatchObject({ passed: true, immune: true, stat: 0 })
+    for (const benefit of ['damage', 'luck'] as const) {
+      const confirmed = acceptLeagueWeaponCheck(hit, benefit)!
+      expect(confirmed.damage).toBeUndefined()
+      expect(applyLeagueWeaponAttack(confirmed)?.receipt).toMatchObject({ hpLost: 0, strike: { immune: true, source: 'pierce' } })
+    }
+  })
+
   it('draws a carried dagger to throw and applies Sneak Attack only while Favor remains available', () => {
     const { encounter, foe, marker } = fixture()
     const hero = { id: 1, choices: { ...advancedPlayClass('rogue', 1), purchases: [{ id: 'dagger', quantity: 2 }], weapons: [] } }
@@ -33,7 +141,9 @@ describe('ataques de herói da Liga Ruinosa', () => {
     marker.x = 6
     const shoot = (used?: true) => {
       const attack = beginLeagueWeaponAttack(encounter, hero, request, 13000, undefined, used)!
+      expect(leagueWeaponPreview(attack)?.possibleSneak).toBe(used ? undefined : 1)
       const check = rollLeagueWeaponCheck(attack, 'roll')!
+      expect(leagueWeaponPreview(check)?.possibleSneak).toBeUndefined()
       const ready = acceptLeagueWeaponCheck(check)!
       return applyLeagueWeaponAttack(ready)!
     }
@@ -48,6 +158,15 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(far.receipt?.sneak).toBeUndefined()
   })
 
+  it('labels the flanking unarmed hit as fixed when there were no damage dice', () => {
+    const { encounter, hero } = fixture()
+    const request = { ...sword, weapon: 'unarmed', skill: 'brawl', source: 'blunt' } as const
+    const attack = beginLeagueWeaponAttack(encounter, { ...hero, choices: { ...hero.choices, weapons: [] } }, request,
+      13000, undefined, undefined, { flanked: true })!
+    const accepted = acceptLeagueWeaponCheck(rollLeagueWeaponCheck(attack, 'roll')!)!
+    expect(applyLeagueWeaponAttack(accepted)?.receipt?.damageSummary).toMatchObject({ fixed: true, rolled: 3 })
+  })
+
   it('can break only the equipped metal copy that landed a melee hit on a corrosive creature', () => {
     const { encounter, hero } = fixture('grey-ooze')
     hero.choices.purchases = [{ id: 'longsword', quantity: 2 }]
@@ -57,6 +176,8 @@ describe('ataques de herói da Liga Ruinosa', () => {
     const ready = acceptLeagueWeaponCheck(rollLeagueWeaponCheck(attack, 'roll')!, 'luck')!
     const applied = applyLeagueWeaponAttack(ready)!
     expect(applied.receipt?.corrosion).toEqual([{ item: 'longsword', face: 1, broken: true }])
+    const carrier = encounter.tokens.find(t => t.heroId === hero.id)!
+    expect(applied.encounter.tokens.filter(t => t.pieces)).toMatchObject([{ x: carrier.x, y: carrier.y, pieces: { item: 'longsword' } }])
     expect(applied.hero.choices.weapons).toEqual([])
     expect(deriveCharacter(applied.hero.choices).gear.lines.find(({ key }) => key === 'longsword')?.carried).toBe(1)
     expect(applyLeagueWeaponAttack(applied)).toBeUndefined()
@@ -117,6 +238,9 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(recover.damage?.groups).toEqual(damage.damage?.groups)
     const hit = applyLeagueWeaponAttack(recover)!
     expect(hit.receipt?.hpLost).toBe(Math.max(0, contextualDamageTotal(damage.damage!)! - foe.armor!))
+    expect(hit.receipt?.damageSummary).toEqual({
+      rolled: contextualDamageTotal(damage.damage!), armor: foe.armor, dealt: hit.receipt?.hpLost,
+    })
     expect(hit.encounter.enemies[0].hp).toBe(foe.hp - hit.receipt!.hpLost)
     expect(hit.encounter.acted?.heroIds).toEqual([1])
     expect(applyLeagueWeaponAttack(hit)).toBeUndefined()
@@ -195,5 +319,69 @@ describe('ataques de herói da Liga Ruinosa', () => {
     expect(broken.receipt).toMatchObject({ hpLost: 2, defeated: true, ice: true })
     expect(broken.encounter.tokens.some(({ spellIce }) => spellIce)).toBe(false)
     expect(broken.encounter.enemies[0].hp).toBe(12)
+  })
+})
+
+describe('Sharpshooter · skip Move and Focus', () => {
+  function ready() {
+    const { hero, encounter, marker } = fixture('archer', 'longbow', true)
+    marker.x = 3
+    hero.choices.name = 'Lia'
+    Object.assign(hero.choices, {
+      array: 6, base: { ...hero.choices.base, awareness: 7, luck: 2 },
+      trainings: { ...hero.choices.trainings, 0: 'ranged' }, perks: { initial: { id: 'sharpshooter' } },
+    })
+    return beginLeagueBattle(encounter, [hero], 15260)!
+  }
+  const aim = { kind: 'sharpshooter', hero: 1 } as const
+  const shot = { kind: 'weapon', hero: 1, request: bow } as const
+  const walk = { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 2 } } as const
+  function reload(battle: LeagueBattle) {
+    const save = { version: 1, heroes: battle.heroes, elapsedShifts: 2, distanceFromTown: 8, battle }
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(save) })
+    try { return readPartySave().party?.battle } finally { vi.unstubAllGlobals() }
+  }
+  function crit(battle: LeagueBattle) {
+    if (battle.pending?.kind !== 'weapon') throw new Error('Expected weapon')
+    return leagueWeaponPreview(battle.pending.attack)?.critical
+  }
+
+  it('only uses the paid aim bonus, including while a shot is pending on reload', () => {
+    const state = ready()
+    const base = crit(advanceLeagueBattle(state, shot)!)!
+    const aimed = advanceLeagueBattle(state, aim)!
+    expect(aimed.skippedMoves).toEqual([1])
+    expect(aimed.encounter.acted?.heroIds).toEqual([])
+    expect(advanceLeagueBattle(aimed, walk)).toBeUndefined()
+    expect(advanceLeagueBattle(aimed, aim)).toBeUndefined()
+    const pending = advanceLeagueBattle(reload(aimed)!, shot)!
+    expect(crit(reload(pending)!)).toBe(base - 1)
+    if (pending.pending?.kind !== 'weapon') throw new Error()
+    const { attack } = pending.pending
+    const rolled = rollLeagueWeaponCheck(attack, 'roll')!
+    const check = rolled.check!
+    check.groups[0].dice[0][0] = base - 1
+    expect(leagueWeaponCheckCritical(rolled)).toBe(true)
+    expect(leagueWeaponCheckCritical({ ...rolled, steady: undefined })).toBe(false)
+    expect(advanceLeagueBattle(pending, aim)).toBeUndefined()
+    expect(aimed.heroes[0].choices.tracking?.concentration).toBeUndefined()
+    delete pending.pending.attack.steady
+    expect(reload(pending)).toBeUndefined()
+  })
+
+  it('preserves aim while stationary and ends it on movement or manual release', () => {
+    const state = ready()
+    const aimed = advanceLeagueBattle(state, aim)!
+    const next = { ...aimed, skippedMoves: [], encounter: { ...aimed.encounter, time: { ...aimed.encounter.time, round: 2 } } }
+    const moved = advanceLeagueBattle(next, walk)!
+    expect(moved.focus).toBeUndefined()
+    expect(advanceLeagueBattle(moved, aim)).toBeUndefined()
+    const dropped = advanceLeagueBattle(aimed, { kind: 'drop-focus', hero: 1, spell: 'ability-sharpshooter' })!
+    expect(dropped.focus).toBeUndefined()
+    expect(dropped.skippedMoves).toEqual([1])
+    expect(crit(advanceLeagueBattle(next, shot)!)).toBe(crit(advanceLeagueBattle(moved, shot)!)! - 1)
+    expect(advanceLeagueBattle({ ...state, missedFirstTurn: [1] }, aim)).toBeUndefined()
+    state.heroes[0].choices.perks = {}
+    expect(advanceLeagueBattle(state, aim)).toBeUndefined()
   })
 })

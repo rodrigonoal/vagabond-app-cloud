@@ -18,7 +18,7 @@ import { fatiguePreventsRush } from './sheet-tracking'
 export const gmImmobile = (conditions: readonly GmCondition[]) =>
   conditions.some((condition) => condition === 'incapacitated' || condition === 'paralyzed' || condition === 'unconscious')
 
-export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm) {
+export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: GmEnemy, form?: GmDruidForm, speedChange = 0) {
   const profile = gmReferenceProfileById.get(enemy?.profileId ?? '')
   const printed = gmCreatureSpeeds(profile?.stats.Speed ?? '', enemy?.variant)
   const heroSpeed = hero?.speed == null ? undefined : hero.speed * feetPerSquare / metersPerSquare
@@ -41,7 +41,7 @@ export function gmParticipantMovement(token?: GmToken, hero?: GmHero, enemy?: Gm
   const speeds = { ...baseSpeeds }
   for (const mode of gmMovementModes) {
     const speed = speeds[mode]
-    if (speed !== undefined) speeds[mode] = Math.max(0, speed - penalty)
+    if (speed !== undefined) speeds[mode] = Math.max(0, speed + speedChange - penalty)
   }
   const conditions = hero ? gmFormConditions(hero.conditions, form) : enemy?.conditions ?? []
   const fatigue = hero?.combat?.fatigue
@@ -76,16 +76,25 @@ export function gmTerrainAt(terrain: readonly GmToken[], token: GmToken, point: 
   const intersecting = terrain.filter((marker) => marker.id !== token.id && gmFootprintsOverlap(marker, body))
   const wall = intersecting.some(solidTerrain)
   const difficult = movementMode !== 'fly' && movementMode !== 'glide' && intersecting.some(({ terrain }) =>
-    terrain === 'magical' || terrain === 'difficult' && !treadsLightly ||
+    !token.levitating && (terrain === 'magical' || terrain === 'difficult' && !treadsLightly) ||
     terrain === 'water' && movementMode !== 'swim' || terrain === 'climb' && movementMode !== 'climb' && movementMode !== 'cling')
   return { wall, difficult }
+}
+
+// Treads Lightly changes the price of movement, not the Vulnerable
+// status. Flight and movement modes that ignore the terrain still apply.
+export function gmDifficultFooting(board: TerrainBoard, token: GmToken, movementMode: Movement['movementMode']) {
+  return gmTerrainAt(terrainMarkers(board), token, token, { movementMode, treadsLightly: false }).difficult
 }
 
 type TerrainBoard = Pick<GmEncounterState, 'spellZones' | 'columns' | 'rows' | 'tokens' | 'relief' | 'underlay' | 'grid'>
 function terrainMarkers(board:TerrainBoard){
  const markers=board.tokens.filter(t=>t.kind==='object'&&(t.terrain||t.symbol==='wall'))
- for(const zone of board.spellZones ?? []) if(zone.kind==='water') for(const {x,y} of zone.cells)
-   markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain:'water',x,y})
+ for (const zone of board.spellZones ?? []) {
+   const terrain = zone.kind === 'water' ? 'water' : zone.kind === 'erupt' || zone.kind === 'goop' || zone.kind === 'sprout' || zone.kind === 'adhere' ? 'magical' : undefined
+   if (terrain) for (const {x,y} of zone.cells)
+     markers.push({id:-zone.id,name:'',kind:'object',symbol:'box',color:'blue',terrain,x,y})
+ }
  if(board.underlay||!board.relief?.some(c=>c.material==='bridge'))return markers
  const decks=new Set(board.relief.filter(c=>c.material==='bridge').map(c=>c.y*board.columns+c.x))
  return markers.flatMap((t):GmToken[]=>t.terrain!=='water'?[t]:gmFootprintCells(t)
@@ -142,7 +151,7 @@ export function gmMovementGuide(board: GmEncounterState, token: GmToken, movemen
 }
 
 // These costs describe the registered map only. Unrecorded features can change any result.
-export function gmMovementCells(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
+export function gmMovementCells(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean; stopAt?: (point: GmPoint) => boolean },
   heroes: readonly GmHero[] = [], route?: GmRouteRequest) {
   if(token.movement?.forfeited)return []
   return gmMovementSearch(board, token, movement, heroes)(token, movement.remaining ?? 0, route)
@@ -150,7 +159,7 @@ export function gmMovementCells(board: GmEncounterState, token: GmToken, movemen
 
 // All hypothetical starts for one actor and movement mode see the same
 // terrain and blockers. The cache dies with the analysis of this actor.
-function movementGeometry(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
+function movementGeometry(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean; stopAt?: (point: GmPoint) => boolean },
   heroes: readonly GmHero[]) {
   const terrain = terrainMarkers(board)
   const size = gmTokenSize(token, board.enemies, heroes)
@@ -171,7 +180,7 @@ function movementGeometry(board: GmEncounterState, token: GmToken, movement: Mov
     if (water && gmFootprintCells({ ...token, ...point }).some(({x,y}) => !water.has(y * board.columns + x)))
       return { occupied: true, blocked: true, difficult: false }
     const { wall, difficult } = gmTerrainAt(terrain, token, point, movement)
-    return { difficult, occupied: wall || !!relief && !relief.canLand(point) || beings.some((other) => overlaps(other, token, point)),
+    return { difficult, stop: movement.stopAt?.(point), occupied: wall || !!relief && !relief.canLand(point) || beings.some((other) => overlaps(other, token, point)),
       blocked: wall && movement.movementMode !== 'phase' || barriers.some((other) => overlaps(other, token, point)) }
   }
   return { width, height, inspect, relief }
@@ -222,7 +231,7 @@ export function gmTravelRoute(board:GmEncounterState, token:GmToken, heroes:read
   return [token,...via,end].map(({x,y})=>({x,y})).filter((p,i,all)=>!i||p.x!==all[i-1].x||p.y!==all[i-1].y)
 }
 
-export function gmMovementSearch(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean },
+export function gmMovementSearch(board: GmEncounterState, token: GmToken, movement: Movement & { occupyBeings?: boolean; stopAt?: (point: GmPoint) => boolean },
   heroes: readonly GmHero[]) {
   const {width,height,inspect,relief}=movementGeometry(board,token,movement,heroes)
   const cache = movementCache()

@@ -9,7 +9,7 @@ import { GmWeather } from './GmWeather'
 import { GmAtmosphere } from './GmAtmosphere'
 import { changeAtmosphere } from '../battlefield/view-options'
 import { acceptsCue, type SceneCue } from '@vagabond/domain/gm-atmosphere'
-import { FieldMist, GmSpellZones } from './GmSpellZones'
+import { FieldMist, GmSpellZones, groundSpells } from './GmSpellZones'
 import { FormChange } from '../art/FormChange'
 import { BattleIndicators } from './BattleIndicators'
 import { useAttachments } from './gm-attachments'
@@ -765,7 +765,7 @@ export function PublicMap({ scene, revision, drawing = scene.tokens, zoom, cente
           marginInline: (cell - layoutCell) * size.width / 2, marginBlock: (cell - layoutCell) * size.height * pitch / 2 }),
       } as CSSProperties}>
         {stage({sceneId:scene.sceneId,revision,hex,atmosphere:scene.atmosphere,weather:scene.weather,placement:layout,surroundings,exterior:scene.tokens,appearances,contacts,panes,light,background:scene.background,lighting:hex?undefined:scene.lighting,columns,rows,pitch,surface:scene.surface,lines:visible?{color,opacity}:undefined,
-          guides:{threats,cast,inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
+          guides:{threats,cast,surfaces:hex?undefined:groundSpells(scene.spellZones),inspect:inspectMode?inspection?.point??inspectionCursor:undefined,
             areas:[...scene.overlays,...(scene.previewArea?[{...scene.previewArea,color:'amber' as const}]:[])],
             highlights:scene.actionArea?.map(p=>({...p,tone:'spell-target'}))}})}
         {!native&&inspectMode && <span className="gm-map-inspection-cell" aria-hidden="true" style={{
@@ -797,7 +797,7 @@ export function PublicMap({ scene, revision, drawing = scene.tokens, zoom, cente
         </div>}
         {!native && cast && <GmCastGuide cast={cast} ground={ground} hex={hex} />}
         {!native && !hex && <GmWeather weather={scene.weather} columns={columns} rows={rows}/>}
-        {!hex && <GmSpellZones zones={scene.spellZones} pitch={pitch} shift={ground.shift} />}
+        {!hex && <GmSpellZones native={!!native} zones={scene.spellZones} pitch={pitch} shift={ground.shift} />}
         {publicMarkers}
       </section>
     </div>

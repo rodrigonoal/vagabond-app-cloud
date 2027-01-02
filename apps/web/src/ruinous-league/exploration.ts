@@ -1,3 +1,7 @@
+import { projectPotionForms } from './spell-form'
+import { revealPotionUser } from './potion-time'
+import { awayHexes, endHex } from './hero-hex'
+import { recordLeagueTravel } from './league-travel'
 import { gmMoveTo } from '@vagabond/domain/gm-facing'
 import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
 import { preferredAttackSkill } from '@vagabond/domain/gear'
@@ -8,19 +12,22 @@ import { gmTraceMovement } from '@vagabond/domain/gm-path'
 import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import { gmTokenSide } from '@vagabond/domain/gm-size'
 import { canPlaceToken, gmHeroAppearance, gmLimits, isGmEncounter, linkedToken, nextGmId } from '@vagabond/domain/gm-table'
-import type { GmEncounter, GmToken } from '@vagabond/domain/gm-table'
+import type { GmEncounter, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import type { LeagueBattle } from './combat-round'
 import { beginLeagueBattle, beginLeagueContact } from './combat-round'
 import { checkRoll } from './combat-save'
-import { leagueCombatHero, standLeagueHero } from './combat-hero'
+import { expireLeagueCombatConditions } from './combat-conditions'
+import { keepStoneCurse, leagueCombatHero, standLeagueHero } from './combat-hero'
 import { advanceLeagueDoor, leagueDoorCanReach, leagueDoorProfile } from './doors'
 import type { DoorCheck, DoorCommand, DoorReceipt } from './doors'
 import { arriveFromExpedition, beginExpedition, markExpedition } from './expedition-xp'
 import { ruinsDistance } from './party-save'
 import type { PartyHero, PartySave } from './party-save'
-import { advanceExplorationClock, advanceExplorationScene, explorationClockLimit } from './exploration-clock'
+import { advanceExplorationClock, advanceExplorationScene, collapseCauses, type CollapseCause, explorationClockLimit } from './exploration-clock'
 import { takeExplorationBreather } from './exploration-breather'
-import { advanceExplorationKnock, validExplorationKnock } from './exploration-knock'
+import { planStoneRemedy } from './petrification'
+import type { StoneRemedy } from './petrification'
+import { doorSilence, type DoorSilence, advanceExplorationKnock, validExplorationKnock } from './exploration-knock'
 import type { ExplorationKnock, KnockCommand } from './exploration-knock'
 import { turnLeagueHero } from './hero-facing'
 import { prepareLeagueImbue } from './hero-imbue'
@@ -30,7 +37,7 @@ import { spellForCalculator } from '@vagabond/domain/spell-calculator'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { hasLeagueOpposition, rollExplorationEncounter, validExplorationPatrol } from './exploration-encounters'
 import type { ExplorationEncounterRoll, ExplorationPatrol } from './exploration-encounters'
-import { advanceTownTime, leagueDate, nextLeagueDawn } from './town-time'
+import { advanceTownTime, dateStudyGain, leagueDate, nextLeagueDawn } from './town-time'
 import { leagueDice } from './league-dice'
 import { explorationCellIndex, revealedExplorationCells } from './exploration-visibility'
 import { advanceExplorationContainer, containerLockBoard, containerRecipient, explorationContainer, validExplorationContainers } from './exploration-containers'
@@ -51,8 +58,12 @@ import { placeLeagueRoomWares, validRoomWaresTable } from './exploration-room-wa
 import type { RoomWaresTable } from './exploration-room-wares'
 import { placeLeagueRoomContainer, placeLeagueSalvage, validRoomContainerTable } from './exploration-room-containers'
 import type { RoomContainerTable } from './exploration-room-containers'
-import { combineLeagueTreasure, restoreLeagueTreasure } from './exploration-room-treasure'
+import { placeRecovery } from './recovery-pile'
+import { restoreLeagueTreasure } from './exploration-room-treasure'
 import { placeLeagueEnemy } from './enemy-placement'
+import { readLeagueScroll, type ReadScroll } from './enchantment'
+import { leagueGround, leagueHeroInAntimagic, leagueParticipantMovement } from './enemy-antimagic'
+import { changeLeagueArmor } from './hero-armor'
 import { changeLeagueHand } from './hero-hands'
 import type { HandChange } from './hero-hands'
 import { applyLeagueWeaponAttack, beginLeagueWeaponAttack, rollLeagueWeaponCheck } from './hero-attack'
@@ -73,10 +84,10 @@ export type Exploration = {
   proceduralRooms?: Record<number, 'new' | 'ready'>
   random: number; scenes: number; check?: ExplorationCheck; lastDoor?: DoorReceipt
   entry?: Passage; outside?: true
-  progress?: number; collapse?: { dawn: number; returned?: true }
+  progress?: number; collapse?: { dawn: number; returned?: true; cause?: CollapseCause; from?: number }
   patrols?: ExplorationPatrol[]; lastEncounterRoll?: ExplorationEncounterRoll; respiteRooms?: number[]; fog?: Record<number, number[]>
   containers?: ExplorationContainer[]; merchants?: ExplorationMerchant[]
-  pickpocket?: PickpocketCheck; knock?: ExplorationKnock
+  pickpocket?: PickpocketCheck; knock?: ExplorationKnock; silences?: DoorSilence[]
   trap?: TrapCheck; lastTrap?: TrapReceipt; floorTraps?: FloorTrap[]; searchables?: Searchable[]; lastSearch?: SearchReceipt
   arrivalDoor?: number; tracking?: TrackingCheck; tracks?: 'found' | 'missed' | 'arriving'
   tracksRoom?: number
@@ -84,15 +95,17 @@ export type Exploration = {
   finale?: { room: number; enemy: number }
   conclusion?: { completedAt: number; heroes: { name: string; fallen: boolean }[] }
 }
-export type ExplorationCommand = DoorCommand | ContainerCommand | TrapCommand | SearchCommand | MerchantCommand | TrackCommand | KnockCommand
+export type ExplorationCommand = StoneRemedy | DoorCommand | ContainerCommand | TrapCommand | SearchCommand | MerchantCommand | TrackCommand | KnockCommand
   | { kind: 'turn'; hero: number; direction: -1 | 1 }
   | { kind: 'imbue-prepare'; hero: number; weapon: string; spell: string; steps: number }
   | { kind: 'explore-cure'; hero: number; target: number; delivery: 'touch' | 'remote'; steps: number }
+  | ReadScroll
+  | { kind: 'armor-change'; hero: number; armor: string }
   | ({ kind: 'hand-change' } & HandChange)
   | { kind: 'container-pick'; hero: number; token: number; disarm?: true }
   | { kind: 'travel-room'; hero: number; door: number }
   | { kind: 'door-break'; hero: number; door: number; weapon: string }
-  | { kind: 'explore-move'; hero: number; point: GmPoint }
+  | { kind: 'explore-move'; hero: number; point: GmPoint; mode?: GmMovementMode; avoidKnownTraps?: boolean }
   | { kind: 'explore-stand'; hero: number }
   | { kind: 'breather'; heroes: number[] }
 
@@ -208,11 +221,13 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
   }
   if (value.lastSearch !== undefined) {
     const { lastSearch } = value
-    if (!record(lastSearch) || !record(lastSearch.point) || !integer(lastSearch.point.x, 0, current.columns - 2)
+    if (!record(lastSearch) || lastSearch.scene !== undefined && !integer(lastSearch.scene, 1, value.scenes)
+      || !record(lastSearch.point) || !integer(lastSearch.point.x, 0, current.columns - 2)
       || !integer(lastSearch.point.y, 0, current.rows - 2) || !integer(lastSearch.traps, 0, current.tokens.length)
       || !integer(lastSearch.discoveries, 0, current.tokens.length)) return
   }
   const used = new Set<string>()
+  let repairKnock = false
   for (const pair of value.passages) {
     if (!Array.isArray(pair) || pair.length !== 2) return
     const [a, b] = pair
@@ -224,6 +239,15 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
       used.add(key)
       return rooms.find(({ id }) => id === endpoint.room)?.tokens.find(({ id, door }) => id === endpoint.door && door)
     })
+    // Older Knock casts opened just the caster's side. Repair only a
+    // matching successful receipt with an intact lock on the far side.
+    const near = a.room === current.id ? doors[0] : b.room === current.id ? doors[1] : undefined
+    const far = near === doors[0] ? doors[1] : doors[0]
+    if (near?.door === 'open' && far?.door === 'locked' && record(value.lastDoor)
+      && value.lastDoor.knock === true && value.lastDoor.result === 'opened' && value.lastDoor.door === near.id) {
+      repairKnock = true
+      continue
+    }
     if (!doors[0] || !doors[1] || doors[0].door !== doors[1].door
       || doors[0].doorDurability?.hp !== doors[1].doorDurability?.hp
       || doors[0].doorDurability?.armor !== doors[1].doorDurability?.armor) return
@@ -252,6 +276,9 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
   if (value.progress !== undefined && !integer(value.progress, 0, explorationClockLimit)) return
   if (value.collapse !== undefined) {
     if (!record(value.collapse) || value.progress !== explorationClockLimit || !integer(value.collapse.dawn, 1)
+      || (value.collapse.cause === undefined ? value.collapse.from !== undefined
+        : typeof value.collapse.cause !== 'string' || !Object.hasOwn(collapseCauses, value.collapse.cause)
+          || !integer(value.collapse.from, 0, explorationClockLimit - 1))
       || (value.collapse.returned !== undefined && value.collapse.returned !== true)
       || value.outside !== value.collapse.returned || value.check !== undefined) return
   } else if (value.progress === explorationClockLimit) return
@@ -278,6 +305,10 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
   }
   const saved = value as unknown as Exploration
   if (value.pickpocket !== undefined && !validPickpocket(value.pickpocket, saved, heroes)) return
+  if (value.silences !== undefined && (!Array.isArray(value.silences)
+    || !value.silences.every(s => record(s) && (s.continual === undefined || s.continual === true)
+      && heroes.some(h => h.id === s.hero) && saved.rooms.some(r => r.id === s.room && r.tokens.some(t => t.id === s.door && t.door)))
+    || new Set(value.silences.map(s => s.room + '/' + s.door)).size !== value.silences.length)) return
   if (value.knock !== undefined && !validExplorationKnock(value.knock, saved, heroes)) return
   if (value.tracks !== undefined && (value.outside || value.collapse
     || value.tracks !== 'found' && value.tracks !== 'missed' && (value.tracks !== 'arriving' || value.arrivalDoor === undefined))) return
@@ -302,6 +333,7 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
     const trap = value.trap
     if (!record(trap) || value.outside || value.collapse || value.check !== undefined || !integer(trap.hero, 1)
       || !integer(trap.token, 1) || trap.fromDisarm !== undefined && trap.fromDisarm !== true
+      || trap.knownFloor !== undefined && (trap.knownFloor !== true || !trap.floor)
       || trap.floor !== undefined && (trap.floor !== true || trap.fromDisarm !== undefined)
       || trap.check !== undefined && !checkRoll(trap.check)) return
     const profile = explorationTrapProfile({ exploration: saved, heroes })
@@ -346,17 +378,21 @@ export function readExploration(value: unknown, heroes: PartyHero[]): Exploratio
     const container = check.container && saved.containers?.find(({ room, token, locked, searched, trap }) =>
       room === saved.current && token === check.door && (check.disarm ? searched && trap?.disarm === 'lockpick' : locked))
     if (check.container && !container) return
-    const profile = leagueDoorProfile(container ? containerLockBoard(board, container) : board, check.hero, check.door)
+    const profile = leagueDoorProfile(container ? containerLockBoard(board, container) : board, check.hero, check.door, check.disarm)
     if (profile?.door.door !== 'locked' || !profile.pick || !profile.handFree || profile.difficulty == null) return
     if (check.disarm && container?.trap && !trapCheckProfile(profile.hero, container.trap)) return
   }
   if (value.lastDoor !== undefined && (!record(value.lastDoor) || !integer(value.lastDoor.door, 1)
     || !current.tokens.some(({ id, door }) => id === (value.lastDoor as DoorReceipt).door && door)
     || !['opened', 'failed', 'damaged', 'broken'].includes(String(value.lastDoor.result))
+    || value.lastDoor.hpLost !== undefined && (!integer(value.lastDoor.hpLost, 0)
+      || value.lastDoor.result !== 'broken' && value.lastDoor.result !== 'damaged')
     || typeof value.lastDoor.noise !== 'boolean' || typeof value.lastDoor.brokenPick !== 'boolean'
+    || value.lastDoor.quiet !== undefined && (value.lastDoor.quiet !== true || value.lastDoor.noise)
+    || value.lastDoor.mute !== undefined && (value.lastDoor.mute !== true || value.lastDoor.noise || value.lastDoor.result !== 'failed')
     || value.lastDoor.knock !== undefined && (value.lastDoor.knock !== true || value.lastDoor.brokenPick
-      || (value.lastDoor.noise ? value.lastDoor.result !== 'opened' : value.lastDoor.result !== 'failed')))) return
-  return { ...saved,
+      || (value.lastDoor.noise || value.lastDoor.quiet ? value.lastDoor.result !== 'opened' : value.lastDoor.result !== 'failed')))) return
+  return { ...(repairKnock ? updateExplorationEncounter(saved, current, heroes) : saved),
     containers: saved.containers?.map((container) => ({ ...container, ...restoreLeagueTreasure(container) })),
     merchants: saved.merchants?.map((merchant) => {
       const { items, unresolved } = restoreLeagueTreasure({ items: merchant.stock, unresolved: merchant.unresolved })
@@ -420,15 +456,29 @@ function updateExplorationEncounter(exploration: Exploration, encounter: GmEncou
   }
 }
 
-export function leagueExploreMoves(exploration: Exploration, party: PartyHero[], hero: number, route?: GmRouteRequest) {
-  const { encounter } = explorationBoard(exploration, party)
+export function leagueExploreMoves(exploration: Exploration, party: PartyHero[], hero: number, route?: GmRouteRequest, avoidKnownTraps = false, mode: GmMovementMode = 'walk') {
+  const encounter = projectPotionForms(explorationBoard(exploration, party).encounter, party, true)
   const token = linkedToken(encounter, { type: 'hero', id: hero })
   const heroes = party.map((member) => leagueCombatHero(member))
   const actor = heroes.find(({ id, hp }) => id === hero && !!hp)
   if (!token || !actor || exploration.check || exploration.trap) return []
-  const rules = gmParticipantMovement({ ...token, movement: undefined, movementMode: 'walk' }, actor)
-  const moves = gmMovementCells(encounter, token, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
+  const stationary = { ...token, movement: undefined }
+  if (!leagueParticipantMovement(encounter, stationary, actor).modes.includes(mode)) return []
+  const rules = leagueParticipantMovement(encounter, { ...stationary, movementMode: mode }, actor)
+  if (rules.movementMode !== mode) return []
   const revealed = revealedExplorationCells(exploration, encounter, party)
+  // Block only discovered, live pressure plates during the alternate route
+  // search. Real terrain and hidden trap resolution always use the source board.
+  const known = avoidKnownTraps && exploration.floorTraps?.filter(trap => !trap.spent && trap.room === encounter.id)
+  const board = known && known.length ? { ...encounter, tokens: encounter.tokens.map((t): GmToken => {
+    if (t.publication?.visible === false || !known.some(trap => trap.token === t.id)
+      || revealed && !gmFootprintCells(t).some(point => revealed.has(explorationCellIndex(encounter.columns, point)))) return t
+    return { ...t, terrain: 'wall' }
+  }) } : encounter
+  const airborne = mode === 'fly' || mode === 'glide'
+  const path = leagueGround(airborne ? encounter : board, { ...stationary, movementMode: mode }, actor).board
+  const moves = gmMovementCells(path, stationary, { ...rules, remaining: (rules.remaining ?? 0) * 3 }, heroes, route)
+    .filter(p => !airborne || !known || !firstFloorTrap(encounter, token, [p], known))
   return revealed ? moves.filter((point) => gmFootprintCells({ ...token, ...point })
     .every((cell) => revealed.has(explorationCellIndex(encounter.columns, cell)))) : moves
 }
@@ -461,7 +511,11 @@ function arriveThrough(encounter: GmEncounter, threshold: GmToken, prior: GmEnco
     // Prefer a second column to stacking tall figures in adjacent rows.
     const spread = floor && floor.find(point => point.cost <= 10 && !board.tokens.some(other =>
       other.heroId !== undefined && other.x === point.x && Math.abs(other.y - point.y) === 1))
+    // Fifteen feet is a placement preference, not a limit on party size.
+    // In a narrow or difficult entrance the fourth hero can occupy the last
+    // nearby square. Keep the same path and occupancy rules further inside.
     const nearby = spread || (floor && floor[0]) || (open ? token : options[0])
+      || gmMovementCells(board, token, { ...movement, remaining: Number.MAX_SAFE_INTEGER }, actors)[0]
     if (!nearby) return
     board = { ...board, tokens: [...board.tokens, { ...token, x: nearby.x, y: nearby.y }] }
   }
@@ -480,7 +534,7 @@ function crossIntoRoom(party: PartySave, exploration: Exploration, prior: GmEnco
       ? exploration.tracksRoom === room.id ? 'arriving' : undefined : firstVisit ? 'arriving' : 'found' : undefined,
     tracksRoom: undefined,
     lastDoor: undefined, lastEncounterRoll: undefined, lastTrap: undefined, lastSearch: undefined }
-  const advanced = advanceExplorationScene({ ...party, exploration: next }, Number(firstVisit))
+  const advanced = advanceExplorationScene({ ...party, exploration: next }, Number(firstVisit), 'crossing')
   return advanced.exploration?.collapse ? advanced : completeRoomArrival(advanced, door.id)
 }
 
@@ -501,7 +555,8 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
     const room = { ...arrived, tokens: arrived.tokens.map((token) => token.id === hit.marker.id
       ? { ...token, publication: { ...token.publication, visible: true } } : token) }
     return { ...party, exploration: { ...updateExplorationEncounter(revealed.exploration, room, party.heroes),
-      arrivalDoor: door, trap: { token: hit.marker.id, hero: actor.id, floor: true } } }
+      arrivalDoor: door, trap: { token: hit.marker.id, hero: actor.id, floor: true,
+        ...(hit.marker.publication?.visible !== false && { knownFloor: true as const }) } } }
   }
   const patrol = active.patrols?.find((entry) => entry.room === arrived.id)
   const returningToEntrance = arrived.id === active.entry?.room && door !== active.entry.door
@@ -547,6 +602,7 @@ function completeRoomArrival(party: PartySave, door: number): PartySave {
     return mark?.room === encounter.id && mark.day === (exploration.cycle?.day ?? 0)
       && encounter.enemies.some(({ id, hp }) => id === mark.enemy && hp > 0) ? [[hero.id, mark.enemy]] : []
   }))
+  if (started) Object.assign(started, awayHexes(started.encounter, completed.rooms))
   const contact = started && generated?.result.result === 'encounter' && !generated.finale ? beginLeagueContact(started) : started
   const battle = contact && (Object.keys(marks).length ? { ...contact, hunterMarks: marks } : contact)
   return { ...party, exploration: { ...updateExplorationEncounter(completed, encounter, party.heroes), random: battle ? battle.random : random,
@@ -561,7 +617,7 @@ export function dungeonWillReshape(party: PartySave) {
 
 export function enterExploration(party: PartySave, startingLayouts?: DungeonLayout[], seed?: number): PartySave | undefined {
   if (party.battle || party.road?.pending || party.distanceFromTown !== ruinsDistance
-    || !party.heroes.some((member) => !!leagueCombatHero(member).hp)) return
+    || !party.heroes.some((member) => !member.stoneCurse && !!leagueCombatHero(member).hp)) return
   let exploration = party.exploration
   if (!exploration && startingLayouts?.length) {
     const day = leagueDate(party.elapsedShifts).day
@@ -602,17 +658,33 @@ function openContainerAmbush(party: PartySave, hero: number, container: Explorat
     token.door === 'open' && (isLeagueExteriorDoor(exploration, token.id) || leaguePassage(exploration, token.id))
       ? { ...token, mapRole: 'start' } : token) }, party.heroes, exploration.random)
   if (!battle) return
+  Object.assign(battle, awayHexes(battle.encounter, exploration.rooms))
   const consumed = { ...exploration, lastEncounterRoll: undefined, containers: exploration.containers?.filter((entry) => entry !== container),
     searchables: exploration.searchables?.filter(({ room, token }) => room !== container.room || token !== container.token) }
   return { ...party, battle, heroes: battle.heroes, exploration: updateExplorationEncounter(consumed, unmasked.encounter, battle.heroes) }
 }
 
 export function advanceExploration(party: PartySave, command: ExplorationCommand): PartySave | undefined {
-  if (command.kind === 'knock-start' || command.kind === 'knock-roll' || command.kind === 'knock-confirm' || command.kind === 'knock-cancel') {
+  const next = advanceExplorationCommand(party, command)
+  const room = next?.exploration
+  if (!next || !room?.silences?.length) return next
+  const silences = room.silences.filter(s => s.continual || !next.battle && !room.outside && s.room === room.current
+    && next.heroes.some(h => h.id === s.hero && !h.fallen && !h.stoneCurse)
+    && room.rooms.find(r => r.id === s.room)?.tokens.some(t => t.id === s.door && t.door && t.door !== 'open'))
+  return silences.length === room.silences.length ? next : { ...next, exploration: { ...room, silences } }
+}
+
+function advanceExplorationCommand(party: PartySave, command: ExplorationCommand): PartySave | undefined {
+  if ('hero' in command && party.heroes.some(member => member.id === command.hero && member.stoneCurse)) return
+  if (command.kind === 'mute-end' || command.kind === 'knock-start' || command.kind === 'knock-roll' || command.kind === 'knock-confirm' || command.kind === 'knock-cancel') {
     const result = advanceExplorationKnock(party, command)
     if (!result) return
     if (command.kind !== 'knock-confirm') return result.party
-    const advanced = advanceExplorationScene(result.party, 1)
+    const { exploration: room, heroes } = result.party
+    const current = room?.rooms.find(r => r.id === room.current)
+    const resolved = room && current && room.lastDoor?.result === 'opened'
+      ? { ...result.party, exploration: updateExplorationEncounter(room, current, heroes) } : result.party
+    const advanced = advanceExplorationScene(resolved, 1, party.exploration?.knock?.spell ?? 'knock')
     return result.noisy && result.anchor !== undefined ? resolveExplorationNoise(advanced, result.anchor) : advanced
   }
   if (party.exploration?.knock) return
@@ -639,6 +711,13 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   }
   const exploration = party.exploration
   if (!exploration || exploration.outside || exploration.collapse || party.battle || party.road?.pending) return
+  if (command.kind === 'end-stone') {
+    const plan = planStoneRemedy(party, command)
+    if (!plan) return
+    const next = { ...party, heroes: plan.heroes }
+    return command.method === 'needle' ? next
+      : advanceExplorationScene({ ...next, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1, 'enflesh')
+  }
   if (command.kind === 'explore-cure') {
     if (exploration.check || exploration.trap || exploration.tracking || !Number.isSafeInteger(command.steps) || command.steps < 0
       || command.delivery !== 'touch' && command.delivery !== 'remote') return
@@ -651,8 +730,8 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
       exploration.random, undefined, party.heroes)
     const applied = cast && applyLeagueSpellCast(cast)
     if (!applied) return
-    const heroes = party.heroes.map((entry) => entry === hero ? applied.hero : applied.allies?.find(({ id }) => id === entry.id) ?? entry)
-    return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, random: applied.random, scenes: exploration.scenes + 1 } }, 1)
+    const heroes = party.heroes.map((entry) => entry === hero ? revealPotionUser(applied.hero) : applied.allies?.find(({ id }) => id === entry.id) ?? entry)
+    return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, random: applied.random, scenes: exploration.scenes + 1 } }, 1, 'cure')
   }
   if (command.kind === 'imbue-prepare') {
     if (exploration.check || exploration.trap || exploration.tracking) return
@@ -660,7 +739,7 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     const prepared = hero && prepareLeagueImbue(hero, command.weapon, command.spell, command.steps)
     if (!prepared) return
     const next = { ...party, heroes: party.heroes.map((entry) => entry === hero ? prepared.hero : entry) }
-    return advanceExplorationScene({ ...next, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1)
+    return advanceExplorationScene({ ...next, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1, 'imbue')
   }
   if (command.kind === 'turn') {
     if (exploration.check || exploration.trap || exploration.tracking) return
@@ -669,6 +748,24 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     if (!actor?.hp || gmImmobile(actor.conditions)) return
     const turned = turnLeagueHero(explorationBoard(exploration, party.heroes).encounter, command.hero, command.direction)
     return turned && { ...party, exploration: updateExplorationEncounter(exploration, turned, party.heroes) }
+  }
+  if (command.kind === 'read-scroll') {
+    const hero = party.heroes.find(({ id, fallen }) => id === command.hero && !fallen)
+    const actor = hero && leagueCombatHero(hero)
+    if (!hero || !actor?.hp || exploration.check || actor.conditions.includes('berserk') || gmImmobile(actor.conditions)
+      || leagueHeroInAntimagic(explorationBoard(exploration, party.heroes).encounter, hero.id)) return
+    const choices = readLeagueScroll(hero.choices, command.weapon)
+    if (!choices) return
+    const heroes = party.heroes.map(entry => entry === hero ? { ...hero, choices } : entry)
+    return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1, 'scroll')
+  }
+  if (command.kind === 'armor-change') {
+    if (exploration.check || exploration.trap) return
+    const hero = party.heroes.find(({ id }) => id === command.hero)
+    const updated = hero && changeLeagueArmor(hero, command.armor)
+    if (!updated) return
+    const heroes = party.heroes.map(entry => entry === hero ? updated : entry)
+    return advanceExplorationScene({ ...party, heroes, exploration: { ...exploration, scenes: exploration.scenes + 1 } }, 1, 'armor')
   }
   if (command.kind === 'hand-change') {
     const hero = party.heroes.find(({ id }) => id === command.hero)
@@ -679,16 +776,18 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   const board = explorationBoard(exploration, party.heroes)
   const { encounter } = board
   if (command.kind === 'door-break') {
+    const quiet = !!doorSilence(exploration, command.door)
     const option = explorationDoorAttacks(board, command.hero, command.door).find(({ id }) => id === command.weapon)
     const rolled = option && rollLeagueWeaponCheck(option.attack, 'roll')
     const applied = rolled && applyLeagueWeaponAttack(rolled)
     if (!applied?.receipt) return
-    const heroes = party.heroes.map((hero) => hero.id === applied.hero.id ? applied.hero : hero)
+    const heroes = party.heroes.map((hero) => hero.id === applied.hero.id ? revealPotionUser(applied.hero) : hero)
     const advanced = advanceExplorationScene({ ...party, heroes, exploration: {
       ...updateExplorationEncounter(exploration, applied.encounter, heroes), random: applied.random, scenes: exploration.scenes + 1,
-      lastDoor: { door: command.door, result: applied.receipt.defeated ? 'broken' : 'damaged', noise: true, brokenPick: false },
-    } }, 1)
-    return resolveExplorationNoise(advanced, command.door)
+      lastDoor: { door: command.door, result: applied.receipt.defeated ? 'broken' : 'damaged', noise: !quiet, ...(quiet && { quiet: true }), brokenPick: false,
+        hpLost: applied.receipt.hpLost },
+    } }, 1, 'force')
+    return quiet ? advanced : resolveExplorationNoise(advanced, command.door)
   }
   if (command.kind === 'explore-stand') {
     const hero = party.heroes.find(({ id }) => id === command.hero)
@@ -701,25 +800,32 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
   if (command.kind === 'explore-move') {
     const floorTraps = exploration.floorTraps?.filter(({ room, spent }) => room === encounter.id && !spent) ?? []
     let route: GmPoint[] = []
-    const routeRequest = floorTraps.length ? { destination: command.point, report: (anchors: GmPoint[]) => { route = anchors } } : undefined
-    if (!leagueExploreMoves(exploration, party.heroes, command.hero, routeRequest).some(({ x, y }) => x === command.point.x && y === command.point.y)) return
+    const routeRequest = { destination: command.point, report: (anchors: GmPoint[]) => { route = anchors } }
+    if (!leagueExploreMoves(exploration, party.heroes, command.hero, routeRequest, command.avoidKnownTraps, command.mode).some(({ x, y }) => x === command.point.x && y === command.point.y)) return
     const actor = linkedToken(encounter, { type: 'hero', id: command.hero })!
     const step: GmPoint[] = []
-    if (route.length) gmTraceMovement(actor, route.slice(0, -1), command.point, undefined, (point) => step.push(point))
-    const hit = firstFloorTrap(encounter, actor, step, floorTraps)
+    if (floorTraps.length && route.length) gmTraceMovement(actor, route.slice(0, -1), command.point, undefined, (point) => step.push(point))
+    // An airborne scouting trip still lands at its destination. Do not
+    // reveal any pressure plates passed over on the way.
+    const airborne = command.mode === 'fly' || command.mode === 'glide'
+    const hit = firstFloorTrap(encounter, actor, airborne ? [command.point] : step, floorTraps)
     const hero = party.heroes.find(({ id }) => id === command.hero)!
     const trigger = hit && trapCheckProfile(hero, hit.trap.hazard) ? hit : undefined
     const revealed = trigger && revealSearchable(exploration, trigger.marker, encounter.id)
     const arrived = { ...encounter, tokens: encounter.tokens.map((token) => {
-      if (token.id === actor.id) return { ...gmMoveTo(token, trigger?.point ?? command.point), movement: undefined }
+      if (token.id === actor.id) {
+        const moved = { ...gmMoveTo(token, trigger?.point ?? command.point), movement: undefined, movementMode: undefined }
+        return recordLeagueTravel(token, moved, trigger && !airborne ? step.slice(0, step.indexOf(trigger.point) + 1) : route)
+      }
       if (trigger && token.id === trigger.marker.id) return { ...token, publication: { ...token.publication, visible: true } }
       return token
     }) }
     return advanceExplorationScene({ ...party, exploration: {
       ...updateExplorationEncounter(revealed ? revealed.exploration : exploration, arrived, party.heroes),
-      ...(trigger && { trap: { token: trigger.marker.id, hero: command.hero, floor: true as const } }),
+      ...(trigger && { trap: { token: trigger.marker.id, hero: command.hero, floor: true as const,
+        ...(trigger.marker.publication?.visible !== false && { knownFloor: true as const }) } }),
       scenes: exploration.scenes + 1,
-    } }, 1)
+    } }, 1, 'move')
   }
   if (command.kind === 'travel-room') {
     if (exploration.check || !party.heroes.some((member) => member.id === command.hero && !!leagueCombatHero(member).hp)) return
@@ -754,7 +860,7 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
     }
     const lockCommand = command.kind === 'container-pick' ? { kind: 'door-pick' as const, hero: command.hero, door: command.token } : command
     if (command.kind !== 'container-pick' && (command.kind === 'door-open' || command.kind === 'door-pick')) return
-    const updated = advanceLeagueDoor(containerLockBoard(board, container), lockCommand)
+    const updated = advanceLeagueDoor(containerLockBoard(board, container), lockCommand, disarm)
     if (!updated) return
     const receipt = updated.lastDoor
     const cost = Number(command.kind === 'door-accept')
@@ -769,17 +875,19 @@ export function advanceExploration(party: PartySave, command: ExplorationCommand
       exploration: { ...exploration, containers, trap, scenes: exploration.scenes + cost, random: updated.random,
         check: updated.pending?.kind === 'door-check' ? { ...updated.pending, container: true, disarm } : undefined },
     })
-    return cost ? advanceExplorationScene(resolved, cost) : resolved
+    return cost ? advanceExplorationScene(resolved, cost, disarm ? 'disarm' : 'lock') : resolved
   }
   const updated = advanceLeagueDoor(board, command)
   if (!updated) return
+  const lastDoor = updated.lastDoor?.noise && doorSilence(exploration, updated.lastDoor.door)
+    ? { ...updated.lastDoor, noise: false, quiet: true as const } : updated.lastDoor
   const resolved = (updated.checkMarks ?? []).reduce<PartySave>(markExpedition, { ...party, heroes: updated.heroes,
-    exploration: { ...updateExplorationEncounter(exploration, updated.encounter, updated.heroes), random: updated.random, lastDoor: updated.lastDoor,
+    exploration: { ...updateExplorationEncounter(exploration, updated.encounter, updated.heroes), random: updated.random, lastDoor,
       scenes: exploration.scenes + Number(command.kind === 'door-accept'),
       check: updated.pending?.kind === 'door-check' ? updated.pending : undefined } })
   if (command.kind !== 'door-accept') return resolved
-  const advanced = advanceExplorationScene(resolved, 1)
-  return updated.lastDoor?.noise ? resolveExplorationNoise(advanced, updated.lastDoor.door) : advanced
+  const advanced = advanceExplorationScene(resolved, 1, 'lock')
+  return lastDoor?.noise ? resolveExplorationNoise(advanced, lastDoor.door) : advanced
 }
 
 function resolveExplorationNoise(party: PartySave, anchor: number): PartySave {
@@ -798,6 +906,7 @@ function resolveExplorationNoise(party: PartySave, anchor: number): PartySave {
   if (!roll) return party
   const random = authored?.random ?? dice.state
   const battle = roll.result.result === 'encounter' && beginLeagueBattle(roll.encounter, heroes, random)
+  if (battle) Object.assign(battle, awayHexes(battle.encounter, exploration.rooms))
   return { ...party, ...(battle && { battle, heroes: battle.heroes }),
     exploration: { ...updateExplorationEncounter(exploration, roll.encounter, heroes), random,
       finale: generated?.finale ?? exploration.finale, lastEncounterRoll: { ...roll.result, noise: true } } }
@@ -820,8 +929,21 @@ function recordDungeonConclusion(party: PartySave, battle: LeagueBattle): PartyS
 }
 
 export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): PartySave {
+  // A new Hex or the Witch's death releases their former target in another room.
+  const prior = party.battle?.awayHexes
+  if (party.exploration && prior?.length) {
+    const ended = prior.flatMap(({ hero, spells }) => {
+      const current = battle.awayHexes?.find(row => row.hero === hero)
+      return spells.filter(entry => !current?.spells.some(e => e.spell === entry.spell)).map(entry => ({ hero, spell: entry.spell }))
+    })
+    if (ended.length) party = { ...party, exploration: { ...party.exploration,
+      rooms: party.exploration.rooms.map(room => room.id === battle.encounter.id ? room :
+        ended.reduce((board, entry) => endHex(board, entry.hero, entry.spell), room)) } }
+  }
   const inside = party.exploration && !party.exploration.outside
-  const heroes = inside ? battle.heroes.map((hero) => {
+  const heroes = battle.heroes.map((member) => {
+    let hero = dateStudyGain(member, party.elapsedShifts)
+    if (!inside) return hero
     const mark = battle.hunterMarks?.[hero.id]
     if (mark !== undefined) {
       const { choices } = hero
@@ -833,37 +955,45 @@ export function saveExplorationBattle(party: PartySave, battle: LeagueBattle): P
     const wasStanding = party.heroes.some((member) => member.id === hero.id && !member.fallen)
     if (!wasStanding && battle.fallAfterTurn?.[hero.id] === undefined) return hero
     return { ...hero, dungeonDeathDawn: nextLeagueDawn(party.elapsedShifts) }
-  }) : battle.heroes
+  })
   const next = recordDungeonConclusion({ ...party, battle: { ...battle, heroes }, heroes }, battle)
   const attempts = (battle.doorDamageAttempts ?? 0) - (party.battle?.doorDamageAttempts ?? 0)
   if (!party.exploration || attempts <= 0) return next
-  const advanced = advanceExplorationClock(next, attempts)
+  const advanced = advanceExplorationClock(next, attempts, 'force')
   return advanced.exploration?.collapse
-    ? { ...advanced, exploration: updateExplorationEncounter(advanced.exploration, battle.encounter, advanced.heroes) } : advanced
+    ? { ...advanced, exploration: { ...updateExplorationEncounter(advanced.exploration, battle.encounter, advanced.heroes),
+      lastDoor: battle.lastDoor && { ...battle.lastDoor, hpLost: battle.lastAttack?.hpLost } } } : advanced
 }
 
 export function returnFromDungeonDefeat(party: PartySave): PartySave | undefined {
   const { battle, exploration } = party
-  if (!exploration || exploration.outside || exploration.collapse || exploration.trap || exploration.check
+  // Legacy saves may contain a standalone ruins battle without a generated layout.
+  if ((!exploration && (!battle || party.distanceFromTown !== ruinsDistance))
+    || exploration?.outside || exploration?.collapse || exploration?.trap || exploration?.check
     || battle && (battle.phase !== 'defeat' || battle.pending) || !party.heroes.length
     || party.heroes.some(({ fallen }) => !fallen) || party.road?.pending) return
   const dawn = nextLeagueDawn(party.elapsedShifts)
   if (!battle) {
-    if (!party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined)) return
+    if (!exploration || !party.heroes.some(({ dungeonDeathDawn }) => dungeonDeathDawn !== undefined)) return
     const elapsed = advanceTownTime(party, dawn - party.elapsedShifts)
     return elapsed && arriveFromExpedition({ ...elapsed, exploration: { ...exploration, outside: true, tracks: undefined, tracksRoom: undefined } }, 0)
   }
   // Early saves can still identify combat deaths from the recorded turns.
   const hasDeathRecord = party.heroes.some(({ id, dungeonDeathDawn }) =>
     dungeonDeathDawn !== undefined || battle.fallAfterTurn?.[id] !== undefined)
-  const heroes = party.heroes.map((hero) => hero.dungeonDeathDawn === undefined
-    && (!hasDeathRecord || battle.fallAfterTurn?.[hero.id] !== undefined) ? { ...hero, dungeonDeathDawn: dawn } : hero)
+  const ended = expireLeagueCombatConditions({ ...battle, heroes: party.heroes })
+  const heroes = ended.heroes.map((member) => {
+    const hero = keepStoneCurse(member, ended.effects[member.id])
+    return hero.dungeonDeathDawn === undefined && (!hasDeathRecord || battle.fallAfterTurn?.[hero.id] !== undefined)
+      ? { ...hero, dungeonDeathDawn: dawn } : hero
+  })
   const settled = settleExplorationBattle({ ...party, heroes, battle: undefined, lastEncounter: battle.encounter }, battle)
   if (!settled) return
   const elapsed = advanceTownTime(settled, dawn - party.elapsedShifts)
   if (!elapsed) return
   const credited = (battle.checkMarks ?? []).reduce(markExpedition, elapsed)
-  return arriveFromExpedition({ ...credited, exploration: { ...settled.exploration!, outside: true, tracks: undefined, tracksRoom: undefined } }, 0)
+  if (!settled.exploration) return arriveFromExpedition(credited, 0)
+  return arriveFromExpedition({ ...credited, exploration: { ...settled.exploration, outside: true, tracks: undefined, tracksRoom: undefined } }, 0)
 }
 
 export function settleExplorationBattle(party: PartySave, battle: LeagueBattle): PartySave | undefined {
@@ -875,26 +1005,9 @@ export function settleExplorationBattle(party: PartySave, battle: LeagueBattle):
     if (originalStarts.has(token.id)) return { ...token, mapRole: 'start' }
     return token.door === 'open' && token.mapRole === 'start' ? { ...token, mapRole: 'opening' } : token
   }) }
-  let containers = exploration.containers
-  if (battle.thrownWeapons?.length) {
-    containers = [...containers ?? []]
-    const markers = new Map(encounter.tokens.map((token) => [token.id, token]))
-    for (const { x, y, item } of battle.thrownWeapons) {
-      const existing = containers.find((container) => container.recovery && container.room === encounter.id
-        && markers.get(container.token)?.x === x && markers.get(container.token)?.y === y)
-      if (existing) {
-        containers[containers.indexOf(existing)] = { ...existing, items: combineLeagueTreasure(existing, { items: [item] }).items }
-      } else if (encounter.tokens.length < gmLimits.tokens) {
-        const id = nextGmId(encounter.tokens)
-        const marker: GmToken = { id, x, y, name: '', kind: 'object', symbol: 'sword', color: 'steel' }
-        encounter.tokens.push(marker)
-        markers.set(id, marker)
-        containers.push({ room: encounter.id, token: id, items: [item], opened: true, recovery: true })
-      }
-    }
-  }
+  const { containers, encounter: withDrops } = placeRecovery(exploration, encounter, battle.thrownWeapons)
   const updated = recordDungeonConclusion({ ...party, exploration: {
-    ...updateExplorationEncounter(exploration, encounter, party.heroes), containers, random: battle.random, lastDoor: battle.lastDoor ?? exploration.lastDoor,
+    ...updateExplorationEncounter(exploration, withDrops, party.heroes), containers, random: battle.random, lastDoor: battle.lastDoor ?? exploration.lastDoor,
   } }, battle)
   if (battle.phase !== 'withdrawn') return updated
   const hero = party.heroes.find((member) => !!leagueCombatHero(member).hp)

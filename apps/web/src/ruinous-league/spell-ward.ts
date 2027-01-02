@@ -1,10 +1,12 @@
+import { gaseous } from './potion-time'
+import { revealPotionUser } from './potion-time'
 import { deriveCharacter } from '@vagabond/domain/character'
 import type { GmEncounter } from '@vagabond/domain/gm-table'
 import { edgedTotal, quickDiceCountLimit } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
 import { spellForCalculator } from '@vagabond/domain/spell-calculator'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { criticalCast, awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { leagueLeylineFavor } from './combat-leyline'
 import { leagueHeroInAntimagic } from './enemy-antimagic'
@@ -22,7 +24,7 @@ export const leagueWarded = (wards: readonly LeagueWard[] | undefined, id: numbe
 
 function wardProfile(hero: PartyHero, source: number) {
   const { choices } = hero
-  if (hero.fallen || choices.tracking?.wildShape) return
+  if (hero.fallen || gaseous(hero) || choices.tracking?.wildShape) return
   const sheet = deriveCharacter(choices)
   const { hp, mana, luck } = currentResources(sheet, choices.tracking)
   const { active } = sheetConditionEffects(sheet, choices.tracking)
@@ -58,12 +60,13 @@ export function rollLeagueWardCheck(prior: true | WardCheck, random: number, opt
 export function confirmLeagueWardCheck(ward: WardCheck, random: number, option: ReturnType<typeof leagueWardOptions>[number], takeLuck?: true) {
   if (ward.caster !== option.hero.id) return
   const check = ward.check.groups[0]
-  if (takeLuck && (option.antimagic || check.dice[0][0] !== 20)) return
-  const hero = takeLuck ? changeCombatLuck(option.hero, 1) : option.hero
+  const critical = !option.antimagic && criticalCast(option.hero, check.dice[0][0])
+  if (takeLuck && !critical) return
+  const hero = awardCritical(option.hero, critical, takeLuck)
   if (!hero) return
   const pass = !option.antimagic && edgedTotal(check.dice[0], check.edge, 0) >= option.difficulty
   const dice = leagueDice(random)
   const reduction = pass ? dice.roll([{ sides: 6, count: ward.mana }]) : undefined
   const mark = checkAccomplishment(ward.check, pass)
-  return { hero, random: dice.state, reduction, mark }
+  return { hero: revealPotionUser(hero), random: dice.state, reduction, mark }
 }

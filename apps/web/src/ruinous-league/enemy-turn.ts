@@ -1,28 +1,31 @@
-import { gmMoveTo } from '@vagabond/domain/gm-facing'
+import { nearestLure } from './spell-mirage'
+import { recordLeagueTravel } from './league-travel'
+import { gmMoveTo, gmTokenFacing } from '@vagabond/domain/gm-facing'
 import { hasVerticalPoses } from '../art/monster-render'
 import { leaguePerceived } from './enemy-perception'
 import { gmReferenceProfileById } from '@vagabond/rulebook/gm-reference-profiles'
 import { itemById, rangeLimits } from '@vagabond/domain/gear'
-import { gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
+import { gmVerticalSeparation, gmActionCellDistance, gmActionDistance } from '@vagabond/domain/gm-action-range'
 import type { GmTacticalAction } from '@vagabond/domain/gm-action-range'
-import { gmFootprintCells } from '@vagabond/domain/gm-grid'
+import { gmFootprintCells, gmFootprintsOverlap } from '@vagabond/domain/gm-grid'
+import type { GmRouteRequest } from '@vagabond/domain/gm-path'
 import type { GmPoint } from '@vagabond/domain/gm-grid'
 import { gmImmobile, gmMovementCells, gmSquareVisibility, newGmMovement } from '@vagabond/domain/gm-movement'
 import { gmComboParts, gmEnemyActionAvailable, gmEnemyActionCanTarget, gmEnemyZone, gmOppositionTargets } from '@vagabond/domain/gm-opposition'
 import { gmResolutionRecipients, newGmResolution } from '@vagabond/domain/gm-resolution'
-import { gmOpposingTokens, gmTokenSide } from '@vagabond/domain/gm-size'
+import { gmOpposingTokens, gmTokenSide, gmTokenSize } from '@vagabond/domain/gm-size'
 import { linkedToken } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmEncounter, GmEnemy, GmHero, GmMovementMode, GmToken } from '@vagabond/domain/gm-table'
 import { planLeagueArea } from './enemy-area'
-import { aimLeagueAntimagic, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
-import { leagueDailyLimit, leagueEnemyActions, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
+import { leagueEnemyInAntimagic, aimLeagueAntimagic, leagueGround, leagueAntimagicCoverage, leagueCombatTerrain, leagueParticipantMovement } from './enemy-antimagic'
+import { leagueDailyLimit, leagueEnemyActions, leagueEngulf, leagueRustTouch, leagueSupportsAreaStrike, leagueSupportsStrike, leagueWebShot } from './enemy-procedures'
 import { leagueRustContact } from './combat-corrosion'
 import type { RustContact } from './combat-corrosion'
 import type { PartyHero } from './party-save'
 import type { FixedArea } from './spell-area'
 
 type Target = { token: GmToken; conditions: readonly GmCondition[] }
-type Position = { point: GmPoint; cost: number; mode?: GmMovementMode }
+type Position = { lure?: GmPoint; point: GmPoint; cost: number; mode?: GmMovementMode }
 type Strike = { action: GmTacticalAction; count: number }
 type AreaStrike = { action: GmTacticalAction; geometry: FixedArea; targets: number[] }
 type EnemyTurn =
@@ -35,22 +38,38 @@ type EnemyTurn =
 function opposition(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[]) {
   const token = linkedToken(board, { type: 'creature', id: enemy.id })
   if (!token || gmTokenSide(token) !== 'opposition' || enemy.hp <= 0 || gmImmobile(enemy.conditions) || board.grid?.mode === 'hex') return
+  // Nonselective areas treat anyone outside this list as a bystander
+  // who must be spared. A charmed enemy can still fight the rest of the party.
+  const protectedHeroes = enemy.conditions.includes('charmed') && !leagueEnemyInAntimagic(board, enemy.id)
+    ? enemy.effects?.flatMap(effect => effect.charmCaster ? [effect.charmCaster] : []) : undefined
   const occupants = gmOppositionTargets(board, heroes).flatMap(({ token: other, conditions }): Target[] =>
-    other && gmOpposingTokens(token, other) ? [{ token: other, conditions }] : [])
+    other && !protectedHeroes?.includes(other.heroId ?? 0) && gmOpposingTokens(token, other) ? [{ token: other, conditions }] : [])
   const targets = occupants.filter((target) => leaguePerceived(enemy, token, target.token, target.conditions))
   return { token, targets, occupants }
 }
 
-function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[]) {
+export function enemyPassReason(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[]) {
+  if (gmImmobile(enemy.conditions)) return 'immobile' as const
+  const side = opposition(board, enemy, heroes)
+  if (side && !side.targets.length && side.occupants.length) return 'unseen' as const
+  if (side && !side.occupants.length && enemy.conditions.includes('charmed')) return 'charmed' as const
+  if (side?.targets.length && side.targets.every(t => Math.abs(gmVerticalSeparation(side.token, t.token)) >= 2)) return 'height' as const
+}
+
+export function movementPositions(board: GmEncounter, token: GmToken, enemy: GmEnemy, heroes: readonly GmHero[],
+  route?: GmRouteRequest & { mode: GmMovementMode }) {
   const movement = leagueParticipantMovement(board, token, undefined, enemy)
   const modes = token.movement?.spent || movement.prone ? [movement.movementMode] : movement.modes
   const occupyBeings = gmReferenceProfileById.get(enemy.profileId ?? '')?.actions.some((rule) => /^Amorphous:/i.test(rule))
-  const terrain = leagueCombatTerrain(enemy.profileId === 'spider-giant'
-    ? { ...board, tokens: board.tokens.filter(({ spiderWeb }) => !spiderWeb) } : board)
+  const rider = enemy.conjured?.rider
+  const terrain = leagueCombatTerrain(enemy.profileId === 'spider-giant' || rider
+    ? { ...board, tokens: board.tokens.filter(t => !(rider && rider === t.heroId || enemy.profileId === 'spider-giant' && t.spiderWeb)) } : board)
   return modes.flatMap((mode): Position[] => {
     if (!mode) return []
     const option = leagueParticipantMovement(board, { ...token, movementMode: mode }, undefined, enemy)
-    return gmMovementCells(terrain, token, { ...option, occupyBeings }, heroes)
+    const ground = leagueGround(terrain, { ...token, movementMode: mode })
+    if (ground.stuck && enemy.conditions.includes('dazed')) return []
+    return gmMovementCells(ground.board, token, { ...option, occupyBeings, stopAt: ground.stuck ? leagueGround(terrain, token, undefined, true).stopAt : ground.stopAt }, heroes, mode === route?.mode ? route : undefined)
       .map(({ x, y, cost }) => ({ point: { x, y }, cost: option.prone ? cost * 2 : cost, mode }))
   })
 }
@@ -79,22 +98,39 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   const visible = gmSquareVisibility(leagueCombatTerrain(board))
   const current: Position = { point: { x: token.x, y: token.y }, cost: 0 }
   const moves = movementPositions(board, token, enemy, heroes)
-  const positions = dazed ? [current] : [current, ...moves]
+  const sticky = leagueGround(leagueCombatTerrain(board), token).stuck
+  const lure = !sticky && !dazed && nearestLure(board, token)
+  const distance = (pos: Position) => lure ? gmActionCellDistance(gmFootprintCells(at(token, pos)), lure) : Infinity
+  const step = lure && moves.filter(move => distance(move) < distance(current))
+    .sort((a, b) => distance(a) - distance(b) || positionOrder(a, b))[0]
+  const investigate = lure && step && { ...step, lure }
+  const positions = investigate ? [investigate] : dazed || sticky ? [current] : [current, ...moves]
   const antimagic = leagueAntimagicCoverage(board, token.id)
   const castingPositions = antimagic ? positions.filter((position) => !gmFootprintCells(at(token, position)).some(antimagic)) : positions
   const actions = leagueEnemyActions(enemy).filter(({ id, names }) =>
-    id !== 'manual' && (!enemy.reinforcementTable || names[1].toLowerCase() !== 'spawn')).map(weaponRange)
+    id !== 'manual' && !(enemy.profileId === 'mimic' && names[1] === 'Mimic') && (!enemy.reinforcementTable || names[1].toLowerCase() !== 'spawn')).map(weaponRange)
   const usesLeft = (action: GmTacticalAction) => leagueDailyLimit(action)
     - (enemy.dailyUses?.find(({ action: id }) => id === action.id)?.spent ?? 0)
   const available = actions.filter((action) => gmEnemyActionAvailable(enemy, action) && usesLeft(action) > 0)
   let context: GmTacticalAction | undefined
 
   const canStrike = (actor: GmToken, target: Target, action: GmTacticalAction) => {
+    if (enemy.morphed && action.names[1] === 'Drain' && !target.conditions.includes('restrained')) return false
+    if (enemy.profileId === 'snake-giant-constrictor' && action.names[1] === 'Bite' && !target.conditions.includes('restrained')) return false
+    if (action.names[1] === 'Tongue' && gmTokenSize(target.token, board.enemies, heroes) > 1) return false
     if (leagueWebShot(action) && heroes.some(({ id, effects }) => id === target.token.heroId && effects?.some(({ webSource }) => webSource !== undefined))) return false
+    if (enemy.profileId === 'basilisk' && action.names[1] === 'Gaze') {
+      if (target.conditions.includes('blinded') || gmImmobile(target.conditions) || enemy.conditions.includes('invisible')) return false
+      const facing = gmTokenFacing(target.token)
+      const dx = actor.x - target.token.x
+      const dy = actor.y - target.token.y
+      const forward = facing === 'north' ? -dy : facing === 'south' ? dy : facing === 'east' ? dx : -dx
+      if (forward <= 0 || forward < Math.max(Math.abs(dx), Math.abs(dy))) return false
+    }
     const range = action.range?.feet
     const origins = gmFootprintCells(actor)
     return gmEnemyActionCanTarget(action, target.conditions) && gmFootprintCells(target.token).some((cell) =>
-      origins.some((origin) => (range == null || gmActionCellDistance([origin], cell) <= range) && visible(origin, cell)))
+      origins.some((origin) => (range == null || gmActionCellDistance([origin], cell, undefined, gmVerticalSeparation(actor, target.token)) <= range) && visible(origin, cell)))
   }
   const orderFrom = (position: Position) => distanceToParty(at(token, position), targets)
   if (enemy.goblinRole === 'warrior') {
@@ -142,6 +178,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
         continue
       }
       const directStrikes = areaAction ? strikes.filter(({ action: part }) => part !== areaAction) : strikes
+      const pulls = enemy.profileId === 'frog-toad-giant' && directStrikes[0]?.action.names[1] === 'Tongue'
       const candidates = origins.flatMap((from) => {
         const actor = at(token, from)
         const aim = areaAction && planLeagueArea(board, actor, areaAction, targets, heroes, visible, state.occupants)
@@ -149,13 +186,13 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
         if (areaAction && !aim) return []
         const area = areaAction && aim && { ...aim, action: areaAction }
         return targets.filter((target) => (!contacts || contacts.has(target.token.heroId ?? 0))
-          && directStrikes.every((strike) => canStrike(actor, target, strike.action)))
-          .map(({ token: target }) => ({ from, target: target.id, distance: gmActionDistance(actor, target), separation: orderFrom(from),
+          && directStrikes.every((strike, index) => pulls && index === 1 || canStrike(actor, target, strike.action)))
+          .map(({ token: target }) => ({ from, target: target.id, overlap: leagueEngulf(action) && gmFootprintsOverlap(actor, target), distance: gmActionDistance(actor, target), separation: orderFrom(from),
             area, rustContact: contacts?.get(target.heroId ?? 0) }))
       })
       candidates.sort((a, b) => {
         const stance = zone === 'Backline' ? Number(b.separation > rangeLimits.near) - Number(a.separation > rangeLimits.near) : 0
-        return (b.area?.score ?? 0) - (a.area?.score ?? 0) || stance
+        return Number(b.overlap) - Number(a.overlap) || (b.area?.score ?? 0) - (a.area?.score ?? 0) || stance
           || positionOrder(a.from, b.from) || a.distance - b.distance || a.target - b.target
       })
       const first = candidates[0]
@@ -165,6 +202,7 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
     if (needsContext) return { kind: 'context', action }
   }
 
+  if (investigate) return { kind: 'move', to: investigate }
   if (context) return { kind: 'context', action: context }
   const currentDistance = orderFrom(current)
   const best = moves.map((to) => ({ to, distance: orderFrom(to) }))
@@ -173,18 +211,24 @@ export function planLeagueEnemyTurn(board: GmEncounter, enemy: GmEnemy, heroes: 
   return best ? { kind: 'move', to: best.to } : { kind: 'pass' }
 }
 
-export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[], destination: GmPoint, mode: GmMovementMode): GmEncounter {
-  const state = opposition(board, enemy, heroes)
-  if (!state) return board
-  const { token } = state
+export function applyLeagueEnemyMove(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[], destination: GmPoint, mode: GmMovementMode, controlled = false): GmEncounter {
+  const token = enemy.conjured || controlled ? linkedToken(board, { type: 'creature', id: enemy.id }) : opposition(board, enemy, heroes)?.token
+  if (!token || !enemy.hp || gmImmobile(enemy.conditions)) return board
   if (enemy.conditions.includes('dazed') && (board.acted?.enemyIds.includes(enemy.id) || token.movement?.spent || token.movement?.dazedAction)) return board
-  const move = movementPositions(board, token, enemy, heroes).find(({ point, mode: option }) =>
+  let route: GmPoint[] = []
+  const move = movementPositions(board, token, enemy, heroes, {
+    mode, destination, report: (anchors) => { route = anchors },
+  }).find(({ point, mode: option }) =>
     point.x === destination.x && point.y === destination.y && option === mode)
   if (!move) return board
   const movement = token.movement?.enabled ? token.movement : newGmMovement(token)
   const moved = { ...gmMoveTo(token, move.point, hasVerticalPoses(enemy.profileId)), movementMode: mode,
     movement: { ...movement, spent: movement.spent + move.cost } }
-  return aimLeagueAntimagic({ ...board, tokens: board.tokens.map((entry) => entry.id === token.id ? moved : entry) }, heroes, enemy.id)
+  const rider = enemy.conjured?.rider
+  const result = aimLeagueAntimagic({ ...board, tokens: board.tokens.map((entry) => entry.id === token.id ? moved
+    : rider && entry.heroId === rider ? gmMoveTo(entry, move.point) : entry) }, heroes, enemy.id)
+  recordLeagueTravel(token, result.tokens.find(entry => entry.id === token.id)!, route)
+  return result
 }
 
 export function prepareLeagueEnemyAction(board: GmEncounter, enemy: GmEnemy, heroes: readonly GmHero[], party?: readonly PartyHero[]) {
@@ -196,8 +240,8 @@ export function prepareLeagueEnemyAction(board: GmEncounter, enemy: GmEnemy, her
   const recipients = gmResolutionRecipients(positioned, heroes, enemy.id)
   const prefix = `${board.id}-${board.time.round}-${enemy.id}`
   const areaChecks = (action: GmTacticalAction, targets: number[]) => recipients.filter(({ id, type }) =>
-    type === 'hero' && targets.includes(id)).map(({ type, id, name }) => ({
-    ...newGmResolution(action, `${prefix}-area-${id}`), target: { type, id, name },
+    type === 'hero' ? targets.includes(id) : type === 'creature' && targets.includes(-id)).map(({ type, id, name }) => ({
+    ...newGmResolution(action, `${prefix}-area-${type === 'hero' ? id : -id}`), target: { type, id, name },
   }))
   if (plan.kind === 'area') return { board: positioned, plan, checks: areaChecks(plan.gambit, plan.targets) }
   const target = recipients.find(({ token }) => token?.id === plan.target)
@@ -217,7 +261,7 @@ export function planLeagueMidlineRetreat(board: GmEncounter, enemy: GmEnemy, her
   if (!state?.targets.length) return
   const { token, targets } = state
   const current = distanceToParty(token, targets)
-  if (current >= rangeLimits.near) return
+  if (leagueGround(leagueCombatTerrain(board), token).stuck || current >= rangeLimits.near) return
   return movementPositions(board, token, enemy, heroes).map((position) => ({ position, distance: distanceToParty(at(token, position), targets) }))
     .filter(({ distance }) => distance > current && distance <= rangeLimits.near)
     .sort((a, b) => b.distance - a.distance || positionOrder(a.position, b.position))[0]?.position

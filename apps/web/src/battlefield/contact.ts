@@ -34,3 +34,6 @@ export function takesHit(event: CombatEffect, id: number) {
   return event.targets.includes(id) && (event.result === 'resist' || event.result === 'damage' || event.result === 'weak') &&
     (event.hurt?.includes(id) ?? event.result !== 'resist')
 }
+
+// Only the local presenter reads this. Never attach timings to a saved or broadcast effect.
+export const impactContact = new WeakMap<CombatEffect, number>()

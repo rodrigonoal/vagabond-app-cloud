@@ -4,9 +4,11 @@ import type { SpellVisual } from '@vagabond/domain/gm-combat-effect'
 
 export type Appearance = {
   turn?: boolean
+  previewLayer?: 'actor' | 'down' | 'remains'
   form?: string
   noTransition?: true
-  entering?: boolean
+  // 'arrival' also permits a reveal on a committed room change.
+  entering?: boolean | 'arrival'
   burning?: boolean
   frostburn?: boolean
   warded?: boolean
@@ -21,6 +23,7 @@ export type Appearance = {
   breathReady?: boolean
   airborne?: boolean
   health?: number | null
+  levitating?: number
   sprite?: PublicToken['sprite']
   remains?: PublicToken['remains']
   east?: boolean
@@ -35,6 +38,8 @@ export function formOf(sprite: Appearance['sprite']) {
 
 type Bounds = { x: number; y: number; width: number; height: number }
 export type ActorBox = Bounds & { hit?: { canvas: HTMLCanvasElement; z: number }; ink?: Bounds; grip?: { x: number; y: number; parent: number; held: boolean } }
+// Shared with preview input only after the scene has finished binding its textures.
+export const doorSprites = new WeakMap<HTMLElement, { id: number; sprite: import('./sprites').ProjectedSprite }[]>()
 export const actorBounds = new WeakMap<HTMLElement, Map<number, ActorBox>>()
 import type { useSceneArt } from '../sheet/GmSceneArt'
 import type { useIllumination } from '../sheet/GmLighting'

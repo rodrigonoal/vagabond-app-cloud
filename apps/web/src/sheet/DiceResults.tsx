@@ -6,7 +6,10 @@ import { useT } from './language'
 // Beyond this many tiles the tray asks before growing, instead of scrolling a tiny viewport.
 const collapsedTiles = 16
 
-export function DiceResults({ result }: { result: QuickDiceResult; showCount?: boolean }) {
+type CheckDie = { label: string; sides: number; face: number }
+export function DiceResults({ result, penaltyDie, bonusDie }: {
+  result: QuickDiceResult; showCount?: boolean; penaltyDie?: CheckDie; bonusDie?: CheckDie
+}) {
   const t = useT()
   const [expanded, setExpanded] = useState(false)
   // The d20 Check leads so collapsing a large pool never hides it.
@@ -24,14 +27,26 @@ export function DiceResults({ result }: { result: QuickDiceResult; showCount?: b
       </span>
       <small>{countdown ? 'Cd' : 'd'}{sides}</small>
     </span>
-    if (!edge || edgeFace === undefined) return [die]
-    return [die,
+    const penalty = sides === 20 && !group && !index ? penaltyDie : undefined
+    const bonus = sides === 20 && !group && !index ? bonusDie : undefined
+    if ((!edge || edgeFace === undefined) && !penalty && !bonus) return [die]
+    const chips = [die]
+    if (edge && edgeFace !== undefined) chips.push(
       <span className="quick-dice-chip" data-edge={edge.kind} key={`${group}-${index}-edge`}
         aria-label={`${edge.kind === 'favor' ? t('Vantagem', 'Favor') : t('Desvantagem', 'Hinder')} ${edgeFace}`}>
         <span className="quick-dice-chip-value">{edgeFace}</span><small>{edge.kind === 'favor' ? '+' : '−'}d6</small>
-      </span>,
+      </span>)
+    if (bonus) chips.push(
+      <span className="quick-dice-chip" data-edge="favor" key="bonus" aria-label={`${bonus.label} +${bonus.face}`}>
+        <span className="quick-dice-chip-value">{bonus.face}</span><small>+d{bonus.sides}</small>
+      </span>)
+    if (penalty) chips.push(
+      <span className="quick-dice-chip" data-edge="hinder" key="penalty" aria-label={`${penalty.label} −${penalty.face}`}>
+        <span className="quick-dice-chip-value">{penalty.face}</span><small>−d{penalty.sides}</small>
+      </span>)
+    return [...chips,
       <span className="quick-dice-chip" data-total key={`${group}-${index}-total`}>
-        <span className="quick-dice-chip-value">{edgedTotal(chain, edge, index)}</span><small>{t('Teste', 'Check')}</small>
+        <span className="quick-dice-chip-value">{edgedTotal(chain, edge, index) + (bonus?.face ?? 0) - (penalty?.face ?? 0)}</span><small>{t('Teste', 'Check')}</small>
       </span>]
   })).flat()
   const hidden = tiles.length - collapsedTiles

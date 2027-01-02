@@ -9,7 +9,7 @@ import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { planInventoryChange } from '@vagabond/domain/sheet-inventory'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { trapFavor, awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import type { LeagueBattle } from './combat-round'
 import { leagueCombatTerrain, leagueHeroInAntimagic } from './enemy-antimagic'
@@ -21,7 +21,7 @@ export type DoorCommand =
   | { kind: 'door-roll'; choice: CombatRollChoice }
   | { kind: 'door-accept'; takeLuck?: true }
   | { kind: 'door-cancel' }
-export type DoorReceipt = { door: number; result: 'opened' | 'failed' | 'damaged' | 'broken'; noise: boolean; brokenPick: boolean; knock?: true }
+export type DoorReceipt = { door: number; result: 'opened' | 'failed' | 'damaged' | 'broken'; noise: boolean; brokenPick: boolean; knock?: true; mute?: true; quiet?: true; hpLost?: number }
 
 export function leagueDoorCanReach(encounter: GmEncounter, actor: GmToken, door: GmToken) {
   const terrain = leagueCombatTerrain(encounter)
@@ -30,7 +30,7 @@ export function leagueDoorCanReach(encounter: GmEncounter, actor: GmToken, door:
     gmActionCellDistance([origin], cell) <= rangeLimits.close && visible(origin, cell)))
 }
 
-export function leagueDoorProfile(state: LeagueBattle, owner: number, marker: number) {
+export function leagueDoorProfile(state: LeagueBattle, owner: number, marker: number, disarm = false) {
   const { encounter } = state
   const door = encounter.tokens.find(({ id, door, publication }) => id === marker && door && publication?.visible !== false)
   const hero = state.heroes.find(({ id, fallen }) => id === owner && !fallen)
@@ -45,7 +45,7 @@ export function leagueDoorProfile(state: LeagueBattle, owner: number, marker: nu
   if (!leagueDoorCanReach(encounter, actor, door)) return
   const pick = sheet.gear.lines.find(({ item, carried }) => item.id === 'lockpick' && carried > 0)
   const difficulty = sheet.skillList.find(({ id }) => id === 'finesse')?.difficulty
-  return { door, hero, sheet, pick, difficulty, handFree: sheet.gear.hands < 2, edge: -Number(active.has('confused')) - Number(active.has('blinded')),
+  return { door, hero, sheet, pick, difficulty, handFree: sheet.gear.hands < 2, edge: (disarm ? trapFavor(hero, true, sheet.countPerk('archaeologist') > 0) : 0) - Number(active.has('confused')) - Number(active.has('blinded')),
     actionReady: !encounter.acted?.heroIds.includes(owner) }
 }
 
@@ -60,7 +60,7 @@ export function damageLeagueDoor(door: GmToken, damage: number): GmToken {
   return hp <= 0 ? openDoor(door) : { ...door, doorDurability: { ...durability, hp } }
 }
 
-export function advanceLeagueDoor(state: LeagueBattle, command: DoorCommand): LeagueBattle | undefined {
+export function advanceLeagueDoor(state: LeagueBattle, command: DoorCommand, disarm = false): LeagueBattle | undefined {
   const pending = state.pending?.kind === 'door-check' ? state.pending : undefined
   if (state.pending && !pending || state.phase !== 'heroes') return
   if (command.kind === 'door-open' || command.kind === 'door-pick') {
@@ -77,7 +77,7 @@ export function advanceLeagueDoor(state: LeagueBattle, command: DoorCommand): Le
     return { ...state, pending: { kind: 'door-check', hero: command.hero, door: command.door } }
   }
   if (!pending) return
-  const profile = leagueDoorProfile(state, pending.hero, pending.door)
+  const profile = leagueDoorProfile(state, pending.hero, pending.door, disarm)
   if (!profile?.pick || profile.difficulty == null || !profile.handFree || !profile.actionReady || profile.door.door !== 'locked') return
   if (command.kind === 'door-cancel') return pending.check ? undefined : { ...state, pending: undefined }
   if (command.kind === 'door-roll') {
@@ -91,7 +91,7 @@ export function advanceLeagueDoor(state: LeagueBattle, command: DoorCommand): Le
   if (!roll || command.takeLuck && roll.dice[0][0] !== 20) return
   const pass = edgedTotal(roll.dice[0], roll.edge, 0) >= profile.difficulty
   const brokenPick = !pass && profile.sheet.countPerk('master-breaker') === 0
-  const hero = command.takeLuck ? changeCombatLuck(profile.hero, 1) ?? profile.hero : profile.hero
+  const hero = awardCritical(profile.hero, roll.dice[0][0] === 20, command.takeLuck)
   const removed = brokenPick ? planInventoryChange(hero.choices, profile.sheet, { id: 'lockpick',
     quantity: profile.pick.quantity - 1, carried: profile.pick.carried - 1 }) : undefined
   if (removed && 'error' in removed) return

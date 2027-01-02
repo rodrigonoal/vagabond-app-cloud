@@ -1,6 +1,9 @@
+import { gaseous, potionInvisible, potionResistances } from './potion-time'
+import { potionModifiers } from '@vagabond/domain/item-use'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { feetPerSquare, metersPerSquare } from '@vagabond/domain/distance'
 import { gmSharedSheetContext } from '@vagabond/domain/gm-hero-combat'
+import { gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
 import { gmHeroAppearance } from '@vagabond/domain/gm-table'
 import type { GmCondition, GmHero, GmTimedEffect } from '@vagabond/domain/gm-table'
 import { currentResources, reconcileSheetConditions, sheetConditionEffects, sheetConditionIds } from '@vagabond/domain/sheet-tracking'
@@ -8,11 +11,23 @@ import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
 import type { PartyHero } from './party-save'
 
 export const isLeaguePetrification = (effect: GmTimedEffect) => effect.name === 'petrification' && effect.condition === 'incapacitated'
+export function keepStoneCurse(hero: PartyHero, effects: GmTimedEffect[] = []): PartyHero {
+  const curse = effects.find(effect => isLeaguePetrification(effect) && effect.timing === 'manual')
+  return curse ? { ...hero, stoneCurse: { endsCondition: !!curse.endsCondition, ...(curse.castHD !== undefined && { castHD: curse.castHD }) } } : hero
+}
+
+export function endPetrification(hero: PartyHero, effects: GmTimedEffect[]) {
+  const ended = effects.filter(isLeaguePetrification)
+  const actor = ended.reduce((current, effect) => gmFinishEffect(current, effect, undefined, true), leagueCombatHero(hero, effects))
+  return { hero: recordLeagueCombatHero(hero, actor, ended), effects: actor.effects ?? [] }
+}
+
 export const isLeagueRayEffect = (effect: GmTimedEffect) => isLeaguePetrification(effect)
   || effect.name === 'muddle' && effect.condition === 'confused' || effect.name === 'enrage' && effect.condition === 'berserk'
 
-export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => isLeagueRayEffect(effect) || effect.burnCaster === true
+export const isLeagueSuspendedEffect = (effect: GmTimedEffect) => effect.castHD !== undefined || isLeagueRayEffect(effect) || !!effect.fieldContact || !!effect.gasCloud || effect.charmCaster !== undefined || effect.burnCaster === true || effect.frostburn === true
   || effect.condition === 'invisible' && effect.name.startsWith('fade:')
+  || effect.name.startsWith('apoplex:') || effect.name.startsWith('hex-') || effect.name.startsWith('continual:') || ['doom', 'doom-critical-focus', 'apoplex', 'apoplex-focus', 'color', 'color-focus', 'confuse', 'confuse-focus', 'fear', 'fear-focus', 'zap', 'zap-focus', 'zap-critical-focus'].includes(effect.name)
 
 export function leagueSuspendsCondition(effects: readonly GmTimedEffect[], condition: GmCondition) {
   return effects.some((effect) => effect.condition === condition && effect.endsCondition && isLeagueSuspendedEffect(effect))
@@ -39,17 +54,24 @@ export const leaguePetrifiedHeroes = (effects: Record<number, GmTimedEffect[]>, 
   heroes.filter(({ id }) => effects[id]?.some(isLeaguePetrification)).map(({ id }) => id)
 
 export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [], focus: readonly GmCondition[] = [], warded = false,
-  suppressMagic = false): GmHero {
+  suppressMagic = false): GmHero & { potionFlight?: number } {
   const { choices } = suppressMagic ? projectLeagueMagicConditions(hero, effects) : hero
   const sheet = deriveCharacter(choices)
   const tracking = choices.tracking
   const { hp, maxHp, mana, maxMana } = currentResources(sheet, tracking)
+  const { fly, size } = potionModifiers(tracking)
   const { armor, speed, saves } = trackedStatistics(sheet, tracking)
   const { combat } = gmSharedSheetContext(sheet, tracking, choices)
-  if(suppressMagic)delete combat.weaponMagic
+  // A Large hero can still occupy one square (p. 13). Explicit token
+  // sizes from Shrink or a beast body take precedence in gmTokenSize.
+  if (size) combat.size = Math.max(0, (combat.size ?? 1) + size)
+  if (suppressMagic) delete combat.weaponMagic
   const protection = effects.flatMap(({ name, immunities }) => suppressMagic && (name === 'cure' || name === 'hymn') ? [] : immunities ?? [])
+  if (hero.potions?.some(p => p.id === 'potion-freedom')) protection.push('restrained', 'paralyzed')
+  const resistance = potionResistances(hero)
   const immunities = [...new Set([...combat.immunities ?? [], ...protection, ...(suppressMagic ? [] : focus)])]
-  const conditions = sheetConditionEffects(sheet, tracking).active
+  const conditions = new Set(sheetConditionEffects(sheet, tracking).active)
+  if (potionInvisible(hero)) conditions.add('invisible')
   return {
     id: hero.id, name: choices.name.trim() || `#${hero.id}`, ancestry: sheet.ancestry?.name ?? '', heroClass: sheet.heroClass?.name ?? '',
     notes: '', archived: false, level: sheet.level, hp: hero.fallen ? 0 : hp, maxHp, mana, maxMana,
@@ -60,9 +82,12 @@ export function leagueCombatHero(hero: PartyHero, effects: GmTimedEffect[] = [],
       reflex: saves.find(({ id }) => id === 'reflex')?.difficulty ?? null,
       will: saves.find(({ id }) => id === 'will')?.difficulty ?? null,
     },
+    ...(gaseous(hero) && { gaseous: true }),
+    ...(resistance.length && { potionResistances: resistance }),
+    ...(fly && { potionFlight: fly }),
     conditions: [...conditions], combat: { ...combat, immunities }, effects,
     ...gmHeroAppearance(sheet.heroClass?.id, sheet.ancestry?.id),
-    ...(!suppressMagic && effects.some(isLeaguePetrification) && { color: 'steel' as const, symbol: 'mountain' as const }),
+    ...(!suppressMagic && (hero.stoneCurse || effects.some(isLeaguePetrification)) && { color: 'steel' as const, symbol: 'mountain' as const }),
   }
 }
 
@@ -72,14 +97,18 @@ export function recordLeagueCombatHero(hero: PartyHero, resolved: GmHero, expire
   const recorded = (choices.tracking?.conditions ?? []).filter(({ id }) => resolved.conditions.includes(id) || !expired.some((effect) =>
     effect.endsCondition && effect.condition === id || id === 'paralyzed' && effect.sicknessDamage?.paralysis === true))
   const active = sheetConditionEffects(sheet, choices.tracking).active
-  const additions = sheetConditionIds.filter((id) => !active.has(id) && resolved.conditions.includes(id))
+  // A potion projects a status without creating a permanent sheet condition.
+  const additions = sheetConditionIds.filter((id) => !active.has(id) && resolved.conditions.includes(id)
+    && !(id === 'invisible' && potionInvisible(hero)))
   const fatigue = resolved.combat?.fatigue ?? choices.tracking?.fatigue
   const tracking = reconcileSheetConditions(sheet, { ...choices.tracking, hp: resolved.hp ?? undefined,
     luck: resolved.combat?.luck ?? choices.tracking?.luck, mana: resolved.mana ?? choices.tracking?.mana,
     ...(fatigue !== (choices.tracking?.fatigue ?? 0) && { fatigue }),
     conditions: [...recorded, ...additions.map((id) => ({ id, note: '' }))],
   })
-  return { ...hero, ...(resolved.hp === 0 && { fallen: true as const }), choices: { ...choices, tracking } }
+  const anger = hero.anger?.die && !tracking.conditions?.some(c => c.id === 'berserk' && c.note === hero.anger?.id)
+    ? undefined : hero.anger
+  return { ...hero, ...(hero.anger && { anger }), ...(resolved.hp === 0 && { fallen: true as const }), choices: { ...choices, tracking } }
 }
 
 export function standLeagueHero(hero: PartyHero): PartyHero {

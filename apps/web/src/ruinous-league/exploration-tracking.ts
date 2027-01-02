@@ -2,7 +2,7 @@ import { gmImmobile } from '@vagabond/domain/gm-movement'
 import { edgedTotal } from '@vagabond/domain/quick-roll'
 import type { QuickDiceResult } from '@vagabond/domain/quick-roll'
 import { currentResources, sheetConditionEffects } from '@vagabond/domain/sheet-tracking'
-import { changeCombatLuck, checkAccomplishment, rollCombatCheck } from './combat-dice'
+import { awardCritical, checkAccomplishment, rollCombatCheck } from './combat-dice'
 import type { CombatRollChoice } from './combat-dice'
 import { markExpedition } from './expedition-xp'
 import { advanceExplorationScene } from './exploration-clock'
@@ -52,6 +52,11 @@ export function trackingProfile(hero: PartyHero | undefined) {
   return { difficulty, edge: Number(favor) - Number(hinder), luck: luck ?? 0 }
 }
 
+export function trackingSuccess(check: QuickDiceResult, difficulty: number) {
+  const group = check.groups[0]
+  return group.dice[0][0] === 20 || edgedTotal(group.dice[0], group.edge, 0) >= difficulty
+}
+
 export function advanceExplorationTracking(party: PartySave, command: TrackCommand): PartySave | undefined {
   const { exploration } = party
   if (!exploration || exploration.outside || exploration.collapse || exploration.check || exploration.trap
@@ -85,12 +90,12 @@ export function advanceExplorationTracking(party: PartySave, command: TrackComma
   }
   const group = pending.check?.groups[0]
   if (!group || command.takeLuck && group.dice[0][0] !== 20) return
-  const updatedHero = command.takeLuck ? changeCombatLuck(hero, 1) : hero
+  const updatedHero = awardCritical(hero, group.dice[0][0] === 20, command.takeLuck)
   if (!updatedHero) return
-  const passed = group.dice[0][0] === 20 || edgedTotal(group.dice[0], group.edge, 0) >= profile.difficulty
+  const passed = trackingSuccess(pending.check!, profile.difficulty)
   const result = advanceExplorationScene({ ...party, heroes: party.heroes.map((entry) => entry === hero ? updatedHero : entry),
     exploration: { ...exploration, tracking: undefined, tracks: passed ? 'found' : 'missed',
-      tracksRoom: passed ? pending.markedRoom : undefined, scenes: exploration.scenes + 1 } }, 1)
+      tracksRoom: passed ? pending.markedRoom : undefined, scenes: exploration.scenes + 1 } }, 1, 'track')
   const mark = checkAccomplishment(pending.check, passed)
   return mark ? markExpedition(result, mark) : result
 }

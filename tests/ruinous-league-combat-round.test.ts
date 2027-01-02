@@ -1,3 +1,6 @@
+import { leagueReferenceParty } from './fixtures/league-reference-party'
+import { takeLeagueInk } from '../apps/web/src/ruinous-league/combat-ink'
+import { leagueTravel } from '../apps/web/src/ruinous-league/league-travel'
 import { describe, expect, it } from 'vitest'
 import { initialGmTable } from '@vagabond/domain/gm-table'
 import type { GmEnemy, GmToken } from '@vagabond/domain/gm-table'
@@ -6,7 +9,7 @@ import { coin } from '@vagabond/domain/choices'
 import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { usePartyAntitoxin } from '../apps/web/src/ruinous-league/antitoxin'
 import { drinkLeagueRecovery, usePartyRecovery } from '../apps/web/src/ruinous-league/recovery-potions'
-import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves } from '../apps/web/src/ruinous-league/combat-round'
+import { advanceLeagueBattle, beginLeagueBattle, leagueBattleHeroes, leagueBattleMoves, leagueWithdrawal } from '../apps/web/src/ruinous-league/combat-round'
 import type { LeagueBattle } from '../apps/web/src/ruinous-league/combat-round'
 import { finishLeagueSicknessRound, recordLeagueBurn, recordLeagueRoundCondition, recordLeagueSpiderVenom, startLeagueBurnTurn } from '../apps/web/src/ruinous-league/combat-conditions'
 import { gmAddTimedCondition, gmFinishEffect } from '@vagabond/domain/gm-tactical-events'
@@ -100,6 +103,9 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const first = strike(state, 1, 8)
     expect(first.lastAttack?.sneak).toBe(1)
     const moved = advanceLeagueBattle(first, { kind: 'move', hero: 1, mode: 'walk', point: { x: 1, y: 3 } })!
+    const walker = moved.encounter.tokens.find(token => token.heroId === 1)!
+    expect(leagueTravel(walker)?.at(-1)).toEqual({ x: 1, y: 3 })
+    expect(leagueTravel(structuredClone(walker))).toBeUndefined()
     expect(moved.secondWeapons).toEqual({ 1: 'dagger-2' })
     const second = strike(moved, 2, 9)
     expect(second.lastAttack?.sneak).toBeUndefined()
@@ -162,6 +168,19 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(bite.pending).toMatchObject({ kind: 'defense', exchange: { queue: [{ action: 'creature-1' }] } })
   })
 
+  it('charges only the defender for Study and preserves a pending Favored Save', () => {
+    const { encounter, heroes } = fixture('grey-ooze')
+    const choices = { ...heroes[0].choices, tracking: { ...heroes[0].choices.tracking, luck: 0, counters: { study: 1 } } }
+    const battle = beginLeagueBattle(encounter, [{ id: 1, choices, studied: [{ count: 1, expiresAt: 4 }] }], 141)!
+    const attack = advanceLeagueBattle(battle, { kind: 'end-turn' })!
+    const key = defenseKey(attack)
+    const result = advanceLeagueBattle(attack, { kind: 'save-roll', key, choice: 'study' })!
+    expect(result.heroes[0]).toMatchObject({ studied: [], choices: { tracking: { luck: 0, counters: { study: 0 } } } })
+    expect(result.pending).toMatchObject({ exchange: { roll: { groups: [{ edge: { kind: 'favor' } }] } } })
+    expect(advanceLeagueBattle(JSON.parse(JSON.stringify(result)), { kind: 'save-roll', key, choice: 'study' })).toBeUndefined()
+    expect(attack.heroes[0].studied).toHaveLength(1)
+  })
+
   it('applies Corroding after a Grey Ooze hits worn metal armor and leaves stowed copies intact', () => {
     const { encounter, heroes } = fixture('grey-ooze')
     const choices = { ...heroes[0].choices, armor: 'medium-armor',
@@ -173,6 +192,9 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const accepted = advanceLeagueBattle(result, { kind: 'save-accept', key })!
     const applied = advanceLeagueBattle(accepted, { kind: 'save-apply', key })!
     expect(applied.lastDefense?.receipt).toMatchObject({ confirmedOutcome: 'fail', rawDamage: expect.any(Number) })
+    expect(takeLeagueInk(structuredClone(applied.lastDefense))).toEqual([])
+    expect(takeLeagueInk(applied.lastDefense)).toMatchObject([{ attacker: expect.any(Number), targets: [expect.any(Number)] }])
+    expect(takeLeagueInk(applied.lastDefense)).toEqual([])
     expect(applied.lastDefense?.corrosion).toEqual([{ item: 'medium-armor', face: 1, broken: true }])
     expect(applied.heroes[0].choices.armor).toBe('')
     expect(applied.heroes[0].choices.stored['medium-armor']).toBe(1)
@@ -596,6 +618,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const opened = advanceExploration(entered, { kind: 'door-open', hero: 1, door: 2 })!
     expect(opened.exploration?.fog?.[1]).toContain(behindDoor)
     const moved = advanceExploration(opened, { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } })!
+    const walker = moved.exploration!.rooms[0].tokens.find(token => token.heroId === 1)!
+    expect(leagueTravel(walker)?.at(-1)).toEqual({ x: 1, y: 3 })
     expect(moved.exploration?.fog?.[1]).toContain(behindDoor)
     expect(moved.exploration?.fog?.[2]).toBeUndefined()
     expect(readExploration(JSON.parse(JSON.stringify(moved.exploration)), moved.heroes)).toBeDefined()
@@ -620,6 +644,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(readExploration(JSON.parse(JSON.stringify(collected.exploration)), collected.heroes)).toBeDefined()
     const next = advanceExploration(collected, potion)!
     expect(next.expedition?.marks).toEqual(['treasure'])
+    expect(next.expedition?.collectedValue).toBeGreaterThan(collected.expedition!.collectedValue!)
+    expect(next.expedition?.treasureValue).toBe(50 * coin.gold)
     const returned = arriveFromExpedition({ ...next, elapsedShifts: next.elapsedShifts + 1 }, 0)
     expect(returned.lastExpedition?.marks).toEqual(['treasure'])
     expect(returned.heroes[0].choices.progress?.xp).toBe((entered.heroes[0].choices.progress?.xp ?? 0) + 1)
@@ -646,6 +672,31 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(readExploration(JSON.parse(JSON.stringify(failed.exploration)), failed.heroes)).toBeDefined()
   })
 
+  it('takes separate scenes to doff and don carried armor, including the final segment', () => {
+    const party = savedMerchantExploration()
+    party.heroes[0].choices = { ...leagueReferenceParty()[0], tracking: { currency: 3 * coin.gold } }
+    party.exploration!.merchants![0].stock.push({ id: 'heavy-armor', quantity: 1 })
+    const entered = enterExploration(party)!
+    const don = { kind: 'armor-change', hero: 1, armor: 'heavy-armor' } as const
+    const doff = { ...don, armor: '' }
+    expect(advanceExploration(entered, don)).toBeUndefined()
+    const bought = advanceExploration(entered, { kind: 'merchant-buy', token: 11, hero: 1, item: 'heavy-armor' })!
+    expect(advanceExploration(bought, don)).toBeUndefined()
+    const bare = advanceExploration(bought, doff)!
+    expect(advanceExploration(bare, doff)).toBeUndefined()
+    expect(advanceExploration(bare, { ...don, armor: 'medium-armor' })).toBeUndefined()
+    expect(bought.exploration).toMatchObject({ scenes: 1, progress: 1 })
+    expect(bare.exploration).toMatchObject({ scenes: 2, progress: 2 })
+    expect(deriveCharacter(bare.heroes[0].choices).gear.wornArmor).toBeUndefined()
+    const full = advanceExploration(bare, don)!
+    expect(full.exploration).toMatchObject({ scenes: 3, progress: 3 })
+    expect(deriveCharacter(full.heroes[0].choices).gear).toMatchObject({ armorRating: 4, armorPenalty: 3, restrained: false })
+    expect(readExploration(JSON.parse(JSON.stringify(full.exploration)), full.heroes)).toBeDefined()
+    const collapse = advanceExploration(advanceExplorationClock(full, 32), doff)!
+    expect(collapse.exploration?.collapse).toMatchObject({ cause: 'armor', from: 35 })
+    expect(readExploration(JSON.parse(JSON.stringify(collapse.exploration)), collapse.heroes)).toBeDefined()
+  })
+
   it('transfers stock and coin between a nearby merchant and the selected Hero', () => {
     const party = savedMerchantExploration()
     const buy = { kind: 'merchant-buy', token: 11, hero: 1, item: 'rations' } as const
@@ -667,12 +718,71 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(readExploration(JSON.parse(JSON.stringify(sold.exploration)), sold.heroes)).toBeDefined()
   })
 
+  it.each([false, true])('remembers whether the Rogue knew the floor trap before stepping on it (%s)', known => {
+    const party = savedFloorTrapExploration()
+    party.heroes[0].choices.heroClass = 'rogue'
+    const entered = enterExploration(party)!
+    const before = known ? advanceExploration(entered, { kind: 'search-area', hero: 1, point: { x: 1, y: 1 } })! : entered
+    const triggered = advanceExploration(before, { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } })!
+    const resumed = { ...triggered, exploration: readExploration(JSON.parse(JSON.stringify(triggered.exploration)), triggered.heroes)! }
+    const check = advanceExploration(resumed, { kind: 'trap-roll', choice: 'roll' })!
+    expect(check.exploration?.trap?.check?.groups[0].edge?.kind).toBe(known ? 'favor' : undefined)
+    expect(!!advanceExploration(resumed, { kind: 'trap-roll', choice: 'favor' })).toBe(!known)
+    expect(check.heroes[0].choices.tracking?.luck).toBe(4)
+    expect(check.exploration?.scenes).toBe(before.exploration!.scenes + 1)
+  })
+
+  function grantTrapFeature(hero: ReturnType<typeof savedTrappedContainerExploration>['heroes'][number], rule: string) {
+    if (rule === 'rogue') hero.choices.heroClass = 'rogue'
+    else if (rule === 'goblin') hero.choices.ancestry = 'goblin'
+    else {
+      if (rule === 'archaeologist') hero.choices.base = { ...hero.choices.base, reason: 4, might: 3 }
+      hero.choices.trainings = { 0: rule === 'archaeologist' ? 'craft' : rule === 'master-breaker' ? 'finesse' : 'medicine', 1: 'survival' }
+      hero.choices.perks = { initial: { id: rule } }
+    }
+  }
+
+  it.each(['rogue', 'archaeologist', 'master-breaker'])('carries trap-specific Favor through disarm and the triggered Save for %s', rule => {
+    const party = savedTrappedContainerExploration(true)
+    const hero = party.heroes[0]
+    grantTrapFeature(hero, rule)
+    party.exploration!.containers![0].searched = true
+    party.exploration!.random = 21
+    const pending = advanceExploration(enterExploration(party)!, { kind: 'container-pick', token: 11, hero: 1, disarm: true })!
+    const rolled = advanceExploration(pending, { kind: 'door-roll', choice: 'roll' })!
+    expect(rolled.exploration?.check?.check?.groups[0].edge?.kind).toBe(rule === 'master-breaker' ? undefined : 'favor')
+    const failed = advanceExploration(rolled, { kind: 'door-accept' })!
+    expect(failed.exploration?.trap?.fromDisarm).toBe(true)
+    expect(advanceExploration(failed, { kind: 'trap-roll', choice: 'favor' })).toBeUndefined()
+    const saved = advanceExploration(failed, { kind: 'trap-roll', choice: 'roll' })!
+    expect(saved.exploration?.trap?.check?.groups[0].edge?.kind).toBe('favor')
+    expect(saved.heroes[0].choices.tracking?.luck).toBe(4)
+    expect(saved.exploration?.scenes).toBe(2)
+    expect(readExploration(JSON.parse(JSON.stringify(saved.exploration)), saved.heroes)?.trap).toEqual(saved.exploration?.trap)
+  })
+
+  it.each(['goblin', 'mithridatism', 'archaeologist'])('grants %s Favor against a concealed gas trap', rule => {
+    const party = savedGasTrapExploration()
+    const hero = party.heroes[0]
+    grantTrapFeature(hero, rule)
+    const triggered = advanceExploration(enterExploration(party)!, { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } })!
+    const roll = advanceExploration(triggered, { kind: 'trap-roll', choice: 'roll' })!
+    expect(roll.exploration?.trap?.check?.groups[0].edge?.kind).toBe('favor')
+  })
+
   it('interrupts a longer movement on the floor trap and spends it after resolution', () => {
     const entered = enterExploration(savedFloorTrapExploration())!
     const move = { kind: 'explore-move', hero: 1, point: { x: 1, y: 3 } } as const
     const found = advanceExploration(entered, { kind: 'search-area', hero: 1, point: { x: 1, y: 1 } })!
     expect(found.exploration?.lastSearch?.traps).toBe(1)
     expect(found.exploration?.trap).toBeUndefined()
+    const detour = { ...move, avoidKnownTraps: true }
+    expect(advanceExploration(entered, detour)!.exploration?.trap?.token).toBe(11)
+    const safe = advanceExploration(found, detour)!
+    expect(safe.exploration?.trap).toBeUndefined()
+    expect(safe.exploration!.rooms[0].tokens.find(({ heroId }) => heroId === 1)).toMatchObject({ x: 1, y: 3 })
+    expect(safe.exploration?.floorTraps?.[0].spent).toBeUndefined()
+    expect(advanceExploration(found, { ...detour, point: { x: 1, y: 2 } })).toBeUndefined()
     const triggered = advanceExploration(found, move)!
     expect(triggered.exploration).toMatchObject({ progress: 3, scenes: 3, trap: { token: 11, hero: 1, floor: true } })
     expect(triggered.exploration!.rooms[0].tokens.find(({ heroId }) => heroId === 1)).toMatchObject({ x: 1, y: 2 })
@@ -979,6 +1089,64 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const saved = saveExplorationBattle(input, outcome)
     expect(saved.exploration?.progress).toBe(1)
     expect(saveExplorationBattle(saved, outcome).exploration?.progress).toBe(1)
+    const fatal = saveExplorationBattle({ ...input, exploration: { ...party.exploration!, progress: 35 } }, outcome)
+    expect(fatal.exploration?.collapse).toMatchObject({ from: 35, cause: 'force' })
+  })
+
+  it('Mute guards the door only, Knock opens both faces and the old one-sided save needs a matching receipt', () => {
+    const party = savedExploration()
+    const cora = leagueReferenceParty()[4]
+    party.heroes[0].choices = { ...cora, spells: { ...cora.spells, 'class-2': 'mute' } }
+    party.exploration!.random = 15408
+    const cast = { kind: 'knock-start', hero: 1, door: 2, delivery: 'touch' } as const
+    const roll = { kind: 'knock-roll', choice: 'roll' } as const
+    const confirm = { kind: 'knock-confirm' } as const
+    const start = advanceExploration(party, { ...cast, spell: 'mute' })!
+    expect(advanceExploration(start, { kind: 'knock-cancel' })?.exploration?.scenes).toBe(0)
+    const pending = advanceExploration(start, roll)!
+    expect(advanceExploration(pending, { kind: 'knock-cancel' })).toBeUndefined()
+    const collapse = advanceExploration({ ...pending, exploration: { ...pending.exploration!, progress: 35 } }, confirm)!
+    expect(collapse.exploration?.collapse).toMatchObject({ cause: 'mute', from: 35 })
+    const held = advanceExploration(pending, { ...confirm, takeLuck: true })!
+    expect(held.exploration?.silences?.[0].continual).toBeUndefined()
+    expect(advanceExploration(held, { kind: 'mute-end', door: 2 })?.exploration?.silences).toHaveLength(0)
+    const muted = advanceExploration(pending, confirm)!
+    expect(muted.exploration?.silences).toEqual([{ hero: 1, door: 2, room: 1, continual: true }])
+    const normal = advanceExploration(advanceExploration(advanceExploration(party, cast)!, roll)!, confirm)!
+    expect(normal.exploration?.lastDoor).toMatchObject({ noise: true, knock: true })
+    expect(normal.exploration?.rooms.map(r => r.tokens.find(t => t.door)?.door)).toEqual(['open', 'open'])
+    const check = advanceExploration(advanceExploration(muted, cast)!, roll)!
+    const rerolled = advanceExploration(check, { ...roll, choice: 'reroll-d20' })!
+    const opened = advanceExploration(rerolled, confirm)!
+    expect(opened.exploration).toMatchObject({ scenes: 2, progress: 2, lastDoor: { knock: true, noise: false, result: 'opened', quiet: true } })
+    expect(opened.exploration?.random).toBe(rerolled.exploration?.random)
+    const read = (e: unknown) => readExploration(JSON.parse(JSON.stringify(e)), opened.heroes)
+    const doors = (room = opened.exploration) => room?.rooms.map(r => r.tokens.find(t => t.door)?.door)
+    expect(doors()).toEqual(['open', 'open'])
+    expect(doors(read(opened.exploration)!)).toEqual(['open', 'open'])
+    const legacy = { ...opened.exploration!, rooms: [opened.exploration!.rooms[0], party.exploration!.rooms[1]] }
+    expect(doors(legacy)).toEqual(['open', 'locked'])
+    expect(read(legacy)?.rooms[1].tokens.find(t => t.door)?.door).toBe('open')
+    expect(read({ ...legacy, lastDoor: undefined })).toBeUndefined()
+    expect(read({ ...legacy, lastDoor: { door: 2, result: 'failed', noise: false, knock: true, brokenPick: false } })).toBeUndefined()
+  })
+
+  it('a muted door still spends time on a broken pick and a blow that cannot beat Armor', () => {
+    const party = savedExploration()
+    const room = party.exploration!
+    room.silences = [{ room: 1, hero: 1, door: 2, continual: true }]
+    room.random = 3240
+    for (const map of room.rooms) map.tokens.find(t => t.door)!.doorDurability = { hp: 8, armor: 95 }
+    const { choices } = party.heroes[0]
+    choices.purchases.push({ id: 'longsword', quantity: 1 })
+    choices.weapons = [{ item: 'longsword', copy: 1, grip: '2h' }]
+    const hit = advanceExploration(party, { kind: 'door-break', hero: 1, door: 2, weapon: 'longsword-1' })!
+    expect(hit.exploration).toMatchObject({ scenes: 1, progress: 1, lastDoor: { quiet: true, noise: false, hpLost: 0 } })
+    choices.weapons = []
+    const pick = advanceExploration(party, { kind: 'door-pick', hero: 1, door: 2 })!
+    const tried = advanceExploration(pick, { kind: 'door-roll', choice: 'roll' })!
+    const failed = advanceExploration(tried, { kind: 'door-accept' })!
+    expect(failed.exploration).toMatchObject({ scenes: 1, progress: 1, lastDoor: { brokenPick: true, quiet: true, noise: false } })
   })
 
   it('breaks a locked passage from exploration and synchronizes its far side', () => {
@@ -993,6 +1161,12 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const command = { kind: 'door-break', hero: 1, door: 2, weapon: 'longsword-1' } as const
     const damaged = advanceExploration(party, command)!
     expect(damaged.exploration?.rooms.map((room) => room.tokens.find(({ door }) => door)?.doorDurability?.hp)).toEqual([6, 6])
+    expect(damaged.exploration?.lastDoor?.hpLost).toBe(2)
+    const collapsed = advanceExploration({ ...damaged, exploration: { ...damaged.exploration!, progress: 35 } }, command)!
+    expect(collapsed.exploration?.collapse).toMatchObject({ cause: 'force', from: 35 })
+    const parsed = readExploration(JSON.parse(JSON.stringify(collapsed.exploration)), collapsed.heroes)!
+    expect(parsed.collapse?.cause).toBe('force')
+    expect(readExploration({ ...parsed, collapse: { ...parsed.collapse, cause: 'toString' } }, collapsed.heroes)).toBeUndefined()
     const broken = advanceExploration(damaged, command)!
     expect(broken.exploration?.rooms.map((room) => room.tokens.find(({ door }) => door)?.door)).toEqual(['open', 'open'])
     expect(broken.exploration).toMatchObject({ progress: 2, scenes: 2, lastDoor: { result: 'broken', noise: true } })
@@ -1112,6 +1286,8 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(reunited.heroes[0].dungeonDeathDawn).toBeUndefined()
     expect(reunited.heroes[0].choices.tracking).toMatchObject({ hp: deriveCharacter(first.choices).hp, fatigue: 2 })
     expect(reunited.heroes[2].fallen).toBe(true)
+    expect(reunited.lastDawn).toEqual({ shift: 4, healing: [{ hero: first.id, name: first.choices.name, restored: deriveCharacter(first.choices).hp }] })
+    expect(advanceTownTime(reunited, 1)?.lastDawn).toBeUndefined()
     expect(advanceTownTime(beforeDawn, 2)!.heroes).toEqual(reunited.heroes)
     const travelingAtDawn = advanceTownTime(beforeDawn, 2, true)!
     expect(travelingAtDawn.heroes[0].fallen).toBe(true)
@@ -1197,6 +1373,21 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(outcome.encounter.enemies[0].hp).toBe(18)
     expect(outcome.encounter.tokens.find(({ id }) => id === 8)?.door).toBe('open')
     expect(leagueBattleMoves(outcome, 1, 'walk')).toContainEqual(expect.objectContaining({ x: 1, y: 2 }))
+  })
+
+  it('Doom blocks immediate healing without wasting a dose and still steps the regeneration die', () => {
+    const state = fixture('archer', 1)
+    state.encounter.enemies[0].conditions = ['paralyzed']
+    const hero = state.heroes[0]
+    hero.choices.purchases = [...hero.choices.purchases ?? [], { id: 'potion-healing-i', quantity: 1 }]
+    hero.choices.tracking = { ...hero.choices.tracking, hp: 1, regenerationPotion: { id: 'potion-regeneration-ii', die: 6 } }
+    state.effects[1] = [{ id: 1, name: 'doom', timing: 'round', remaining: 1 }]
+    const drink = { kind: 'recovery', hero: 1, key: 'potion-healing-i' } as const
+    expect(advanceLeagueBattle(state, drink)).toBeUndefined()
+    const next = advanceLeagueBattle(state, { kind: 'end-turn' })!
+    expect(next.heroes[0].choices.tracking).toMatchObject({ hp: 1, regenerationPotion: { die: 4 } })
+    expect(next.lastRegeneration?.[0].restored).toBe(0)
+    expect(advanceLeagueBattle(next, drink)?.lastRecovery?.restored).toBeGreaterThan(0)
   })
 
   it('charges the Action and dose for a healing potion even when Sickened cancels all healing', () => {
@@ -1294,6 +1485,7 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     const dice = leagueDice(1)
     const tick = startLeagueBurnTurn(stacked, dice)
     expect(tick.damage).toBe(2)
+    expect(tick.enemySources).toEqual([8, 9])
     expect(tick.actor.effects).toMatchObject([{ die: 4, burnSource: 8 }])
     const last = startLeagueBurnTurn(tick.actor, leagueDice(1))
     expect(last).toMatchObject({ damage: 1, actor: { hp: 27, effects: [], conditions: [] } })
@@ -1504,6 +1696,28 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(advanceLeagueBattle(victory, { kind: 'end-turn' })).toBeUndefined()
   })
 
+  it('keeps earlier casualties on the board without rolling Morale on an immune hit after reload', () => {
+    const { encounter, heroes, random } = fixture('skeleton', 11000)
+    const [foe] = encounter.enemies
+    Object.assign(foe, { hp: 4, maxHp: 4, morale: 12 })
+    encounter.enemies.push({ ...foe, id: 9, hp: 0, remains: 'natural' })
+    encounter.tokens.push({ ...encounter.tokens[1], id: 3, enemyId: 9, x: 3 })
+    const saved = JSON.parse(JSON.stringify(beginLeagueBattle(encounter, heroes, random)))
+    const reload = (raw: unknown) => readLeagueBattle(raw, heroes, () => heroes[0])
+    expect(reload({ ...saved, priorCasualties: [8] })).toBeUndefined()
+    expect(reload({ ...saved, priorCasualties: [9, 9] })).toBeUndefined()
+    const resumed = reload(saved)!
+    expect(resumed.priorCasualties).toEqual([9])
+    const rolled = advanceLeagueBattle(advanceLeagueBattle(resumed, attack)!, { kind: 'weapon-roll', choice: 'roll' })!
+    const accepted = advanceLeagueBattle(rolled, { kind: 'weapon-accept' })!
+    const settled = accepted.pending ? advanceLeagueBattle(accepted, { kind: 'weapon-apply' })! : accepted
+    expect(settled.encounter.enemies.map(enemy => enemy.hp)).toEqual([4, 0])
+    expect(settled.encounter.moraleRecords).toBeUndefined()
+    const dice = leagueDice(random)
+    dice.roll([{ sides: 20, count: 1 }])
+    expect(settled.random).toBe(dice.state)
+  })
+
   it('checks a group after its first loss and keeps surrendered creatures alive on the map', () => {
     const state = fixture()
     const [foe] = state.encounter.enemies
@@ -1528,6 +1742,17 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     expect(settled.encounter.tokens.find(({ enemyId }) => enemyId === 10)?.side).toBeUndefined()
     const resumed: LeagueBattle = JSON.parse(JSON.stringify(settled))
     expect(advanceLeagueBattle(resumed, { kind: 'weapon', hero: 1, request: { ...sword, target: 9 } })).toBeUndefined()
+  })
+
+  it('counts damage dealt by the group, not fire damage suffered by an enemy', () => {
+    const state = fixture('archer', 1)
+    const [foe] = state.encounter.enemies
+    foe.morale = 12
+    foe.effects = [{ id: 1, name: 'Fire', condition: 'burning', die: 4, timing: 'turn-start', burnSource: 1, burnCaster: true }]
+    state.surprisedEnemies = true
+    const next = advanceLeagueBattle(state, { kind: 'end-turn' })!
+    expect(next.encounter.enemies[0].hp).toBeLessThan(foe.hp)
+    expect(next.encounter.moraleRecords?.[0].checked).toContain('damage-free-1')
   })
 
   it('checks groups that dealt no damage and stops checking a group after three passes', () => {
@@ -1605,10 +1830,20 @@ describe('rodadas de combate da Liga Ruinosa', () => {
     }
     const group = beginLeagueBattle(encounter, heroes, 15500)!
     expect(advanceLeagueBattle(group, { kind: 'withdraw' })?.withdrawal?.exit).toBe(3)
+    const stuck = structuredClone(group)
+    stuck.encounter.spellZones = [{ id: 1, kind: 'adhere', adhesiveLevel: 4, duration: 'round', caster: 1, cells: [{ x: 2, y: 1 }] }]
+    expect(leagueWithdrawal(stuck)).toMatchObject({ blocked: 'adhere', hero: { id: 2 } })
+    expect(advanceLeagueBattle(stuck, { kind: 'withdraw' })).toBeUndefined()
     const spent = advanceLeagueBattle(group, { kind: 'skip-move', hero: 2 })!
     expect(advanceLeagueBattle(spent, { kind: 'withdraw' })).toBeUndefined()
+    expect(leagueWithdrawal(spent)).toMatchObject({ blocked: 'move', hero: { id: 2 } })
+    const raging = { ...group, heroes: group.heroes.map(hero => hero.id !== 2 ? hero : { ...hero, choices: { ...hero.choices,
+      tracking: { ...hero.choices.tracking, conditions: [{ id: 'berserk' as const, note: 'rage' }] } } }) }
+    expect(leagueWithdrawal(raging)).toMatchObject({ blocked: 'berserk', hero: { id: 2 } })
+    expect(advanceLeagueBattle(raging, { kind: 'withdraw' })).toBeUndefined()
     const separated = advanceLeagueBattle(group, { kind: 'move', hero: 2, point: { x: 4, y: 1 }, mode: 'walk' })!
     expect(advanceLeagueBattle(separated, { kind: 'withdraw' })).toBeUndefined()
+    expect(leagueWithdrawal(separated)).toMatchObject({ blocked: 'line', hero: { id: 2 } })
   })
 
   it('holds a group at the exit when opposition pursues and restores its choice after a pending Save', () => {

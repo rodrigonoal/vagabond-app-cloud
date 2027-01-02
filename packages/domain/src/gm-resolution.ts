@@ -1,3 +1,4 @@
+import { spellSlingerThreshold, valorReduction } from './class-modifiers'
 import { damageHeld, grapplePair, wieldedBeing, reconcileGrapples } from './gm-grapple'
 import { resolveEnemyDeath } from './gm-remains'
 import { shieldmasterDefenseBonus } from './attack-dice'
@@ -96,8 +97,12 @@ function gmGenerallyVulnerable(conditions: readonly GmCondition[]) {
 
 export function gmResistanceHints(actor: GmEnemy, target: GmResolutionRecipient | undefined, action: GmTacticalAction | undefined, save = action?.save) {
   const conditions = target?.participant?.conditions ?? []
-  const combat = target?.type === 'hero' ? (target.participant as GmHero).combat : undefined
+  const hero = target?.type === 'hero' ? target.participant as GmHero : undefined
+  const combat = hero?.combat
   const attack = gmIsAttack(action)
+  const base = save === 'reflex' ? combat?.reflexCrit ?? 20 : 20
+  const classThreshold = action?.kind === 'cast' ? spellSlingerThreshold(combat?.classId, hero?.level ?? 1)
+    : attack ? 20 - valorReduction(combat?.classId, hero?.level ?? 1) : 20
   const check = {
     ward: conditions.includes('confused'),
     exposed: attack && (gmGenerallyVulnerable(conditions) || action?.kind === 'melee' && conditions.includes('prone'))
@@ -107,7 +112,7 @@ export function gmResistanceHints(actor: GmEnemy, target: GmResolutionRecipient 
     confusedActor: actor.conditions.includes('confused'),
     saveNotes: combat?.saveNotes ?? [],
     ignoresReflexHinder: !!combat?.ignoresReflexHinder && save === 'reflex',
-    criticalAt: save === 'reflex' ? combat?.reflexCrit ?? 20 : 20,
+    criticalAt: Math.min(base, classThreshold),
   }
   return check
 }
@@ -116,6 +121,10 @@ export const gmIsAttack = (action?: GmTacticalAction) =>
   action?.kind === 'melee' || action?.kind === 'ranged' || /\bAttack\b/i.test(action?.header ?? '')
 
 type Consequences = ReturnType<typeof gmActionConsequences>
+export function gmPotionResistance(hero?: GmHero, type?: GmDruidDamageType) {
+  return !!hero?.potionResistances?.some(element => element === type)
+}
+
 export function gmHeroDamageDefense(hero: GmHero, form: GmDruidForm | undefined, damageType?: GmDruidDamageType, relic = false) {
   const druid = gmDruidDamageDefense(hero, form, damageType, relic)
   const ancestry = form ? undefined : hero.combat
@@ -180,13 +189,19 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const victim = target.type==='creature' ? target.participant as GmEnemy : undefined
   const stats = gmReferenceProfileById.get(victim?.profileId ?? '')?.stats
   const matches = (entry?:string) => !!damageType && !!entry?.toLowerCase().split(/[,;]\s*/).includes(damageType)
-  const damageDefense = protection?.defense ?? (victim?.profileId?.startsWith('titio-') ? {
-    immune:matches(stats?.Immune), weak:matches(stats?.Weak) || damageType==='fire' && victim.profileId==='titio-quebra-nozes', reduction:0,
+  // Gaseous Form prevents the damage of ordinary attacks. Status riders
+  // and saves still resolve. Area hazards and Relic hits are unaffected.
+  const damageDefense = hero?.gaseous && gmIsAttack(action) && !draft.relicDamage
+    ? { immune: true, weak: false, reduction: 0 }
+    : protection?.defense ?? (victim?.conjured || actor.conjured && victim || victim?.profileId?.startsWith('titio-') ? {
+    immune:!!victim?.raisedBy && damageType==='poison' || matches(stats?.Immune), weak:matches(stats?.Weak) || damageType==='fire' && victim?.profileId==='titio-quebra-nozes', reduction:0,
   } : undefined)
   const ancestryHalf = protection?.half ?? false
   const shieldmaster = guard && outcome !== 'fail' && draft.reduction > 0 && hero?.combat?.perks.includes('shieldmaster')
     ? shieldmasterDefenseBonus(draft.modifier) : 0
-  const reduction = guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster
+  const potionReduction = gmPotionResistance(hero, damageType) && rules.damageDice
+    ? rules.damageDice + Number(!!damageDefense?.weak) : 0
+  const reduction = (guard && outcome === 'fail' ? 0 : draft.reduction + shieldmaster) + potionReduction
   const damage = due && damageDefense?.immune && !damageDefense.weak ? 0
     : due && damageDefense?.weak && draft.weakRoll === undefined ? undefined
     : due && draft.rawDamage !== undefined
@@ -197,7 +212,7 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
   const selected = draft.condition === 'none' ? undefined : draft.condition ?? inferred
   const immunity = selected && gmRecipientImmune(target, selected)
   return { difficulty, score, outcome, autoHit, extra, damageDue: due, halfDamage: half, damage: draft.damage ?? mitigated, condition: immunity && !draft.condition ? undefined : selected,
-    immunity, hints, rules, damageType, damageDefense, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak),
+    immunity, hints, rules, damageType, damageDefense, potionReduction, requiresDamageRoll: due && rules.dealsHp && !(damageDefense?.immune && !damageDefense.weak),
     druidReduction: protection?.druidReduction, ancestryReduction: protection?.ancestryReduction ?? 0, poisonReduction: protection?.poisonReduction ?? 0, ancestryHalf,
     needsSecondary: (outcome === 'fail' || guard && (mitigated ?? 0) > 0)
       && !!rules.secondary && draft.secondary === undefined && draft.condition === undefined }
@@ -205,7 +220,8 @@ export function gmResolutionPreview(draft: GmResolutionDraft, action: GmTactical
 
 function gmMitigateDamage(draft: GmResolutionDraft, rules: Consequences, actor: GmEnemy, target: GmResolutionRecipient,
   half: boolean, reduction: number, flank: number, defense?: ReturnType<typeof gmDruidDamageDefense>) {
-  const frightened = actor.conditions.includes('frightened') ? 2 * rules.damageDice : 0
+  const frightened = actor.conditions.includes('frightened') && !actor.conditions.includes('berserk')
+    ? 2 * (rules.damageDice + Number(!!defense?.weak)) : 0
   const extra = defense?.weak ? draft.weakRoll ?? 0 : 0
   const raw = Math.max(0, draft.rawDamage! + extra - frightened)
   const armor = defense?.weak ? 0 : draft.armor ?? gmProtectedArmor(target.participant)
@@ -219,6 +235,7 @@ export function gmProtectedArmor(entity?: GmHero | GmEnemy) {
 }
 
 export function gmRecipientImmune(target: GmResolutionRecipient, condition: GmCondition) {
+  if (condition === 'frightened' && target.participant?.conditions.includes('berserk')) return true
   if (target.participant?.effects?.some(e=>e.immunities?.includes(condition))) return true
   if (target.type === 'hero') {
     const shape = gmDruidProfile(target.form)

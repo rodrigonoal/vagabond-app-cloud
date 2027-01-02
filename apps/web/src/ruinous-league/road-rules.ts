@@ -1,3 +1,9 @@
+import { gmReflexCrit } from '@vagabond/domain/gm-hero-combat'
+import { criticalLuck } from './combat-dice'
+import { potionBody } from './potion-time'
+import { gmDruidProfile } from '@vagabond/domain/gm-druid'
+import { trackedStatistics } from '@vagabond/domain/tracked-statistics'
+import { spendLeagueStudy } from './study'
 import { deriveCharacter } from '@vagabond/domain/character'
 import { coin } from '@vagabond/domain/choices'
 import { gmStepCountdown } from '@vagabond/domain/gm-tactical-events'
@@ -37,13 +43,17 @@ export function roadWeatherAfterShift(road: RoadState): RoadState {
 export function roadCheckData(hero: PartyHero, kind: RoadCheckKind) {
   const sheet = deriveCharacter(hero.choices)
   const tracking = hero.choices.tracking
-  const conditions = sheetConditionEffects(sheet, tracking).active
+  const form = gmDruidProfile(potionBody(hero))
+  const conditions = sheetConditionEffects(sheet, tracking, form?.profile).active
   const skill = kind === 'survival' || kind === 'forage'
+  const { saves, armor } = trackedStatistics(sheet, tracking)
   const difficulty = skill ? sheet.skillList.find(({ id }) => id === 'survival')?.difficulty
-    : sheet.saves.find(({ id }) => id === kind)?.difficulty
+    : saves.find(({ id }) => id === kind)?.difficulty
   const favor = (kind === 'survival' || kind === 'endure') && sheet.features.some(({ id }) => id === 'survivalist')
   const hinder = skill && conditions.has('confused')
-  return { sheet, difficulty, favor, hinder }
+  const unable = kind === 'reflex' && conditions.has('incapacitated')
+  const criticalAt = kind === 'reflex' ? gmReflexCrit(sheet) ?? 20 : 20
+  return { sheet, criticalAt, armor: form?.profile.armor ?? armor, difficulty, favor, hinder, unable }
 }
 
 function roadCheck(hero: PartyHero, kind: RoadCheckKind, fog = false): RoadCheck {
@@ -73,7 +83,7 @@ export function startRoadForaging(before: PartySave, advanced: PartySave, forage
   const prior = before.road ?? { random: seed || 1, weather: {} }
   const exposure = advanced.heroes.flatMap((hero) => exposureCheck(hero, prior.weather) ?? [])
   const checks = [...exposure, ...selected.map((hero) => roadCheck(hero, 'forage', !!prior.weather.fog))]
-  return { ...advanced, road: { ...advanced.road ?? prior, pending: { destination: before.distanceFromTown, checks } } }
+  return { ...advanced, road: { ...advanced.road ?? prior, last: undefined, receipts: undefined, pending: { destination: before.distanceFromTown, checks } } }
 }
 
 export function startRoadComplication(before: PartySave, advanced: PartySave, navigator: number, destination: number, seed: number,
@@ -112,13 +122,15 @@ export function startRoadComplication(before: PartySave, advanced: PartySave, na
     delete weather.cold
     weather[dice.roll(6)[0] <= 3 ? 'cold' : 'heat'] = 6
   }
-  const last = { faces: [first, second] as [number, number], discarded, ...(code === 11 && { harm: dice.roll(6)[0] }) }
+  const journey = { origin: before.distanceFromTown, destination, pace,
+    navigator: before.heroes.find(({ id }) => id === navigator)?.choices.name.trim() ?? '' }
+  const last = { journey, faces: [first, second] as [number, number], discarded, ...(code === 11 && { harm: dice.roll(6)[0] }) }
   const pending = checks.length ? { destination, checks } : undefined
   const traveled = beginExpedition({ ...advanced, road: { random: dice.state, weather, last, pending } }, before.elapsedShifts)
   return pending ? traveled : arriveFromExpedition(traveled, destination)
 }
 
-export function rollRoadCheck(party: PartySave, spend: 'favor' | 'reroll' | 'edge' | 'none'): PartySave | undefined {
+export function rollRoadCheck(party: PartySave, spend: 'study' | 'favor' | 'reroll' | 'edge' | 'none'): PartySave | undefined {
   const road = party.road
   const pending = road?.pending
   const check = pending?.checks[0]
@@ -126,16 +138,19 @@ export function rollRoadCheck(party: PartySave, spend: 'favor' | 'reroll' | 'edg
   if (!road || !pending || pending.find || !check || !hero) return
   if (check.face === undefined ? spend === 'reroll' || spend === 'edge'
     : spend !== 'reroll' && !(spend === 'edge' && check.edgeFace !== undefined)) return
-  const { sheet } = roadCheckData(hero, check.kind)
+  const { sheet, unable } = roadCheckData(hero, check.kind)
+  if (unable) return
   const luck = currentResources(sheet, hero.choices.tracking).luck ?? 0
-  if (spend !== 'none' && (luck < 1 || spend === 'favor' && check.edge === 1)) return
+  const favor = spend === 'favor' || spend === 'study'
+  if (favor && check.edge === 1) return
+  const paid = spend === 'none' ? hero : spend === 'study' ? spendLeagueStudy(hero) : luck < 1 ? undefined
+    : { ...hero, choices: { ...hero.choices, tracking: { ...hero.choices.tracking, luck: luck - 1 } } }
+  if (!paid) return
   const dice = roadDice(road.random)
-  const edge = spend === 'favor' ? check.edge === -1 ? 0 : 1 : check.edge
+  const edge = favor ? check.edge === -1 ? 0 : 1 : check.edge
   const face = spend === 'edge' ? check.face : dice.roll(20)[0]
   const edgeFace = edge ? spend === 'reroll' ? check.edgeFace : dice.roll(6)[0] : undefined
-  const heroes = spend === 'none' ? party.heroes : party.heroes.map((entry) => entry.id === hero.id ? {
-    ...entry, choices: { ...entry.choices, tracking: { ...entry.choices.tracking, luck: luck - 1 } },
-  } : entry)
+  const heroes = party.heroes.map((entry) => entry === hero ? paid : entry)
   return { ...party, heroes, road: { ...road, random: dice.state, pending: { ...pending, checks: [
     { ...check, face, edge, edgeFace }, ...pending.checks.slice(1),
   ] } } }
@@ -147,24 +162,31 @@ export function roadCheckPasses(check: RoadCheck, difficulty: number | null | un
 
 export type RoadCritical = 'luck' | 'save' | 'forage'
 
+export function roadCheckMark(check: RoadCheck, passed: boolean, critical?: RoadCritical) {
+  if (check.face === undefined) return
+  if (!passed) return critical === 'save' ? undefined : 'failed'
+  if (check.edge === -1) return 'hindered'
+}
+
 export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): PartySave | undefined {
   const road = party.road
   const pending = road?.pending
   const check = pending?.checks[0]
   const hero = party.heroes.find(({ id }) => id === check?.hero)
-  if (!road || !pending || pending.find || !check || check.face === undefined || !hero) return
-  const isCrit = check.face === 20
+  if (!road || !pending || pending.find || !check || !hero) return
+  const { sheet, armor, difficulty, unable, criticalAt } = roadCheckData(hero, check.kind)
+  if (check.face === undefined && !unable) return
+  const isCrit = !unable && (check.face ?? 0) >= criticalAt
   if (isCrit !== !!critical || critical === 'save' && (check.kind === 'survival' || check.kind === 'forage')
     || critical === 'forage' && check.kind !== 'forage') return
-  const { sheet, difficulty } = roadCheckData(hero, check.kind)
   const current = currentResources(sheet, hero.choices.tracking)
-  const passedCheck = roadCheckPasses(check, difficulty)
+  const passedCheck = !unable && roadCheckPasses(check, difficulty)
   const passes = passedCheck || critical === 'save'
   const damage = !passes && check.kind === 'reflex' && !sheet.damageImmunities.includes('Contusão')
-    ? Math.max(0, (road.last?.harm ?? 0) - (sheet.gear.armorRating ?? 0)) : 0
+    ? Math.max(0, (road.last?.harm ?? 0) - (armor ?? 0)) : 0
   const fatigue = !passes && check.kind === 'endure' ? Math.min(5, current.fatigue + 1) : current.fatigue
   const hp = fatigue === 5 ? 0 : Math.max(0, (current.hp ?? 0) - damage)
-  const luck = (current.luck ?? 0) + Number(critical === 'luck')
+  const luck = (current.luck ?? 0) + (isCrit ? criticalLuck(hero, critical === 'luck') : 0)
   const heroes = party.heroes.map((entry) => entry.id === hero.id ? {
     ...entry, ...(current.hp && hp === 0 && { fallen: true as const }),
     choices: { ...entry.choices, tracking: { ...entry.choices.tracking, fatigue, hp, luck } },
@@ -174,9 +196,12 @@ export function resolveRoadCheck(party: PartySave, critical?: RoadCritical): Par
   const dice = roadDice(road.random)
   const find = passes && check.kind === 'forage' ? { hero: hero.id, face: dice.roll(6)[0], doubled: critical === 'forage' } : undefined
   const updated = { ...party, heroes }
-  const resolved = !passes ? markExpedition(updated, 'failed')
-    : passedCheck && check.edge === -1 ? markExpedition(updated, 'hindered') : updated
-  return finishRoadStep(resolved, { ...road, random: dice.state }, { destination, checks, find })
+  const mark = !unable && roadCheckMark(check, passedCheck, critical)
+  const resolved = mark ? markExpedition(updated, mark) : updated
+  const effect = check.kind === 'reflex' ? { kind: 'hp' as const, amount: (current.hp ?? 0) - hp }
+    : check.kind === 'endure' ? { kind: 'fatigue' as const, amount: fatigue - current.fatigue } : undefined
+  const receipts = effect ? [...road.receipts ?? [], { name: hero.choices.name, ...effect }] : road.receipts
+  return finishRoadStep(resolved, { ...road, random: dice.state, receipts }, { destination, checks, find })
 }
 
 function finishRoadStep(party: PartySave, road: RoadState, pending: NonNullable<RoadState['pending']>): PartySave {
@@ -203,5 +228,6 @@ export function claimRoadFind(party: PartySave, claim?: { hero: number; kind: 'r
   if ('error' in receipt) return
   return finishRoadStep({ ...party, heroes: party.heroes.map((hero) => hero.id === recipient.id
     ? { ...hero, choices: { ...choices, ...receipt.patch } } : hero) },
-    road, { ...pending, find: undefined })
+    { ...road, receipts: [...road.receipts ?? [], { name: choices.name, kind: claim.kind, amount: claim.quantity }] },
+    { ...pending, find: undefined })
 }

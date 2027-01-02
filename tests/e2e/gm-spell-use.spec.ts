@@ -6,14 +6,14 @@ import {selectChoice} from './selection'
 
 if (process.platform === 'darwin') test.use({launchOptions:{args:['--enable-gpu','--use-angle=metal']}})
 
-test('GM opens a linked Portal, resolves consent and grants a separate Blink move',async({page,context},info)=>{
+for (const legacy of [false, true]) test('GM opens a linked Portal, resolves consent and grants a separate Blink move' + (legacy ? ' · legacy' : ''),async({page,context},info)=>{
   test.setTimeout(60000)
   const {table,hero,encounter}=battleFixture()
   hero.combat!.spells=['portal','blink']
   encounter.tokens[0].publication={visible:true,showEffects:true,showConditions:true}
   await page.setViewportSize({width:1550,height:1010})
   await page.addInitScript(([key,data])=>{if(!localStorage.getItem(key))localStorage.setItem(key,data)},[gmStorageKey,gmBackup(table)])
-  await page.goto('/mesa-local/gm')
+  await page.goto('/mesa-local/gm' + (legacy ? '?battlefield=legacy' : ''))
   const saved=async()=>readGmBackup((await page.evaluate(key=>localStorage.getItem(key),gmStorageKey))!)!
   const marker=(id:number)=>page.locator(`.gm-grid [data-token="${id}"]`)
   const grid=page.locator('.gm-grid').first()
@@ -33,7 +33,20 @@ test('GM opens a linked Portal, resolves consent and grants a separate Blink mov
   await expect(page.locator('.gm-cast-target')).toContainText('Saída')
   await pick(1,6)
   await page.locator('.gm-cast [data-confirm]').click()
-  for(const view of [page,player])await expect(view.locator('[data-zone=portal]')).toHaveCount(2)
+  const openings = async (count: number) => {
+    for (const view of [page,player]) {
+      await expect(view.locator('[data-zone=portal]')).toHaveCount(legacy ? count : 0)
+      if (!legacy) {
+        const canvas = view.locator('canvas[data-engine=three3d][data-battlefield=ready]').first()
+        await expect(canvas).toHaveAttribute('data-surfaces', count ? 'portal' : '')
+        await expect.poll(() => canvas.evaluate(el => {
+          const guides = Reflect.get(el, 'battlefieldGuides') as import('../../apps/web/src/battlefield/tactical').Guides
+          return guides.surfaces?.filter(z => z.kind === 'portal').flatMap(z => z.cells).length ?? 0
+        })).toBe(count)
+      }
+    }
+  }
+  await openings(2)
   await player.locator('.gm-grid').first().screenshot({path:info.outputPath('portal-player.png')})
   const mana=(await saved()).heroes[0].mana!
   await page.getByRole('button',{name:/Atravessar · Goblin/}).click()
@@ -56,7 +69,7 @@ test('GM opens a linked Portal, resolves consent and grants a separate Blink mov
   await expect.poll(async()=>(await saved()).sessions[0].encounters[0].tokens[0]).toMatchObject({x:1,y:3,movement:{forfeited:true,spent:0}})
   await expect(page.locator('[data-spell-travel]').getByRole('button',{name:/Teletransporte/})).toBeDisabled()
   await page.getByRole('button',{name:'Aumentar Rodada'}).first().click()
-  for(const view of [page,player])await expect(view.locator('[data-zone=portal]')).toHaveCount(0)
+  await openings(0)
   await expect(page.locator('[data-spell-travel]')).toHaveCount(0)
   await expect.poll(async()=>(await saved()).sessions[0].encounters[0].tokens[0].movement?.forfeited).toBeUndefined()
 })

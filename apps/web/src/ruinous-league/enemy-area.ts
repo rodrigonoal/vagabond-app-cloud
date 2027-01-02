@@ -24,14 +24,15 @@ export function planLeagueArea(board: GmEncounter, actor: GmToken, action: GmTac
   if (!sizeFeet) return []
   const lineWidthSteps = measures ? Math.max(0, Math.ceil(Number(measures[1]) / feetPerSquare) - 1) : 0
   const selectable = delivery === 'aura' && !/all\s+beings/i.test(action.header ?? '')
+  const participant = (token: GmToken) => token.heroId !== undefined || board.enemies.some(e => e.id === token.enemyId && e.conjured)
   const others = selectable ? [] : board.tokens.filter((token) => token.kind !== 'object' && token.id !== actor.id
-    && !occupants.some(({ token: target }) => target.heroId !== undefined && target.id === token.id)
+    && !occupants.some(({ token: target }) => participant(target) && target.id === token.id)
     && heroes.find(({ id }) => id === token.heroId)?.hp !== 0
     && board.enemies.find(({ id }) => id === token.enemyId)?.hp !== 0)
   if (placement) others.push(actor)
   const origin = gmFootprintCells(actor)
-  const eligible = targets.filter(({ token, conditions }) => token.heroId !== undefined && gmEnemyActionCanTarget(action, conditions))
-  const exposed = selectable ? eligible : occupants.filter(({ token, conditions }) => token.heroId !== undefined && gmEnemyActionCanTarget(action, conditions))
+  const eligible = targets.filter(({ token, conditions }) => participant(token) && gmEnemyActionCanTarget(action, conditions))
+  const exposed = selectable ? eligible : occupants.filter(({ token, conditions }) => participant(token) && gmEnemyActionCanTarget(action, conditions))
   const points = eligible.flatMap(({ token }) => gmFootprintCells(token))
   const cubeSide = Math.ceil(sizeFeet / feetPerSquare)
   const aimPoints = delivery === 'aura' ? [undefined] : delivery === 'cube'
@@ -50,6 +51,6 @@ export function planLeagueArea(board: GmEncounter, actor: GmToken, action: GmTac
     if (!covers || others.some((token) => gmFootprintCells(token).some(covers))) return []
     const hit = ({ token }: AreaTarget) => gmFootprintCells(token).some(covers)
     const score = eligible.filter(hit).length
-    return score ? [{ geometry, score, targets: exposed.filter(hit).map(({ token }) => token.heroId!) }] : []
+    return score ? [{ geometry, score, targets: exposed.filter(hit).map(({ token }) => token.heroId ?? -token.enemyId!) }] : []
   })
 }

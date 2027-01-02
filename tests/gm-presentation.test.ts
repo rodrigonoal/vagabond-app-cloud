@@ -11,6 +11,30 @@ import { presentationFixture } from './fixtures/gm-presentation'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
 
 describe('projeção pública da Mesa', () => {
+  it('shares mobile darkness by name without exposing the caster or a private condition', () => {
+    const heroes = party()
+    const encounter = tavernEncounter(1,heroes,false)
+    const token = encounter.tokens.find(t => t.heroId === 3)!
+    token.publication = { visible: true, showEffects: true, showConditions: false }
+    heroes[2].conditions = ['blinded']
+    heroes[2].effects = [
+      { id: 1, name: 'glow-focus:shade:436', timing: 'round', remaining: 1 },
+      { id: 2, name: 'shade-contact', condition: 'blinded', timing: 'round', remaining: 1 },
+    ]
+    encounter.spellZones = [{ id: 1, caster: 436, kind: 'shade', duration: 'round', cells: [{ x: token.x, y: token.y }] }]
+    const project = () => projectGmScene({ encounter, heroes }, { ...initialGmPresentationSettings, conditions: true, background: true, overlays: true }, 'en')
+    expect(project().spellZones).toEqual([])
+    encounter.spellZones[0].caster = 3
+    const privateScene = project()
+    expect(privateScene.tokens.find(t => t.id === token.id)?.effects).toEqual([{ id: 1, name: 'Shade' }])
+    expect(privateScene.spellZones).toEqual([])
+    token.publication.showConditions = true
+    const scene = project()
+    expect(scene.spellZones?.[0]).toEqual({ kind: 'shade', cells: [{ x: token.x, y: token.y }] })
+    expect(isPresentationMessage({ type: 'scene', revision: 1, scene })).toBe(true)
+    expect(scene.tokens.find(t => t.id === token.id)?.effects?.map(e => e.name)).toEqual(['Shade', 'Blinded'])
+  })
+
   it('separates cosmetic snow from game weather and withholds private shelter', () => {
     const heroes = party()
     const encounter = tavernEncounter(1,heroes,false)
@@ -141,6 +165,40 @@ describe('projeção pública da Mesa', () => {
     }, 'pt')
     expect(withoutBars.tokens[0].health).toEqual({ points: { current: 4, max: 8 } })
     expect(withoutBars.tokens[1]).not.toHaveProperty('health')
+  })
+
+  it('localizes ground effects and hides private conditions in either language', () => {
+    const { encounter, table, creature } = presentationFixture()
+    const marker = encounter.tokens[1]
+    marker.publication = undefined
+    creature.conditions = ['burning', 'restrained']
+    creature.effects = creature.conditions.map((condition, i) => ({
+      id: i + 1, name: 'goop', timing: 'manual', condition, fieldContact: { zone: 3, caster: 2 },
+    }))
+    const names = (language: 'en' | 'pt') => projectGmScene({ encounter, heroes: table.heroes }, initialGmPresentationSettings, language)
+      .tokens.find(({ id }) => id === marker.id)?.effects?.map(e => e.name)
+    expect(names('pt')).toEqual(['Em Chamas', 'Contido'])
+    expect(names('en')).toEqual(['Burning', 'Restrained'])
+    marker.publication = { showConditions: false, showEffects: true }
+    expect(names('pt')).toEqual(['Gosma'])
+    expect(names('en')).toEqual(['Goop'])
+  })
+
+  it('shows both conditions from the same gas cloud once and respects private conditions', () => {
+    const { encounter, table, creature } = presentationFixture()
+    const marker = encounter.tokens[1]
+    marker.publication = undefined
+    creature.conditions = ['sickened', 'vulnerable']
+    creature.effects = creature.conditions.map((condition, i) => ({
+      id: i + 1, name: 'Gás Tóxico', timing: 'manual', condition, gasCloud: true,
+    }))
+    const project = () => projectGmScene({ encounter, heroes: table.heroes }, initialGmPresentationSettings, 'en')
+      .tokens.find(({ id }) => id === marker.id)
+    expect(project()?.conditions).toEqual(['sickened', 'vulnerable'])
+    expect(project()?.effects?.map(e => e.name)).toEqual(['Sickened', 'Vulnerable'])
+    marker.publication = { showConditions: false, showEffects: true }
+    expect(project()?.conditions).toBeUndefined()
+    expect(project()?.effects?.map(e => e.name)).toEqual(['Gas'])
   })
 
   it('mostra PV, estados e efeitos por padrão nos inimigos visíveis e respeita as escolhas do marcador', () => {

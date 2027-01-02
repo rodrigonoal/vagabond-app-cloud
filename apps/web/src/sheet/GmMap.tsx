@@ -9,7 +9,7 @@ import {gmFlying} from './gm-contact'
 import { GmWeather } from './GmWeather'
 import { GmAtmosphere } from './GmAtmosphere'
 import { clearAtmosphere } from '@vagabond/domain/gm-atmosphere'
-import { GmSpellZones } from './GmSpellZones'
+import { GmSpellZones, groundSpells } from './GmSpellZones'
 import { GmSpellPreview } from './GmSpellPreview'
 import { spellPreviewMode } from '../battlefield/view-options'
 import { FormChange } from '../art/FormChange'
@@ -49,7 +49,7 @@ import { rememberTravel, useTravel } from './gm-travel'
 import { rememberReveal } from './gm-reveal'
 import { gmDruidProfile, gmFormConditions, gmHeroForm } from '@vagabond/domain/gm-druid'
 import { gmMarkerSharesConditions, gmMarkerSharesHealth } from '@vagabond/domain/gm-presentation'
-import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
+import { gmCenterAnchor, gmDragWaypoints, gmFootprintCenter, gmFormatMovement, gmFormatMovementGrid, gmMovementDistance } from '@vagabond/domain/gm-path'
 import { gmMoveTo, gmFacingLabel, gmTokenFacing, gmTurnFacing, gmTurnToken } from '@vagabond/domain/gm-facing'
 import { gmFootprintFamilies, gmFootprintFacing, gmGenerateFootprint, gmParseFootprint, gmPrintFootprint, gmRectangularFootprint, gmRotateFootprint } from '@vagabond/domain/gm-footprint'
 import { RotateCcw, RotateCw } from 'lucide-react'
@@ -89,7 +89,7 @@ import type { GmVisualView } from '@vagabond/domain/gm-presentation'
 import { GmSceneryCatalog } from './GmSceneryCatalog'
 import { GmCastGuide } from './GmCastGuide'
 import { GmAimPreview } from './GmAimPreview'
-import { pickFigure } from './gm-picking'
+import { pickDoor, pickFigure } from './gm-picking'
 import { LockKeyhole, LockKeyholeOpen, Trees } from 'lucide-react'
 import { gmScenery } from '@vagabond/domain/gm-scenery'
 import { groundNames, groundStyle } from './gm-environment'
@@ -137,12 +137,13 @@ type GmCellHighlight = Square & { tone: 'reachable' | 'difficult' | 'wall' | 'sp
 export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAssetInUse, renameMapAsset, deleteMapAsset,
   selected, onSelect, placement: participantPlacement, populationStart, onPlace, cancelPlacement: cancelParticipantPlacement, onHeroAppearance, onInspect, onCameraChange, onViewChange, onAreaPreview, playArea, resolveArea, triggerGlyph, sceneId,
   turnBar, inlineTurn, emptyAction, flankDestination, movementCells, freeMode, spellAim, publicTurn, castPreview, onCastPoint, onMeasureDestination, rangeCells, blockedCells, coverCells, rangeTargets, placementFootprint, sizedParticipants = false, ref, targeting, targetingTools, targetMarker, targetMarkers,
-  highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
-  previewProjection?: { diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode }
+  highlights, threatAreas, castingArea, onTokenMove, atmosphereCue, previewOnly = false, previewProjection, npcPortraits, enemyHealthBars, previewHealthBefore, compactEnemyLabels, onPreviewCell, concealedCells, onLock, locked, onInspectionMode }: {
+  previewProjection?: { strikeTarget?: number; aimAtCell?: boolean; diorama: boolean; change: (active: boolean) => void; controls: React.ReactNode; hint?: React.ReactNode; live?: boolean; hunterMarks?: Record<number, number> }
   npcPortraits?: ReadonlyMap<number, import('@vagabond/domain/sprite').Portrait>
   enemyHealthBars?: boolean
+  previewHealthBefore?: GmEncounter['enemies']
   previewOnly?: boolean; compactEnemyLabels?: boolean; onLock?: (token: GmToken) => void; locked?: (token: GmToken) => boolean
-  onPreviewCell?: (point: Square, item?: GmToken) => boolean
+  onPreviewCell?: (point: Square, item?: GmToken, arch?: GmToken) => boolean
   concealedCells?: readonly Square[]
   onInspectionMode?: (mode: GmToken['movementMode']) => void
   encounter: GmEncounter; heroes: (GmHero & { mapMagic?: Pick<Appearance, 'focus' | 'warded'> })[]; edit: EncounterEdit; selected?: number; onSelect: (id?: number) => void
@@ -403,7 +404,13 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [actors, encounter.columns, diorama, active?.id, visualTokens])
   const floorArt = useMemo(() => floor(encounter.columns, encounter.rows, !!surroundings, !!encounter.underlay),
     [floor, encounter.columns, encounter.rows, surroundings, encounter.underlay])
-  const {targets: hexed, casters: hexCasters} = useMemo(() => hexStatuses(encounter, heroes), [encounter, heroes])
+  const {targets: hexed, casters: hexCasters} = useMemo(() => {
+    if (!previewOnly) return hexStatuses(encounter, heroes)
+    // Only explicit League targets on the visible board, never sheet text.
+    return hexStatuses(encounter, heroes.filter(hero => encounter.hexes?.some(h => h.heroId === hero.id)),
+      token => token.publication?.visible !== false && token.publication?.showEffects !== false &&
+        !concealedCells?.some(cell => cell.x === token.x && cell.y === token.y))
+  }, [encounter, heroes, previewOnly, concealedCells])
   const attachments = useMemo(() => {
     const links = actorAttachments(encounter, heroes)
     for (const token of encounter.tokens) if (links.has(token.id) && !token.heroId && !mapProfiles.get(token.id) && !npcPortraits?.has(token.id) && !encounter.enemies.find(e=>e.id===token.enemyId)?.civilian) links.delete(token.id)
@@ -411,6 +418,15 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   }, [encounter, heroes, mapProfiles, npcPortraits])
   const { carries, facing: gripFacing, labels: gripLabels } = useAttachments(grid, attachments, encounter.tokens,
     id => tokenName(markerById.get(id)!))
+  // A strike turns the miniature only during playback. Preserve player facing,
+  // beam direction, footprint and grip orientation on the underlying board.
+  const strikeTarget = previewProjection?.strikeTarget
+  const strike = strikeTarget !== undefined ? markerById.get(strikeTarget) : undefined
+  const strikeEast = chosen?.heroId && strike && strike.publication?.visible !== false
+    ? Math.sign(strike.x + (strike.width ?? 1) / 2 - chosen.x - (chosen.width ?? 1) / 2) : 0
+  const liveReveal = previewProjection?.live
+  const hunterMarks = previewProjection?.hunterMarks
+  const projected = !!previewProjection
   const appearances = useMemo(() => {
     const map = new Map<number, Appearance>()
 
@@ -430,23 +446,29 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         } : undefined
       const attachment = attachments.get(token.id)
       const held = attachment?.pose === 'two-handed'
-      const mirrored = gripFacing.get(token.id) ?? east.has(held ? attachment.parent : token.id)
+      const mirrored = gripFacing.get(token.id) ?? (strikeEast && selected === token.id && !held
+        ? strikeEast > 0 : east.has(held ? attachment.parent : token.id))
       const participant=hero ?? enemy
       const states=participant && !remains ? gmFormConditions(participant.conditions,form) : []
       const visibleState=(mapLabels.conditions || previewOnly) && !states.includes('invisible') && !remains &&
         (!previewOnly || token.publication?.visible!==false && !concealedCells?.some(cell=>cell.x===token.x && cell.y===token.y))
       if (sprite || remains) map.set(token.id, { sprite, remains, form: formOf(sprite), health: hero?.hp ?? enemy?.hp,
         turn:publicTurn === token.id,
+        previewLayer: projected ? remains ? 'remains' : hero?.hp === 0 ? 'down' : hero && token.id === selected ? 'actor' : undefined : undefined,
+        entering: liveReveal && visibleState && sprite && enemy && enemy.hp > 0 ? 'arrival' : undefined,
         burning:visibleState && states.includes('burning'),
-        marked:visibleState && !previewOnly && !!enemy && encounter.tokens.some(owner => owner.markedEnemy === enemy.id && !!owner.heroId && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
-        hexed:visibleState && !previewOnly && hexed.has(token.id),
+        marked:visibleState && !!enemy && encounter.tokens.some(owner => !!owner.heroId &&
+          (previewOnly ? hunterMarks?.[owner.heroId] : owner.markedEnemy) === enemy.id && !heroesById.get(owner.heroId)?.conditions.includes('invisible')),
+        hexed:visibleState && (!previewOnly || projected) && hexed.has(token.id),
         frostburn:visibleState && participant?.effects?.some(effect=>effect.frostburn),
         warded:visibleState && (hero?.mapMagic?.warded || participant?.effects?.some(effect=>effect.wardCaster)),
         focus:visibleState ? hero?.mapMagic?.focus : undefined,
         auras:hero && visibleState && (!previewOnly || token.publication?.showEffects!==false) ? activeAuras(token) : undefined,
+        levitating: visibleState ? token.levitating : undefined,
         attachment, carry: carries.get(token.id), airborne: gmFlying(token.movementMode, profile),
-        hexCaster: !form && !previewOnly && hexCasters.has(token.id),
-        breathReady: !form && !previewOnly && hero?.hp !== 0 && !states.includes('invisible') &&
+        hexCaster: !form && (!previewOnly || projected && visibleState) && hexCasters.has(token.id),
+        breathReady: !form && (!previewOnly || projected && visibleState && token.publication?.showEffects !== false)
+          && hero?.hp !== 0 && !states.includes('invisible') &&
           !!hero?.combat?.breathPrepared && !!sprite && 'portrait' in sprite && sprite.portrait?.ancestry === 'draken',
         rage: !form && !!hero && !remains && barbarianRage(hero, hero.conditions) && (!previewOnly ||
           token.publication?.visible !== false && !hero.conditions.includes('invisible') &&
@@ -454,7 +476,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         facing: held || gripFacing.has(token.id) ? mirrored ? 'east' : 'west' : hex ? undefined : gmTokenFacing(token) })
     }
     return map
-  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters])
+  }, [publicTurn, native, hex, visualTokens, encounter, heroesById, enemiesById, mapProfiles, npcPortraits, heroSprites, light, east, attachments, carries, gripFacing, previewOnly, concealedCells,mapLabels.conditions,hexed,hexCasters,liveReveal,hunterMarks,projected,selected,strikeEast])
   useTravel(grid,encounter.tokens,ground,encounter.underlay?undefined:encounter.surface,mapProfiles)
   function linked({ heroId, enemyId }: MarkerDraft) {
     return heroId === undefined ? enemyId === undefined ? undefined : enemiesById.get(enemyId) : heroesById.get(heroId)
@@ -1445,9 +1467,9 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       aria-label={backgroundLabel} disabled={sceneryLocked} onClick={() => setUnderlayOpen(true)}><Image size={16} aria-hidden="true" />{compact && backgroundLabel}</button></HelperText>
   </>
   const nativeGuides = useMemo(() => ({
-    cast:castPreview,
+    cast:castPreview, surfaces: hex ? undefined : groundSpells(encounter.spellZones, concealedCells),
     coverage: coverage ? { columns: encounter.columns, conditions: light.field.cells.map(c => c.condition) } : undefined,
-    threats: flank.threats, concealed: concealedCells, movement: movementCells, range: rangeCells, blocked: blockedCells, cover: coverCells,
+    threats: flank.threats, concealed: concealedCells, movement: movementCells, underFigures: projected, range: rangeCells, blocked: blockedCells, cover: coverCells,
     highlights, path: nativeRoute,
     inspect: inspection ? (inspected ?? inspection.point) : lightTool ? destination : undefined,
     cursor: anchoredTool && tool !== 'pan' ? cursor : undefined,
@@ -1465,7 +1487,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       const state: 'aim' | 'selected' | 'range' | undefined = targetMarker === token.id || targetMarkers?.has(token.id) ? 'aim' : selectedIds.has(token.id) ? 'selected' : rangeTargets?.has(token.id) ? 'range' : undefined
       return state ? [{ id: token.id, state, cells: gmFootprintCells(token, hex) }] : []
     }),
-  }), [castPreview, coverage, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
+  }), [castPreview, projected, coverage, encounter.spellZones, encounter.columns, light.field.cells, flank.threats, concealedCells, movementCells, rangeCells, blockedCells, coverCells,
     highlights, nativeRoute, inspection, inspected, lightTool, destination, anchoredTool, tool, cursor, pendingObject, placementPreview,
     placingAt, rectangle, populationStart, startPoint, completeArea, endPoint, areas, threatAreas, castingArea, layout.positioned,
     targetMarker, targetMarkers, selectedIds, rangeTargets, hex])
@@ -1484,7 +1506,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const entry = linked(token)
     const form = gmHeroForm(encounter, token.heroId)
     const symbol = form ? 'paw' : entry?.symbol ?? token.symbol
-    const Icon = icons[symbol]
+    const summoned = token.enemyId === undefined ? undefined : enemiesById.get(token.enemyId)?.conjured
+    const Icon = summoned?.spell === 'hand' ? Hand : icons[symbol]
     const point = previewById?.get(token.id) ?? token
     const center = centerOf(point)
     const width = token.width ?? 1
@@ -1506,7 +1529,8 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
     const states = entry && !remains ? gmFormConditions(entry.conditions, form) : []
     const showStates = (mapLabels.conditions || previewOnly) && !remains && !(previewOnly && (token.publication?.visible === false || concealedCells?.some(p => p.x === token.x && p.y === token.y))) && (!states.includes('invisible') || !!hero && !previewOnly)
     const rage = !form && (!previewOnly || showStates) && barbarianRage(hero, states)
-    const looksEast = gripFacing.get(token.id) ?? east.has(parent ?? token.id)
+    const looksEast = gripFacing.get(token.id) ?? (strikeEast && selected === token.id && !parent
+      ? strikeEast > 0 : east.has(parent ?? token.id))
     const hasSprite = Boolean(remains || npc || (profile && gmReferenceProfileById.has(profile)) || hero || token.kind === 'hero')
     const sprite = native ? null : remains ? <GmRemains plate={remains} /> : npc ? <Sprite carry={carry} portrait={gmPortraitPose(npc, token.movementMode)} east={looksEast} /> : profile && gmReferenceProfileById.has(profile) ? <Sprite facing={parent || gripFacing.has(token.id) ? (looksEast ? 'east' : 'west') : hex ? undefined : gmTokenFacing(token)} east={looksEast} id={profile} airborne={gmFlying(token.movementMode,profile)} variant={creature?.variant} /> : hero || token.kind === 'hero'
       ? <Sprite carry={carry} rage={rage} imbuements={handMagic(hero?.combat)} surface={light.surfaces.get(token.id)} litHands={light.slots.get(token.id)} handLight={light.hands.get(token.id)}
@@ -1519,12 +1543,22 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       : semantic !== 'start' && (token.kind !== 'object' || semantic === 'marker' || !!tokenName(token).trim())
     const label = semanticLabel(token).trim() || t(`Marcador ${token.id}`, `Marker ${token.id}`)
     const stack = token.id === active?.id ? activeStack : stacks.get(`${token.x},${token.y}`) ?? []
-    const stackCount = paving ? 0 : stack.filter(item => !item.surface && !item.scenery && item.mapRole !== 'opening' && item.door !== 'open').length
+    const groundWeapon = previewProjection && token.kind === 'object' && token.symbol === 'sword' && !hasSprite
+    const underHero = previewProjection && (token.scenery === 'chest' || groundWeapon) && stack.some(other => other.heroId !== undefined)
+    const stackCount = paving || projected && remains ? 0 : stack.filter(item =>
+      !(summoned?.rider && summoned.rider === item.heroId || token.heroId && item.enemyId &&
+        enemiesById.get(item.enemyId)?.conjured?.rider === token.heroId) &&
+      (!projected || !item.leyline && (item.enemyId === undefined || enemiesById.get(item.enemyId)?.hp !== 0)) &&
+      !item.surface && !item.scenery && item.mapRole !== 'opening' && item.door !== 'open').length
     const zero = !remains && entry?.hp === 0
     const publicMarker = isPublic(token)
     const facing = !remains && !hex && token.kind !== 'object' ? gmTokenFacing(token) : undefined
     const approximate = enemyHealthBars && token.enemyId !== undefined
-    const health = !civilian && !remains && (approximate || mapLabels.health) && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
+    // During a preview impact the shared renderer already needs the final
+    // pose. Only the estimate above the miniature waits for contact.
+    const prior = previewOnly && approximate ? previewHealthBefore?.find(enemy => enemy.id === token.enemyId) : undefined
+    const health = prior?.hp && prior.maxHp && !civilian ? { current: prior.hp, max: prior.maxHp, text: undefined }
+      : !civilian && !remains && (approximate || mapLabels.health) && entry?.hp !== null && entry?.hp !== undefined && entry.maxHp
       ? { current: entry.hp, max: entry.maxHp, text: approximate ? undefined : `${entry.hp}/${entry.maxHp} ${t('PV', 'HP')}` } : undefined
     const conditions = showStates && states
       .map((condition) => statusRules[condition][locale].name).join(', ')
@@ -1540,6 +1574,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       data-protected={protectedObject(token) || undefined}
       tabIndex={protectedObject(token) && !targeting && !inspectMode && token.symbol !== 'door' ? -1 : undefined}
       data-muted-floor={!hex && encounter.underlay && token.surface || undefined}
+      data-ground-weapon={groundWeapon || undefined}
       data-caption-tight={tight || undefined} data-caption-side={sideCaption || undefined}
       data-caption-crowded={crowded && !sideCaption || undefined}
       data-caption-above={liftCaption && !sideCaption || undefined} data-view-art={variant?.name}
@@ -1547,9 +1582,15 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
       data-rage={native && rage || undefined}
       data-structure={structure?.type} data-prop={prop && token.scenery} data-paving={paving}
       data-frostburn={showStates && entry?.effects?.some(e=>e.frostburn) || undefined} data-fallen={remains || undefined} data-anatomy={anchor?.pose?.posture} data-receiver={contact?.material} data-idle-stop={idleBlocked(states,entry?.hp)||undefined} data-airborne={gmFlying(token.movementMode,profile)||contact?.flight||undefined} data-immersed={contact?.depth||undefined} data-obscured-actor={obscured||undefined} data-centered={!!anchor || undefined} data-facing={facing} aria-description={description || undefined}
+      data-summon={summoned?.spell} data-mounted={summoned?.rider || undefined}
       data-x={token.x} data-y={token.y} data-color={entry?.color ?? token.color}
       data-kind={token.heroId ? 'hero' : token.enemyId ? enemiesById.get(token.enemyId)?.kind ?? 'enemy' : token.kind}
       data-scenery={symbol === 'wall' || symbol === 'door' ? symbol : undefined} data-shape={footprint ? undefined : token.shape}
+      data-leyline={token.leyline}
+      data-under-actor={previewOnly && (semantic === 'difficult' || semantic === 'water' || semantic === 'magical' || semantic === 'climb'
+        || semantic === 'marker' && token.symbol === 'zap') && !token.scenery && encounter.tokens.some(actor =>
+        (actor.heroId !== undefined || actor.enemyId !== undefined) && actor.publication?.visible !== false &&
+        (gmFootprintsOverlap(token, actor, hex) || diorama && gmFootprintsOverlap(token, { ...actor, y: actor.y - 1 }, hex))) || undefined}
       data-terrain={token.terrain} data-semantic={semantic} data-spell-ice={!!token.spellIce || undefined}
       data-map-inspected={inspected?.id === token.id || undefined}
       data-zero-hp={zero} data-primary={!previewOnly && active?.id === token.id}
@@ -1636,7 +1677,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {link?.pose === 'grapple' && <span className="gm-grapple-hit" data-east={looksEast} aria-hidden="true" />}
         {!native && !parent && contact && <GmContact contact={contact}/>}
         {!native && drawing}
-        {caption && <span className="gm-marker-caption" aria-hidden="true">{compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : previewProjection && tight && hero ? label.split(' ')[0] : label}</span>}
+        {caption && !underHero && !(compactEnemyLabels && remains) && <span className="gm-marker-caption" aria-hidden="true">{groundWeapon ? `${token.x + 1},${token.y + 1}` : compactEnemyLabels && token.enemyId ? `#${token.enemyId}` : tight && hero && (previewProjection || form) ? label.split(' ')[0] : label}{token.levitating && showStates && !remains ? ' ↑' + gmFormatMovement(token.levitating, english) : ''}</span>}
         {liveMap && hasSprite && width === 1 && height === 1 && <span className="gm-covered-handle" title={label} aria-hidden="true"><CircleDot size={13}/></span>}
         {stackCount > 1 && <small className="gm-stack" aria-hidden="true">{stackCount}</small>}
         {zero && <small className="gm-zero-hp" aria-hidden="true">0</small>}
@@ -1648,7 +1689,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         {!publicMarker && active?.id === token.id && <EyeOff className="gm-hidden-marker" size={13} aria-hidden="true" />}
       </button>
   }), [encounter, heroesById, enemiesById, mapProfiles, npcPortraits, attachments, gripLabels, carries, mapLabels, previewOnly,
-    concealedCells, gripFacing, east, publicTurn, native, hex, light, heroSprites, piece, captions, active, activeStack, stacks, enemyHealthBars,
+    concealedCells, gripFacing, strikeEast, east, publicTurn, native, hex, light, heroSprites, piece, captions, active, activeStack, stacks, enemyHealthBars, previewHealthBefore,
     t, locale, english, previewById, targeting, inspectMode, inspected, rangeTargets, targetMarker, targetMarkers, selectedIds,
     helpId, pitch, ground, liveMap, selectable, tool, groupMode, compactEnemyLabels, previewProjection, hexed, sceneryLocked])
   const labelOptions = useMemo(() => <details className="gm-map-label-options">
@@ -1678,7 +1719,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
   const toolHint = sizedParticipants && !previewOnly && !lightTool && (tool !== 'move' || inspectMode)
   const placingOnPhone = compact && !previewOnly && (placement || moving)
   const clearPlacement = () => { cancelPlacement(); setMovingArea(undefined); clearOverlay(); setMessage('') }
-  const help = <p className="gm-map-help" id={helpId} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{lightTool ? '' : (inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
+  const help = <p className="gm-map-help" id={helpId} aria-live={previewProjection ? 'polite' : undefined} data-idle={!inspectMode && !previewOnly && !targeting && !placement && !moving && !measureDestination && !groupMode && tool === 'move' || undefined}>{previewProjection?.hint && tool !== 'pan' ? previewProjection.hint : lightTool ? '' : (inspectMode || previewOnly && tool !== 'pan') ? t('Selecione uma célula ou elemento para consultar.', 'Select a cell or element to inspect.')
       : targeting ? t('Escolha o alvo no mapa.', 'Choose the target on the map.')
       : moving ? t(`Escolha o destino de ${moving.name}.`, `Choose a destination for ${moving.name}.`)
       : placement ? hex ? t(`Escolha o hex de ${placement}.`, `Choose a hex for ${placement}.`) : t(`Escolha o quadrado de ${placement}.`, `Choose a square for ${placement}.`)
@@ -1884,6 +1925,80 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
         event.stopPropagation()
         cancelAim()
       }}
+      onClickCapture={event => {
+        // League previews do not enable GM drag and selection. They still need
+        // the same painted-pixel pick, including in the space above row zero.
+        const board = grid.current
+        if (!board || !previewProjection || !onPreviewCell || tool === 'pan' || !event.detail ||
+            !(event.target instanceof Element) || !event.currentTarget.contains(event.target) ||
+            board.querySelector('[data-context=lost]')) return
+        // Chromium also snaps floor taps to nearby walls and figures.
+        // Perform both the sprite pick and ground projection at contact.
+        const badge = event.target.closest('.gm-map-conditions')
+        const touch = adjustedTouch.current
+        adjustedTouch.current = undefined
+        if (badge && !touch) return
+        const contact = touch || event
+        const picked = touch ? document.elementFromPoint(touch.clientX, touch.clientY) : event.target
+        // An area spell points at the ground, including the square behind
+        // a tall figure. Keep portrait picking for individual targets.
+        if (previewProjection.aimAtCell) {
+          if (board.contains(event.target)) {
+            event.stopPropagation()
+            inspectPoint(cellAt(contact))
+          }
+          return
+        }
+        const hit = pickFigure(board, contact.clientX, contact.clientY)
+        let token = hit && markerById.get(Number(hit.dataset.token))
+        const base = picked?.closest<HTMLElement>('button.gm-marker')
+        if (base && hit && hit !== base) {
+          // A nearer head can cover the entire centre of another actor's
+          // base. Keep that base selectable, with the overhang still live.
+          const rect = base.getBoundingClientRect()
+          if (Math.abs(contact.clientX - rect.x - rect.width / 2) <= rect.width * .3 &&
+              Math.abs(contact.clientY - rect.y - rect.height / 2) <= rect.height * .3) {
+            token = markerById.get(Number(base.dataset.token))
+          }
+        }
+        const point = pointAt(contact)
+        if (!token && diorama && !base) {
+          let gap: number | undefined
+          const id = pickDoor(board, contact.clientX, contact.clientY, value => { gap = value })
+          const door = id !== undefined && markerById.get(id)
+          if (door && door.door) token = door
+          else if (gap !== undefined) {
+            const arch = markerById.get(gap)
+            const cell = gmCellAt(point, hex)
+            if (arch?.door === 'open' && arch.publication?.visible !== false && cell.y >= 0
+              && !gmFootprintHasCell(arch, cell, hex) && !mapItemsAt(encounter.tokens, cell, hex).length
+              && !concealedCells?.some(p => p.x === arch.x && p.y === arch.y)
+              && onPreviewCell?.(cell, undefined, arch)) {
+              event.stopPropagation()
+              setInspection(undefined)
+              return
+            }
+          }
+        }
+        if (!token && diorama && point.y < 0 && point.y >= 1 - 1.6 / pitch) {
+          // A north door's face continues up into the non-playable gutter.
+          token = encounter.tokens.find(t => t.door && t.y === 0 && t.x <= point.x && point.x < t.x + (t.width ?? 1))
+        }
+        if (!token && touch) {
+          event.stopPropagation()
+          inspectPoint(cellAt(touch))
+          return
+        }
+        if (!token || token.publication?.visible === false) return
+        const cell = gmCellAt(point, hex)
+        // A fallen foe's illustration may overhang its former footprint.
+        // Leave the actual floor pick intact for movement.
+        if (hit?.dataset.fallen && token.enemyId !== undefined && enemiesById.get(token.enemyId)?.hp === 0) return
+        const target = gmFootprintHasCell(token, cell, hex) ? cell : gmFootprintCells(token, hex)[0]
+        if (concealedCells?.some(p => p.x === target.x && p.y === target.y)) return
+        event.stopPropagation()
+        inspectPoint(target, token)
+      }}
       onPointerDown={beginPan} onPointerMove={updatePan} onLostPointerCapture={finishPan}>
       <div className="gm-grid" ref={grid} onPointerLeave={()=>setHoverMove(undefined)} data-light-level={lighting?.level} data-map-semantics="true" data-grid={settings.mode} data-dense={cellSize < 34} data-has-underlay={!!encounter.underlay}
         data-grid-hidden={!!native || gridStyle?.visible === false} data-diorama={diorama || undefined}
@@ -1910,6 +2025,11 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           if (!(event.target instanceof Node && event.currentTarget.contains(event.target)) || grid.current?.querySelector('[data-context=lost]')) return
           if (event.isPrimary) adjustedTouch.current = undefined
           const badge = event.target instanceof Element && event.target.closest('.gm-map-conditions')
+          if (previewProjection && !badge && event.isPrimary && event.pointerType === 'touch') {
+            // A tap on empty ground can generate a click inside an adjacent
+            // miniature's hit box. Aim at the original ground coordinate.
+            adjustedTouch.current = { clientX: event.clientX, clientY: event.clientY }
+          }
           if (badge) {
             // Chromium can retarget both the tap and the subsequent click to an
             // adjacent badge, even changing the click coordinates. Keep the
@@ -2130,7 +2250,7 @@ export function GmMap({ encounter, heroes, edit, saveUnderlay, mapLibrary, mapAs
           style={{ left: cells(cursor.x + (pendingObject.draft.width ?? 1) / 2), top: row(cursor.y-ground.shift(cursor) + (pendingObject.draft.height ?? 1) - .1),
             width: cells(gmScenery[pendingObject.draft.scenery].width), transform: 'translate(-50%, -100%)' }} />}
         {!native && !hex && <GmWeather weather={encounter.weather} columns={encounter.columns} rows={encounter.rows}/>}
-        {!hex && <GmSpellZones zones={encounter.spellZones} pitch={pitch} shift={ground.shift} />}
+        {!hex && <GmSpellZones native={!!native} zones={encounter.spellZones} concealed={concealedCells} pitch={pitch} shift={ground.shift} />}
         {tokenMarkers}
       </div>
     </div>

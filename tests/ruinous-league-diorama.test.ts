@@ -5,7 +5,7 @@ import { gmRecordManualMove } from '@vagabond/domain/gm-movement'
 import { validSources } from '@vagabond/domain/light-items'
 import { hasVerticalPoses, monsterPlate } from '../apps/web/src/art/monster-render'
 import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
-import { leagueDiorama, leagueLights, leagueMerchants } from '../apps/web/src/ruinous-league/league-diorama'
+import { leagueDiorama, leagueScenery, leagueTactical, leagueLights, leagueMerchants } from '../apps/web/src/ruinous-league/league-diorama'
 import { savedExploration } from './fixtures/league-exploration'
 
 describe('Ruinous League diorama', () => {
@@ -23,6 +23,27 @@ describe('Ruinous League diorama', () => {
     expect(leagueDiorama(board, [hero], true, 'lit', {}).surface).toBe('grass')
     expect(leagueDiorama(save.exploration!.rooms[1], [], false, 'dim', {}).tokens[1].surface).toBe('water')
     expect(JSON.stringify(save)).toBe(original)
+  })
+
+  it('shows anonymous storage barriers as crates without changing named, concealed or playable objects', () => {
+    const chest = { ...savedExploration().exploration!.rooms[0].tokens[1], door: undefined, name: '',
+      scenery: 'chest' as const, mapRole: 'barrier' as const }
+    expect(leagueScenery(chest)).toEqual({ ...chest, scenery: 'crate' })
+    expect(chest.scenery).toBe('chest')
+    for (const token of [{ ...chest, name: 'Cache' }, { ...chest, publication: { visible: false } },
+      { ...chest, terrain: undefined }, { ...chest, mapRole: undefined }]) expect(leagueScenery(token)).toBe(token)
+  })
+
+  it('joins wide basalt walls in tactical view without mutating the room or exposing hidden terrain', () => {
+    const room = savedExploration().exploration!.rooms[0]
+    const wall = { ...room.tokens[1], id: 8, scenery: 'basalt' as const, width: room.columns, x: 0, y: 0 }
+    room.tokens.push({ ...wall, publication: { visible: false } })
+    expect(leagueTactical(room)).toBe(room)
+    room.tokens.push({ ...wall, id: 9, y: room.rows - 1 })
+    expect(leagueTactical(room)).toEqual({ ...room, surface: 'stone' })
+    expect(room.surface).toBeUndefined()
+    room.surface = 'grass'
+    expect(leagueTactical(room)).toBe(room)
   })
 
   it('keeps candle emission independent of the ambient light and the other hand', () => {

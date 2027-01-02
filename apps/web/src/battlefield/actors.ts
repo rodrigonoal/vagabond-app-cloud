@@ -359,7 +359,7 @@ export class Actors {
         const anchor = scene.hex ? undefined : figureAnchor(t, pose, shoulder)
         const body = light.bodies?.get(id)
         const row = center.y - (scene.hex ? hexRowStep : 1) / 2 - light.ground.base(t, body?.flight ? { ...t, movementMode: 'fly' } : t)
-        const z = sceneDepth(row, pose?.y ?? (anchor ? anchor.y + 0.5 : height), 'hero')
+        const z = remains && look.previewLayer === 'remains' ? 2 : sceneDepth(row, pose?.y ?? (anchor ? anchor.y + 0.5 : height), 'hero')
         const { left, top, right, bottom } = bounds
         const aspect = canvas.width / Math.max(1, bottom - top)
         const factor = (pitch === 1 ? 1 : 1.1) * (fit?.scale ?? 1)
@@ -373,10 +373,13 @@ export class Actors {
               : Math.min((width * canvas.width) / Math.max(1, right - left), height * aspect) * factor
         const h = (w * canvas.height) / canvas.width
         const x = center.x - Math.min(width, 1) / 2 + (anchor?.x ?? width * (0.5 + (east ? -1 : 1) * (fit?.x ?? 0)))
+        // A modest gap keeps the footprint readable. Picking, casting tips and
+        // animation masks all use this origin. The contact stays on the floor.
+        const lift = look.levitating && !remains ? Math.min(.38, .13 + .025 * look.levitating) : 0
         const y =
           (row + (anchor?.y ?? height * (remains ? 0.55 : 0.91))) * pitch +
           (pose ? (0.5 - pose.support) * pose.span : 0) +
-          (body?.depth ?? 0)
+          (body?.depth ?? 0) - lift
         const ax = anchor || !grounded ? (left + right) / (2 * canvas.width) : 0.5
         const ay = remains
           ? 0.73
@@ -408,7 +411,7 @@ export class Actors {
           source: () => canvas,
           bottom: bottom / canvas.height,
           cut: (body?.depth ?? 0) + (body?.lip ?? 0),
-          alpha: remains ? (remains === 'wisp' ? 0.68 : 0.9) : 1,
+          alpha: remains ? (remains === 'wisp' ? 0.68 : 0.9) : look.previewLayer === 'down' ? .42 : 1,
           tint: grade(light.shades.get(id)),
         }
         const base = anchor && !pose ? y + (h * (bottom - top)) / (2 * canvas.height) : y
@@ -424,7 +427,7 @@ export class Actors {
             source: contact,
             smooth: true,
             x,
-            y: base - (body?.depth ?? 0),
+            y: base + lift - (body?.depth ?? 0),
             w: pose ? Math.min(width * 0.96, pose.shadow * w) : anchor ? Math.min(width * 0.9, w * 0.76) : sole,
             h: pose?.long ? pose.span * 0.76 : Math.min(0.14, sole * 0.32),
             ax: 0.5,
@@ -519,6 +522,24 @@ export class Actors {
       const painted = ink(id)
       box.ink = { x: painted.x - painted.width / 2, y: painted.feet - painted.height,
         width: painted.width, height: painted.height }
+    }
+    // In a playable preview a foreground figure can cover the entire
+    // selected hero. Keep the same depth and pick geometry, but let the
+    // hero show through figures covering the middle of their silhouette.
+    for (const [id, look] of appearances) {
+      if (look.previewLayer !== 'actor') continue
+      const selected = boxes.get(id)
+      if (!selected?.ink || !selected.hit) continue
+      const { x, y, width, height } = selected.ink
+      for (const [other, box] of boxes) {
+        if (!box.hit || box.hit.z <= selected.hit.z || box.grip) continue
+        const front = ink(other)
+        if (Math.abs(front.x - x - width / 2) > front.width * .42 ||
+            front.feet < y + height * .35 || front.feet - front.height > y + height * .55) continue
+        for (const layer of layers.get(other) ?? []) {
+          if (layer.key === 'actor' + other || layer.key.startsWith('actor' + other + '/')) layer.alpha = (layer.alpha ?? 1) * .42
+        }
+      }
     }
     this.art = art
     this.tips = tips

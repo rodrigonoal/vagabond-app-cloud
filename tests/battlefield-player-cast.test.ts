@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { projectedArea } from '../apps/web/src/battlefield/area'
+import { groundSpells } from '../apps/web/src/sheet/GmSpellZones'
 import { Tactical, type Guides } from '../apps/web/src/battlefield/tactical'
 import { projectGround } from '../apps/web/src/sheet/GmRelief'
 
@@ -39,4 +40,24 @@ it('replaces the public cone and its marks with one remote ring, then clears on 
   update()
   expect(mesh.visible).toBe(false)
   guides.spell.dispose()
+})
+
+it('batches persistent ground spells, omits concealed cells and clears geometry after expiry', () => {
+  const cells = [{ x: 1, y: 1 }, { x: 2, y: 1 }]
+  const zones = (['sprout', 'adhere', 'erupt', 'goop', 'fog', 'gas'] as const).map(kind => ({ kind, cells }))
+  const surfaces = groundSpells(zones, [cells[1]])
+  expect(surfaces).toEqual(['sprout', 'adhere', 'erupt', 'goop'].map(kind => ({ kind, cells: [cells[0]] })))
+  const guides = new Tactical()
+  const ground = projectGround(undefined, .58)
+  const draw = (surfaces: Guides['surfaces']) => {
+    guides.update({ surfaces, areas: [], threats: [] }, ground, 60, '', '', false)
+    guides.surfaces.sync(ground.pitch)
+  }
+  draw(surfaces)
+  const mesh = guides.surfaces.mesh
+  expect(mesh.visible).toBe(true)
+  expect(mesh.geometry.index?.count).toBeGreaterThan(24)
+  draw(groundSpells(zones, cells))
+  expect(mesh.visible).toBe(false)
+  expect(mesh.geometry.index).toBeNull()
 })

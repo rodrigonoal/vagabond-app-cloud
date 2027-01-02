@@ -32,6 +32,7 @@ export class SpellMotifs {
         return out.set(across*scale,.084+depth*.071,(.91-height+depth*.12)*scale*1.27).add(base)
       }
       if(spell==='portal'||spell==='ward'||spell==='enchant'||spell==='gust'||spell==='dispel') height*=.66
+      if(offset && cast.overhead) return out.set(across*.68*scale,cast.overhead*1.18+height*.63*scale,depth*scale).add(base)
       if(offset) return out.set((across*.89+.89)*scale,(height*.84+.02)*scale,(depth+.14)*scale).add(base)
       return out.set(across*scale,height*scale,depth*scale).add(base)
     }
@@ -47,7 +48,7 @@ export class SpellMotifs {
     }
     const band=(height:number,radius:number,color:number,tilt=0,thickness=.035)=>
       curve(steps*2,thickness,color,(unit,out)=>point(out,radius*cos(unit*turn),height+tilt*cos(unit*turn),radius*sin(unit*turn)))
-    if(offset && !compact) {
+    if(offset && !cast.overhead && !compact) {
       for(const side of [-1,1]) {
         const wake:Curve=(unit,out)=>point(out,-1+unit+.12*side*sin(unit*Math.PI),.11+.38*unit**3,
           .34*side*sin(unit*Math.PI)+.08*sin(time*7+unit*5))

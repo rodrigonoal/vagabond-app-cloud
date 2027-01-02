@@ -81,6 +81,8 @@ export function TownRest({ party, close, save, camp = false }: {
       {plans.map(({ hero, before, awaitingDawn, canRest, cost, next }) => {
         const rested = nextParty?.heroes.find(({ id }) => id === hero.id)
         const after = rested && currentResources(deriveCharacter(rested.choices), rested.choices.tracking)
+        const dice = hero.choices.tracking?.counters?.study ?? 0
+        const remaining = rested?.choices.tracking?.counters?.study ?? 0
         const hit = nextParty?.lastSickness?.hits.find(({ hero: id }) => id === hero.id)
         return <li key={hero.id}>
           <strong>{hero.choices.name.trim() || t('Herói sem nome', 'Unnamed Hero')} · {awaitingDawn
@@ -88,11 +90,18 @@ export function TownRest({ party, close, save, camp = false }: {
           {hit && <p className="warning">{t(`Enjoado · ${hit.damage} PV perdidos`, `Sickened · ${hit.damage} HP lost`)}
             {hit.fallen && t(' · Morreu durante o descanso.', ' · Died while resting.')}</p>}
           {after && <dl className="reference-facts league-hero-resources">
+            {before.currency !== after.currency && <div><dt>{t('Saldo', 'Balance')}</dt>
+              <dd>{money(before.currency, english)} → {money(after.currency, english)}</dd></div>}
+            {dice !== remaining && <div><dt>{t('Dados de Estudo', 'Studied Dice')}</dt><dd>{dice} → {remaining}</dd></div>}
             {before.hp !== after.hp && <div><dt>{t('PV', 'HP')}</dt><dd>{before.hp} → {after.hp}</dd></div>}
             {before.mana !== after.mana && <div><dt>Mana</dt><dd>{before.mana} → {after.mana}</dd></div>}
             {before.luck !== after.luck && <div><dt>{t('Sorte', 'Luck')}</dt><dd>{before.luck} → {after.luck}</dd></div>}
             {before.fatigue !== after.fatigue && <div><dt>{t('Fadiga', 'Fatigue')}</dt><dd>{before.fatigue} → {after.fatigue}</dd></div>}
           </dl>}
+          {rested && !rested.fallen && !!hero.choices.tracking?.counters?.['esoteric-recall'] && !rested.choices.tracking?.counters?.['esoteric-recall'] &&
+            <p>{t('Repertório flexível · próxima troca sem Fadiga', 'Esoteric Recall · next swap costs no Fatigue')}</p>}
+          {rested && !!hero.choices.tracking?.temporarySpells?.length && !rested.choices.tracking?.temporarySpells?.length &&
+            <p>{t('Terminam os feitiços estudados nesta Jornada.', 'Spells studied for this Shift expire.')}</p>}
           {!next && !awaitingDawn && <p className="warning">{canRest ? camp ? t('Sem rações na carga.', 'No carried rations.') : t('Saldo insuficiente.', 'Insufficient funds.')
             : t('Este herói não pode Descansar.', 'This Hero cannot Rest.')}</p>}
         </li>

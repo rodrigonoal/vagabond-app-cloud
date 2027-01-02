@@ -1,4 +1,43 @@
-import { actorBounds } from '../battlefield/scene'
+import { actorBounds, doorSprites } from '../battlefield/scene'
+
+// Use the painted arch or leaf, including its overhang. Empty archways and
+// transparent corners must leave the underlying square available.
+export function pickDoor(grid: HTMLElement, x: number, y: number, onGap?: (id: number) => void) {
+  const doors = doorSprites.get(grid)
+  if (!doors?.length) return
+  const rect = grid.getBoundingClientRect()
+  const cell = parseFloat(grid.style.getPropertyValue('--gm-cell'))
+  const px = (x - rect.left) / cell, py = (y - rect.top) / cell
+  let front = -Infinity, selected: number | undefined
+  for (const { id, sprite } of doors) {
+    if (sprite.destroyed || !sprite.visible || !sprite.alpha || sprite.zIndex < front) continue
+    const u = (px - sprite.x) / sprite.scale.x + sprite.anchor.x * sprite.texture.width
+    const v = (py - sprite.y) / sprite.scale.y + sprite.anchor.y * sprite.texture.height
+    const { width, height, map } = sprite.texture
+    if (!(u >= 0 && u < width && v >= 0 && v < height)) continue
+    const source = map.image
+    if (!(source instanceof HTMLImageElement || source instanceof HTMLCanvasElement)) continue
+    const pixel = document.createElement('canvas')
+    pixel.width = pixel.height = 1
+    const ctx = pixel.getContext('2d')
+    if (!ctx) continue
+    ctx.drawImage(source, sprite.texture.x + Math.floor(u), sprite.texture.y + Math.floor(v), 1, 1, 0, 0, 1, 1)
+    if (ctx.getImageData(0, 0, 1, 1).data[3] > 24) {
+      selected = id
+      front = sprite.zIndex
+    } else if (onGap) {
+      // Only offer the empty floor as a doorway choice if both jambs
+      // enclose this pixel. Never enlarge the outer silhouette.
+      pixel.width = width
+      ctx.drawImage(source, sprite.texture.x, sprite.texture.y + Math.floor(v), width, 1, 0, 0, width, 1)
+      const row = ctx.getImageData(0, 0, width, 1).data
+      const opaque = (v: number, i: number) => i % 4 === 3 && v > 24
+      const index = Math.floor(u) * 4
+      if (row.subarray(0, index).some(opaque) && row.subarray(index + 4).some(opaque)) onGap(id)
+    }
+  }
+  return selected
+}
 
 // A diorama face can be a full row above its tactical button. Resolve a
 // painted pixel in front-to-back order before falling back to the cell.

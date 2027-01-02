@@ -124,7 +124,7 @@ test('administra inventário no celular e conserva os recursos já registrados',
   await catalog.getByRole('searchbox', { name: 'Buscar itens' }).fill('dagger')
   await catalog.getByRole('button', { name: 'Comprar Adaga', exact: true }).tap()
   await expect(catalog.getByRole('status')).toContainText('Compra registrada')
-  await expect(catalog.getByRole('status')).toHaveAttribute('data-tone', 'success')
+  await expect(catalog.getByRole('status')).toHaveAttribute('data-severity', 'success')
   await catalog.getByRole('button', { name: 'Concluir' }).tap()
   await expect(shop).toBeFocused()
   await expect(balance).toHaveText('Saldo 98 p 2 c')

@@ -2,6 +2,8 @@ import { Toast } from '../sheet/Toast'
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import { Coins } from 'lucide-react'
+import { deriveCharacter } from '@vagabond/domain/character'
+import { currentResources } from '@vagabond/domain/sheet-tracking'
 import { money } from '@vagabond/domain/choices'
 import type { SheetProps } from '../sheet/PeopleSheet'
 import { PlayDialog } from '../sheet/PlayDialog'
@@ -21,9 +23,10 @@ export function TownMarket({ state, sheet, change }: Omit<SheetProps, 'change'> 
   const stock = open ? expeditionSaleOffers(state, sheet) : []
   const sale = stock.find(({ line }) => line.key === selected)
 
+  const patch = sale && planExpeditionSale(state, sheet, sale)
+  const after = patch && deriveCharacter({ ...state, ...patch })
   const sell = () => {
     if (!sale) return
-    const patch = planExpeditionSale(state, sheet, sale)
     if (!patch || !change(patch)) {
       setError(true)
       return
@@ -40,6 +43,9 @@ export function TownMarket({ state, sheet, change }: Omit<SheetProps, 'change'> 
         ? t(`Vender por ${money(sale.offer, english)}`, `Sell for ${money(sale.offer, english)}`)
         : t('Vender', 'Sell')}</Button>
     </>}>
+      <p><strong>{state.name}</strong> · {t('Saldo', 'Balance')} {money(currentResources(sheet, state.tracking).currency, english)}
+        {after && patch && ' → ' + money(currentResources(after, patch.tracking).currency, english)}
+        {' · '}{t('Carga', 'Load')} {sheet.gear.occupied}{after && ' → ' + after.gear.occupied}/{sheet.gear.capacity}</p>
       <p>{t('A oferta é metade do valor do item, arredondada para baixo. Desequipe o item antes de vender.',
         'The offer is half the item’s value, rounded down. Unequip the item before selling.')}</p>
       {stock.length > 0 ? <ChoiceField label={t('Item para vender', 'Item to sell')}>

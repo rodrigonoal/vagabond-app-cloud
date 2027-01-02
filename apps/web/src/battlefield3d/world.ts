@@ -5,7 +5,7 @@ import { landscapeEdge, terrainLayers } from '../battlefield/landscape'
 import { reliefPlates } from '../battlefield/terrain'
 import { lightPlates } from '../battlefield/lighting'
 import { structures, furnishings } from '../battlefield/scenery'
-import { actorBounds, type Appearance, type BattlefieldScene } from '../battlefield/scene'
+import { actorBounds, doorSprites, type Appearance, type BattlefieldScene } from '../battlefield/scene'
 import type { Plate } from '../battlefield/plates'
 import { Movement, type Trip } from '../battlefield/motion'
 import type { Aim } from '../battlefield/tactical'
@@ -46,7 +46,7 @@ export class World3D {
   private scene?: BattlefieldScene
   private changes = new Map<number, { from: Appearance; start: number; ready: boolean; swapped: boolean; span: number }>()
   private falling = new Map<number, { look: Appearance; waitForEvent: number }>()
-  private entrances = new Map<number, { queued: number; start?: number; span: number }>()
+  private entrances = new Map<number, { queued: number; start?: number; span: number; arrival: boolean }>()
   private scenery: Plate[] = []
   private reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -208,7 +208,7 @@ export class World3D {
       this.atmosphere.reset()
       this.movement = new Movement()
     }
-    if (previous && !replaced && previous.appearances !== scene.appearances) {
+    if (previous && previous.appearances !== scene.appearances) {
       for (const id of this.entrances.keys()) {
         const look = scene.appearances.get(id)
         if (!look?.sprite || look.remains || look.noTransition || look.health === 0) this.entrances.delete(id)
@@ -220,11 +220,12 @@ export class World3D {
       for (const id of this.falling.keys()) if (!scene.appearances.get(id)?.remains) this.falling.delete(id)
       if (options.motion && !this.reduced.matches && options.quality !== 'off' && !document.hidden) {
         for (const [id, look] of scene.appearances) {
-          const prior = previous.appearances.get(id)
+          if (replaced && look.entering !== 'arrival') continue
+          const prior = replaced ? undefined : previous.appearances.get(id)
           if (!prior && look.entering && this.entrances.size < 12) {
             const token = scene.placement.positioned.find(t => t.id === id)
             const span = Math.min(2, token?.width ?? 1, token?.height ?? 1)
-            this.entrances.set(id, { queued: performance.now(), span })
+            this.entrances.set(id, { queued: performance.now(), span, arrival: look.entering === 'arrival' })
           }
           if (prior?.sprite && look.sprite && look.health !== 0 && !look.noTransition && !prior.noTransition && prior.form !== look.form) {
             const pending = this.changes.get(id)
@@ -245,6 +246,7 @@ export class World3D {
       this.canvas.dataset.cast = scene.guides.cast?.area?.tool ?? (scene.guides.cast?.marks.length ? 'ring' : '')
       this.canvas.dataset.recipients = String(scene.guides.cast?.marks.length ?? 0)
       this.canvas.dataset.areas = scene.guides.areas.map(area => area.tool).join(',')
+      this.canvas.dataset.surfaces = scene.guides.surfaces?.map(zone => zone.kind).join(' ') ?? ''
       this.canvas.dataset.reach = String(scene.guides.movement?.length ?? 0)
       this.canvas.dataset.targets = String(scene.guides.targets?.length ?? 0)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Object.assign(this.canvas, { battlefieldGuides: scene.guides })
@@ -305,6 +307,14 @@ export class World3D {
       this.composition.bind(scene, plates, illumination?.receivers, this.lighting.shadowFixtures)
       this.renderer.shadowMap.needsUpdate = true
       actorBounds.set(this.board, boxes)
+      const doors = []
+      for (const { key, receiver } of plates) {
+        if (receiver === undefined || !key.startsWith('wall/')) continue
+        const piece = scene.placement.masonry.pieces.get(receiver)
+        const sprite = piece && piece.type !== 'wall' && pieces.spriteFor(key)
+        if (sprite) doors.push({ id: receiver, sprite })
+      }
+      doorSprites.set(this.board, doors)
       this.invalidate()
       return boxes
     }
@@ -446,14 +456,17 @@ export class World3D {
       const effects = this.composition.draw(scene, cell, this.aim, offsets, this.movement.trips)
       for (const [id, entrance] of this.entrances) {
         const sprite = this.composition.pieces.actor(id)
+        // A new room can take longer to upload than the entire puff. Its
+        // clock starts on the first frame showing the new actor.
+        if (entrance.arrival && !entrance.start && this.built !== this.revision) continue
         if (!motion || document.hidden || options.quality === 'off' ||
-          now - (entrance.start ?? entrance.queued) >= 460) {
+          (entrance.arrival && !entrance.start ? !sprite?.visible : now - (entrance.start ?? entrance.queued) >= 460)) {
           this.entrances.delete(id)
           continue
         }
         if (!sprite?.visible) continue
-        entrance.start ??= now
-        this.spells.reveal(scene, sprite.x, sprite.y, entrance.span, (now - entrance.start) / 460)
+        if (!entrance.arrival) entrance.start ??= now
+        this.spells.reveal(scene, sprite.x, sprite.y, entrance.span, (now - (entrance.start ?? now)) / 460)
         this.invalidate()
       }
       for (const [id, change] of this.changes) {
@@ -463,11 +476,20 @@ export class World3D {
         const age = Math.min(change.swapped ? 840 : 360, now - change.start)
         this.spells.transformCloud(scene, sprite.x, sprite.y, change.span, age / 840)
       }
+      if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
+        const climate = this.atmosphere.style(scene)?.climate ?? 'none'
+        const precipitation = String(this.atmosphere.precipitation)
+        if (this.canvas.dataset.climate !== climate) this.canvas.dataset.climate = climate
+        if (this.canvas.dataset.precipitation !== precipitation) this.canvas.dataset.precipitation = precipitation
+      }
       this.composition.updateFilm(scene, this.elapsed, this.atmosphere.wetness)
       const wind = ((this.atmosphere.style(scene)?.wind ?? 16) / 100) * 1.4
       const lights = this.lighting.update(this.elapsed, delta, offsets, pitch, motion, this.atmosphere.lightningBoost, wind)
       this.spells.finish(this.lighting.flashLight)
       if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') {
+        const reveals = [...this.entrances].filter(([, entry]) => entry.start !== undefined || this.built === this.revision)
+        if (reveals.length) this.canvas.dataset.reveals = reveals.map(([id]) => id).join(',')
+        else if (this.canvas.dataset.reveals) delete this.canvas.dataset.reveals
         const count = this.spells.strokeCount
         if (count) this.canvas.dataset.spellInstances = String(count)
         else if (this.canvas.dataset.spellInstances) delete this.canvas.dataset.spellInstances
@@ -512,6 +534,11 @@ export class World3D {
       if (this.built === this.revision && scene === this.scene && !this.renderer.getContext().isContextLost()) {
         this.lastReport = now
         this.painted?.(scene)
+        // The first render of a new room can block on GPU uploads and shader
+        // compilation. Only count time with a frame available to the player.
+        for (const entrance of this.entrances.values()) {
+          if (entrance.arrival) entrance.start ??= performance.now()
+        }
       }
       this.continuous = atmosphere || effects || this.movement.moving || this.lighting.hasAnimatedLights(motion) || (motion && (this.terrain.hasWater || this.charged && options.quality !== 'off'))
       if (this.continuous) this.invalidate()
@@ -524,6 +551,7 @@ export class World3D {
     this.entrances.clear()
     if (this.stopped) return
     actorBounds.delete(this.board)
+    doorSprites.delete(this.board)
     this.stopped = true
     if (import.meta.env.DEV || import.meta.env.MODE === 'league-test') Reflect.deleteProperty(this.canvas, 'battlefieldSample')
     this.changes.clear()

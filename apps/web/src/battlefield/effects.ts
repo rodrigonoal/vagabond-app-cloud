@@ -1,4 +1,4 @@
-import { actionTiming, contactGrace, lateContact, poseKey, recoilDuration, recoilPixels, takesHit } from './contact'
+import { impactContact, actionTiming, contactGrace, lateContact, poseKey, recoilDuration, recoilPixels, takesHit } from './contact'
 import { ProjectedSprite, SpriteFrame } from './sprites'
 import { narrativeSpells, type CombatEffect, type SpellVisual } from '@vagabond/domain/gm-combat-effect'
 import { options } from './view-options'
@@ -18,6 +18,7 @@ import { coneTravel, playerCone } from './player-wave'
 
 type Point = { x: number; y: number }
 export interface SpellCast {
+  overhead?: number
   presentation?: boolean
   casterX?: number
   cues?: CombatEffect['cues']
@@ -339,11 +340,12 @@ export class Effects {
       const valid = (point: Point) => Number.isInteger(point.x) && Number.isInteger(point.y) &&
         point.x >= 0 && point.y >= 0 && point.x < scene.columns && point.y < scene.rows
       if (!valid(field.origin) || field.cells.length > scene.columns * scene.rows || !field.cells.every(valid)) return
-      const layout = spellWave(field, scene.light.ground)
+      const caster = field.shape === 'aura' || field.cone ? scene.placement.positioned.find(t => t.id === attacker) : undefined
+      const layout = spellWave(field, scene.light.ground, caster)
       const lightning = field.shape === 'line' && visual === 'zap'
       const end = lightning ? lightningEnd(field, layout) : undefined
       const target = end ? { x: end.x, y: end.y - .46 } : { x: layout.ox, y: layout.oy }
-      const fan = !event.visual && field.cone ? coneFan(field, scene.placement.positioned.find(t => t.id === attacker)) : undefined
+      const fan = !event.visual && field.cone ? coneFan(field, caster) : undefined
       if (fan && origin) {
         const sprite = origin.sprite
         const w = sprite.texture.width
@@ -413,6 +415,7 @@ export class Effects {
           shape === 'aura' ? 429 * (1 - Math.cbrt(1 - fraction)) : shape === 'line' && visual !== 'zap' ? 95 : undefined
         if (propagation !== undefined) delay = Math.max(0, (fieldCast.start - start) / scale + fieldCast.release + travel + propagation)
       }
+      if (!reduced) impactContact.set(event, Math.max(impactContact.get(event) ?? 0, start + delay * scale))
       if (!reduced && flight && event.gesture !== 'card' && id === targets[0]) {
         const angle = Math.atan2(chest.y - origin.cast.y, dx)
         const east = dx > 0
@@ -428,6 +431,7 @@ export class Effects {
           const spin = ['knife', 'spear'].includes(flight.prop) ? 0 : Math.PI * 2
           const windup = release || 126
           delay = windup + travel
+          impactContact.set(event, start + delay * scale)
           const end = delay + (flight.returning ? 88 + travel : 0)
           let unarmed: SpriteFrame | undefined
           let hidden = false
@@ -498,6 +502,20 @@ export class Effects {
         mitigated: event.hurt !== undefined ? !event.hurt.includes(id) :
           result === 'contact' && (event.guard || event.cues?.includes('armor')),
         delay, duration, lead, seed: common.seed + id, physical: common.physical && !flight }
+      // A side motif must not mark the adjacent miniature as the recipient.
+      if (cast.spell && !cast.wave && cast.mode !== 'damage') {
+        const reach = .89 * Math.min(.91, size * .85)
+        for (const [other, look] of scene.appearances) {
+          if (other === id || look.remains || look.health === 0) continue
+          const neighbor = this.pieces.actor(other)
+          if (!neighbor || !neighbor.visible || neighbor.x <= chest.x) continue
+          if (Math.abs(neighbor.x - chest.x - reach) < neighbor.width * .5 + reach * .45
+            && Math.abs(neighbor.y - foot) < scene.pitch * .75) {
+            cast.overhead = target.height
+            break
+          }
+        }
+      }
       const respond = !reduced && event.mode!=='damage' && !event.drain &&
         (result==='contact'||result==='damage'||result==='weak') && common.method!=='imbue' && common.method!=='aura' && event.visual
       queue(delay + duration, ids, age => {
