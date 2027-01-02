@@ -205,9 +205,10 @@ try {
   }
   execFileSync('git', ['rm', '-r', '--ignore-unmatch', '--', '.agents', '.codex', '.githooks', 'AGENTS.md', 'CONTRIBUTING.md', 'docs', 'scripts'], { stdio: 'inherit' })
   execFileSync('git', ['checkout', 'develop', '--', 'release-config.json', 'scripts/build-api.mjs', 'scripts/check-boundaries.mjs', 'scripts/check-commit-message.mjs', 'scripts/deployment-policy.mjs', 'scripts/manage-accounts.ts', 'scripts/release-direct.mjs', 'scripts/release-policy.mjs', 'scripts/vercel-ignore.mjs', 'scripts/verify-deployment.mjs'], { stdio: 'inherit' })
-  // These two inputs are used by the release tests as well as by development tooling.
+  // Keep the inputs read by the test suites below in the filtered release tree.
   execFileSync('git', ['checkout', 'develop', '--',
     'scripts/battlefield/spell-matrix.ts',
+    'docs/ruinous-league/content.md',
     'docs/sprite-studies/production/combat/vfx/integration/inventory.md',
   ], { stdio: 'inherit' })
   const packagePath = new URL('../package.json', import.meta.url)
@@ -227,7 +228,7 @@ try {
     execFileSync('git', ['commit', '-m', 'chore(repo): keep release branches free of authoring tools'], { stdio: 'inherit' })
   }
   validate('build')
-  execSync('npm test -- --maxWorkers=1 tests/spell-visuals.test.ts tests/battlefield-materials.test.ts', { stdio: 'inherit' })
+  execSync('npm test -- --maxWorkers=1 tests/spell-visuals.test.ts tests/battlefield-materials.test.ts tests/ruinous-league-content.test.ts', { stdio: 'inherit' })
   execFileSync('git', ['push', 'origin', 'qa'], { stdio: 'inherit' })
   console.log('\nQA promotion pushed. Vercel deploys the qa branch to the preview alias.')
 } catch (error) {
