@@ -7,7 +7,7 @@ import { summonOptions } from '../apps/web/src/ruinous-league/spell-summon'
 import { formAttacks } from '../apps/web/src/ruinous-league/spell-form'
 import { leagueCombatHero } from '../apps/web/src/ruinous-league/combat-hero'
 import { advancedPlayClass } from './fixtures/class-play'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { classFeaturesAt } from '@vagabond/domain/character'
 import { skills } from '@vagabond/domain/choices'
@@ -416,5 +416,6 @@ it('tracks the current content register', () => {
   const file = 'docs/ruinous-league/content.md'
   const output = ledger()
   if (process.env.LEAGUE_REGISTER === 'write') writeFileSync(file, output)
+  expect(existsSync(file), 'The release tree must retain the League content register at ' + file).toBe(true)
   expect(readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).toBe(output)
 })
